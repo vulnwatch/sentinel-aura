@@ -169,7 +169,8 @@ interface OriginalFieldProps {
 // as the user types (docs/design-system.md, Forms): once the user has typed
 // at least 2 characters without their surrounding whitespace and has stopped
 // typing, it reads the first 20 Tickets that match them by identifier, CVE
-// ID, package name, or external identifier, by identifier (Sentinel
+// ID, package name, external identifier, the Ticket's own title, or the
+// title of its CVE, by identifier (Sentinel
 // docs/features/tickets/tickets.md, Search), and opens them; "No
 // Tickets match." when none does, or, below them, how many match when more
 // do; the loading indicator while they load, and the message of the failure

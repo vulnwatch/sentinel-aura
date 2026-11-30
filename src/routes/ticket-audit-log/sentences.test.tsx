@@ -1025,6 +1025,7 @@ describe("the sentences", () => {
         "priority_changed",
         "access_grant_added",
         "reference_added",
+        "title_changed",
         "fictional_event",
       ].map((type, index) => ({
         ...fictionalEvent({
@@ -1056,12 +1057,13 @@ describe("the sentences", () => {
       "Priority",
       "Confidentiality",
       "References",
+      "Title and description",
     ].map(
       (kind) =>
         kinds.getByText(kind, { exact: true }).element().querySelector("svg")
           ?.innerHTML,
     );
-    expect(new Set(icons).size).toBe(7);
+    expect(new Set(icons).size).toBe(8);
     expect(markers.map((marker) => marker?.innerHTML)).toEqual([
       ...icons,
       questionMark,

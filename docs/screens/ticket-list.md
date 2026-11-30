@@ -269,9 +269,9 @@ Landing; Ticket List Views; Attention Summary).
 - **Title**: the title of the CVE, `cve.title`, or an absent value when it is
   `null` or the Ticket has no CVE. The Ticket's own `title`, which List
   Tickets also returns, does not show: a row that the search matches by it
-  shows the title of its CVE. The column takes the width that the others
-  leave, at least 100 px, and cuts a longer title with an ellipsis, which
-  assistive technologies read whole.
+  shows the title of its CVE, or an absent value without one. The column
+  takes the width that the others leave, at least 100 px, and cuts a longer
+  title with an ellipsis, which assistive technologies read whole.
 - **Packages**: the package names of the Ticket, `package_names`, in the
   order that List Tickets returns them (Sentinel
   `docs/features/tickets/tickets.md`, TicketSummary): the first, then "+N"

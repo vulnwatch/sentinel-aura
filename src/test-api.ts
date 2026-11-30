@@ -140,9 +140,8 @@ export function signedIn(): Response {
 
 // A fictional Ticket, as List Tickets returns it: SNTL-1, New, with a CVE,
 // without a title of its own, unassigned, and a triage deadline, with the
-// fields that a test sets. Its
-// automatic priority P2 follows from its High severity and the SSVC
-// exploitation poc of its CVE (Sentinel
+// fields that a test sets. Its automatic priority P2 follows from its High
+// severity and the SSVC exploitation poc of its CVE (Sentinel
 // docs/features/tickets/ticket-priority.md, Decision Table; Automatic
 // Priority Basis).
 export function fictionalTicket(
@@ -189,10 +188,10 @@ export function fictionalTicket(
 
 // A fictional Ticket, as Get Ticket returns it: SNTL-12, Analyzed, with a
 // CVE, without a text of its own, assigned, without packages, its current
-// phase Submission, with the fields that a test sets. Its automatic priority P2 follows from its High
-// severity and the SSVC exploitation poc of its CVE (Sentinel
-// docs/features/tickets/ticket-priority.md, Decision Table; Automatic
-// Priority Basis).
+// phase Submission, with the fields that a test sets. Its automatic
+// priority P2 follows from its High severity and the SSVC exploitation poc
+// of its CVE (Sentinel docs/features/tickets/ticket-priority.md, Decision
+// Table; Automatic Priority Basis).
 export function fictionalTicketDetail(
   fields: Partial<TicketDetail> = {},
 ): TicketDetail {
