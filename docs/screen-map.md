@@ -364,9 +364,9 @@ The search takes one term:
   Resolution). A Ticket that does not exist or that the user cannot see shows
   as missing (`docs/behaviors.md`, Missing and Inaccessible Records);
 - every other term opens the Ticket list in its All view with that search,
-  which matches the identifiers, CVE IDs, package names, and external
-  identifiers of the Tickets (Sentinel `docs/features/tickets/tickets.md`,
-  Search).
+  which matches the identifiers, CVE IDs, package names, external
+  identifiers, and titles of the Tickets and of their CVEs (Sentinel
+  `docs/features/tickets/tickets.md`, Search).
 
 The search finds Tickets only: a reader looks for SUSE's status of a CVE,
 which its Ticket holds (Users and Frequent Tasks), and Users has a search of

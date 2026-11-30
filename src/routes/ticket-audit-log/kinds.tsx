@@ -4,6 +4,7 @@ import {
   EyeOff,
   Flag,
   Gauge,
+  LetterText,
   Link as LinkIcon,
   Package,
   UserCheck,
@@ -26,6 +27,7 @@ export const KIND_IDS = [
   "priority",
   "confidentiality",
   "references",
+  "text",
 ] as const;
 
 type KindId = (typeof KIND_IDS)[number];
@@ -109,6 +111,12 @@ export const KINDS = [
       "reference_title_changed",
       "reference_description_changed",
     ],
+  },
+  {
+    id: "text",
+    label: "Title and description",
+    icon: LetterText,
+    types: ["title_changed", "description_changed"],
   },
 ] as const satisfies readonly Kind[];
 

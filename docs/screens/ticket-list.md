@@ -171,8 +171,9 @@ Landing; Ticket List Views; Attention Summary).
   - the search field, "Search Tickets", which takes at most 500 characters,
     the longest term that Sentinel accepts (Sentinel `docs/api-spec.md`,
     Query Parameter Length Limit). List Tickets matches the term against the
-    identifier, the CVE ID, the package names, and the external identifiers
-    of each Ticket (Sentinel `docs/features/tickets/tickets.md`, Search);
+    identifier, the CVE ID, the package names, the external identifiers, the
+    Ticket's own title, and the title of the CVE of each Ticket (Sentinel
+    `docs/features/tickets/tickets.md`, Search);
   - Filters, whose popover holds a group of checkboxes for each filter below;
   - Clear filters.
 
@@ -265,11 +266,12 @@ Landing; Ticket List Views; Attention Summary).
 - **CVE**: the CVE ID as text, at the weight of the row, since it is not a
   link (Navigation; `docs/design-system.md`, Type Scale), or an absent value
   for a Ticket without a CVE.
-- **Title**: the title of the CVE, `cve.title`, the only title of a Ticket
-  that List Tickets returns, or an absent value when it is `null` or the
-  Ticket has no CVE. The column takes the width that the others leave, at
-  least 100 px, and cuts a longer title with an ellipsis, which assistive
-  technologies read whole.
+- **Title**: the title of the CVE, `cve.title`, or an absent value when it is
+  `null` or the Ticket has no CVE. The Ticket's own `title`, which List
+  Tickets also returns, does not show: a row that the search matches by it
+  shows the title of its CVE, or an absent value without one. The column
+  takes the width that the others leave, at least 100 px, and cuts a longer
+  title with an ellipsis, which assistive technologies read whole.
 - **Packages**: the package names of the Ticket, `package_names`, in the
   order that List Tickets returns them (Sentinel
   `docs/features/tickets/tickets.md`, TicketSummary): the first, then "+N"

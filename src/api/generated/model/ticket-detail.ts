@@ -44,6 +44,10 @@ export interface TicketDetail {
   priority_automatic_basis: PriorityBasis;
   /** Current assignee, or `null` if unassigned. */
   assignee: UserReference | null;
+  /** The Ticket's own title, or `null` when it has none. When set, it represents the Ticket instead of `cve.title`; when `null`, `cve.title` does, if any. Plain text, returned exactly as stored. */
+  title: string | null;
+  /** The Ticket's own description, or `null` when it has none. When set, it represents the Ticket instead of `cve.description`; when `null`, `cve.description` does, if any. Plain text, returned exactly as stored. */
+  description: string | null;
   /** Expanded data of the associated CVE, or `null` if no CVE. */
   cve: CVEDetail | null;
   /** Canonical identity (`SNTL-{n}`) of the Ticket this Ticket duplicates, or `null`. Only the identifier is exposed: following it applies ordinary accessibility and may return `404 TICKET_NOT_FOUND`. */

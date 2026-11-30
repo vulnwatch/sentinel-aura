@@ -349,6 +349,7 @@ export const KINDS = [
       "reference_description_changed",
     ],
   ],
+  ["Title and description", "text", ["title_changed", "description_changed"]],
 ] as const;
 
 // The event types of kinds as List Ticket Events receives them.

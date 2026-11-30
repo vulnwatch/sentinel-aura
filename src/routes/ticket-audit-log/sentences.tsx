@@ -331,6 +331,36 @@ function cvss({
   );
 }
 
+// The sentence of a change of a text field that may be empty, such as the
+// title of a reference or of the Ticket: the field of the record that it
+// names, from the value before the change to the value after it.
+function textChange(
+  field: string,
+  record: ReactNode,
+  before: string | null,
+  after: string | null,
+): Sentence {
+  if (before === null) {
+    return says(
+      <>
+        set the {field} of {record} to {quoted(after ?? "")}
+      </>,
+    );
+  }
+  if (after === null) {
+    return says(
+      <>
+        removed the {field} {quoted(before)} of {record}
+      </>,
+    );
+  }
+  return says(
+    <>
+      changed the {field} of {record} from {quoted(before)} to {quoted(after)}
+    </>,
+  );
+}
+
 // The sentence of a change of a field of a reference that may be empty,
 // such as its title.
 function referenceText(
@@ -339,26 +369,7 @@ function referenceText(
 ): Sentence {
   const url = textIn(detail, "url");
   const reference = url === undefined ? "a reference" : <Address value={url} />;
-  if (before === null) {
-    return says(
-      <>
-        set the {field} of {reference} to {quoted(after ?? "")}
-      </>,
-    );
-  }
-  if (after === null) {
-    return says(
-      <>
-        removed the {field} {quoted(before)} of {reference}
-      </>,
-    );
-  }
-  return says(
-    <>
-      changed the {field} of {reference} from {quoted(before)} to{" "}
-      {quoted(after)}
-    </>,
-  );
+  return textChange(field, reference, before, after);
 }
 
 // What the actor of an event did, by its type (docs/screens/ticket.md, Audit
@@ -577,6 +588,10 @@ function sentenceOf(event: TicketAuditEventData): Sentence {
       return referenceText("title", event);
     case "reference_description_changed":
       return referenceText("description", event);
+    case "title_changed":
+      return textChange("title", "the Ticket", before, after);
+    case "description_changed":
+      return textChange("description", "the Ticket", before, after);
     default:
       return says(<>{type}</>);
   }

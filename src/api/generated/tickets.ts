@@ -37,6 +37,7 @@ import type {
   TicketListResponse,
   TicketPriorityUpdateRequest,
   TicketSeverityUpdateRequest,
+  TicketUpdateRequest,
   ValidationErrorResponse,
 } from "./model";
 
@@ -289,7 +290,7 @@ export const getCreateTicketUrl = () => {
 };
 
 /**
- * Creates a Ticket manually, optionally associated with a CVE (an unknown CVE is created as a placeholder record), with an initial manual severity (only without a CVE), as confidential, and with an initial Coordinated Release Date (only when confidential, and not before the creation instant of the Ticket). A creator eligible to be the assignee of the new Ticket (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential) is assigned and the Ticket starts in `analysis`; otherwise it starts `new` and unassigned. Returns the created Ticket detail. Requires `create_ticket`; supplying `is_confidential` (`true` or `false`) additionally requires `manage_confidentiality`.
+ * Creates a Ticket manually, optionally associated with a CVE (an unknown CVE is created as a placeholder record), with a title and a description of its own, with an initial manual severity (only without a CVE), as confidential, and with an initial Coordinated Release Date (only when confidential, and not before the creation instant of the Ticket). A creator eligible to be the assignee of the new Ticket (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential) is assigned and the Ticket starts in `analysis`; otherwise it starts `new` and unassigned. Returns the created Ticket detail. Requires `create_ticket`; supplying `is_confidential` (`true` or `false`) additionally requires `manage_confidentiality`.
  * @summary Create Ticket
  */
 export const createTicket = async (
@@ -359,7 +360,7 @@ export type CreateTicketMutationError = ErrorType<
 export type CreateTicketMutationVariables = { data: TicketCreateRequest };
 
 /**
- * Creates a Ticket manually, optionally associated with a CVE (an unknown CVE is created as a placeholder record), with an initial manual severity (only without a CVE), as confidential, and with an initial Coordinated Release Date (only when confidential, and not before the creation instant of the Ticket). A creator eligible to be the assignee of the new Ticket (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential) is assigned and the Ticket starts in `analysis`; otherwise it starts `new` and unassigned. Returns the created Ticket detail. Requires `create_ticket`; supplying `is_confidential` (`true` or `false`) additionally requires `manage_confidentiality`.
+ * Creates a Ticket manually, optionally associated with a CVE (an unknown CVE is created as a placeholder record), with a title and a description of its own, with an initial manual severity (only without a CVE), as confidential, and with an initial Coordinated Release Date (only when confidential, and not before the creation instant of the Ticket). A creator eligible to be the assignee of the new Ticket (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential) is assigned and the Ticket starts in `analysis`; otherwise it starts `new` and unassigned. Returns the created Ticket detail. Requires `create_ticket`; supplying `is_confidential` (`true` or `false`) additionally requires `manage_confidentiality`.
  * @summary Create Ticket
  * @route POST /api/v1/tickets
  */
@@ -552,6 +553,109 @@ export function useGetTicket<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getUpdateTicketUrl = (ticketId: string) => {
+  return `/api/v1/tickets/${encodeURIComponent(String(ticketId))}`;
+};
+
+/**
+ * Sets, changes, or clears the Ticket's own title and description. A string sets or replaces a member, JSON `null` clears it, and an omitted member keeps its value; at least one member is required. When set, the Ticket's title and description represent it instead of those of its CVE. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or refreshes its priority. A request whose values equal the stored ones is an idempotent success. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
+ * @summary Update Ticket
+ */
+export const updateTicket = async (
+  ticketId: string,
+  ticketUpdateRequest: TicketUpdateRequest,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<TicketDetailResponse> => {
+  return apiRequest<TicketDetailResponse>(getUpdateTicketUrl(ticketId), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers,
+    ),
+    body: JSON.stringify(ticketUpdateRequest),
+  });
+};
+
+export const getUpdateTicketMutationKey = () => ["updateTicket"] as const;
+
+export const getUpdateTicketMutationOptions = <
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTicket>>,
+    TError,
+    UpdateTicketMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiRequest>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTicket>>,
+  TError,
+  UpdateTicketMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTicketMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTicket>>,
+    UpdateTicketMutationVariables
+  > = (props) => {
+    const { ticketId, data } = props ?? {};
+
+    return updateTicket(ticketId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTicketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTicket>>
+>;
+export type UpdateTicketMutationBody = TicketUpdateRequest;
+export type UpdateTicketMutationError = ErrorType<
+  ErrorResponse | ValidationErrorResponse
+>;
+export type UpdateTicketMutationVariables = {
+  ticketId: string;
+  data: TicketUpdateRequest;
+};
+
+/**
+ * Sets, changes, or clears the Ticket's own title and description. A string sets or replaces a member, JSON `null` clears it, and an omitted member keeps its value; at least one member is required. When set, the Ticket's title and description represent it instead of those of its CVE. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or refreshes its priority. A request whose values equal the stored ones is an idempotent success. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
+ * @summary Update Ticket
+ * @route PATCH /api/v1/tickets/{ticket_id}
+ */
+export const useUpdateTicket = <
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTicket>>,
+      TError,
+      UpdateTicketMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTicket>>,
+  TError,
+  UpdateTicketMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateTicketMutationOptions(options), queryClient);
+};
 export const getSetTicketSeverityUrl = (ticketId: string) => {
   return `/api/v1/tickets/${encodeURIComponent(String(ticketId))}/severity`;
 };

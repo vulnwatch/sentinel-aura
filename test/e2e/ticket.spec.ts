@@ -2994,6 +2994,47 @@ test.describe("the audit log", () => {
     await expect(event(page, "fictional-openssl")).toHaveCount(0);
   });
 
+  test("shows the changes of the Ticket's own title and description, which the kind Title and description keeps alone", async ({
+    page,
+  }) => {
+    // asmith creates SNTL-21 with a title and a description, and bwilson
+    // changes its title; bwilson gives SNTL-22 a description (Sentinel
+    // docs/features/platform/example-dataset.md, Tickets).
+    await signIn(page);
+    await page.goto("/tickets/SNTL-21/audit-log?kind=text");
+
+    await expect(
+      event(
+        page,
+        "Bob Wilson changed the title of the Ticket from “Fictional memory corruption reported upstream” to “Fictional heap overflow in fictional-lz4”",
+      ),
+    ).toBeVisible();
+    await expect(
+      event(
+        page,
+        "Alice Smith set the title of the Ticket to “Fictional memory corruption reported upstream”",
+      ),
+    ).toBeVisible();
+    await expect(
+      event(
+        page,
+        "Alice Smith set the description of the Ticket to “Reported on a fictional upstream issue tracker before any CVE was requested.”",
+      ),
+    ).toBeVisible();
+    await expect(events(page)).toHaveCount(3);
+    await expectAccessible(page);
+
+    await page.goto("/tickets/SNTL-22/audit-log?kind=text");
+
+    await expect(
+      event(
+        page,
+        "Bob Wilson set the description of the Ticket to “Reported a second time by a fictional partner; tracked in SNTL-21.”",
+      ),
+    ).toBeVisible();
+    await expect(events(page)).toHaveCount(1);
+  });
+
   test("says in the period when a date lacks some of its parts", async ({
     page,
   }) => {

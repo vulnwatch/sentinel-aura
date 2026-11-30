@@ -13,7 +13,7 @@ import type { TicketSortField } from "./ticket-sort-field";
 
 export type ListTicketsParams = {
   /**
-   * Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. Outer whitespace is trimmed; `%`, `_`, and backslash are literal.
+   * Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. The Ticket's own title and the title of its CVE: case-insensitive substring; descriptions are not searched. Outer whitespace is trimmed; `%`, `_`, and backslash are literal.
    * @maxLength 500
    */
   search?: string;

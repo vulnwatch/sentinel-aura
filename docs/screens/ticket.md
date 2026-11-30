@@ -113,7 +113,7 @@ confidential Ticket sees its access grants, whatever their capabilities
   |---|---|---|
   | `search` | The search term, at most 500 characters, without surrounding whitespace and without U+0000 (Sentinel `docs/api-spec.md`, Query Parameter Length Limit; Inadmissible Characters in Request Input) | No search |
   | `actor` | `system`, or the `id` of a user, a UUID in lower case, never the username, which can change and can be `system` (Sentinel `docs/features/tickets/ticket-audit-log.md`, List Ticket Events; Sentinel `docs/api-spec.md`, User Identifier Resolution) | Any actor |
-  | `kind` | One or more of `status`, `assignment`, `packages`, `cve`, `priority`, `confidentiality`, `references` (Audit log) | Every kind |
+  | `kind` | One or more of `status`, `assignment`, `packages`, `cve`, `priority`, `confidentiality`, `references`, `text` (Audit log) | Every kind |
   | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to 30 Dec 9999; `from` not after `to` | No bound |
   | `page` | A whole number from 1 to 2147483647 (Sentinel `docs/api-spec.md`, Pagination) | The first page |
 
@@ -890,6 +890,7 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
     | Priority | `priority_changed` |
     | Confidentiality | `confidentiality_changed`, `coordinated_release_changed`, `access_grant_added`, `access_grant_removed` |
     | References | `reference_added`, `reference_deleted`, `reference_url_changed`, `reference_type_changed`, `reference_title_changed`, `reference_description_changed` |
+    | Title and description | `title_changed`, `description_changed` |
 
   - **Period**, the date fields From and To (`docs/behaviors.md`, Input),
     each with its calendar, which send `from_date` and `to_date` (Sentinel
@@ -975,6 +976,7 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
   | `reference_url_changed` | "changed the address of a reference from https://… to https://…" |
   | `reference_type_changed` | "changed the type of https://… from Article to Advisory", a type without a value being Uncategorized (Sentinel `docs/features/tickets/ticket-references.md`, ReferenceType) |
   | `reference_title_changed`, `reference_description_changed` | "changed the title of https://… from “Fictional advisory draft” to “Fictional advisory”"; "set the title of https://… to “…”" without an earlier one; "removed the title “…” of https://…" without a new one; and so for the description |
+  | `title_changed`, `description_changed` | "changed the title of the Ticket from “Fictional memory corruption reported upstream” to “Fictional heap overflow in fictional-lz4”"; "set the title of the Ticket to “…”" without an earlier one; "removed the title “…” of the Ticket" without a new one; and so for the description: the Ticket's own text, which Sentinel records whole (Sentinel `docs/features/tickets/ticket-audit-log.md`, Event Type Contract) |
 
   An event whose fields lack what its sentence needs, such as a
   `status_change` into Ignored recorded before the reason existed, says what
@@ -1144,8 +1146,9 @@ Revert Duplicate Status; Rerun Ticket Convergence; Sentinel
   from 2 characters, the first 20 Tickets that List Tickets, `GET
   /api/v1/tickets`, returns for the term as `search`, by identifier, with
   `sort_by=ticket_id` and `sort_order=asc`, which matches the identifier, the
-  CVE ID, the names of the packages, and the external identifiers of a Ticket
-  (Sentinel `docs/features/tickets/tickets.md`, Search; List Tickets); "No
+  CVE ID, the names of the packages, the external identifiers, the Ticket's
+  own title, and the title of the CVE of a Ticket (Sentinel
+  `docs/features/tickets/tickets.md`, Search; List Tickets); "No
   Tickets match." without one, and "The first 20 of 63 Tickets that match.
   Type more to narrow them." when more match. Each option has two lines: the
   identifier at weight 500, followed by the lock of a confidential Ticket

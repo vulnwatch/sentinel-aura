@@ -17,7 +17,9 @@ import type {
 
 import type {
   ErrorResponse,
+  ListMyTicketEventsParams,
   ListTicketEventsParams,
+  OwnTicketAuditListResponse,
   TicketActorListResponse,
   TicketAuditListResponse,
   ValidationErrorResponse,
@@ -457,6 +459,218 @@ export function useListTicketActors<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getListTicketActorsQueryOptions(ticketId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListMyTicketEventsUrl = (params?: ListMyTicketEventsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["event_type"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/users/me/tickets/audit-log?${stringifiedParams}`
+    : `/api/v1/users/me/tickets/audit-log`;
+};
+
+/**
+ * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
+ * @summary List my Ticket audit events
+ */
+export const listMyTicketEvents = async (
+  params?: ListMyTicketEventsParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<OwnTicketAuditListResponse> => {
+  return apiRequest<OwnTicketAuditListResponse>(
+    getListMyTicketEventsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListMyTicketEventsQueryKey = (
+  params?: ListMyTicketEventsParams,
+) => {
+  return [
+    `/api/v1/users/me/tickets/audit-log`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListMyTicketEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyTicketEvents>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListMyTicketEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyTicketEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListMyTicketEventsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMyTicketEvents>>
+  > = ({ signal }) => listMyTicketEvents(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyTicketEvents>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListMyTicketEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyTicketEvents>>
+>;
+export type ListMyTicketEventsQueryError = ErrorType<
+  ErrorResponse | ValidationErrorResponse
+>;
+
+/**
+ * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
+ * @summary List my Ticket audit events
+ * @route GET /api/v1/users/me/tickets/audit-log
+ */
+export function useListMyTicketEvents<
+  TData = Awaited<ReturnType<typeof listMyTicketEvents>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params: undefined | ListMyTicketEventsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyTicketEvents>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyTicketEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listMyTicketEvents>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
+ * @summary List my Ticket audit events
+ * @route GET /api/v1/users/me/tickets/audit-log
+ */
+export function useListMyTicketEvents<
+  TData = Awaited<ReturnType<typeof listMyTicketEvents>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListMyTicketEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyTicketEvents>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyTicketEvents>>,
+          TError,
+          Awaited<ReturnType<typeof listMyTicketEvents>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
+ * @summary List my Ticket audit events
+ * @route GET /api/v1/users/me/tickets/audit-log
+ */
+export function useListMyTicketEvents<
+  TData = Awaited<ReturnType<typeof listMyTicketEvents>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListMyTicketEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyTicketEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
+ * @summary List my Ticket audit events
+ * @route GET /api/v1/users/me/tickets/audit-log
+ */
+export function useListMyTicketEvents<
+  TData = Awaited<ReturnType<typeof listMyTicketEvents>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListMyTicketEventsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyTicketEvents>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListMyTicketEventsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
