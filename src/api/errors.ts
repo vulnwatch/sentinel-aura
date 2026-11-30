@@ -537,9 +537,9 @@ export function presentSetSeverityFailure(
 }
 
 // The message of a CVE ID that does not have the form of the contract,
-// which the form of Associate CVE… checks before sending it, and which
-// Sentinel answers with 422 CVE_INVALID_FORMAT (Sentinel
-// docs/features/tickets/tickets.md, Associate CVE).
+// which the forms of Associate CVE… and Create Ticket check before sending
+// it, and which Sentinel answers with 422 CVE_INVALID_FORMAT (Sentinel
+// docs/features/tickets/tickets.md, Associate CVE; Create Ticket).
 export const MESSAGE_CVE_ID_FORMAT = "Enter a CVE ID, such as CVE-2099-1234.";
 
 // The canonical identity of a Ticket, as the link to a Ticket that another
@@ -547,21 +547,23 @@ export const MESSAGE_CVE_ID_FORMAT = "Enter a CVE ID, such as CVE-2099-1234.";
 // Resolution).
 const CANONICAL_TICKET_ID = /^SNTL-[1-9][0-9]*$/;
 
-// The error of the CVE ID of Associate CVE… at its field: its message, and,
-// for a CVE that another Ticket holds, that Ticket, which the message names
-// last, before its period, and which the field shows as a link to it.
+// The error of the CVE ID of Associate CVE… or Create Ticket at its field:
+// its message, and, for a CVE that another Ticket holds, that Ticket, which
+// the message names last, before its period, and which the field shows as a
+// link to it.
 export interface CveIdError {
   message: string;
   holder: string | undefined;
 }
 
-// The error of the CVE ID that a failure of Associate CVE states, or
-// undefined for a failure of the form: 422 CVE_INVALID_FORMAT, and 409
-// TICKET_CVE_CONFLICT, for a CVE that another Ticket holds, which names that
-// Ticket by the existing_ticket_id of the response when it has the form
-// SNTL-{n}. That Ticket can be one that the user does not see, whose screen
-// then shows Not found (Sentinel docs/features/tickets/tickets.md, CVE
-// Resolution Behavior; Identifier Disclosure Boundary).
+// The error of the CVE ID that a failure of Associate CVE or Create Ticket
+// states, or undefined for a failure of the form: 422 CVE_INVALID_FORMAT,
+// and 409 TICKET_CVE_CONFLICT, for a CVE that another Ticket holds, which
+// names that Ticket by the existing_ticket_id of the response when it has
+// the form SNTL-{n}. That Ticket can be one that the user does not see,
+// whose screen then shows Not found (Sentinel
+// docs/features/tickets/tickets.md, CVE Resolution Behavior; Identifier
+// Disclosure Boundary).
 export function cveIdError(
   failure: RequestFailure,
   cveId: string,
@@ -623,6 +625,20 @@ export function presentLeftAssociateCveFailure(
   const atField = cveIdError(failure, cveId);
   return atField === undefined
     ? presentAssociateCveFailure(failure, ticketId)
+    : { message: atField.message, reference: undefined, unconfirmed: false };
+}
+
+// The presentation of a failure of Create Ticket that ends after the user
+// left the Ticket list, in the message area of the screen that the user is
+// on (docs/screens/ticket-list.md, States): the error of its CVE ID as an
+// error, and every other failure as a change.
+export function presentLeftCreateTicketFailure(
+  failure: RequestFailure,
+  cveId: string,
+): ChangeFailurePresentation | undefined {
+  const atField = cveId === "" ? undefined : cveIdError(failure, cveId);
+  return atField === undefined
+    ? presentChangeFailure(failure)
     : { message: atField.message, reference: undefined, unconfirmed: false };
 }
 

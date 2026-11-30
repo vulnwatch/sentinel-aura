@@ -712,8 +712,11 @@ it:
 
 Every other action asks for no confirmation, routine Ticket work included,
 such as assigning a Ticket or changing its priority: another action reverses
-it. A change can be undone in the UI when any user can undo it there: one
-that the acting user cannot reverse, because reversing it needs a capability
+it. Neither does creating a record, also one that no action deletes, such as
+a Ticket: the user asked for the record, whose screen opens with it (Outcome
+of a Change), and a Ticket created by mistake is ignored. A change can be
+undone in the UI when any user can undo it there: one that the acting user
+cannot reverse, because reversing it needs a capability
 that they lack, asks for no confirmation when another user can reverse it,
 and neither does one that takes more than one action to reverse. The
 navigations that the session forces ask nothing (Session State), and

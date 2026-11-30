@@ -1534,9 +1534,18 @@ states it, such as that of a Ticket; the other audit logs are tables
   columns, each as wide as its widest row, the first at the start and the
   second at the end of the form, 40 px apart at least, with its fields 20 px
   apart; where its place is narrower, they are one column, the first above
-  the second.
+  the second. Two short fields of which one decides the other, such as the
+  CVE ID of a new Ticket and its severity, which a CVE ID disables, can share
+  a row in a form of one column: each half the width, 12 px apart, aligned
+  at their tops, each with its description and its error below its own
+  control; where the form is narrower than 412 px, they are one column, the
+  first above the second.
 - Each field has its label above it, in `text-15`, weight 500; a field that
   may stay empty adds " (optional)" to its label in `fg-muted`, at weight 400.
+  A field that may stay empty only while another field holds a value, such
+  as the title of a new Ticket, which a CVE ID can take the place of, adds
+  nothing to its label and states the condition in its description; a form
+  that holds neither shows its error at that field.
   The control is 40 px high, on `surface`, with a `border-strong` boundary, a
   6 px radius, and 16 px of side padding; its description follows it in
   `text-13` and `fg-muted`.
@@ -1568,7 +1577,11 @@ states it, such as that of a Ticket; the other audit logs are tables
   their read fails, the loading indicator or the message of the failure
   shows in their place, as does, in a combobox, a line such as "No users
   match." when none matches; a select keeps the options that do not depend
-  on the read. A
+  on the read. A select whose value another field sets while it holds a
+  value, such as the severity of a new Ticket with a CVE ID, is disabled, at
+  60 % opacity as a disabled button is, and shows in place of a value what
+  sets it, in `fg-muted`, such as "From the CVE"; it keeps its choice for
+  when that field is empty again. A
   checkbox or a radio button is 16 px, with a `border-strong` boundary, a
   4 px radius or round, and when selected an `accent` fill with its mark,
   `check` or a dot of 6 px, in `on-accent`; a date field shows its parts as
@@ -1686,6 +1699,14 @@ states it, such as that of a Ticket; the other audit logs are tables
   (`docs/behaviors.md`, Accessibility, Announcements). A choice among a few
   short values that need no meaning, such as the values of a metric of a CVSS
   vector, is a segmented control instead (above).
+- A checkbox that stands alone in a form, a choice that the user turns on,
+  such as Confidential for a new Ticket, shows as an option of a group of
+  radio buttons does: its box, then, 8 px later, its label in `text-15`, and
+  below the label its meaning in `text-13`, `fg-muted`. The box and its label
+  are its target, with the focus ring around the box on keyboard focus;
+  assistive technologies read the label as its name and its meaning as its
+  description. Read-only, as while the change that sends it is in progress,
+  it keeps its look and the focus.
 - A field whose value users copy character by character, such as a CVSS
   vector, shows its value in monospace (Font).
 - A select of a value of a record within the line of the record, whose

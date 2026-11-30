@@ -45,6 +45,9 @@ export type TextFieldProps = FieldProps & {
 export type TextAreaFieldProps = FieldProps & {
   // The text area, which a form focuses when the field has an error.
   inputRef?: Ref<HTMLTextAreaElement>;
+  // The error of the field, which the form holds, or undefined, as for a
+  // single-line field (TextFieldProps).
+  error?: ReactNode;
 };
 
 // The control of a field: 40 px high, or at least 88 px for three lines of
@@ -144,10 +147,15 @@ export function TextAreaField({
   optional = false,
   description,
   inputRef,
+  error,
   ...props
 }: TextAreaFieldProps) {
   return (
-    <AriaTextField {...props} className="flex flex-col gap-1.5">
+    <AriaTextField
+      {...props}
+      {...heldError(error)}
+      className="flex flex-col gap-1.5"
+    >
       <FieldLabel label={label} optional={optional} />
       <TextArea
         ref={inputRef}
@@ -155,7 +163,7 @@ export function TextAreaField({
         className={`min-h-22 resize-y py-2 data-invalid:py-1.75 ${CONTROL}`}
       />
       <FieldDescription text={description} />
-      <FieldErrorMessage />
+      <FieldErrorMessage error={error} />
     </AriaTextField>
   );
 }
