@@ -32,6 +32,8 @@ export const ListTicketEventsEventTypeItem = {
   cvss_assessment_changed: "cvss_assessment_changed",
   product_eligibility_changed: "product_eligibility_changed",
   confidentiality_changed: "confidentiality_changed",
+  title_changed: "title_changed",
+  description_changed: "description_changed",
   coordinated_release_changed: "coordinated_release_changed",
   access_grant_added: "access_grant_added",
   access_grant_removed: "access_grant_removed",

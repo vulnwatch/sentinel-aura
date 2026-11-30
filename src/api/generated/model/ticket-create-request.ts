@@ -19,8 +19,15 @@ import type { SeverityValue } from "./severity-value";
  * field accepts only a JSON boolean (`docs/api-spec.md`, JSON Request
  * Body Scalar Types). A non-null `coordinated_release_at` without
  * `is_confidential: true` fails with the global `422 VALIDATION_ERROR`.
+ * `title` and `description` are nullable, and omitting either equals
+ * sending `null`; an empty, whitespace-only, or over-length string fails
+ * with the global `422 VALIDATION_ERROR`.
  */
 export interface TicketCreateRequest {
+  /** The Ticket's own title: 1-256 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the title of its CVE. Accepted with and without `cve_id`. Omitted or `null` creates the Ticket without a title. */
+  title?: string | null;
+  /** The Ticket's own description: 1-4096 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the description of its CVE. Omitted or `null` creates the Ticket without a description. */
+  description?: string | null;
   /** CVE identifier to associate (e.g. `CVE-2024-1234`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters; otherwise `422 CVE_INVALID_FORMAT`. An empty string is rejected the same way: omit the field or send `null` for no CVE. An unknown CVE is created as a placeholder record. */
   cve_id?: string | null;
   /** Initial manual severity: `critical`, `high`, `medium`, `low`, or `none` (CVSS score 0.0, informational). Omitted or `null` leaves it unresolved. Not allowed together with `cve_id` (`409 TICKET_SEVERITY_DERIVED`): severity is then derived from CVSS. */

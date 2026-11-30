@@ -17,6 +17,9 @@ import type { UserReference } from "./user-reference";
  *
  * Provides enough information for table views without the package
  * tree: `package_names` replaces it with the included package names.
+ * It carries the Ticket's own `title` but neither the Ticket's
+ * description nor, in `cve`, the CVE's (`docs/features/tickets/tickets.md`,
+ * Title and Description, No description in a list).
  */
 export interface TicketSummary {
   /** Canonical Ticket identity (`SNTL-{n}`). */
@@ -41,6 +44,8 @@ export interface TicketSummary {
   priority_automatic_basis: PriorityBasis;
   /** Current assignee, or `null` if unassigned. */
   assignee: UserReference | null;
+  /** The Ticket's own title, or `null` when it has none. When set, it represents the Ticket instead of `cve.title`; when `null`, `cve.title` does, if any. Plain text, returned exactly as stored. */
+  title: string | null;
   /** Summary of the associated CVE, or `null` if no CVE. */
   cve: CVESummary | null;
   /** Canonical identity (`SNTL-{n}`) of the Ticket this Ticket duplicates, or `null`. Only the identifier is exposed: following it applies ordinary accessibility and may return `404 TICKET_NOT_FOUND`. */

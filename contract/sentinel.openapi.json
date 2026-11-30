@@ -3,7 +3,7 @@
   "info": {
     "title": "Sentinel",
     "description": "Security update management platform for SUSE/openSUSE distributions",
-    "version": "0.29.0"
+    "version": "0.30.0"
   },
   "paths": {
     "/health": {
@@ -3894,6 +3894,8 @@
                   "cvss_assessment_changed",
                   "product_eligibility_changed",
                   "confidentiality_changed",
+                  "title_changed",
+                  "description_changed",
                   "coordinated_release_changed",
                   "access_grant_added",
                   "access_grant_removed",
@@ -4130,6 +4132,184 @@
         }
       }
     },
+    "/api/v1/users/me/tickets/audit-log": {
+      "get": {
+        "tags": [
+          "Ticket Audit Log"
+        ],
+        "summary": "List my Ticket audit events",
+        "description": "Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).",
+        "operationId": "list_my_ticket_events_api_v1_users_me_tickets_audit_log_get",
+        "parameters": [
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "status_change",
+                  "assignment",
+                  "duplicate_set",
+                  "duplicate_removed",
+                  "duplicate_target_changed",
+                  "package_added",
+                  "package_maintainer_added",
+                  "package_excluded",
+                  "package_restored",
+                  "track_status_changed",
+                  "track_excluded",
+                  "track_restored",
+                  "product_released",
+                  "product_excluded",
+                  "product_restored",
+                  "ticket_created",
+                  "cve_associated",
+                  "severity_changed",
+                  "priority_changed",
+                  "cvss_assessment_changed",
+                  "product_eligibility_changed",
+                  "confidentiality_changed",
+                  "title_changed",
+                  "description_changed",
+                  "coordinated_release_changed",
+                  "access_grant_added",
+                  "access_grant_removed",
+                  "reference_added",
+                  "reference_deleted",
+                  "reference_url_changed",
+                  "reference_type_changed",
+                  "reference_title_changed",
+                  "reference_description_changed"
+                ],
+                "maxLength": 500
+              },
+              "description": "Filter by event type. Repeatable; OR semantics. Invalid values are ignored.",
+              "title": "Event Type"
+            },
+            "description": "Filter by event type. Repeatable; OR semantics. Invalid values are ignored."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Case-insensitive literal substring search across comment, old_value, new_value, and detail.",
+              "title": "Search",
+              "maxLength": 500
+            },
+            "description": "Case-insensitive literal substring search across comment, old_value, new_value, and detail."
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ISO 8601 date/datetime; inclusive lower bound.",
+              "title": "From Date",
+              "maxLength": 500
+            },
+            "description": "ISO 8601 date/datetime; inclusive lower bound."
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ISO 8601 date/datetime; inclusive upper bound.",
+              "title": "To Date",
+              "maxLength": 500
+            },
+            "description": "ISO 8601 date/datetime; inclusive upper bound."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "Page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page; maximum 100.",
+              "default": 20,
+              "title": "Per Page"
+            },
+            "description": "Items per page; maximum 100."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnTicketAuditListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATE_RANGE_INVERTED`: `from_date` is after `to_date`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_NOT_AUTHENTICATED`: no credential was sent, or the credential is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`VALIDATION_ERROR`: the request fails validation; `errors` lists each invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: unhandled server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets": {
       "get": {
         "tags": [
@@ -4145,11 +4325,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. Outer whitespace is trimmed; `%`, `_`, and backslash are literal.",
+              "description": "Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. The Ticket's own title and the title of its CVE: case-insensitive substring; descriptions are not searched. Outer whitespace is trimmed; `%`, `_`, and backslash are literal.",
               "title": "Search",
               "maxLength": 500
             },
-            "description": "Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. Outer whitespace is trimmed; `%`, `_`, and backslash are literal."
+            "description": "Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. The Ticket's own title and the title of its CVE: case-insensitive substring; descriptions are not searched. Outer whitespace is trimmed; `%`, `_`, and backslash are literal."
           },
           {
             "name": "status",
@@ -4483,7 +4663,7 @@
           "Tickets"
         ],
         "summary": "Create Ticket",
-        "description": "Creates a Ticket manually, optionally associated with a CVE (an unknown CVE is created as a placeholder record), with an initial manual severity (only without a CVE), as confidential, and with an initial Coordinated Release Date (only when confidential, and not before the creation instant of the Ticket). A creator eligible to be the assignee of the new Ticket (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential) is assigned and the Ticket starts in `analysis`; otherwise it starts `new` and unassigned. Returns the created Ticket detail. Requires `create_ticket`; supplying `is_confidential` (`true` or `false`) additionally requires `manage_confidentiality`.",
+        "description": "Creates a Ticket manually, optionally associated with a CVE (an unknown CVE is created as a placeholder record), with a title and a description of its own, with an initial manual severity (only without a CVE), as confidential, and with an initial Coordinated Release Date (only when confidential, and not before the creation instant of the Ticket). A creator eligible to be the assignee of the new Ticket (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential) is assigned and the Ticket starts in `analysis`; otherwise it starts `new` and unassigned. Returns the created Ticket detail. Requires `create_ticket`; supplying `is_confidential` (`true` or `false`) additionally requires `manage_confidentiality`.",
         "operationId": "create_ticket_api_v1_tickets_post",
         "requestBody": {
           "required": true,
@@ -4612,6 +4792,102 @@
           },
           "401": {
             "description": "`AUTH_NOT_AUTHENTICATED`: no credential was sent, or the credential is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`TICKET_NOT_FOUND`: Ticket identifier is malformed, does not exist, or identifies a Ticket inaccessible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`VALIDATION_ERROR`: the request fails validation; `errors` lists each invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: unhandled server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "Update Ticket",
+        "description": "Sets, changes, or clears the Ticket's own title and description. A string sets or replaces a member, JSON `null` clears it, and an omitted member keeps its value; at least one member is required. When set, the Ticket's title and description represent it instead of those of its CVE. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or refreshes its priority. A request whose values equal the stored ones is an idempotent success. Returns the post-mutation Ticket detail. Requires `triage_ticket`.",
+        "operationId": "update_ticket_api_v1_tickets__ticket_id__patch",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.",
+              "examples": [
+                "SNTL-42"
+              ],
+              "title": "Ticket Id"
+            },
+            "description": "Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TicketUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_NOT_AUTHENTICATED`: no credential was sent, or the credential is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`AUTH_INSUFFICIENT_PERMISSION`: the caller lacks the required capability. `AUTH_CROSS_ORIGIN_REJECTED`: a browser sent the request for a page of an origin that is neither the API's own nor a configured browser client.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12857,18 +13133,6 @@
             "title": "Title",
             "description": "Brief summary (at most 256 characters): the CNA title or the GitHub advisory summary, whichever source wrote last; `null` if no source provides one."
           },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description",
-            "description": "Vulnerability description."
-          },
           "cna": {
             "anyOf": [
               {
@@ -12885,11 +13149,10 @@
         "required": [
           "cve_id",
           "title",
-          "description",
           "cna"
         ],
         "title": "CVESummary",
-        "description": "Compact CVE representation for list views."
+        "description": "Compact CVE representation for list views, without the description\n(`docs/features/tickets/tickets.md`, Title and Description, No\ndescription in a list)."
       },
       "CVEWeaknessResponse": {
         "properties": {
@@ -15728,6 +15991,139 @@
           "not_applicable"
         ]
       },
+      "OwnTicketAuditEventData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ticket_id": {
+            "type": "string",
+            "title": "Ticket Id",
+            "description": "Canonical Ticket identity (`SNTL-{n}`).",
+            "examples": [
+              "SNTL-42"
+            ]
+          },
+          "cve_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cve Id",
+            "description": "Identifier of the CVE that the Ticket is currently associated with, or `null` for a Ticket without a CVE. Current Ticket state, not its state when the event was recorded.",
+            "examples": [
+              "CVE-2026-1234"
+            ]
+          },
+          "is_confidential": {
+            "type": "boolean",
+            "title": "Is Confidential",
+            "description": "Whether the Ticket is currently confidential. Current Ticket state, not its state when the event was recorded."
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/TicketAuditEventType"
+          },
+          "old_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Value",
+            "description": "Previous value, as its event type records it. An enumerated value is recorded as stored, which can differ from the lowercase form that other fields use: for example `New` for a Ticket status, `High` for a severity, `P1` for a priority, `AFFECTED` for a track status, and `advisory` for a reference type."
+          },
+          "new_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Value",
+            "description": "New value, as its event type records it. An enumerated value is recorded as stored, which can differ from the lowercase form that other fields use: for example `New` for a Ticket status, `High` for a severity, `P1` for a priority, `AFFECTED` for a track status, and `advisory` for a reference type."
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/UserReference",
+            "description": "The caller's complete current User reference."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ticket_id",
+          "cve_id",
+          "is_confidential",
+          "event_type",
+          "old_value",
+          "new_value",
+          "comment",
+          "detail",
+          "created_at",
+          "actor"
+        ],
+        "title": "OwnTicketAuditEventData",
+        "description": "One of the caller's own Ticket audit events\n(`docs/features/tickets/ticket-audit-log.md`, List My Ticket Events).\n\nThe fields of a List Ticket Events item (`TicketAuditEventData`) plus\ntwo fields of its Ticket; `actor` is always the caller's complete\ncurrent User reference, never `null`."
+      },
+      "OwnTicketAuditListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OwnTicketAuditEventData"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "OwnTicketAuditListResponse",
+        "description": "Response body for `GET /api/v1/users/me/tickets/audit-log`."
+      },
       "PackageAdditionRequest": {
         "properties": {
           "package_name": {
@@ -17539,6 +17935,8 @@
           "cvss_assessment_changed",
           "product_eligibility_changed",
           "confidentiality_changed",
+          "title_changed",
+          "description_changed",
           "coordinated_release_changed",
           "access_grant_added",
           "access_grant_removed",
@@ -17550,7 +17948,7 @@
           "reference_description_changed"
         ],
         "title": "TicketAuditEventType",
-        "description": "Semantic Ticket event recorded in `TicketAuditEvent.event_type`.\n\nCategory B \u2014 classification (Python Enum only; stored in\n`TicketAuditEvent.event_type`, VARCHAR(50); adding a value requires\nonly a code change). A closed inventory of exactly 31 values; an\nexplicit no-event boundary is never represented by an additional\nvalue. See `docs/data-model.md` (TicketAuditEventType Enum) and\n`docs/features/tickets/ticket-audit-log.md` (Event Type Contract)."
+        "description": "Semantic Ticket event recorded in `TicketAuditEvent.event_type`.\n\nCategory B \u2014 classification (Python Enum only; stored in\n`TicketAuditEvent.event_type`, VARCHAR(50); adding a value requires\nonly a code change). A closed inventory of exactly 33 values; an\nexplicit no-event boundary is never represented by an additional\nvalue. See `docs/data-model.md` (TicketAuditEventType Enum) and\n`docs/features/tickets/ticket-audit-log.md` (Event Type Contract)."
       },
       "TicketAuditListResponse": {
         "properties": {
@@ -17688,6 +18086,40 @@
       },
       "TicketCreateRequest": {
         "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The Ticket's own title: 1-256 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the title of its CVE. Accepted with and without `cve_id`. Omitted or `null` creates the Ticket without a title.",
+            "examples": [
+              "Fictional authentication bypass in fictional-openssh"
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "The Ticket's own description: 1-4096 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the description of its CVE. Omitted or `null` creates the Ticket without a description.",
+            "examples": [
+              "Reported privately by a fictional researcher."
+            ]
+          },
           "cve_id": {
             "anyOf": [
               {
@@ -17746,7 +18178,7 @@
         },
         "type": "object",
         "title": "TicketCreateRequest",
-        "description": "Request body of `POST /api/v1/tickets`.\n\nSee `docs/features/tickets/tickets.md` (Create Ticket). Every field is\noptional. `cve_id` carries no enforced schema constraint, so any string \u2014\nincluding an empty or over-length one \u2014 reaches the endpoint's\n`422 CVE_INVALID_FORMAT` check after the `manage_confidentiality`\ncheck; the grammar is only published on its string alternative\n(`_CVE_ID_SCHEMA`). An omitted `is_confidential` stays\n`MISSING` (`docs/conventions.md`, Omitted Values), distinct from an\nexplicit `false`, because the field-level `manage_confidentiality`\ncheck is presence-based; it creates a non-confidential Ticket. The\nfield accepts only a JSON boolean (`docs/api-spec.md`, JSON Request\nBody Scalar Types). A non-null `coordinated_release_at` without\n`is_confidential: true` fails with the global `422 VALIDATION_ERROR`."
+        "description": "Request body of `POST /api/v1/tickets`.\n\nSee `docs/features/tickets/tickets.md` (Create Ticket). Every field is\noptional. `cve_id` carries no enforced schema constraint, so any string \u2014\nincluding an empty or over-length one \u2014 reaches the endpoint's\n`422 CVE_INVALID_FORMAT` check after the `manage_confidentiality`\ncheck; the grammar is only published on its string alternative\n(`_CVE_ID_SCHEMA`). An omitted `is_confidential` stays\n`MISSING` (`docs/conventions.md`, Omitted Values), distinct from an\nexplicit `false`, because the field-level `manage_confidentiality`\ncheck is presence-based; it creates a non-confidential Ticket. The\nfield accepts only a JSON boolean (`docs/api-spec.md`, JSON Request\nBody Scalar Types). A non-null `coordinated_release_at` without\n`is_confidential: true` fails with the global `422 VALIDATION_ERROR`.\n`title` and `description` are nullable, and omitting either equals\nsending `null`; an empty, whitespace-only, or over-length string fails\nwith the global `422 VALIDATION_ERROR`."
       },
       "TicketDetail": {
         "properties": {
@@ -17855,6 +18287,30 @@
               }
             ],
             "description": "Current assignee, or `null` if unassigned."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The Ticket's own title, or `null` when it has none. When set, it represents the Ticket instead of `cve.title`; when `null`, `cve.title` does, if any. Plain text, returned exactly as stored."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "The Ticket's own description, or `null` when it has none. When set, it represents the Ticket instead of `cve.description`; when `null`, `cve.description` does, if any. Plain text, returned exactly as stored."
           },
           "cve": {
             "anyOf": [
@@ -18021,6 +18477,8 @@
           "priority_override_at",
           "priority_automatic_basis",
           "assignee",
+          "title",
+          "description",
           "cve",
           "duplicate_of_ticket_id",
           "is_confidential",
@@ -18620,6 +19078,18 @@
             ],
             "description": "Current assignee, or `null` if unassigned."
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The Ticket's own title, or `null` when it has none. When set, it represents the Ticket instead of `cve.title`; when `null`, `cve.title` does, if any. Plain text, returned exactly as stored."
+          },
           "cve": {
             "anyOf": [
               {
@@ -18791,6 +19261,7 @@
           "priority_override_at",
           "priority_automatic_basis",
           "assignee",
+          "title",
           "cve",
           "duplicate_of_ticket_id",
           "is_confidential",
@@ -18807,7 +19278,49 @@
           "updated_at"
         ],
         "title": "TicketSummary",
-        "description": "Compact Ticket representation returned by the list endpoint.\n\nProvides enough information for table views without the package\ntree: `package_names` replaces it with the included package names."
+        "description": "Compact Ticket representation returned by the list endpoint.\n\nProvides enough information for table views without the package\ntree: `package_names` replaces it with the included package names.\nIt carries the Ticket's own `title` but neither the Ticket's\ndescription nor, in `cve`, the CVE's (`docs/features/tickets/tickets.md`,\nTitle and Description, No description in a list)."
+      },
+      "TicketUpdateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The Ticket's own title: 1-256 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the title of its CVE. Omitted keeps the title; `null` clears it, so that the title of the CVE, if any, represents the Ticket.",
+            "examples": [
+              "Fictional heap overflow in fictional-libarchive",
+              null
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "The Ticket's own description: 1-4096 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the description of its CVE. Omitted keeps the description; `null` clears it.",
+            "examples": [
+              "Reported by a fictional researcher."
+            ]
+          }
+        },
+        "type": "object",
+        "title": "TicketUpdateRequest",
+        "description": "Request body of `PATCH /api/v1/tickets/{ticket_id}`.\n\nSee `docs/features/tickets/tickets.md` (Update Ticket, Title and\nDescription). Partial update (`docs/api-spec.md`, Partial Update\nSemantics): an omitted member stays `MISSING` and keeps the stored\nvalue, JSON `null` clears it, and a string sets or replaces it; both\nmembers are nullable and published without a default. A body without\neither member, or an empty, whitespace-only, or over-length string,\nfails with the global `422 VALIDATION_ERROR`."
       },
       "TrackDetail": {
         "properties": {

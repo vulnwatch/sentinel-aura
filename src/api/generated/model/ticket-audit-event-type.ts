@@ -8,7 +8,7 @@
  *
  * Category B — classification (Python Enum only; stored in
  * `TicketAuditEvent.event_type`, VARCHAR(50); adding a value requires
- * only a code change). A closed inventory of exactly 31 values; an
+ * only a code change). A closed inventory of exactly 33 values; an
  * explicit no-event boundary is never represented by an additional
  * value. See `docs/data-model.md` (TicketAuditEventType Enum) and
  * `docs/features/tickets/ticket-audit-log.md` (Event Type Contract).
@@ -39,6 +39,8 @@ export const TicketAuditEventType = {
   cvss_assessment_changed: "cvss_assessment_changed",
   product_eligibility_changed: "product_eligibility_changed",
   confidentiality_changed: "confidentiality_changed",
+  title_changed: "title_changed",
+  description_changed: "description_changed",
   coordinated_release_changed: "coordinated_release_changed",
   access_grant_added: "access_grant_added",
   access_grant_removed: "access_grant_removed",

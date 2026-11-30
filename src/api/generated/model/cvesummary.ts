@@ -5,15 +5,15 @@
 import type { CNASummary } from "./cnasummary";
 
 /**
- * Compact CVE representation for list views.
+ * Compact CVE representation for list views, without the description
+ * (`docs/features/tickets/tickets.md`, Title and Description, No
+ * description in a list).
  */
 export interface CVESummary {
   /** CVE identifier (e.g. `CVE-2024-1234`). */
   cve_id: string;
   /** Brief summary (at most 256 characters): the CNA title or the GitHub advisory summary, whichever source wrote last; `null` if no source provides one. */
   title: string | null;
-  /** Vulnerability description. */
-  description: string | null;
   /** CNA that owns the CVE Record, with its display name; `null` when no CNA is recorded. */
   cna: CNASummary | null;
 }
