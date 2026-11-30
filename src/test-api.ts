@@ -139,7 +139,8 @@ export function signedIn(): Response {
 }
 
 // A fictional Ticket, as List Tickets returns it: SNTL-1, New, with a CVE,
-// unassigned, and a triage deadline, with the fields that a test sets. Its
+// without a title of its own, unassigned, and a triage deadline, with the
+// fields that a test sets. Its
 // automatic priority P2 follows from its High severity and the SSVC
 // exploitation poc of its CVE (Sentinel
 // docs/features/tickets/ticket-priority.md, Decision Table; Automatic
@@ -163,10 +164,10 @@ export function fictionalTicket(
       evidence: [{ kind: "ssvc_exploitation", value: "poc" }],
     },
     assignee: null,
+    title: null,
     cve: {
       cve_id: "CVE-2099-0001",
       title: "Fictional buffer overflow in fictional-curl",
-      description: "A fictional description.",
       cna: null,
     },
     duplicate_of_ticket_id: null,
@@ -187,8 +188,8 @@ export function fictionalTicket(
 }
 
 // A fictional Ticket, as Get Ticket returns it: SNTL-12, Analyzed, with a
-// CVE, assigned, without packages, its current phase Submission, with the
-// fields that a test sets. Its automatic priority P2 follows from its High
+// CVE, without a text of its own, assigned, without packages, its current
+// phase Submission, with the fields that a test sets. Its automatic priority P2 follows from its High
 // severity and the SSVC exploitation poc of its CVE (Sentinel
 // docs/features/tickets/ticket-priority.md, Decision Table; Automatic
 // Priority Basis).
@@ -218,6 +219,8 @@ export function fictionalTicketDetail(
       bot: false,
       avatar_url: null,
     },
+    title: null,
+    description: null,
     cve: fictionalCve(),
     duplicate_of_ticket_id: null,
     is_confidential: false,

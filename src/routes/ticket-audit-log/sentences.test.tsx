@@ -784,6 +784,56 @@ const SENTENCES: [
       `Alice Smith removed the description “A fictional description.” of ${READ_REFERENCE}`,
     ],
   ],
+  [
+    "title_changed",
+    [
+      {
+        event_type: "title_changed",
+        old_value: "Fictional memory corruption reported upstream",
+        new_value: "Fictional heap overflow in fictional-lz4",
+      },
+      {
+        event_type: "title_changed",
+        old_value: null,
+        new_value: "Fictional heap overflow in fictional-lz4",
+      },
+      {
+        event_type: "title_changed",
+        old_value: "Fictional heap overflow in fictional-lz4",
+        new_value: null,
+      },
+    ],
+    [
+      "Alice Smith changed the title of the Ticket from “Fictional memory corruption reported upstream” to “Fictional heap overflow in fictional-lz4”",
+      "Alice Smith set the title of the Ticket to “Fictional heap overflow in fictional-lz4”",
+      "Alice Smith removed the title “Fictional heap overflow in fictional-lz4” of the Ticket",
+    ],
+  ],
+  [
+    "description_changed",
+    [
+      {
+        event_type: "description_changed",
+        old_value: "Reported by a fictional partner.",
+        new_value: "Reported by a fictional researcher.",
+      },
+      {
+        event_type: "description_changed",
+        old_value: null,
+        new_value: "Reported by a fictional researcher.",
+      },
+      {
+        event_type: "description_changed",
+        old_value: "Reported by a fictional researcher.",
+        new_value: null,
+      },
+    ],
+    [
+      "Alice Smith changed the description of the Ticket from “Reported by a fictional partner.” to “Reported by a fictional researcher.”",
+      "Alice Smith set the description of the Ticket to “Reported by a fictional researcher.”",
+      "Alice Smith removed the description “Reported by a fictional researcher.” of the Ticket",
+    ],
+  ],
 ];
 
 describe("the sentences", () => {

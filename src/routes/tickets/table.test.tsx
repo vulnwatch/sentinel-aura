@@ -218,7 +218,6 @@ describe("the table", () => {
       cve: {
         cve_id: "CVE-2099-0018",
         title: "Fictional authentication bypass",
-        description: null,
         cna: null,
       },
       triage_due_at: new Date(Date.now() + 3.5 * DAY).toISOString(),
@@ -402,7 +401,6 @@ describe("the table", () => {
             cve: {
               cve_id: "CVE-2099-0006",
               title: null,
-              description: null,
               cna: null,
             },
           }),
@@ -433,7 +431,6 @@ describe("the table", () => {
             cve: {
               cve_id: "CVE-2099-0001",
               title,
-              description: null,
               cna: null,
             },
           }),

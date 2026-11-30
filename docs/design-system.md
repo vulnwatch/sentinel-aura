@@ -490,7 +490,7 @@ that the code imports ship.
 | A Ticket status, a milestone status, a status of a source of a CVE, a state of a request, or an event type that the pinned contract does not list | `circle-question-mark` |
 | Copy | `copy` |
 | A link to another site | `external-link` |
-| The kinds of event of the timeline of a Ticket: Status, Assignment, Packages, CVE and CVSS, Priority, Confidentiality, References | `circle-dot`, `user-check`, `package`, `gauge`, `flag`, `eye-off`, `link` |
+| The kinds of event of the timeline of a Ticket: Status, Assignment, Packages, CVE and CVSS, Priority, Confidentiality, References, Title and description | `circle-dot`, `user-check`, `package`, `gauge`, `flag`, `eye-off`, `link`, `letter-text` |
 
 A need that the table does not list takes the Lucide icon that names it best,
 and the change adds its row.
