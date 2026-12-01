@@ -897,8 +897,9 @@ also meets these requirements, which they cannot check:
   next older one where it was the newest, and after the last message to the
   element that had the focus before it entered the message area, or to the
   screen's heading when that element is gone or no element had it.
-- **Dialogs.** A dialog takes the focus when it opens: its first field, or in
-  a confirmation the button that keeps things as they are, Cancel or Keep
+- **Dialogs.** A dialog takes the focus when it opens: its first field that
+  is not disabled, such as the checkbox that disables the field before it
+  (`docs/design-system.md`, Forms), or in a confirmation the button that keeps things as they are, Cancel or Keep
   editing; a dialog without a field or a button, such as the explanation of a
   priority (`docs/design-system.md`, Priority), takes the focus itself, and so
   do a popover that shows the details of a record before its actions

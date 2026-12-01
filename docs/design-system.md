@@ -929,7 +929,8 @@ the title of its CVE, `cve.title`, and its description is its own
   this one text, as plain text, without saying whose it is: a screen that
   shows the Ticket's own title or description does not show the CVE's in
   another place. A form in which a user writes the Ticket's own text says
-  that it takes the place of the CVE's.
+  that it takes the place of the CVE's, and may show the CVE's text beside
+  its field, where the user chooses between the two (Forms).
 - Without either text, the title is an absent value (`docs/behaviors.md`,
   Absent Values): an en dash in a table cell, the word that the screen
   document gives it elsewhere, such as "No title" as a heading, and nothing
@@ -1427,7 +1428,10 @@ states it, such as that of a Ticket; the other audit logs are tables
   Tooltips).
 - A field that a user can change shows that user a pencil at the end of its
   line: an icon button of 24 px with `pencil` at 14 px, named by its action,
-  such as "Edit assignee", which its tooltip shows. It opens the control of the
+  such as "Edit assignee", which its tooltip shows. A part whose heading is a
+  value of the record, such as the title of a Ticket, has the pencil of that
+  value at the end of the line of its heading, in place of the actions of a
+  part (below). It opens the control of the
   field in a popover below it, or above it where the window has no room below,
   moved toward the start where it would pass the end of the window, such as a
   search field with the matching users listed below it, in the states of a
@@ -1731,6 +1735,20 @@ states it, such as that of a Ticket; the other audit logs are tables
   assistive technologies read the label as its name and its meaning as its
   description. Read-only, as while the change that sends it is in progress,
   it keeps its look and the focus.
+- A text field whose value another record can give instead, such as the
+  title of a Ticket, which can be that of its CVE (Ticket Title), is
+  followed, 4 px below its description, by a checkbox that stands alone
+  (above), named such as "Use the title of CVE-2099-0027", whose meaning is
+  that value, read-only, in `text-15`, `fg`, a description cut as in Main
+  Content, or, without one, its absent value in `fg-muted`, such as "No
+  title". Checked, it disables the field, at 60 % opacity as a disabled
+  button is, which keeps its text for when it is unchecked, leaves the order
+  of the keyboard focus, and sends no text; a line below the field, in
+  `text-13`, `fg-muted`, says what the change does with a text there, such
+  as that it removes the record's own, and the checkbox is read with it too.
+  The field states no condition of its own: the error of an empty field
+  names the checkbox, such as "Enter a title, or use the title of
+  CVE-2099-0027.", and shows at the field alone.
 - A field whose value users copy character by character, such as a CVSS
   vector, shows its value in monospace (Font).
 - A select of a value of a record within the line of the record, whose
