@@ -69,6 +69,15 @@ function identifiers(page: Page) {
   return table(page).getByRole("rowheader");
 }
 
+// The cell of the title of the row of a Ticket, after that of the CVE, in
+// every view (docs/screens/ticket-list.md, Content).
+function titleCell(page: Page, ticket: string) {
+  return table(page)
+    .getByRole("row", { name: new RegExp(`${ticket}\\b`) })
+    .getByRole("gridcell")
+    .nth(1);
+}
+
 // Whether a response body is a page of Tickets with the basis of their
 // automatic priority.
 function isBasisPage(body: unknown): body is {
@@ -714,7 +723,9 @@ test.describe("refined by an analyst", () => {
     );
   });
 
-  test("searches the Tickets, and tells when none match", async ({ page }) => {
+  test("searches the Tickets, also by their own titles and those of their CVEs, each row showing the title that names its Ticket, and tells when none match", async ({
+    page,
+  }) => {
     await signIn(page, "asmith");
     const search = page.getByRole("searchbox", { name: "Search Tickets" });
 
@@ -741,6 +752,9 @@ test.describe("refined by an analyst", () => {
     await expect(
       table(page).getByRole("row", { name: /SNTL-11/ }),
     ).toContainText("fictional-curl");
+    // Neither SNTL-11 nor its CVE, known only from NVD, has a title (CVEs;
+    // Tickets).
+    await expect(titleCell(page, "SNTL-11")).toHaveText("–Not set");
 
     // Once the counts have arrived, which can move Clear filters to the next
     // row of the toolbar.
@@ -748,6 +762,34 @@ test.describe("refined by an analyst", () => {
     await page.getByRole("button", { name: "Clear filters" }).first().click();
     await expect(page).toHaveURL("/tickets");
     await expect(identifiers(page)).toHaveCount(20);
+
+    // The search matches the Ticket's own title, which its row shows: the
+    // title that bwilson gave SNTL-21 (Tickets; Sentinel
+    // docs/features/tickets/tickets.md, Search).
+    for (const [term, ticket, title] of [
+      ["heap overflow", "SNTL-21", "Fictional heap overflow in fictional-lz4"],
+      // And the title of the CVE, which MITRE gave the CVE of SNTL-31, whose
+      // row shows its own title instead (CVEs; Tickets).
+      [
+        "flaw CVE-2099-0027",
+        "SNTL-31",
+        "Fictional race condition in fictional-sudo",
+      ],
+    ] as const) {
+      await search.fill(term);
+      await search.press("Enter");
+
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === "/tickets" &&
+          url.searchParams.get("search") === term,
+      );
+      await expect(identifiers(page)).toHaveText([ticket]);
+      await expect(titleCell(page, ticket)).toHaveText(title);
+    }
+    await expect(
+      table(page).getByText("Fictional flaw CVE-2099-0027"),
+    ).toHaveCount(0);
   });
 
   test("filters and sorts the Tickets, and shows their packages", async ({
@@ -986,7 +1028,7 @@ const OPENS_ASSIGNED =
 const TITLE_DESCRIPTION =
   "Required without a CVE ID. It takes the place of the title of the CVE.";
 const DESCRIPTION_DESCRIPTION =
-  "What the issue is, who reported it, and where it is discussed.";
+  "What the issue is, who reported it, and where it is discussed. It takes the place of the description of the CVE.";
 const CONFIDENTIAL_DESCRIPTION =
   "Only the users who see every Ticket, those you grant access to, and the maintainers of its packages see it. For a vulnerability under embargo.";
 
@@ -1334,7 +1376,7 @@ test.describe("Create Ticket", () => {
   });
 
   test(
-    "creates a Ticket without a CVE with its title, its description, and its severity, whose screen then opens assigned to the analyst in Analysis, and which the All view finds by its title",
+    "creates a Ticket without a CVE with its title, its description, and its severity, whose screen then opens with them, assigned to the analyst in Analysis, and which the All view finds by its title, which its row shows",
     { tag: "@changes-data" },
     async ({ page }) => {
       // A Ticket of this test's own, which it finds by its identifier and by
@@ -1361,6 +1403,13 @@ test.describe("Create Ticket", () => {
       const ticketId = await openedTicket(page);
       await expect(await headingValue(page, "Status")).toHaveText("Analysis");
       await expect(await headingValue(page, "Severity")).toHaveText("Medium");
+      // Its title and its description, in the first part of Overview, which
+      // its title names.
+      await expect(
+        page
+          .getByRole("region", { name: title, exact: true })
+          .getByText(description, { exact: true }),
+      ).toBeVisible();
       await expect(
         page
           .getByRole("region", { name: "CVE", exact: true })
@@ -1386,7 +1435,7 @@ test.describe("Create Ticket", () => {
       await expectAccessible(page);
 
       // The search of the All view matches the Ticket's own title, which its
-      // row does not show, in place of the title of a CVE that it lacks.
+      // row shows.
       await page.goto("/tickets");
       const search = page.getByRole("searchbox", { name: "Search Tickets" });
       await search.fill(title);
@@ -1404,7 +1453,7 @@ test.describe("Create Ticket", () => {
       await expect(row).toContainText("Analysis");
       await expect(row).toContainText("Medium");
       await expect(row).toContainText("Alice Smith");
-      await expect(row).not.toContainText(title);
+      await expect(titleCell(page, ticketId)).toHaveText(title);
     },
   );
 

@@ -53,7 +53,7 @@ const IN_NEW = "Once created, the Ticket opens in New, without an assignee.";
 const TITLE_DESCRIPTION =
   "Required without a CVE ID. It takes the place of the title of the CVE.";
 const DESCRIPTION_DESCRIPTION =
-  "What the issue is, who reported it, and where it is discussed.";
+  "What the issue is, who reported it, and where it is discussed. It takes the place of the description of the CVE.";
 const CONFIDENTIAL_MEANING =
   "Only the users who see every Ticket, those you grant access to, and the maintainers of its packages see it. For a vulnerability under embargo.";
 

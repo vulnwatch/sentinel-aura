@@ -65,7 +65,7 @@ prepareEachTest();
 
 // What the field of the original says that it takes.
 const DESCRIPTION =
-  "Type its identifier, its CVE ID, or the name of one of its packages to find it.";
+  "Type its identifier, its CVE ID, part of its title, or a package name to find it.";
 const EXPLANATION =
   "SNTL-12 becomes a duplicate of the Ticket that you choose, and accepts no change to its analysis until Revert duplicate.";
 const DUPLICATES_UNKNOWN =
@@ -642,7 +642,7 @@ describe("the suggestions of Original", () => {
     ]);
   });
 
-  test("show each Ticket on two lines: its identifier at weight 500, the lock of a confidential one, its status, and the label of one that the field does not offer; below them its CVE ID and the title of its CVE, or No CVE and its packages, in text-13, fg-muted, on one line", async () => {
+  test("show each Ticket on two lines: its identifier at weight 500, the lock of a confidential one, its status, and the label of one that the field does not offer; below them its CVE ID and its title, the title of its CVE without its own, or No CVE and its packages, in text-13, fg-muted, on one line", async () => {
     showingMarkable({
       search: () =>
         searchPage([
@@ -728,6 +728,59 @@ describe("the suggestions of Original", () => {
     expect(
       screen.getByRole("img", { name: "Confidential" }).elements(),
     ).toHaveLength(1);
+  });
+
+  test("follow the CVE ID, or No CVE, with the Ticket's own title in place of the title of its CVE, and with its packages only without a CVE and a title", async () => {
+    const own = "Fictional heap overflow in fictional-lz4";
+    showingMarkable({
+      search: () =>
+        ticketPage([
+          // Its own title over the title of its CVE.
+          summary("SNTL-21", { title: own, cve: cveOf("CVE-2099-0021") }),
+          // Its own title, whose CVE has none.
+          summary("SNTL-22", {
+            title: own,
+            cve: cveOf("CVE-2099-0022", null),
+          }),
+          // Its own title over its packages, without a CVE.
+          summary("SNTL-23", {
+            title: own,
+            cve: null,
+            package_names: ["fictional-lz4"],
+          }),
+          // Without a title, its packages only without a CVE.
+          summary("SNTL-24", {
+            title: null,
+            cve: null,
+            package_names: ["fictional-lz4"],
+          }),
+          summary("SNTL-25", {
+            title: null,
+            cve: cveOf("CVE-2099-0025", null),
+            package_names: ["fictional-lz4"],
+          }),
+        ]),
+    });
+    const { screen } = await renderTicket();
+    const dialog = await openMark(screen);
+
+    await originalField(dialog).fill("fictional");
+
+    await expect.element(optionOf(screen, "SNTL-25")).toBeVisible();
+    for (const [id, about] of [
+      ["SNTL-21", `CVE-2099-0021 · ${own}`],
+      ["SNTL-22", `CVE-2099-0022 · ${own}`],
+      ["SNTL-23", `No CVE · ${own}`],
+      ["SNTL-24", "No CVE · fictional-lz4"],
+      ["SNTL-25", "CVE-2099-0025"],
+    ] as const) {
+      await expect
+        .element(optionOf(screen, id).getByText(about, { exact: true }))
+        .toBeVisible();
+    }
+    expect(
+      screen.getByText("Fictional flaw CVE-2099-0021").elements(),
+    ).toHaveLength(0);
   });
 
   test("list the Ticket itself and a Duplicated Ticket disabled, with the label that says why, and offer the others", async () => {

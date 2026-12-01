@@ -506,7 +506,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
             label="Description"
             optional
             name="description"
-            description="What the issue is, who reported it, and where it is discussed."
+            description="What the issue is, who reported it, and where it is discussed. It takes the place of the description of the CVE."
             value={input.description}
             onChange={(value) => {
               if (failure.description !== undefined) {

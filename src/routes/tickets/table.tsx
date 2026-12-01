@@ -25,6 +25,7 @@ import { ExplainedPriority } from "../../components/priority-explanation";
 import type { Read } from "../../components/read-view";
 import { Severity } from "../../components/severity";
 import { SeveralValues } from "../../components/several-values";
+import { ticketTitle } from "../../components/ticket-text";
 import { TicketStatus } from "../../components/ticket-status";
 import { User } from "../../components/user";
 import {
@@ -77,12 +78,13 @@ function columnsOf(
       name: "CVE",
       render: (row) => (row.cve === null ? <AbsentValue /> : row.cve.cve_id),
     },
+    // The title that represents the Ticket: its own, otherwise that of its
+    // CVE (docs/design-system.md, Ticket Title).
     title: {
       id: "title",
       name: "Title",
       grows: true,
-      render: (row) =>
-        row.cve?.title == null ? <AbsentValue /> : row.cve.title,
+      render: (row) => ticketTitle(row) ?? <AbsentValue />,
     },
     packages: {
       id: "packages",

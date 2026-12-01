@@ -9,6 +9,7 @@ import { useAssignee } from "./ticket-overview/assignee";
 import { useCoordinatedReleaseDate } from "./ticket-overview/coordinated-release-date";
 import { CvePart } from "./ticket-overview/cve";
 import { CvssPart, useCvssAssessments } from "./ticket-overview/cvss";
+import { DescriptionPart } from "./ticket-overview/description";
 import { Details, useDuplicates } from "./ticket-overview/details";
 import {
   HIDDEN_SHOWN,
@@ -22,11 +23,11 @@ import {
 import { SourcesSection, useCveSources } from "./ticket-overview/sources";
 
 // Overview, the first tab of the Ticket screen (docs/screens/ticket.md): the
-// CVE, the CVSS assessments, and the package tree of the Ticket in the main
-// column, and its details, the sources of its CVE, and its participants in
-// the side column, in two columns where the main content is wide enough, and
-// otherwise in one, the details first and the sources and the participants
-// last (docs/design-system.md, Detail Screens).
+// title and the description, the CVE, the CVSS assessments, and the package
+// tree of the Ticket in the main column, and its details, the sources of its
+// CVE, and its participants in the side column, in two columns where the main
+// content is wide enough, and otherwise in one, the details first and the
+// sources and the participants last (docs/design-system.md, Detail Screens).
 //
 // Each part is a module of src/routes/ticket-overview/ (docs/conventions.md,
 // Directory Structure and Naming).
@@ -145,6 +146,7 @@ function TicketOverview() {
         }
         parts={
           <>
+            <DescriptionPart ticket={ticket} />
             <CvePart cve={ticket.cve} />
             {ticket.cve !== null && <CvssPart read={cvss} ticket={ticket} />}
             <PackagesPart

@@ -48,6 +48,7 @@ import {
   useSearchTerm,
 } from "../../components/search-combobox";
 import { TicketStatus } from "../../components/ticket-status";
+import { ticketTitle } from "../../components/ticket-text";
 import { duplicatesOf } from "../ticket-overview/shared";
 
 // Mark as duplicate…, Mark Ticket as Duplicate,
@@ -129,16 +130,18 @@ interface TicketOptionProps {
 // A Ticket as an option: its identifier at weight 500, the lock of a
 // confidential one, its status, and the label of a Ticket that the field
 // does not offer; below them, in text-13, fg-muted, on one line that ends
-// with an ellipsis, its CVE ID, followed by the title of the CVE when it has
-// one, or, for a Ticket without a CVE, "No CVE", followed by its packages
-// when it has any, so that every option has the same two lines.
+// with an ellipsis, its CVE ID, or "No CVE" without one, followed by its
+// title when it has one (docs/design-system.md, Ticket Title), or, for a
+// Ticket without a CVE and without a title, by its packages when it has any,
+// so that every option has the same two lines.
 function TicketOption({ ticket, label }: TicketOptionProps) {
   const cve = ticket.cve;
-  const about = (
-    cve === null
-      ? ["No CVE", ticket.package_names.join(", ")]
-      : [cve.cve_id, cve.title ?? ""]
-  )
+  const title = ticketTitle(ticket);
+  let after = title ?? "";
+  if (title === null && cve === null) {
+    after = ticket.package_names.join(", ");
+  }
+  const about = [cve?.cve_id ?? "No CVE", after]
     .filter((part) => part !== "")
     .join(" · ");
   return (
@@ -195,7 +198,7 @@ function OriginalField({
     <FreeTextComboBox<TicketSummary>
       label="Original"
       name="duplicate_of_ticket_id"
-      description="Type its identifier, its CVE ID, or the name of one of its packages to find it."
+      description="Type its identifier, its CVE ID, part of its title, or a package name to find it."
       value={value}
       onChange={onChange}
       search={search}

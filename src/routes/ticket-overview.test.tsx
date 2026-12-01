@@ -57,6 +57,14 @@ const EVERY_SOURCE = [
   "redhat",
 ].map((source) => fictionalSource({ source, refetchable: source !== "kev" }));
 
+// How far an element lies from the top of the window, which shows it at its
+// top within half a pixel. Firefox gives the details a height in half pixels
+// in one column, so the parts below them lie half a pixel from a whole one,
+// and it scrolls by whole pixels to show a target shorter than the window.
+function fromTop(locator: Locator): number {
+  return Math.abs(boxOf(locator).top);
+}
+
 // The parts of Overview that the target of an anchor waits for besides the
 // duplicates and the work of the signed-in user, which these tests do not
 // read, by the name of their region, each with what it shows once its read
@@ -94,7 +102,7 @@ describe("the anchor of the URL", () => {
     duplicates.resolve(ticketPage([]));
 
     await expect.poll(() => window.scrollY).toBeGreaterThan(0);
-    expect(Math.round(boxOf(region(screen, "CVE-2099-0012")).top)).toBe(0);
+    expect(fromTop(region(screen, "CVE-2099-0012"))).toBeLessThanOrEqual(0.5);
   });
 
   test("shows its part below the compact heading with two columns", async () => {
@@ -147,7 +155,18 @@ describe("the anchor of the URL", () => {
     const { screen } = await renderTicket("/tickets/SNTL-12#cve");
 
     await expect.poll(() => window.scrollY).toBeGreaterThan(0);
-    expect(Math.round(boxOf(region(screen, "CVE-2099-0012")).top)).toBe(0);
+    expect(fromTop(region(screen, "CVE-2099-0012"))).toBeLessThanOrEqual(0.5);
+  });
+
+  test("shows the title and the description at #description, below the details in one column", async () => {
+    await page.viewport(900, 300);
+    stubTicket();
+    const { screen } = await renderTicket("/tickets/SNTL-12#description");
+
+    await expect.poll(() => window.scrollY).toBeGreaterThan(0);
+    const part = region(screen, "Fictional flaw CVE-2099-0012");
+    expect(fromTop(part)).toBeLessThanOrEqual(0.5);
+    expect(boxOf(region(screen, "Details")).bottom).toBeLessThan(0);
   });
 
   test("shows the CVSS assessments once their read has settled", async () => {
@@ -292,7 +311,7 @@ describe("the anchor of the URL", () => {
     duplicates.resolve(ticketPage([]));
 
     await expect.poll(() => window.scrollY).toBeGreaterThan(0);
-    expect(Math.round(boxOf(region(screen, "CVE-2099-0012")).top)).toBe(0);
+    expect(fromTop(region(screen, "CVE-2099-0012"))).toBeLessThanOrEqual(0.5);
   });
 
   test("leaves the page where the user scrolled it meanwhile", async () => {

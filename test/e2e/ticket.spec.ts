@@ -247,7 +247,7 @@ function metricValue(dialog: Locator, name: string, value: string) {
 }
 
 test.describe("for an analyst", () => {
-  test("shows a Ticket with its heading row, its CVE, and its details", async ({
+  test("shows a Ticket with its heading row, its description, its CVE, and its details", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -284,13 +284,16 @@ test.describe("for an analyst", () => {
       "true",
     );
 
-    // The CVE, known only from NVD (CVEs).
-    const cve = part(page, "CVE-2099-0012");
+    // The CVE, known only from NVD, has a description and no title, and the
+    // Ticket has no text of its own (CVEs; Tickets): the first part, named No
+    // title, shows the description of the CVE, which the CVE does not repeat.
+    const description =
+      "Fictional vulnerability CVE-2099-0012 of the Sentinel example dataset.";
     await expect(
-      cve.getByText(
-        "Fictional vulnerability CVE-2099-0012 of the Sentinel example dataset.",
-      ),
+      part(page, "No title").getByText(description, { exact: true }),
     ).toBeVisible();
+    const cve = part(page, "CVE-2099-0012");
+    await expect(cve.getByText(description)).toHaveCount(0);
     await expect(
       cve.getByRole("link", { name: "SUSE CVE page (another site)" }),
     ).toHaveAttribute(
@@ -348,7 +351,7 @@ test.describe("for an analyst", () => {
     ).toBeFocused();
   });
 
-  test("shows a confidential Ticket with its Coordinated Release Date", async ({
+  test("shows a confidential Ticket with its own title and description, which the title of the page leaves out, and its Coordinated Release Date", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -359,6 +362,29 @@ test.describe("for an analyst", () => {
     await expect(
       page.getByRole("main").getByText("Confidential", { exact: true }),
     ).toBeVisible();
+    // asmith created it with a title and a description, which take the place
+    // of the description that NVD gave its CVE, without a title (Tickets;
+    // CVEs). The title of the page names the Ticket by its identifier alone,
+    // so that the title of a confidential Ticket stays out of the history of
+    // the browser.
+    const title = "Fictional authentication bypass in fictional-openssh";
+    const own = part(page, title);
+    await expect(
+      own.getByRole("heading", { level: 2, name: title, exact: true }),
+    ).toBeVisible();
+    await expect(
+      own.getByText(
+        "Reported privately by a fictional researcher; coordinated on a fictional distribution list.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Fictional vulnerability CVE-2099-0018 of the Sentinel example dataset.",
+      ),
+    ).toHaveCount(0);
+    await expect(page.getByText(title)).toHaveCount(1);
+    await expect(page).toHaveTitle("SNTL-18 – Sentinel");
     // A running embargo (Embargoes), whose CVE has an EPSS score (CVEs).
     await expect(await detail(page, "Coordinated Release Date")).toHaveText(
       /^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/,
@@ -470,7 +496,7 @@ test.describe("for an analyst", () => {
     await expect(grants.getByRole("listitem")).toHaveCount(1);
   });
 
-  test("shows a Ticket without a CVE and its duplicate, each linked to the other", async ({
+  test("shows a Ticket without a CVE and its duplicate, each with its own text and linked to the other", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -478,6 +504,14 @@ test.describe("for an analyst", () => {
     await page.goto("/tickets/SNTL-21");
 
     await expect(heading(page, "SNTL-21")).toBeVisible();
+    // The title that bwilson gave it, and the description of its creation
+    // (Tickets).
+    await expect(
+      part(page, "Fictional heap overflow in fictional-lz4").getByText(
+        "Reported on a fictional upstream issue tracker before any CVE was requested.",
+        { exact: true },
+      ),
+    ).toBeVisible();
     await expect(part(page, "CVE").getByText("No CVE.")).toBeVisible();
     // Without a CVE, the Ticket has no CVSS assessments.
     await expect(part(page, "CVSS assessments")).toHaveCount(0);
@@ -501,6 +535,15 @@ test.describe("for an analyst", () => {
     await expect(
       page.getByRole("button", { name: "Not yet prioritizable" }),
     ).toBeVisible();
+    // A description of its own, which bwilson gave it, without a title
+    // (Tickets).
+    await expect(
+      part(page, "No title").getByText(
+        "Reported a second time by a fictional partner; tracked in SNTL-21.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page).toHaveTitle("SNTL-22 – Sentinel");
     await expectAccessible(page);
     await (
       await detail(page, "Original")
@@ -518,7 +561,6 @@ test.describe("for an analyst", () => {
     await page.goto("/tickets/SNTL-10");
 
     const cve = part(page, "CVE-2099-0010");
-    await expect(cve.getByText("Fictional flaw CVE-2099-0010")).toBeVisible();
     // The GHSA ingestion of the dataset supplies the identifier without the
     // address of its advisory (CVEs), so it shows as text, without a link.
     await expect(cve.getByText("GHSA-2c4f-7h9j-mqrv")).toBeVisible();
@@ -640,10 +682,12 @@ test.describe("for an analyst", () => {
     await expect(heading(page, "SNTL-12")).toBeVisible();
     await expect(cvssTable(page)).toBeVisible();
 
+    // Above the first part of the main column, the title and the
+    // description, named No title for SNTL-12 (CVEs; Tickets).
     const detailsBox = await part(page, "Details").boundingBox();
-    const cveBox = await part(page, "CVE-2099-0012").boundingBox();
+    const firstBox = await part(page, "No title").boundingBox();
     expect((detailsBox?.y ?? 0) + (detailsBox?.height ?? 0)).toBeLessThan(
-      cveBox?.y ?? 0,
+      firstBox?.y ?? 0,
     );
     expect(await scrollsHorizontally(page)).toBe(false);
   });
@@ -1321,8 +1365,9 @@ test.describe("for an analyst", () => {
     test.slow();
     // asmith holds manage_packages, and SNTL-20, in Analysis, has no
     // package (Users; Tickets). At the anchor of the package tree, the page
-    // scrolls the dates of the CVE above the window, so that their masks
-    // show over neither the dialog nor the compact heading.
+    // scrolls the dates of the CVE under the compact heading, which covers
+    // them, so that their masks show over neither the dialog nor the compact
+    // heading.
     await signIn(page, "asmith");
     await page.goto("/tickets/SNTL-20#packages");
     const packages = part(page, "Packages");
@@ -1337,9 +1382,18 @@ test.describe("for an analyst", () => {
     // Once every read of the tab has arrived, the page shows the target of
     // its anchor, which moves Add package: the click waits for it.
     await expectOverviewShown(page);
-    await expect(
-      part(page, "CVE-2099-0020").getByRole("term").first(),
-    ).not.toBeInViewport();
+    const datesBox = await part(page, "CVE-2099-0020")
+      .getByText("Published", { exact: true })
+      .boundingBox();
+    const tabsBox = await page
+      .getByRole("tablist", { name: "Ticket" })
+      .boundingBox();
+    if (datesBox === null || tabsBox === null) {
+      throw new Error("the dates of the CVE or the tabs are not shown");
+    }
+    expect(datesBox.y + datesBox.height).toBeLessThanOrEqual(
+      tabsBox.y + tabsBox.height,
+    );
 
     await add.click();
 
@@ -1467,8 +1521,8 @@ test.describe("for an analyst", () => {
   }) => {
     // asmith holds manage_packages, and SNTL-20, in Analysis, has no
     // package (Users; Tickets). At the anchor of the package tree, the page
-    // scrolls the dates of the CVE above the window, so that their masks
-    // show over neither the dialog nor its menu.
+    // scrolls the dates of the CVE under the compact heading, which covers
+    // them, so that their masks show over neither the dialog nor its menu.
     await signIn(page, "asmith");
     await page.goto("/tickets/SNTL-20#packages");
     const add = part(page, "Packages").getByRole("button", {
@@ -4760,7 +4814,7 @@ test.describe("the actions of a Ticket", () => {
     expect(sent).toEqual([]);
   });
 
-  test("opens Mark as duplicate… with what it does to the duplicates of the Ticket, lists the Tickets that match with the Ticket itself and a duplicate disabled, checks the original, shows Sentinel's refusal of a duplicate at the field, and asks before discarding it", async ({
+  test("opens Mark as duplicate… with what it does to the duplicates of the Ticket, lists the Tickets that match with the Ticket itself and a duplicate disabled, each with its CVE and its title, finds a Ticket by part of its title, checks the original, shows Sentinel's refusal of a duplicate at the field, and asks before discarding it", async ({
     page,
   }) => {
     // SNTL-21, in Analysis without a CVE, is the original of SNTL-22, which
@@ -4804,7 +4858,7 @@ test.describe("the actions of a Ticket", () => {
       ),
     ).toBeVisible();
     await expect(field).toHaveAccessibleDescription(
-      "Type its identifier, its CVE ID, or the name of one of its packages to find it.",
+      "Type its identifier, its CVE ID, part of its title, or a package name to find it.",
     );
     await expect(
       dialog.getByRole("button", { name: "Mark as duplicate", exact: true }),
@@ -4823,10 +4877,14 @@ test.describe("the actions of a Ticket", () => {
         (number) => new RegExp(String.raw`^SNTL-${number}(?!\d)`),
       ),
     );
+    // SNTL-21 with its own title after No CVE, and SNTL-22, without a CVE
+    // and a title, with its package (Tickets).
     const itself = originalOption(page, "SNTL-21");
     await expect(itself).toHaveAttribute("aria-disabled", "true");
     await expect(itself).toContainText("This Ticket");
-    await expect(itself).toContainText("No CVE");
+    await expect(itself).toContainText(
+      "No CVE · Fictional heap overflow in fictional-lz4",
+    );
     const duplicate = originalOption(page, "SNTL-22");
     await expect(duplicate).toHaveAttribute("aria-disabled", "true");
     await expect(duplicate).toContainText("Duplicate of this Ticket");
@@ -4846,6 +4904,20 @@ test.describe("the actions of a Ticket", () => {
     );
     await expectAccessible(page);
     await expectScreenshot(page, "ticket-mark-duplicate-options.png");
+
+    // Part of the title of SNTL-31, its own, which its option shows after its
+    // CVE ID in place of the title of its CVE (Tickets; CVEs; Sentinel
+    // docs/features/tickets/tickets.md, Search).
+    await field.fill("race condition");
+
+    await expect(options).toHaveText([/^SNTL-31(?!\d)/]);
+    await expect(originalOption(page, "SNTL-31")).toContainText(
+      "CVE-2099-0027 · Fictional race condition in fictional-sudo",
+    );
+    await expect(originalOption(page, "SNTL-31")).not.toContainText(
+      "Fictional flaw",
+    );
+    await expectAccessible(page);
 
     // A text that is not an identifier, which no Ticket matches: Enter
     // closes the menu, keeping the text, and then submits the form, which
