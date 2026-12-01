@@ -1300,14 +1300,15 @@ describe("the pagination", () => {
 });
 
 describe("loading and errors", () => {
-  test("show the heading, the views, and the header row at once, and the loading indicator inside the frame", async () => {
+  test("show the heading, Create Ticket, the views, and the header row at once, and the loading indicator inside the frame", async () => {
     const pending = later();
-    stubTickets({ list: () => pending.promise });
+    stubTickets({ user: CREATOR, list: () => pending.promise });
     const { screen } = await renderApp("/tickets?view=new");
 
     await expect
       .element(screen.getByRole("tab", { name: "New 12" }))
       .toBeVisible();
+    await expect.element(createButton(screen)).toBeVisible();
     await expect
       .element(tableOf(screen).getByRole("columnheader", { name: "Ticket" }))
       .toBeVisible();

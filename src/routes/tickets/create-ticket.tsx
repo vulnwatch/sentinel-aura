@@ -372,7 +372,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     // After a creation that Sentinel did not confirm, the Ticket may exist,
     // which the Ticket list then shows, as it reads its Tickets again.
     consequence: mayExist
-      ? "Sentinel may have created the Ticket that you entered: the Ticket list shows it if it did."
+      ? "Sentinel may have created the Ticket that you entered: the All view of the Ticket list shows it if it did."
       : "The Ticket that you entered isn't created.",
     onDiscard: onClose,
   });

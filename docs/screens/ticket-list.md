@@ -364,10 +364,8 @@ Creation; Title and Description; Create Ticket):
     Severity is disabled and shows "From the CVE", since Sentinel then
     derives the severity from the CVSS assessments of the CVE and refuses a
     severity sent with it (same document, Severity Resolution; Create
-    Ticket), and the choice returns once CVE ID is empty again. Disabled, it
-    leaves the order of the keyboard focus, as a disabled button does, and
-    assistive technologies read it, with "From the CVE", in the order of the
-    page (`docs/design-system.md`, Forms);
+    Ticket), and the choice returns once CVE ID is empty again
+    (`docs/design-system.md`, Forms);
   - for a user who held `manage_confidentiality` as the dialog opened,
     Confidential, a checkbox with `lock` after its label, described "Only
     the users who see every Ticket, those you grant access to, and the
@@ -412,8 +410,10 @@ Creation; Title and Description; Create Ticket):
   the question says "The Ticket that you entered isn't created.", or, once a
   creation that Sentinel did not confirm has failed since the dialog opened,
   whatever the attempts after it, "Sentinel may have created the Ticket that
-  you entered: the Ticket list shows it if it did.", since the list behind
-  the dialog reads its Tickets again (below). While the creation
+  you entered: the All view of the Ticket list shows it if it did.", the one
+  view that is sure to show it (States, Empty), since a search, a filter, or
+  another view can leave it out, and the list reads its Tickets again
+  (below). While the creation
   is in progress, Create Ticket is busy, the fields are read-only and keep
   their input, the dialog cannot be closed, and a navigation asks nothing
   (`docs/behaviors.md`, Confirmation; Loading).
@@ -499,10 +499,11 @@ Creation; Title and Description; Create Ticket):
   `title`, `description`, or `cve_id` shows at its field. Every other failure
   shows at the top of the form, in the presentation of a change, as a warning
   when Sentinel did not confirm it, after which the new Ticket may exist: the
-  Ticket list behind the dialog shows it if it does, and Create Ticket again
+  All view of the Ticket list shows it if it does, and Create Ticket again
   would create a second Ticket without a CVE, since Sentinel refuses a second
-  Ticket only for the same CVE (`docs/behaviors.md`, Default Presentation by
-  Status; Retries and Unconfirmed Changes). The form never sends a severity
+  Ticket only for the same CVE (Sentinel `docs/features/tickets/tickets.md`,
+  CVE Resolution Behavior; Create Ticket; `docs/behaviors.md`, Default
+  Presentation by Status; Retries and Unconfirmed Changes). The form never sends a severity
   with a CVE ID, nor a Coordinated Release Date, so `409
   TICKET_SEVERITY_DERIVED` and `422 TICKET_COORDINATED_RELEASE_BEFORE_CREATION`
   get no presentation of their own. A failure that ends after the user left the

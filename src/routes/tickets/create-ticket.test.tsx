@@ -61,7 +61,7 @@ const CONFIDENTIAL_MEANING =
 // a creation that Sentinel did not confirm.
 const DISCARD_CONSEQUENCE = "The Ticket that you entered isn't created.";
 const DISCARD_MAY_EXIST =
-  "Sentinel may have created the Ticket that you entered: the Ticket list shows it if it did.";
+  "Sentinel may have created the Ticket that you entered: the All view of the Ticket list shows it if it did.";
 
 // The messages of the checks and of the failures (docs/behaviors.md, Default
 // Presentation by Status; Retries and Unconfirmed Changes).
