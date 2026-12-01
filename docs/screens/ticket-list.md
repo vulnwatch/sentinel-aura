@@ -409,10 +409,11 @@ Creation; Title and Description; Create Ticket):
   Confirmation). Its input is a text other than whitespace in a field, a
   severity other than Not set, or Confidential checked, and before
   discarding it, on Cancel, on Escape, and before a navigation of the UI,
-  the question says "The Ticket that you entered isn't created.", or, after a
-  creation that Sentinel did not confirm, "Sentinel may have created the
-  Ticket that you entered: the Ticket list shows it if it did.", since the
-  list behind the dialog reads its Tickets again (below). While the creation
+  the question says "The Ticket that you entered isn't created.", or, once a
+  creation that Sentinel did not confirm has failed since the dialog opened,
+  whatever the attempts after it, "Sentinel may have created the Ticket that
+  you entered: the Ticket list shows it if it did.", since the list behind
+  the dialog reads its Tickets again (below). While the creation
   is in progress, Create Ticket is busy, the fields are read-only and keep
   their input, the dialog cannot be closed, and a navigation asks nothing
   (`docs/behaviors.md`, Confirmation; Loading).

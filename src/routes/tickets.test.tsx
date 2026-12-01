@@ -158,6 +158,23 @@ describe("Create Ticket", () => {
 
     await expect.element(createButton(screen)).toBeVisible();
   });
+
+  test("moves the focus to the heading when a read of the signed-in user takes create_ticket away while it holds the focus", async () => {
+    const { stub } = stubTickets({ user: CREATOR });
+    const { screen } = await renderApp("/tickets");
+    const button = createButton(screen);
+    await expect.element(button).toBeVisible();
+    button.element().focus();
+    await expect.element(button).toHaveFocus();
+
+    stub.user = ANALYST;
+    await returnToForeground();
+
+    await expect.element(button).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Tickets" }))
+      .toHaveFocus();
+  });
 });
 
 describe("the views", () => {

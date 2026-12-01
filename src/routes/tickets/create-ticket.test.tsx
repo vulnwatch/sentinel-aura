@@ -57,7 +57,11 @@ const DESCRIPTION_DESCRIPTION =
 const CONFIDENTIAL_MEANING =
   "Only the users who see every Ticket, those you grant access to, and the maintainers of its packages see it. For a vulnerability under embargo.";
 
+// What the question before discarding the input says, and what it says after
+// a creation that Sentinel did not confirm.
 const DISCARD_CONSEQUENCE = "The Ticket that you entered isn't created.";
+const DISCARD_MAY_EXIST =
+  "Sentinel may have created the Ticket that you entered: the Ticket list shows it if it did.";
 
 // The messages of the checks and of the failures (docs/behaviors.md, Default
 // Presentation by Status; Retries and Unconfirmed Changes).
@@ -592,6 +596,37 @@ describe("the checks of Create Ticket", () => {
     expect(creations(spy)).toEqual([]);
   });
 
+  test("moves the focus to the first field with an error once for each submission that fails, and not as an error goes while the user types in another field", async () => {
+    const { spy } = stubTickets({ user: CREATOR });
+    const { screen } = await renderList();
+    const dialog = await openCreate(screen);
+    const description = "a".repeat(4097);
+    await descriptionField(dialog).fill(description);
+    await submitButton(dialog).click();
+    await expect.element(titleField(dialog)).toHaveFocus();
+    await expect.element(titleField(dialog)).toBeInvalid();
+    await expect.element(descriptionField(dialog)).toBeInvalid();
+
+    // The first character of the CVE ID removes the error at Title, which
+    // asks for a title or a CVE ID, while Description keeps its own.
+    await cveField(dialog).click();
+    await userEvent.keyboard("CVE-2099-1234");
+
+    await expect.element(cveField(dialog)).toHaveValue("CVE-2099-1234");
+    await expect.element(cveField(dialog)).toHaveFocus();
+    await expect.element(titleField(dialog)).not.toBeInvalid();
+    await expect.element(descriptionField(dialog)).toBeInvalid();
+    await expect.element(descriptionField(dialog)).toHaveValue(description);
+
+    // The next submission that fails moves the focus again.
+    await submitButton(dialog).click();
+
+    await expect.element(descriptionField(dialog)).toHaveFocus();
+    await expect.element(descriptionField(dialog)).toBeInvalid();
+    await expect.element(cveField(dialog)).not.toBeInvalid();
+    expect(creations(spy)).toEqual([]);
+  });
+
   test("keeps the error of the length of Title when CVE ID changes, which removes the error of CVE ID", async () => {
     stubTickets({ user: CREATOR });
     const { screen } = await renderList();
@@ -677,6 +712,25 @@ describe("the request of Create Ticket", () => {
       .toBe("/tickets/SNTL-42");
     expect(creations(spy)).toEqual([
       { title: "Fictional embargoed flaw", severity: "critical" },
+    ]);
+  });
+
+  test("sends a title without a CVE ID of whitespace alone, which counts as none, and with the severity chosen", async () => {
+    const { spy } = stubTickets({ user: CREATOR });
+    const { router, screen } = await renderList();
+    const dialog = await openCreate(screen);
+    await titleField(dialog).fill("Fictional embargoed flaw");
+    await cveField(dialog).fill(" \t ");
+    await chooseSeverity(dialog, "Low");
+    await expect.element(severitySelect(dialog, "Low")).toBeEnabled();
+
+    await submitButton(dialog).click();
+
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe("/tickets/SNTL-42");
+    expect(creations(spy)).toEqual([
+      { title: "Fictional embargoed flaw", severity: "low" },
     ]);
   });
 
@@ -1082,6 +1136,39 @@ describe("a failure of Create Ticket", () => {
     await expectFocusOnError(error);
   });
 
+  test("moves the focus to the first field of a VALIDATION_ERROR with errors at two fields, and not as the user corrects the second", async () => {
+    stubTickets({
+      user: CREATOR,
+      create: () =>
+        validationError([
+          ["body", "title"],
+          ["body", "description"],
+        ]),
+    });
+    const { screen } = await renderList();
+    const dialog = await openCreate(screen);
+    await titleField(dialog).fill("Fictional embargoed flaw");
+    await descriptionField(dialog).fill("A fictional description.");
+    await submitButton(dialog).click();
+    await expect.element(titleField(dialog)).toHaveFocus();
+    await expect.element(titleField(dialog)).toBeInvalid();
+    await expect.element(descriptionField(dialog)).toBeInvalid();
+
+    // The first character typed removes the error of Description.
+    await descriptionField(dialog).click();
+    await userEvent.keyboard("{End} Corrected.");
+
+    await expect
+      .element(descriptionField(dialog))
+      .toHaveValue("A fictional description. Corrected.");
+    await expect.element(descriptionField(dialog)).toHaveFocus();
+    await expect.element(descriptionField(dialog)).not.toBeInvalid();
+    await expect.element(titleField(dialog)).toBeInvalid();
+    await expect
+      .element(titleField(dialog))
+      .toHaveValue("Fictional embargoed flaw");
+  });
+
   test("leaves an answer that the UI cannot show to the page of a failure of the UI", async () => {
     // The answer of a later release that lacks the Ticket, whose screen the
     // dialog cannot open.
@@ -1246,6 +1333,95 @@ describe("leaving Create Ticket", () => {
     },
   );
 
+  test.each<[string, () => Response | Promise<Response>, string, string]>([
+    [
+      "a network failure, which Sentinel did not confirm, that Sentinel may have created the Ticket",
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      MESSAGE_UNCONFIRMED,
+      DISCARD_MAY_EXIST,
+    ],
+    [
+      "a 500, which Sentinel did not confirm, that Sentinel may have created the Ticket",
+      () => errorResponse(500, "INTERNAL_ERROR"),
+      MESSAGE_UNCONFIRMED,
+      DISCARD_MAY_EXIST,
+    ],
+    [
+      "403 AUTH_INSUFFICIENT_PERMISSION, that the Ticket isn't created",
+      () => errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION"),
+      MESSAGE_FORBIDDEN,
+      DISCARD_CONSEQUENCE,
+    ],
+    [
+      "a field error of a VALIDATION_ERROR for title, that the Ticket isn't created",
+      () => validationError([["body", "title"]]),
+      MESSAGE_INVALID,
+      DISCARD_CONSEQUENCE,
+    ],
+  ])(
+    "asks before Cancel discards the input after %s",
+    async (_, failure, message, consequence) => {
+      stubTickets({ user: CREATOR, create: failure });
+      const { screen } = await renderList();
+      const dialog = await openCreate(screen);
+      await titleField(dialog).fill("Fictional embargoed flaw");
+      await submitButton(dialog).click();
+      await expect
+        .element(dialog.getByText(message, { exact: true }))
+        .toBeVisible();
+
+      await cancelButton(dialog).click();
+
+      const discard = discardDialog(screen);
+      await expect
+        .element(discard.getByText(consequence, { exact: true }))
+        .toBeVisible();
+      expect(
+        discard
+          .getByText(
+            consequence === DISCARD_MAY_EXIST
+              ? DISCARD_CONSEQUENCE
+              : DISCARD_MAY_EXIST,
+            { exact: true },
+          )
+          .query(),
+      ).toBeNull();
+    },
+  );
+
+  test("asks, after a creation that Sentinel did not confirm, whether Sentinel may have created the Ticket, also after a later attempt that fails otherwise", async () => {
+    let attempts = 0;
+    stubTickets({
+      user: CREATOR,
+      create: () => {
+        attempts += 1;
+        return attempts === 1
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION");
+      },
+    });
+    const { screen } = await renderList();
+    const dialog = await openCreate(screen);
+    await titleField(dialog).fill("Fictional embargoed flaw");
+    await submitButton(dialog).click();
+    await expect
+      .element(dialog.getByText(MESSAGE_UNCONFIRMED, { exact: true }))
+      .toBeVisible();
+    await submitButton(dialog).click();
+    await expect
+      .element(dialog.getByText(MESSAGE_FORBIDDEN, { exact: true }))
+      .toBeVisible();
+
+    await cancelButton(dialog).click();
+
+    await expect
+      .element(
+        discardDialog(screen).getByText(DISCARD_MAY_EXIST, { exact: true }),
+      )
+      .toBeVisible();
+    expect(attempts).toBe(2);
+  });
+
   test("asks before a navigation discards the input, keeping the Ticket list, and leaves on Discard", async () => {
     stubTickets({ user: CREATOR });
     const { router, screen } = await renderList();
@@ -1266,7 +1442,7 @@ describe("leaving Create Ticket", () => {
     expect(dialog.query()).toBeNull();
   });
 
-  test("stays open with its input, with Create Ticket, when a read of the signed-in user takes create_ticket away, and moves the focus to the screen's heading once it closes with Create Ticket", async () => {
+  test("stays open with its input, without Create Ticket of the heading row, when a read of the signed-in user takes create_ticket away, and moves the focus to the screen's heading once it closes", async () => {
     const { stub } = stubTickets({ user: CREATOR });
     const { screen } = await renderList();
     const dialog = await openCreate(screen);
@@ -1294,7 +1470,7 @@ describe("leaving Create Ticket", () => {
         }),
       )
       .toBeInTheDocument();
-    await expect.element(opener).toBeInTheDocument();
+    await expect.element(opener).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
     await expect
       .element(titleField(dialog))
@@ -1305,7 +1481,6 @@ describe("leaving Create Ticket", () => {
       .click();
 
     await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(opener).not.toBeInTheDocument();
     await expect.element(heading(screen, "Tickets")).toHaveFocus();
   });
 });

@@ -467,6 +467,26 @@ describe("the table", () => {
     await expect.element(button).toHaveFocus();
   });
 
+  test("moves the focus from Create Ticket of the empty state to the heading when a read of the signed-in user takes create_ticket away", async () => {
+    const { stub } = stubTickets({ user: CREATOR, list: () => ticketPage([]) });
+    const { screen } = await renderApp("/tickets");
+    const button = emptyStateCreate(screen);
+    await expect.element(button).toBeVisible();
+    button.element().focus();
+    await expect.element(button).toHaveFocus();
+
+    stub.user = ANALYST;
+    await returnToForeground();
+
+    await expect.element(button).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByText("No Tickets in this view.", { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Tickets" }))
+      .toHaveFocus();
+  });
+
   test.each([
     [
       "in another view without Tickets",

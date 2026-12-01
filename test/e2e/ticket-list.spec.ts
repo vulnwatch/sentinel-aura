@@ -1242,6 +1242,8 @@ test.describe("Create Ticket", () => {
       discard.getByRole("button", { name: "Keep editing" }),
     ).toBeFocused();
     await expectAccessible(page);
+    await pointerAway(page);
+    await expectScreenshot(page, "ticket-list-create-discard.png");
     await discard.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(create).toBeFocused();
@@ -1365,6 +1367,7 @@ test.describe("Create Ticket", () => {
           .getByText("No CVE.", { exact: true }),
       ).toBeVisible();
       await expect(await detail(page, "Assignee")).toHaveText("Alice Smith");
+      await expectAccessible(page);
 
       // Its audit log records the title and the description as typed.
       await page.goto(`/tickets/${ticketId}/audit-log?kind=text`);
@@ -1380,6 +1383,7 @@ test.describe("Create Ticket", () => {
           `Alice Smith set the description of the Ticket to “${description}”`,
         ),
       ).toBeVisible();
+      await expectAccessible(page);
 
       // The search of the All view matches the Ticket's own title, which its
       // row does not show, in place of the title of a CVE that it lacks.

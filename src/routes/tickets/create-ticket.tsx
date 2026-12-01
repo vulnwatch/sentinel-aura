@@ -320,6 +320,9 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
   const [input, setInput] = useState<CreateInput>(EMPTY_INPUT);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
+  // Whether a creation that Sentinel did not confirm may have created the
+  // Ticket, since the dialog opened, whatever the attempts after it.
+  const [mayExist, setMayExist] = useState(false);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
   const [refs] = useState(() => ({
@@ -368,10 +371,9 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     held: entered && !busy,
     // After a creation that Sentinel did not confirm, the Ticket may exist,
     // which the Ticket list then shows, as it reads its Tickets again.
-    consequence:
-      failure.form?.unconfirmed === true
-        ? "Sentinel may have created the Ticket that you entered: the Ticket list shows it if it did."
-        : "The Ticket that you entered isn't created.",
+    consequence: mayExist
+      ? "Sentinel may have created the Ticket that you entered: the Ticket list shows it if it did."
+      : "The Ticket that you entered isn't created.",
     onDiscard: onClose,
   });
   if (uiFailure !== undefined) {
@@ -391,6 +393,9 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     }
     const { fields, unmatched } = validationErrorFields(error, FIELDS);
     const presentation = unmatched ? presentChangeFailure(error) : undefined;
+    if (presentation?.unconfirmed === true) {
+      setMayExist(true);
+    }
     setFailure({
       title: fields.includes("title") ? MESSAGE_INVALID_VALUE : undefined,
       description: fields.includes("description")
