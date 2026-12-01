@@ -1744,11 +1744,15 @@ states it, such as that of a Ticket; the other audit logs are tables
   title". Checked, it disables the field, at 60 % opacity as a disabled
   button is, which keeps its text for when it is unchecked, leaves the order
   of the keyboard focus, and sends no text; a line below the field, in
-  `text-13`, `fg-muted`, says what the change does with a text there, such
-  as that it removes the record's own, and the checkbox is read with it too.
-  The field states no condition of its own: the error of an empty field
-  names the checkbox, such as "Enter a title, or use the title of
-  CVE-2099-0027.", and shows at the field alone.
+  `text-13`, `fg-muted`, says what the change does with the record's own
+  text, or with a text typed there, naming the record rather than "this",
+  which assistive technologies would read next to the value of the
+  checkbox, such as "Save removes SNTL-31's own title."; the checkbox is
+  read with that line too, which the form announces as it appears
+  (`docs/behaviors.md`, Accessibility, Announcements). The field states no
+  condition of its own: the error of an empty field names the checkbox,
+  such as "Enter a title, or use the title of CVE-2099-0027.", shows at the
+  field alone, and goes once the checkbox is checked.
 - A field whose value users copy character by character, such as a CVSS
   vector, shows its value in monospace (Font).
 - A select of a value of a record within the line of the record, whose

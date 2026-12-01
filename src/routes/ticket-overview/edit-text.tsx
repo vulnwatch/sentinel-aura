@@ -172,22 +172,30 @@ function changedText(body: TicketUpdateRequest): string {
   return body.title === undefined ? "Description changed." : "Title changed.";
 }
 
-// The line below a field whose checkbox is checked while the field holds a
-// text other than whitespace, which says what Save does with that text: it
-// removes the Ticket's own text, or does not keep a text typed on a Ticket
-// without one (docs/design-system.md, Forms).
+// The line below a field whose checkbox is checked, which says what Save does
+// with the text of the Ticket as the dialog opened: on a Ticket that opened
+// with a text of its own, that Save removes it, whatever the field holds,
+// such as "Save removes SNTL-31's own title."; on a Ticket that opened
+// without one, that Save does not keep a text other than whitespace typed in
+// the field, "Save doesn't keep the typed title."; otherwise none. It names
+// the Ticket rather than "this", since assistive technologies read it right
+// after the text of the CVE, in the description of the checkbox
+// (docs/design-system.md, Forms).
 function saveLine(
   member: TicketTextMember,
   { text, useCve }: MemberInput,
   opened: TicketDetail,
 ): string | undefined {
-  if (!useCve || writtenText(text) === undefined) {
+  if (!useCve) {
     return undefined;
   }
   const { noun } = WORDS[member];
-  return opened[member] === null
-    ? `Save doesn't keep this ${noun}.`
-    : `Save removes this ${noun} from ${opened.ticket_id}.`;
+  if (opened[member] !== null) {
+    return `Save removes ${opened.ticket_id}'s own ${noun}.`;
+  }
+  return writtenText(text) === undefined
+    ? undefined
+    : `Save doesn't keep the typed ${noun}.`;
 }
 
 // What a submission that failed shows: the error of each field, and the
@@ -220,8 +228,8 @@ interface CveChoiceProps {
   member: TicketTextMember;
   cve: CVEDetail;
   isSelected: boolean;
-  // The id of the line below the field that says what Save does with its
-  // text, while it shows.
+  // The id of the line below the field that says what Save does with the
+  // Ticket's own text or a typed one, while it shows (saveLine).
   lineId: string | undefined;
   isReadOnly: boolean;
   onChange: (selected: boolean) => void;
@@ -295,8 +303,9 @@ interface EditTextDialogProps {
 // Title required and Description optional; then Cancel and Save, a primary
 // button. The first field that is not disabled takes the focus as the
 // dialog opens: Title, or its checkbox while it disables Title. A checkbox
-// that the user checks while its field holds a text shows below the field
-// what Save does with that text, which the form announces. Save checks the
+// that the user checks shows below the field what Save does with the
+// Ticket's own text, or with a text typed on a Ticket that opened without
+// one, which the form announces (saveLine). Save checks the
 // texts that the user writes; with the texts and the checkboxes with which
 // the dialog opened, or nothing to change, it closes without a request. A
 // check and a field error of a VALIDATION_ERROR show at their field, the

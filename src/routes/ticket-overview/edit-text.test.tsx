@@ -85,14 +85,16 @@ const DESCRIPTION_HELP =
   "What the issue is, who reported it, and where it is discussed.";
 const TITLE_REQUIRED = "Required without a CVE.";
 
-// The lines below a field whose checkbox is checked while it holds a text.
+// The lines below a field whose checkbox is checked: on a Ticket that opened
+// with a text of its own, and on a text typed on a Ticket that opened
+// without one.
 const REMOVES = {
-  title: "Save removes this title from SNTL-12.",
-  description: "Save removes this description from SNTL-12.",
+  title: "Save removes SNTL-12's own title.",
+  description: "Save removes SNTL-12's own description.",
 };
 const NOT_KEPT = {
-  title: "Save doesn't keep this title.",
-  description: "Save doesn't keep this description.",
+  title: "Save doesn't keep the typed title.",
+  description: "Save doesn't keep the typed description.",
 };
 
 // The checks of the texts.
@@ -714,7 +716,7 @@ describe("the checkboxes of the CVE", () => {
     ["title", CVE_TITLE],
     ["description", CVE_DESCRIPTION],
   ])(
-    "say below the %s field, in text-13 and fg-muted, once checked on the Ticket's own text, that Save removes it from the Ticket, which the checkbox is read with and the form announces",
+    "say below the %s field, in text-13 and fg-muted, once checked on the Ticket's own text, that Save removes the Ticket's own text, naming the Ticket, which the checkbox is read with after the text of the CVE and the form announces",
     async (member, cveText) => {
       showingText({ title: OWN_TITLE, description: OWN_DESCRIPTION });
       const { screen } = await renderTicket();
@@ -755,9 +757,35 @@ describe("the checkboxes of the CVE", () => {
     },
   );
 
-  test.each<Member>(["title", "description"])(
-    "say, once checked on a %s typed on a Ticket without one, that Save doesn't keep it",
-    async (member) => {
+  test.each<[string, string]>([
+    ["emptied", ""],
+    ["left with whitespace alone", "  \t "],
+    ["edited", "Fictional other title"],
+  ])(
+    "say, once checked on the Ticket's own title %s, that Save removes the Ticket's own title, whatever the field holds",
+    async (_, text) => {
+      showingText({ title: OWN_TITLE });
+      const { screen } = await renderTicket();
+      const dialog = await openText(screen);
+      await titleField(dialog).fill(text);
+
+      await toggle(dialog, "title");
+
+      await expect.element(lineOf(dialog, REMOVES.title)).toBeVisible();
+      await expect
+        .element(choiceOf(dialog, "title"))
+        .toHaveAccessibleDescription(`${CVE_TITLE} ${REMOVES.title}`);
+      await expect.poll(() => formStatus(dialog)).toBe(REMOVES.title);
+      await expect.element(titleField(dialog)).toHaveValue(text);
+    },
+  );
+
+  test.each<[Member, string]>([
+    ["title", CVE_TITLE],
+    ["description", CVE_DESCRIPTION],
+  ])(
+    "say, once checked on a %s typed on a Ticket that opened without one, that Save doesn't keep the typed text",
+    async (member, cveText) => {
       showingText();
       const { screen } = await renderTicket();
       const dialog = await openText(screen);
@@ -769,9 +797,7 @@ describe("the checkboxes of the CVE", () => {
       await expect.element(lineOf(dialog, NOT_KEPT[member])).toBeVisible();
       await expect
         .element(choiceOf(dialog, member))
-        .toHaveAccessibleDescription(
-          new RegExp(`${NOT_KEPT[member].replace(".", "\\.")}$`),
-        );
+        .toHaveAccessibleDescription(`${cveText} ${NOT_KEPT[member]}`);
       await expect.poll(() => formStatus(dialog)).toBe(NOT_KEPT[member]);
       await expect
         .element(fieldOf(dialog, member))
@@ -782,22 +808,26 @@ describe("the checkboxes of the CVE", () => {
   test.each([
     ["empty", ""],
     ["of whitespace alone", "  \t "],
-  ])("say nothing below a field %s once checked", async (_, text) => {
-    showingText({ title: OWN_TITLE });
-    const { screen } = await renderTicket();
-    const dialog = await openText(screen);
-    await titleField(dialog).fill(text);
+  ])(
+    "say nothing below a field %s once checked on a Ticket that opened without a text of its own",
+    async (_, text) => {
+      showingText();
+      const { screen } = await renderTicket();
+      const dialog = await openText(screen);
+      await toggle(dialog, "title");
+      await titleField(dialog).fill(text);
 
-    await toggle(dialog, "title");
+      await toggle(dialog, "title");
 
-    await expect.element(choiceOf(dialog, "title")).toBeChecked();
-    await expect
-      .element(choiceOf(dialog, "title"))
-      .toHaveAccessibleDescription(CVE_TITLE);
-    await nextFrames();
-    expect(dialog.getByText(/^Save /).query()).toBeNull();
-    expect(formStatus(dialog)).toBe("");
-  });
+      await expect.element(choiceOf(dialog, "title")).toBeChecked();
+      await expect
+        .element(choiceOf(dialog, "title"))
+        .toHaveAccessibleDescription(CVE_TITLE);
+      await nextFrames();
+      expect(dialog.getByText(/^Save /).query()).toBeNull();
+      expect(formStatus(dialog)).toBe("");
+    },
+  );
 });
 
 describe("Save", () => {
@@ -1200,6 +1230,24 @@ describe("the checks of Save", () => {
       .toHaveAccessibleDescription(`${TITLE_REQUIRED} ${ENTER_TITLE}`);
     await expect.element(titleField(dialog)).toHaveFocus();
     await expect.element(descriptionField(dialog)).not.toBeInvalid();
+    expect(updates(spy)).toEqual([]);
+  });
+
+  test("asks for a title on a Ticket without a CVE and without a title once a description is typed, without a request", async () => {
+    const spy = showingText({ cve: null });
+    const { screen } = await renderTicket();
+    const dialog = await openText(screen);
+    await descriptionField(dialog).fill("Fictional own description");
+
+    await buttonOf(dialog, "Save").click();
+
+    await expect
+      .element(titleField(dialog))
+      .toHaveAccessibleDescription(`${TITLE_REQUIRED} ${ENTER_TITLE}`);
+    await expect.element(titleField(dialog)).toBeInvalid();
+    await expect.element(titleField(dialog)).toHaveFocus();
+    await expect.element(descriptionField(dialog)).not.toBeInvalid();
+    await expect.element(dialog).toBeVisible();
     expect(updates(spy)).toEqual([]);
   });
 

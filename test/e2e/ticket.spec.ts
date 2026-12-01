@@ -7036,7 +7036,7 @@ test.describe("the title and the description of a Ticket", () => {
     // checkbox is read, says that Save removes it, as the form announces.
     await pressCveChoice(dialog, "title", "CVE-2099-0027");
 
-    const removes = "Save removes this title from SNTL-31.";
+    const removes = "Save removes SNTL-31's own title.";
     await expect(useTitle).toBeChecked();
     await expect(titleField).toBeDisabled();
     await expect(titleField).toHaveValue(title);
@@ -7092,6 +7092,7 @@ test.describe("the title and the description of a Ticket", () => {
       discard.getByRole("button", { name: "Keep editing", exact: true }),
     ).toBeFocused();
     await expectAccessible(page);
+    await expectScreenshot(page, "ticket-edit-text-discard.png");
     await discard.getByRole("button", { name: "Discard", exact: true }).click();
 
     await expect(dialog).toHaveCount(0);
@@ -7163,6 +7164,42 @@ test.describe("the title and the description of a Ticket", () => {
     await expect(dialog).toHaveCount(0);
     await expect(pencil).toBeFocused();
     expect(sent).toEqual([]);
+  });
+
+  test("describes the checkbox of the title of a CVE without one by No title, beside the Ticket's own title", async ({
+    page,
+  }) => {
+    // SNTL-18, confidential, which asmith created and sees, has its own title
+    // and description; its CVE-2099-0018 has no title, since only NVD
+    // ingests it, and the description of the dataset (Tickets; CVEs). The
+    // test sends no change, so it changes no data.
+    await signIn(page, "asmith");
+    await page.goto("/tickets/SNTL-18");
+    await expectOverviewShown(page);
+
+    await textPencil(page).click();
+
+    const dialog = textDialog(page, "SNTL-18");
+    const titleField = textTitleField(dialog);
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toHaveValue(
+      "Fictional authentication bypass in fictional-openssh",
+    );
+    const useTitle = cveChoice(dialog, "title", "CVE-2099-0018");
+    await expect(useTitle).not.toBeChecked();
+    await expect(useTitle).toHaveAccessibleDescription("No title");
+    await expect(
+      dialog.getByRole("textbox", { name: "Description", exact: true }),
+    ).toHaveValue(
+      "Reported privately by a fictional researcher; coordinated on a fictional distribution list.",
+    );
+    const useDescription = cveChoice(dialog, "description", "CVE-2099-0018");
+    await expect(useDescription).not.toBeChecked();
+    await expect(useDescription).toHaveAccessibleDescription(
+      "Fictional vulnerability CVE-2099-0018 of the Sentinel example dataset.",
+    );
+    await expectAccessible(page);
+    await expectScreenshot(page, "ticket-edit-text-cve-without-text.png");
   });
 
   test("shows a user who does not hold triage_ticket the title without its pencil", async ({
@@ -7263,7 +7300,7 @@ test.describe("the title and the description of a Ticket", () => {
       await expect(useDescription).not.toBeChecked();
       await pressCveChoice(dialog, "title", cveId);
       await expect(useTitle).toHaveAccessibleDescription(
-        `No title Save removes this title from ${ticketId}.`,
+        `No title Save removes ${ticketId}'s own title.`,
       );
       update = page.waitForRequest(isTextUpdate(ticketId));
 
