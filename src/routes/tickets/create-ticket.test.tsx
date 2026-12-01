@@ -415,6 +415,9 @@ describe("the text of Create Ticket", () => {
     const { screen } = await renderList();
     const dialog = await openCreate(screen);
     await titleField(dialog).fill("Fictional embargoed flaw");
+    await expect
+      .element(dialog.getByText(ASSIGNED, { exact: true }))
+      .toBeVisible();
 
     stub.user = withEligibility(CREATOR, "none");
     await returnToForeground();
@@ -422,6 +425,7 @@ describe("the text of Create Ticket", () => {
     await expect
       .element(dialog.getByText(IN_NEW, { exact: true }))
       .toBeVisible();
+    expect(dialog.getByText(ASSIGNED).query()).toBeNull();
     await expect
       .element(titleField(dialog))
       .toHaveValue("Fictional embargoed flaw");
@@ -1011,7 +1015,7 @@ describe("a failure of Create Ticket", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus, keeps the input, and stays open",
+    "shows %s at the top of the form, not in the message area, which takes the focus, keeps the input, and stays open",
     async (_, failure, message, tone, referenced) => {
       stubTickets({ user: CREATOR, create: failure });
       const { screen } = await renderList();
@@ -1024,6 +1028,17 @@ describe("a failure of Create Ticket", () => {
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
       await expectFocusOnError(error);
+      // The message area, behind the dialog, shows no message.
+      await nextFrames();
+      expect(
+        screen
+          .getByRole("region", {
+            name: "Messages",
+            exact: true,
+            includeHidden: true,
+          })
+          .query(),
+      ).toBeNull();
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         titleField(dialog).element().getBoundingClientRect().top,
       );

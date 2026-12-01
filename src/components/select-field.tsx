@@ -52,7 +52,7 @@ interface SelectFieldProps<T extends string> {
 // its end when it is chosen; and its error after it, as the error of every
 // field of a form. While another field disables it, it shows what sets its
 // value in place of a value, in fg-muted, at 60 % opacity, as a disabled
-// button does, and keeps the option chosen for when it is enabled again.
+// button does, and shows the option chosen again once it is enabled.
 export function SelectField<T extends string>({
   label,
   name,
@@ -68,7 +68,7 @@ export function SelectField<T extends string>({
   return (
     <Select
       name={name}
-      value={disabled ? null : value}
+      value={value}
       isDisabled={disabled}
       onChange={(key) => {
         const option = options.find((item) => item.value === key);

@@ -182,11 +182,9 @@ function hasFailure(failure: FormFailure): boolean {
 // the contract writes, the severity only without a CVE ID, since Sentinel
 // then derives it from CVSS, and is_confidential only when Confidential is
 // checked, since its presence alone requires manage_confidentiality
-// (Sentinel docs/features/tickets/tickets.md, Create Ticket).
-function createBody(
-  input: CreateInput,
-  offersConfidential: boolean,
-): TicketCreateRequest {
+// (Sentinel docs/features/tickets/tickets.md, Create Ticket). Only a user
+// whom the dialog offers Confidential can check it.
+function createBody(input: CreateInput): TicketCreateRequest {
   const title = sentText(input.title);
   const description = sentText(input.description);
   const cveId = typedCveId(input.cve);
@@ -198,9 +196,7 @@ function createBody(
         ? {}
         : { severity: input.severity }
       : { cve_id: cveId }),
-    ...(offersConfidential && input.confidential
-      ? { is_confidential: true }
-      : {}),
+    ...(input.confidential ? { is_confidential: true } : {}),
   };
 }
 
@@ -403,7 +399,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     if (hasFailure(checks)) {
       return;
     }
-    const data = createBody(input, offersConfidential);
+    const data = createBody(input);
     sent.current = data.cve_id ?? "";
     setBusy(true);
     let created: string;
@@ -459,9 +455,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
         </>
       }
     >
-      <p className="text-fg-muted">
-        {outcomeText(user, offersConfidential && input.confidential)}
-      </p>
+      <p className="text-fg-muted">{outcomeText(user, input.confidential)}</p>
       <FirstFieldFocus>
         <Form
           id={formId}
