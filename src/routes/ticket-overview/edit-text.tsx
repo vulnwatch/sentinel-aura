@@ -178,9 +178,9 @@ function changedText(body: TicketUpdateRequest): string {
 // such as "Save removes SNTL-31's own title."; on a Ticket that opened
 // without one, that Save does not keep a text other than whitespace typed in
 // the field, "Save doesn't keep the typed title."; otherwise none. It names
-// the Ticket rather than "this", since assistive technologies read it right
-// after the text of the CVE, in the description of the checkbox
-// (docs/design-system.md, Forms).
+// the Ticket's own text or the typed one rather than "this", since assistive
+// technologies read it right after the text of the CVE, in the description
+// of the checkbox (docs/design-system.md, Forms).
 function saveLine(
   member: TicketTextMember,
   { text, useCve }: MemberInput,

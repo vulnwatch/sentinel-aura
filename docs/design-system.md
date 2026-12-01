@@ -1745,9 +1745,10 @@ states it, such as that of a Ticket; the other audit logs are tables
   button is, which keeps its text for when it is unchecked, leaves the order
   of the keyboard focus, and sends no text; a line below the field, in
   `text-13`, `fg-muted`, says what the change does with the record's own
-  text, or with a text typed there, naming the record rather than "this",
-  which assistive technologies would read next to the value of the
-  checkbox, such as "Save removes SNTL-31's own title."; the checkbox is
+  text, or with a text typed there, naming the record's own text or the
+  typed one rather than "this", which assistive technologies would read
+  next to the value of the checkbox, such as "Save removes SNTL-31's own
+  title." or "Save doesn't keep the typed title."; the checkbox is
   read with that line too, which the form announces as it appears
   (`docs/behaviors.md`, Accessibility, Announcements). The field states no
   condition of its own: the error of an empty field names the checkbox,
