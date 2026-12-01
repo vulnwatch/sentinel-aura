@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import {
   expect,
   expectAccessible,
@@ -4336,14 +4336,18 @@ async function sendFromPage(
   );
 }
 
-// Creates a Ticket without a CVE through Create Ticket, as the signed-in
-// user of the page, and returns its identifier, by which the test finds it.
-// An analyst who creates it becomes its assignee, and it starts in Analysis;
-// without packages, it stays there (Sentinel
-// docs/features/tickets/tickets.md, Manual Creation; Gate: Analysis →
-// Analyzed).
-async function createTicket(page: Page): Promise<string> {
-  const { status, body } = await sendFromPage(page, "/api/v1/tickets", {});
+// Creates a Ticket without a text of its own through Create Ticket, as the
+// signed-in user of the page, without a CVE, or with the CVE of the CVE ID
+// given, and returns its identifier, by which the test finds it. An analyst
+// who creates it becomes its assignee, and it starts in Analysis; without
+// packages, it stays there (Sentinel docs/features/tickets/tickets.md,
+// Manual Creation; Gate: Analysis → Analyzed).
+async function createTicket(page: Page, cveId?: string): Promise<string> {
+  const { status, body } = await sendFromPage(
+    page,
+    "/api/v1/tickets",
+    cveId === undefined ? {} : { cve_id: cveId },
+  );
   expect(status, "the status of Create Ticket").toBe(201);
   const ticketId =
     isObject(body) && isObject(body.data) ? body.data.ticket_id : undefined;
@@ -6870,6 +6874,427 @@ test.describe("the confidentiality and the Coordinated Release Date of a Ticket"
       await expect(await detail(page, "QA, release")).toHaveText(
         slaRelease ?? "",
       );
+    },
+  );
+});
+
+// The pencil of the title, Edit title and description, at the end of the
+// line of the heading of the first part of Overview, which the title that
+// the part shows names.
+function textPencil(page: Page) {
+  return page.getByRole("main").getByRole("button", {
+    name: "Edit title and description",
+    exact: true,
+  });
+}
+
+// The dialog of Edit title and description, by the Ticket whose text it
+// edits.
+function textDialog(page: Page, ticketId: string) {
+  return actionDialog(
+    page,
+    `Edit the title and the description of ${ticketId}`,
+  );
+}
+
+// The field Title of the dialog of Edit title and description.
+function textTitleField(dialog: Locator) {
+  return dialog.getByRole("textbox", { name: "Title", exact: true });
+}
+
+// The checkbox of the dialog of Edit title and description that gives the
+// Ticket the title or the description of its CVE instead of the text of the
+// field before it, such as "Use the title of CVE-2099-0027".
+function cveChoice(
+  dialog: Locator,
+  noun: "title" | "description",
+  cveId: string,
+) {
+  return dialog.getByRole("checkbox", {
+    name: `Use the ${noun} of ${cveId}`,
+    exact: true,
+  });
+}
+
+// Checks or unchecks a checkbox of the dialog by its label, which a user
+// presses: its input is visually hidden beside it.
+async function pressCveChoice(
+  dialog: Locator,
+  noun: "title" | "description",
+  cveId: string,
+) {
+  await dialog
+    .getByText(`Use the ${noun} of ${cveId}`, { exact: true })
+    .click();
+}
+
+// Whether a request is an Update Ticket of the Ticket.
+function isTextUpdate(ticketId: string) {
+  return (request: Request) =>
+    request.method() === "PATCH" &&
+    new URL(request.url()).pathname === `/api/v1/tickets/${ticketId}`;
+}
+
+// The bodies of the requests of Update Ticket that the page sends for the
+// Ticket from now on.
+function textUpdatesOf(page: Page, ticketId: string): string[] {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (isTextUpdate(ticketId)(request)) {
+      sent.push(request.postData() ?? "");
+    }
+  });
+  return sent;
+}
+
+test.describe("the title and the description of a Ticket", () => {
+  test("offers an analyst the pencil of the title at the end of the line of its heading, whose dialog holds the Ticket's own text, never the CVE's, gives each text back to the CVE with a checkbox, says what Save removes, checks an empty text, and asks before discarding a change", async ({
+    page,
+  }) => {
+    // SNTL-31 has its own title and no description of its own; its
+    // CVE-2099-0027, rejected, has the title that MITRE gave it and the
+    // description of the dataset (Tickets; CVEs). The test sends no change,
+    // so it changes no data.
+    await signIn(page, "asmith");
+    await page.goto("/tickets/SNTL-31");
+    await expectOverviewShown(page);
+    const sent = textUpdatesOf(page, "SNTL-31");
+    const title = "Fictional race condition in fictional-sudo";
+    const cveTitle = "Fictional flaw CVE-2099-0027";
+    const cveDescription =
+      "Fictional vulnerability CVE-2099-0027 of the Sentinel example dataset.";
+    // The part shows the Ticket's own title and the description of its CVE.
+    const first = part(page, title);
+    const titleHeading = first.getByRole("heading", {
+      level: 2,
+      name: title,
+      exact: true,
+    });
+    await expect(
+      first.getByText(cveDescription, { exact: true }),
+    ).toBeVisible();
+    const pencil = first.getByRole("button", {
+      name: "Edit title and description",
+      exact: true,
+    });
+    // On the line of the heading, after it, at the end of the part.
+    const [headingBox, pencilBox, partBox] = await Promise.all([
+      titleHeading.boundingBox(),
+      pencil.boundingBox(),
+      first.boundingBox(),
+    ]);
+    if (headingBox === null || pencilBox === null || partBox === null) {
+      throw new Error("the heading, the pencil, or the part is not shown");
+    }
+    expect(pencilBox.x).toBeGreaterThanOrEqual(headingBox.x + headingBox.width);
+    expect(pencilBox.y).toBeLessThan(headingBox.y + headingBox.height);
+    expect(pencilBox.y + pencilBox.height).toBeGreaterThan(headingBox.y);
+    expect(
+      Math.abs(partBox.x + partBox.width - (pencilBox.x + pencilBox.width)),
+    ).toBeLessThanOrEqual(1);
+
+    await pencil.click();
+
+    const dialog = textDialog(page, "SNTL-31");
+    await expect(
+      dialog.getByText(
+        "A title or a description written here takes the place of that of CVE-2099-0027 for every user. CVE-2099-0027 keeps its own.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    // Title holds the Ticket's own title, and the title of the CVE describes
+    // its checkbox, unchecked.
+    const titleField = textTitleField(dialog);
+    const useTitle = cveChoice(dialog, "title", "CVE-2099-0027");
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toHaveValue(title);
+    await expect(useTitle).not.toBeChecked();
+    await expect(useTitle).toHaveAccessibleDescription(cveTitle);
+    // Without a description of its own, the Ticket shows the CVE's:
+    // Description is empty and disabled, and its checkbox checked.
+    const descriptionField = dialog.getByRole("textbox", {
+      name: "Description",
+      exact: true,
+    });
+    const useDescription = cveChoice(dialog, "description", "CVE-2099-0027");
+    await expect(descriptionField).toHaveValue("");
+    await expect(descriptionField).toBeDisabled();
+    await expect(descriptionField).toHaveAccessibleDescription(
+      "What the issue is, who reported it, and where it is discussed.",
+    );
+    await expect(useDescription).toBeChecked();
+    await expect(useDescription).toHaveAccessibleDescription(cveDescription);
+    const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await expect(cancel).toBeVisible();
+    await expect(save).toBeVisible();
+    await expectAccessible(page);
+    await expectScreenshot(page, "ticket-edit-text.png");
+
+    // Checked, the checkbox of the title disables its field, which keeps the
+    // Ticket's own title, and the line below the field, with which the
+    // checkbox is read, says that Save removes it, as the form announces.
+    await pressCveChoice(dialog, "title", "CVE-2099-0027");
+
+    const removes = "Save removes this title from SNTL-31.";
+    await expect(useTitle).toBeChecked();
+    await expect(titleField).toBeDisabled();
+    await expect(titleField).toHaveValue(title);
+    await expect(useTitle).toHaveAccessibleDescription(
+      `${cveTitle} ${removes}`,
+    );
+    await expect(
+      dialog.getByRole("status").getByText(removes, { exact: true }),
+    ).toBeAttached();
+    await expectAccessible(page);
+    await expectScreenshot(page, "ticket-edit-text-remove.png");
+
+    // Unchecked, it gives the field back with its text, without the line.
+    await pressCveChoice(dialog, "title", "CVE-2099-0027");
+
+    await expect(useTitle).not.toBeChecked();
+    await expect(titleField).toBeEnabled();
+    await expect(titleField).toHaveValue(title);
+    await expect(dialog.getByText(removes)).toHaveCount(0);
+    await expect(useTitle).toHaveAccessibleDescription(cveTitle);
+
+    // Description unchecked and left empty: Save shows at the field, which
+    // takes the focus, that it needs a text or the CVE's, and sends nothing.
+    await pressCveChoice(dialog, "description", "CVE-2099-0027");
+    await expect(useDescription).not.toBeChecked();
+    await expect(descriptionField).toBeEnabled();
+
+    await save.click();
+
+    const needed =
+      "Enter a description, or use the description of CVE-2099-0027.";
+    await expect(dialog.getByText(needed, { exact: true })).toBeVisible();
+    await expect(descriptionField).toBeFocused();
+    await expect(descriptionField).toHaveAccessibleDescription(
+      endingWith(needed),
+    );
+    expect(sent).toEqual([]);
+    await expectAccessible(page);
+    await expectScreenshot(page, "ticket-edit-text-error.png");
+
+    // A checkbox that differs from the dialog as it opened is input: Cancel
+    // asks before discarding it, and Discard closes the dialog.
+    await cancel.click();
+
+    const discard = actionDialog(page, "Discard changes?");
+    await expect(
+      discard.getByText(
+        "The title and the description of SNTL-31 aren't changed.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      discard.getByRole("button", { name: "Keep editing", exact: true }),
+    ).toBeFocused();
+    await expectAccessible(page);
+    await discard.getByRole("button", { name: "Discard", exact: true }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(pencil).toBeFocused();
+    await expect(titleHeading).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  test("opens the dialog of a Ticket without a CVE without checkboxes, its title required and its description optional, and checks that it keeps a title", async ({
+    page,
+  }) => {
+    // SNTL-21, without a CVE, has its own title and description (Tickets).
+    // The test sends no change, so it changes no data.
+    await signIn(page, "asmith");
+    await page.goto("/tickets/SNTL-21");
+    await expectOverviewShown(page);
+    const sent = textUpdatesOf(page, "SNTL-21");
+    const pencil = textPencil(page);
+
+    await pencil.click();
+
+    const dialog = textDialog(page, "SNTL-21");
+    await expect(
+      dialog.getByText(
+        "A title or a description written here takes the place of that of a CVE associated with SNTL-21 later.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    const titleField = textTitleField(dialog);
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toHaveValue(
+      "Fictional heap overflow in fictional-lz4",
+    );
+    await expect(titleField).toHaveAccessibleDescription(
+      "Required without a CVE.",
+    );
+    const descriptionField = dialog.getByRole("textbox", {
+      name: "Description (optional)",
+      exact: true,
+    });
+    await expect(descriptionField).toBeEnabled();
+    await expect(descriptionField).toHaveValue(
+      "Reported on a fictional upstream issue tracker before any CVE was requested.",
+    );
+    await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+    await expectAccessible(page);
+    await expectScreenshot(page, "ticket-edit-text-without-cve.png");
+
+    // Title emptied: Save shows at the field, which takes the focus, that the
+    // Ticket needs a title, and sends nothing.
+    await titleField.fill("");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(
+      dialog.getByText("Enter a title.", { exact: true }),
+    ).toBeVisible();
+    await expect(titleField).toBeFocused();
+    await expect(titleField).toHaveAccessibleDescription(
+      endingWith("Enter a title."),
+    );
+    expect(sent).toEqual([]);
+    await expectAccessible(page);
+
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await actionDialog(page, "Discard changes?")
+      .getByRole("button", { name: "Discard", exact: true })
+      .click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(pencil).toBeFocused();
+    expect(sent).toEqual([]);
+  });
+
+  test("shows a user who does not hold triage_ticket the title without its pencil", async ({
+    page,
+  }) => {
+    // hgray, the reader, holds no role and sees SNTL-31, which is not
+    // confidential (Users; Tickets).
+    await signIn(page, "hgray");
+    await page.goto("/tickets/SNTL-31");
+    await expectOverviewShown(page);
+
+    const title = "Fictional race condition in fictional-sudo";
+    await expect(
+      part(page, title).getByRole("heading", {
+        level: 2,
+        name: title,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(textPencil(page)).toHaveCount(0);
+  });
+
+  test(
+    "gives a Ticket a title and a description of its own, which the first part then shows, and gives the title back to its CVE, without one, each announced and recorded in the audit log",
+    { tag: "@changes-data" },
+    async ({ page }) => {
+      // A Ticket of this test's own, without a text of its own, with a CVE
+      // that neither the dataset nor another test holds, of which Sentinel
+      // creates a placeholder without a title or a description (Sentinel
+      // docs/features/tickets/tickets.md, CVE Resolution Behavior; Title and
+      // Description).
+      await signIn(page, "asmith");
+      const cveId = unusedCveId();
+      const ticketId = await createTicket(page, cveId);
+      await page.goto(`/tickets/${ticketId}`);
+      await expectOverviewShown(page);
+      await expect(
+        part(page, "No title").getByText("No description.", { exact: true }),
+      ).toBeVisible();
+      const pencil = textPencil(page);
+      const title = "Fictional use-after-free in fictional-libtiff";
+      const description =
+        "Reported by a fictional researcher on a fictional mailing list.";
+
+      // The dialog opens with both checkboxes checked, each described by
+      // the absence of the CVE's text, and the first takes the focus, since
+      // it disables Title.
+      await pencil.click();
+
+      const dialog = textDialog(page, ticketId);
+      const titleField = textTitleField(dialog);
+      const descriptionField = dialog.getByRole("textbox", {
+        name: "Description",
+        exact: true,
+      });
+      const useTitle = cveChoice(dialog, "title", cveId);
+      const useDescription = cveChoice(dialog, "description", cveId);
+      await expect(useTitle).toBeChecked();
+      await expect(useTitle).toBeFocused();
+      await expect(useTitle).toHaveAccessibleDescription("No title");
+      await expect(titleField).toBeDisabled();
+      await expect(useDescription).toBeChecked();
+      await expect(useDescription).toHaveAccessibleDescription(
+        "No description.",
+      );
+      await expect(descriptionField).toBeDisabled();
+      await expectAccessible(page);
+      await pressCveChoice(dialog, "title", cveId);
+      await titleField.fill(title);
+      await pressCveChoice(dialog, "description", cveId);
+      await descriptionField.fill(description);
+      let update = page.waitForRequest(isTextUpdate(ticketId));
+
+      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+
+      expect((await update).postDataJSON()).toEqual({ title, description });
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        announcement(page, "Title and description changed."),
+      ).toHaveCount(1);
+      await expect(pencil).toBeFocused();
+      const own = part(page, title);
+      await expect(
+        own.getByRole("heading", { level: 2, name: title, exact: true }),
+      ).toBeVisible();
+      await expect(own.getByText(description, { exact: true })).toBeVisible();
+
+      // The dialog opens with the Ticket's own texts, which take the place
+      // of the CVE's; the checkbox of the title gives the title back to the
+      // CVE, and Save sends only the title.
+      await pencil.click();
+
+      await expect(dialog).toBeVisible();
+      await expect(titleField).toHaveValue(title);
+      await expect(titleField).toBeFocused();
+      await expect(useTitle).not.toBeChecked();
+      await expect(descriptionField).toHaveValue(description);
+      await expect(useDescription).not.toBeChecked();
+      await pressCveChoice(dialog, "title", cveId);
+      await expect(useTitle).toHaveAccessibleDescription(
+        `No title Save removes this title from ${ticketId}.`,
+      );
+      update = page.waitForRequest(isTextUpdate(ticketId));
+
+      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+
+      expect((await update).postDataJSON()).toEqual({ title: null });
+      await expect(dialog).toHaveCount(0);
+      await expect(announcement(page, "Title changed.")).toHaveCount(1);
+      await expect(pencil).toBeFocused();
+      // The CVE has no title, so the part shows none, with the Ticket's own
+      // description.
+      await expect(
+        part(page, "No title").getByText(description, { exact: true }),
+      ).toBeVisible();
+
+      // The audit log records each change.
+      await page.goto(`/tickets/${ticketId}/audit-log?kind=text`);
+
+      await expect(
+        event(page, `Alice Smith set the title of the Ticket to “${title}”`),
+      ).toBeVisible();
+      await expect(
+        event(
+          page,
+          `Alice Smith set the description of the Ticket to “${description}”`,
+        ),
+      ).toBeVisible();
+      await expect(
+        event(page, `Alice Smith removed the title “${title}” of the Ticket`),
+      ).toBeVisible();
+      await expect(events(page)).toHaveCount(3);
     },
   );
 });
