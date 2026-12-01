@@ -19,6 +19,7 @@ import {
   presentExitConflict,
   presentLeftAddPackageFailure,
   presentLeftAssociateCveFailure,
+  presentLeftCreateTicketFailure,
   presentLeftIgnoreFailure,
   presentLeftMarkDuplicateFailure,
   presentFailure,
@@ -1927,5 +1928,111 @@ describe("presentLeftAssociateCveFailure", () => {
       reference: REQUEST_ID,
       unconfirmed: true,
     });
+  });
+});
+
+describe("presentLeftCreateTicketFailure", () => {
+  test.each<[string, RequestFailure, string]>([
+    [
+      "409 TICKET_CVE_CONFLICT, naming the Ticket that holds the CVE",
+      cveConflict("SNTL-12"),
+      "CVE-2099-0012 is already the CVE of SNTL-12.",
+    ],
+    [
+      "409 TICKET_CVE_CONFLICT with a Ticket that is not in the form SNTL-{n}, naming another Ticket",
+      cveConflict("SNTL-012"),
+      "CVE-2099-0012 is already the CVE of another Ticket.",
+    ],
+    [
+      "422 CVE_INVALID_FORMAT",
+      errorResponse(422, "CVE_INVALID_FORMAT"),
+      CVE_ID_FORMAT,
+    ],
+  ])(
+    "presents %s of a request with a CVE ID with the message of its field, as an error without a reference",
+    (_, failure, message) => {
+      expect(presentLeftCreateTicketFailure(failure, "CVE-2099-0012")).toEqual({
+        message,
+        reference: undefined,
+        unconfirmed: false,
+      });
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "409 TICKET_CVE_CONFLICT",
+      cveConflict("SNTL-12"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "422 CVE_INVALID_FORMAT",
+      errorResponse(422, "CVE_INVALID_FORMAT"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+  ])(
+    "presents %s of a request without a CVE ID as a change, by its status",
+    (_, failure, presentation) => {
+      expect(presentLeftCreateTicketFailure(failure, "")).toEqual(presentation);
+    },
+  );
+
+  test.each(CHANGE_FAILURES)(
+    "presents %s as any other change",
+    (_, failure, presentation) => {
+      expect(presentLeftCreateTicketFailure(failure, "CVE-2099-0012")).toEqual(
+        presentation,
+      );
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "a 500, as a change that Sentinel did not confirm",
+      errorResponse(500, "INTERNAL_ERROR"),
+      { message: UNCONFIRMED, reference: REQUEST_ID, unconfirmed: true },
+    ],
+    [
+      "403 AUTH_INSUFFICIENT_PERMISSION",
+      errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION"),
+      {
+        message: "You don't have permission to do this.",
+        reference: undefined,
+        unconfirmed: false,
+      },
+    ],
+    [
+      "409 TICKET_SEVERITY_DERIVED, which the form never causes",
+      errorResponse(409, "TICKET_SEVERITY_DERIVED"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a field error of a VALIDATION_ERROR, whose field is no longer shown",
+      validationError([entry(["body", "title"])]),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "the code of the format of the CVE ID with another status",
+      errorResponse(400, "CVE_INVALID_FORMAT"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a status and a code that the pinned contract does not list",
+      errorResponse(418, "FICTIONAL_CODE"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+  ])("presents %s by its status", (_, failure, presentation) => {
+    expect(presentLeftCreateTicketFailure(failure, "CVE-2099-0012")).toEqual(
+      presentation,
+    );
+  });
+
+  test("presents no message for a 401", () => {
+    expect(
+      presentLeftCreateTicketFailure(
+        errorResponse(401, "AUTH_NOT_AUTHENTICATED"),
+        "CVE-2099-0012",
+      ),
+    ).toBeUndefined();
   });
 });

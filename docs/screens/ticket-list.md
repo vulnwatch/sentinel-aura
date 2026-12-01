@@ -124,7 +124,9 @@ Landing; Ticket List Views; Attention Summary).
 - **Create Ticket**, a primary button with `plus`, at the end of the heading
   row, for a user who holds `create_ticket` (Access; Actions;
   `docs/design-system.md`, Lists). When the attention summary fills the row,
-  it wraps to a row of its own, at its end.
+  it wraps to a row of its own, at its end. While its dialog is open, it
+  stays, with the dialog, also when a read of the signed-in user takes
+  `create_ticket` away (`docs/behaviors.md`, The Signed-in User).
 - **Attention summary**, in the heading row after the heading, named "Needs
   attention" for assistive technologies: the counts of `docs/screen-map.md`
   (Attention Summary), in this order, Embargo expired only for a user who
@@ -400,7 +402,8 @@ Creation; Title and Description; Create Ticket):
   severity other than Not set, or Confidential checked, and before
   discarding it, on Cancel, on Escape, and before a navigation of the UI,
   the question says "The Ticket that you entered isn't created." While the
-  creation is in progress, Create Ticket is busy, the fields are read-only,
+  creation is in progress, Create Ticket is busy, the fields keep their
+  input,
   the dialog cannot be closed, and a navigation asks nothing
   (`docs/behaviors.md`, Confirmation; Loading).
 - Once Sentinel creates the Ticket, the screen of the new Ticket,

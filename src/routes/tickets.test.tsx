@@ -1,12 +1,13 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { App } from "../app";
 import { createAppRouter } from "../router";
 import { screenshot, type Screenshot } from "../test-screenshot";
 import { errorResponse, fictionalTicket, ticketPage } from "../test-api";
+import { pointerAwayFrom } from "../test-pointer";
 import {
   ALL_PAGE,
   ANALYST,
@@ -14,6 +15,8 @@ import {
   client,
   countOf,
   countQuery,
+  createButton,
+  CREATOR,
   EMBARGO,
   EMBARGO_ANALYST,
   EMBARGO_PAGE,
@@ -79,6 +82,83 @@ function borderColumnsIn(
     picture.at(from + 2 - origin.left + offset + 0.5, middle - origin.top),
   ).filter((color) => color === "#d8dee4").length;
 }
+
+describe("Create Ticket", () => {
+  test.each([
+    ["shows to a user who holds create_ticket", CREATOR, true],
+    ["does not show to a user who does not hold create_ticket", ANALYST, false],
+    [
+      "does not show to a user who holds a capability that the pinned contract does not list, without create_ticket",
+      withCapabilities(ANALYST, [UNLISTED_CAPABILITY, "triage_ticket"]),
+      false,
+    ],
+  ])("%s", async (_, user, shown) => {
+    stubTickets({ user });
+    const { screen } = await renderApp("/tickets");
+
+    await expectSummary(screen);
+    if (shown) {
+      await expect.element(createButton(screen)).toBeVisible();
+    } else {
+      expect(createButton(screen).query()).toBeNull();
+    }
+  });
+
+  test("is a primary button at the end of the heading row, which wraps to a row of its own, at its end, where the attention summary fills the row", async () => {
+    stubTickets({ user: CREATOR });
+    const { screen } = await renderApp("/tickets");
+    await expectSummary(screen);
+    const button = createButton(screen);
+    await pointerAwayFrom(button);
+    const boxes = () => ({
+      button: button.element().getBoundingClientRect(),
+      heading: screen
+        .getByRole("heading", { level: 1, name: "Tickets" })
+        .element()
+        .getBoundingClientRect(),
+      summary: summaryOf(screen).element().getBoundingClientRect(),
+      frame: frameOf(screen).getBoundingClientRect(),
+    });
+
+    // primary: accent, with on-accent (docs/design-system.md, Buttons and
+    // Links).
+    const style = getComputedStyle(button.element());
+    expect([style.backgroundColor, style.color]).toEqual([
+      "rgb(9, 105, 218)",
+      "rgb(255, 255, 255)",
+    ]);
+    // To within the rounding of a browser.
+    const wide = boxes();
+    expect(wide.button.right).toBeCloseTo(wide.frame.right, 0);
+    expect(wide.button.top).toBeLessThan(wide.heading.bottom);
+    expect(wide.button.bottom).toBeGreaterThan(wide.heading.top);
+    expect(wide.button.left).toBeGreaterThan(wide.summary.right);
+
+    await page.viewport(414, 896);
+
+    await expect
+      .poll(() => boxes().button.top)
+      .toBeGreaterThanOrEqual(boxes().summary.bottom);
+    const narrow = boxes();
+    expect(narrow.button.right).toBeCloseTo(narrow.frame.right, 0);
+  });
+
+  test("leaves the heading row when a read of the signed-in user tells that the user no longer holds create_ticket, and returns when one tells that the user holds it", async () => {
+    const { stub } = stubTickets({ user: CREATOR });
+    const { screen } = await renderApp("/tickets");
+    await expect.element(createButton(screen)).toBeVisible();
+
+    stub.user = ANALYST;
+    await returnToForeground();
+
+    await expect.element(createButton(screen)).not.toBeInTheDocument();
+
+    stub.user = CREATOR;
+    await returnToForeground();
+
+    await expect.element(createButton(screen)).toBeVisible();
+  });
+});
 
 describe("the views", () => {
   test("show to an analyst the heading and the six views, in their order, with their counts", async () => {

@@ -233,11 +233,12 @@ function TicketList({ user }: TicketListProps) {
   const sorting = sortingOf(search, view);
   const refined = refinedBy(search);
   // Create Ticket, for a user who holds create_ticket (docs/screen-map.md,
-  // Roles, Principles), and whether its dialog is open, which stays open
-  // when a read of the signed-in user takes the capability away
-  // (docs/behaviors.md, The Signed-in User).
+  // Roles, Principles), and whether its dialog is open. While the dialog is
+  // open, it stays, with Create Ticket, also when a read of the signed-in
+  // user takes the capability away (docs/behaviors.md, The Signed-in User).
   const [creating, setCreating] = useState(false);
-  const createsTickets = user.capabilities.includes("create_ticket");
+  const createsTickets =
+    creating || user.capabilities.includes("create_ticket");
   const openCreate = () => {
     setCreating(true);
   };

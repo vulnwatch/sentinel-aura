@@ -394,10 +394,10 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     });
   };
 
+  // While the creation is in progress, the submit button submits nothing
+  // (src/components/button.tsx), and neither does Enter in a field, since the
+  // form has more than one.
   const submit = async () => {
-    if (busy) {
-      return;
-    }
     const checks = checked(input);
     setFailure(checks);
     if (hasFailure(checks)) {
@@ -550,7 +550,11 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
                 options={SEVERITY_OPTIONS}
                 value={input.severity}
                 onChange={(value) => {
-                  change("severity", value);
+                  // The choice stays while the creation is in progress, as
+                  // the other fields are read-only then.
+                  if (!busy) {
+                    change("severity", value);
+                  }
                 }}
                 disabledValue={withCve ? "From the CVE" : undefined}
               />

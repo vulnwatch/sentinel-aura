@@ -1,15 +1,18 @@
+import { Lock } from "lucide-react";
+import { useState } from "react";
 import { CheckboxGroup, Label } from "react-aria-components";
-import { expect, test } from "vitest";
-import { userEvent, type Locator } from "vitest/browser";
+import { describe, expect, test } from "vitest";
+import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
-import { Checkbox } from "./checkbox";
+import { Checkbox, CheckboxField } from "./checkbox";
 
-// A checkbox of a group of checkboxes (docs/design-system.md, Forms), in the
-// light theme.
+// A checkbox of a group of checkboxes, and a checkbox that stands alone in a
+// form (docs/design-system.md, Forms), in the light theme.
 
 // The colors of docs/design-system.md (Color Tokens) in the light theme.
 const FG = "rgb(31, 35, 40)";
+const FG_MUTED = "rgb(89, 99, 110)";
 const SURFACE = "rgb(255, 255, 255)";
 const BORDER_STRONG = "rgb(129, 139, 152)";
 const ACCENT = "rgb(9, 105, 218)";
@@ -157,4 +160,202 @@ test("shows the focus ring around its box on keyboard focus", async () => {
     style.outlineColor,
     style.outlineOffset,
   ]).toEqual(["solid", "2px", FOCUS, "2px"]);
+});
+
+// What checking Confidential, a checkbox that stands alone, means.
+const MEANING =
+  "Only the users who see every Ticket see it. For a fictional embargo.";
+
+interface ConfidentialFieldProps {
+  readOnly?: boolean;
+  onChange?: (selected: boolean) => void;
+}
+
+// Confidential, not checked at first, with lock after its label.
+function ConfidentialField({
+  readOnly = false,
+  onChange = () => undefined,
+}: ConfidentialFieldProps) {
+  const [selected, setSelected] = useState(false);
+  return (
+    <CheckboxField
+      description={MEANING}
+      isSelected={selected}
+      onChange={(value) => {
+        setSelected(value);
+        onChange(value);
+      }}
+      isReadOnly={readOnly}
+    >
+      Confidential
+      <Lock aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
+    </CheckboxField>
+  );
+}
+
+async function renderField(props: ConfidentialFieldProps = {}) {
+  const screen = await render(<ConfidentialField {...props} />);
+  return {
+    screen,
+    checkbox: screen.getByRole("checkbox", {
+      name: "Confidential",
+      exact: true,
+    }),
+    label: screen.getByText("Confidential", { exact: true }),
+    meaning: screen.getByText(MEANING, { exact: true }),
+  };
+}
+
+// The box of a checkbox that stands alone, which is hidden from assistive
+// technologies: what shows at the start of the line of its label, at the
+// start of the page.
+function fieldBoxOf(
+  screen: Awaited<ReturnType<typeof render>>,
+  label: Locator,
+): Element {
+  const { left } = screen.container.getBoundingClientRect();
+  const { top, height } = label.element().getBoundingClientRect();
+  return document.elementFromPoint(left + 1, top + height / 2)!;
+}
+
+// Waits until the browser has rendered two more frames, after which React
+// has rendered what an event set.
+async function nextFrames() {
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
+}
+
+describe("a checkbox that stands alone in a form", () => {
+  test("is named by its label alone, without the icon after it, and read with its meaning as its description", async () => {
+    const { checkbox } = await renderField();
+
+    await expect.element(checkbox).toBeInTheDocument();
+    await expect.element(checkbox).not.toBeChecked();
+    await expect.element(checkbox).toHaveAccessibleDescription(MEANING);
+  });
+
+  test("shows the choice that its form holds, and gives a change of it, without being read-only unless its form says so", async () => {
+    const choices: boolean[] = [];
+    const screen = await render(
+      <CheckboxField
+        description={MEANING}
+        isSelected
+        onChange={(selected) => choices.push(selected)}
+      >
+        Confidential
+      </CheckboxField>,
+    );
+    const checkbox = screen.getByRole("checkbox", { name: "Confidential" });
+    await expect.element(checkbox).toBeChecked();
+
+    await screen.getByText("Confidential", { exact: true }).click();
+
+    await expect.poll(() => choices).toEqual([false]);
+  });
+
+  test("toggles when the user clicks its label or its box, and with Space, giving each choice", async () => {
+    const choices: boolean[] = [];
+    const { screen, checkbox, label } = await renderField({
+      onChange: (selected) => choices.push(selected),
+    });
+
+    await label.click();
+    await expect.element(checkbox).toBeChecked();
+
+    await page.elementLocator(fieldBoxOf(screen, label)).click();
+    await expect.element(checkbox).not.toBeChecked();
+
+    checkbox.element().focus();
+    await userEvent.keyboard(" ");
+    await expect.element(checkbox).toBeChecked();
+    expect(choices).toEqual([true, false, true]);
+  });
+
+  test("keeps its choice and the focus while it is read-only, as while the change that sends it is in progress", async () => {
+    const choices: boolean[] = [];
+    const onChange = (selected: boolean) => choices.push(selected);
+    const { screen, checkbox, label } = await renderField({ onChange });
+    await userEvent.keyboard("{Tab}");
+    await expect.element(checkbox).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect.element(checkbox).toBeChecked();
+
+    await screen.rerender(<ConfidentialField readOnly onChange={onChange} />);
+    await userEvent.keyboard(" ");
+    await label.click();
+
+    await nextFrames();
+    await expect.element(checkbox).toBeChecked();
+    await expect.element(checkbox).toHaveFocus();
+    await expect.element(checkbox).not.toBeDisabled();
+    expect(choices).toEqual([true]);
+  });
+
+  test("shows a box of 16 px with a border-strong boundary and a 4 px radius, its label in text-15 and fg 8 px after it, and its meaning below the label, in text-13 and fg-muted", async () => {
+    const { screen, label, meaning } = await renderField();
+    await expect.element(meaning).toBeVisible();
+    const box = fieldBoxOf(screen, label);
+    const style = getComputedStyle(box);
+
+    const { width, height, right } = box.getBoundingClientRect();
+    expect([width, height]).toEqual([16, 16]);
+    expect([
+      style.borderTopWidth,
+      style.borderTopColor,
+      style.borderTopLeftRadius,
+      style.backgroundColor,
+    ]).toEqual(["1px", BORDER_STRONG, "4px", SURFACE]);
+    const labelBox = label.element().getBoundingClientRect();
+    expect(labelBox.left - right).toBe(8);
+    const labelStyle = getComputedStyle(label.element());
+    expect([labelStyle.fontSize, labelStyle.color]).toEqual(["15px", FG]);
+    // Where the text of the meaning shows.
+    const text = document.createRange();
+    text.selectNodeContents(meaning.element());
+    const meaningBox = text.getBoundingClientRect();
+    expect(meaningBox.top).toBeGreaterThanOrEqual(labelBox.bottom);
+    expect(meaningBox.left).toBe(labelBox.left);
+    const meaningStyle = getComputedStyle(meaning.element());
+    expect([meaningStyle.fontSize, meaningStyle.color]).toEqual([
+      "13px",
+      FG_MUTED,
+    ]);
+  });
+
+  test("fills its box with accent, with its check in on-accent, while it is selected", async () => {
+    const { screen, checkbox, label } = await renderField();
+
+    await label.click();
+
+    await expect.element(checkbox).toBeChecked();
+    const box = fieldBoxOf(screen, label);
+    const style = getComputedStyle(box);
+    expect([style.borderTopColor, style.backgroundColor]).toEqual([
+      ACCENT,
+      ACCENT,
+    ]);
+    const check = centerOf(box);
+    expect(check).toBeInstanceOf(SVGElement);
+    expect(box.contains(check)).toBe(true);
+    expect(getComputedStyle(check).color).toBe(ON_ACCENT);
+  });
+
+  test("shows the focus ring around its box on keyboard focus", async () => {
+    const { screen, checkbox, label } = await renderField();
+    await expect.element(label).toBeVisible();
+    expect(getComputedStyle(fieldBoxOf(screen, label)).outlineStyle).toBe(
+      "none",
+    );
+
+    await userEvent.keyboard("{Tab}");
+
+    await expect.element(checkbox).toHaveFocus();
+    const style = getComputedStyle(fieldBoxOf(screen, label));
+    expect([
+      style.outlineStyle,
+      style.outlineWidth,
+      style.outlineColor,
+      style.outlineOffset,
+    ]).toEqual(["solid", "2px", FOCUS, "2px"]);
+  });
 });
