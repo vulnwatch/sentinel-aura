@@ -403,8 +403,7 @@ Creation; Title and Description; Create Ticket):
   discarding it, on Cancel, on Escape, and before a navigation of the UI,
   the question says "The Ticket that you entered isn't created." While the
   creation is in progress, Create Ticket is busy, the fields keep their
-  input,
-  the dialog cannot be closed, and a navigation asks nothing
+  input, the dialog cannot be closed, and a navigation asks nothing
   (`docs/behaviors.md`, Confirmation; Loading).
 - Once Sentinel creates the Ticket, the screen of the new Ticket,
   `/tickets/{ticket_id}`, opens as a new entry of the browser history, and
