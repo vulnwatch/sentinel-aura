@@ -20,9 +20,9 @@ The attention summary above the views shows every user the Tickets that need
 attention. The analysts create from it, by hand, a Ticket that Sentinel did
 not create by itself, such as one for a CVE under embargo that Sentinel does
 not know yet, or one without a CVE. The analysts who hold
-`manage_confidentiality` also follow the
-embargoes in the Embargo view, and the summary counts for them those whose
-Coordinated Release Date has passed; for the analysts who hold
+`manage_confidentiality` also follow the embargoes in the Embargo view, and
+the summary counts for them those whose Coordinated Release Date has passed;
+for the analysts who hold
 `triage_ticket`, it also counts the SUSE Bugzilla bugs that ask the security
 team for information (`docs/screen-map.md`, Users and Frequent Tasks;
 Landing; Ticket List Views; Attention Summary).
@@ -124,9 +124,10 @@ Landing; Ticket List Views; Attention Summary).
 - **Create Ticket**, a primary button with `plus`, at the end of the heading
   row, for a user who holds `create_ticket` (Access; Actions;
   `docs/design-system.md`, Lists). When the attention summary fills the row,
-  it wraps to a row of its own, at its end. While its dialog is open, it
-  stays, with the dialog, also when a read of the signed-in user takes
-  `create_ticket` away (`docs/behaviors.md`, The Signed-in User).
+  it wraps to a row of its own, at its end. A read of the signed-in user that
+  takes `create_ticket` away removes it, and leaves its dialog open
+  (`docs/behaviors.md`, The Signed-in User), as Add package does
+  (`docs/screens/ticket.md`, Actions).
 - **Attention summary**, in the heading row after the heading, named "Needs
   attention" for assistive technologies: the counts of `docs/screen-map.md`
   (Attention Summary), in this order, Embargo expired only for a user who
@@ -346,7 +347,8 @@ Creation; Title and Description; Create Ticket):
   and a value that the pinned contract does not list none
   (`docs/screen-map.md`, Roles, Principles; Sentinel
   `docs/features/identity/rbac.md`, Business Rule 10). The text follows
-  Confidential and the signed-in user as the dialog shows them.
+  Confidential as the dialog shows it, and the latest read of the signed-in
+  user.
 - Then its form (`docs/design-system.md`, Forms):
   - Title, a single-line field, which takes the focus as the dialog opens,
     described "Required without a CVE ID. It takes the place of the title of
@@ -362,7 +364,10 @@ Creation; Title and Description; Create Ticket):
     Severity is disabled and shows "From the CVE", since Sentinel then
     derives the severity from the CVSS assessments of the CVE and refuses a
     severity sent with it (same document, Severity Resolution; Create
-    Ticket), and the choice returns once CVE ID is empty again;
+    Ticket), and the choice returns once CVE ID is empty again. Disabled, it
+    leaves the order of the keyboard focus, as a disabled button does, and
+    assistive technologies read it, with "From the CVE", in the order of the
+    page (`docs/design-system.md`, Forms);
   - for a user who held `manage_confidentiality` as the dialog opened,
     Confidential, a checkbox with `lock` after its label, described "Only
     the users who see every Ticket, those you grant access to, and the
@@ -386,11 +391,14 @@ Creation; Title and Description; Create Ticket):
   - CVE ID, as Associate CVE… checks it (`docs/screens/ticket.md`,
     Actions): without its surrounding whitespace, with `CVE-` in any letter
     case, "Enter at most 20 characters." and "Enter a CVE ID, such as
-    CVE-2099-1234.".
+    CVE-2099-1234."; a CVE ID of whitespace alone counts as none and is not
+    sent.
 
-  Every error of a check shows at its field, the first field with an error
-  takes the focus, and each error goes once the input of its field changes
-  (`docs/behaviors.md`, Accessibility, Announcements).
+  Every error of a check shows at its field, and each error goes once the
+  input of its field changes. After each submission that fails, the first
+  field with an error takes the focus (`docs/behaviors.md`, Accessibility,
+  Announcements), and an error that goes as the user types moves the focus
+  nowhere.
 - The request sends only what the user entered: the title and the
   description as typed, since Sentinel stores them without trimming them;
   the CVE ID in capitals, as Associate CVE… sends it; the severity chosen,
@@ -401,9 +409,12 @@ Creation; Title and Description; Create Ticket):
   Confirmation). Its input is a text other than whitespace in a field, a
   severity other than Not set, or Confidential checked, and before
   discarding it, on Cancel, on Escape, and before a navigation of the UI,
-  the question says "The Ticket that you entered isn't created." While the
-  creation is in progress, Create Ticket is busy, the fields keep their
-  input, the dialog cannot be closed, and a navigation asks nothing
+  the question says "The Ticket that you entered isn't created.", or, after a
+  creation that Sentinel did not confirm, "Sentinel may have created the
+  Ticket that you entered: the Ticket list shows it if it did.", since the
+  list behind the dialog reads its Tickets again (below). While the creation
+  is in progress, Create Ticket is busy, the fields are read-only and keep
+  their input, the dialog cannot be closed, and a navigation asks nothing
   (`docs/behaviors.md`, Confirmation; Loading).
 - Once Sentinel creates the Ticket, the screen of the new Ticket,
   `/tickets/{ticket_id}`, opens as a new entry of the browser history, and
@@ -411,15 +422,16 @@ Creation; Title and Description; Create Ticket):
   Change; `docs/screens/ticket.md`). When the user has left the Ticket list
   meanwhile, the message area says "Ticket created.", after the new Ticket
   as a link to its screen, such as "SNTL-42: Ticket created.". Whatever the
-  outcome, the list then reads again the Tickets and the counts of the
-  views and of the attention summary, and the CVE that it sent, which the
-  address of the CVE reads (`docs/screen-map.md`, Contract URLs).
+  outcome, the list then reads again the Tickets, the counts of the views,
+  and the counts of Tickets of the attention summary, and the CVE that it
+  sent, which the address of the CVE reads (`docs/screen-map.md`, Contract
+  URLs).
 
 ## States
 
-- **Loading.** The heading, the attention summary, the tabs, the toolbar, and
-  the header row of the table show at once; the loading indicator shows
-  inside the frame of the table, below the header row, and a count that
+- **Loading.** The heading, the attention summary, Create Ticket, the tabs, the
+  toolbar, and the header row of the table show at once; the loading indicator
+  shows inside the frame of the table, below the header row, and a count that
   waits leaves its name alone (`docs/behaviors.md`, Loading;
   `docs/design-system.md`, Tables).
 - **Another view, page, search, filter, or sorting.** The rows that show
@@ -443,8 +455,9 @@ Creation; Title and Description; Create Ticket):
   the focus, such as "Go to the first page" once the rows arrive, the
   explanation of a priority whose row a new read removes, the pagination when
   an error takes the place of the rows, Clear filters once it removed the
-  search and the filters, or a tab or a count that a read of the signed-in
-  user removes (Access), the focus moves to the screen's heading
+  search and the filters, or a tab, a count, or Create Ticket that a read of
+  the signed-in user removes (Access), the focus moves to the screen's
+  heading
   (`docs/behaviors.md`, Accessibility, Focus after an action).
 - **Empty.** A view without Tickets says "No Tickets in this view.", on any
   page. A view that the user refined without Tickets that match says "No
@@ -478,27 +491,23 @@ Creation; Title and Description; Create Ticket):
   `docs/features/integrations/bugzilla-needinfo-count.md`, Get Bugzilla
   Needinfo Count).
 - **Errors of Create Ticket.** A failure shows in its form, which keeps the
-  input (`docs/behaviors.md`, Where Errors Appear). The screen handles these
-  codes specifically, at CVE ID, as Associate CVE… does
-  (`docs/screens/ticket.md`, States): `422 CVE_INVALID_FORMAT`, "Enter a CVE
-  ID, such as CVE-2099-1234."; and `409 TICKET_CVE_CONFLICT`, for a CVE that
-  another Ticket holds, "CVE-2099-0012 is already the CVE of SNTL-12.", the
-  Ticket of `existing_ticket_id` as a link to its screen, or "CVE-2099-0012
-  is already the CVE of another Ticket." when that field does not have the
-  form `SNTL-{n}`. That Ticket can be one that the user does not see, whose
-  screen then shows Not found, since Sentinel names it whatever its access
-  (Sentinel `docs/features/tickets/tickets.md`, CVE Resolution Behavior;
-  Identifier Disclosure Boundary). A field error of a `VALIDATION_ERROR` for
-  `title`, `description`, or `cve_id` shows at its field. Every other
-  failure shows at the top of the form, in the presentation of a change, as
-  a warning when Sentinel did not confirm it, after which the new Ticket may
-  exist (`docs/behaviors.md`, Default Presentation by Status; Retries and
-  Unconfirmed Changes). The form never sends a severity with a CVE ID, nor a
-  Coordinated Release Date, so `409 TICKET_SEVERITY_DERIVED` and `422
-  TICKET_COORDINATED_RELEASE_BEFORE_CREATION` get no presentation of their
-  own. A failure that ends after the user left the Ticket list shows in the
-  message area after "Create Ticket: ", such as "Create Ticket:
-  CVE-2099-0012 is already the CVE of SNTL-12.", the conflict without a link.
+  input (`docs/behaviors.md`, Where Errors Appear). The screen handles `422
+  CVE_INVALID_FORMAT` and `409 TICKET_CVE_CONFLICT` at CVE ID, with the
+  messages and the link to the Ticket that holds the CVE of Associate CVE…
+  (`docs/screens/ticket.md`, States). A field error of a `VALIDATION_ERROR` for
+  `title`, `description`, or `cve_id` shows at its field. Every other failure
+  shows at the top of the form, in the presentation of a change, as a warning
+  when Sentinel did not confirm it, after which the new Ticket may exist: the
+  Ticket list behind the dialog shows it if it does, and Create Ticket again
+  would create a second Ticket without a CVE, since Sentinel refuses a second
+  Ticket only for the same CVE (`docs/behaviors.md`, Default Presentation by
+  Status; Retries and Unconfirmed Changes). The form never sends a severity
+  with a CVE ID, nor a Coordinated Release Date, so `409
+  TICKET_SEVERITY_DERIVED` and `422 TICKET_COORDINATED_RELEASE_BEFORE_CREATION`
+  get no presentation of their own. A failure that ends after the user left the
+  Ticket list shows in the message area after "Create Ticket: ", such as
+  "Create Ticket: CVE-2099-0012 is already the CVE of SNTL-12.", the conflict
+  without a link.
 
 ## Cross-references
 
@@ -535,6 +544,6 @@ Creation; Title and Description; Create Ticket):
   Permission Map; Scope and Confidential Ticket Visibility; Business Rules
   (10; 13); Assignment Eligibility Wire Format
 - Sentinel `docs/api-spec.md` — Query Parameter Length Limit; Inadmissible
-  Characters in Request Input; Published Input Constraints; Pagination; Filtering; Enum Filter
-  Validation; Sorting (Nullable Sort Field Ordering); User Identifier
-  Resolution (User References in Responses)
+  Characters in Request Input; Published Input Constraints; Pagination;
+  Filtering; Enum Filter Validation; Sorting (Nullable Sort Field Ordering);
+  User Identifier Resolution (User References in Responses)

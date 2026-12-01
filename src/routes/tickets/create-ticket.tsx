@@ -330,13 +330,20 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
   // After a failure with errors of fields alone, the first of them takes the
   // focus, or its error is announced when it holds the focus already; the
   // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements).
+  // Announcements). It moves once for each submission that fails, not as an
+  // error goes while the user types, which would move the input to another
+  // field (WCAG 2.2, 3.2.2 On Input).
+  const focusPending = useRef(false);
   const { focusField, region } = useFieldErrorFocus(
     failure.title !== undefined ||
       failure.description !== undefined ||
       failure.cve !== undefined,
   );
   useEffect(() => {
+    if (!focusPending.current) {
+      return;
+    }
+    focusPending.current = false;
     if (failure.form !== undefined) {
       return;
     }
@@ -359,7 +366,12 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     input.confidential;
   const { close, question } = useDiscardQuestion({
     held: entered && !busy,
-    consequence: "The Ticket that you entered isn't created.",
+    // After a creation that Sentinel did not confirm, the Ticket may exist,
+    // which the Ticket list then shows, as it reads its Tickets again.
+    consequence:
+      failure.form?.unconfirmed === true
+        ? "Sentinel may have created the Ticket that you entered: the Ticket list shows it if it did."
+        : "The Ticket that you entered isn't created.",
     onDiscard: onClose,
   });
   if (uiFailure !== undefined) {
@@ -371,6 +383,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
       setUiFailure({ error });
       return;
     }
+    focusPending.current = true;
     const atCve = cveId === "" ? undefined : cveIdError(error, cveId);
     if (atCve !== undefined) {
       setFailure({ ...NO_FAILURE, cve: atCve });
@@ -395,6 +408,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
   // form has more than one.
   const submit = async () => {
     const checks = checked(input);
+    focusPending.current = true;
     setFailure(checks);
     if (hasFailure(checks)) {
       return;

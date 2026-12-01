@@ -1581,7 +1581,10 @@ states it, such as that of a Ticket; the other audit logs are tables
   value, such as the severity of a new Ticket with a CVE ID, is disabled, at
   60 % opacity as a disabled button is, and shows in place of a value what
   sets it, in `fg-muted`, such as "From the CVE"; it keeps its choice for
-  when that field is empty again. A
+  when that field is empty again. Disabled, it leaves the order of the
+  keyboard focus, as a disabled button does, and assistive technologies read
+  it, with what sets it, in the order of the page, after the field that
+  disables it. A
   checkbox or a radio button is 16 px, with a `border-strong` boundary, a
   4 px radius or round, and when selected an `accent` fill with its mark,
   `check` or a dot of 6 px, in `on-accent`; a date field shows its parts as

@@ -20,6 +20,7 @@ import { DateTime } from "../../components/date-time";
 import { DeadlineBadge } from "../../components/deadline-badge";
 import { ClearFiltersAction } from "../../components/filters";
 import { Link } from "../../components/link";
+import { FocusHandOff } from "../../components/screen-heading";
 import { ExplainedPriority } from "../../components/priority-explanation";
 import type { Read } from "../../components/read-view";
 import { Severity } from "../../components/severity";
@@ -243,9 +244,11 @@ export function TicketTable({
             ) : refinedBy(shown.search) !== undefined ? (
               <ClearFiltersAction onPress={clearFilters} />
             ) : shown.view === ALL_VIEW && onCreate !== undefined ? (
-              <Button icon={Plus} onPress={onCreate}>
-                Create Ticket
-              </Button>
+              <FocusHandOff>
+                <Button icon={Plus} onPress={onCreate}>
+                  Create Ticket
+                </Button>
+              </FocusHandOff>
             ) : undefined
           }
         />

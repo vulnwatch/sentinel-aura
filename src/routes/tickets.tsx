@@ -23,7 +23,7 @@ import {
   ResultAnnouncement,
   useChangedSinceOpened,
 } from "../components/result-announcement";
-import { ScreenHeading } from "../components/screen-heading";
+import { FocusHandOff, ScreenHeading } from "../components/screen-heading";
 import { SearchField } from "../components/search-field";
 import { Count, ViewTabs } from "../components/view-tabs";
 import {
@@ -233,12 +233,11 @@ function TicketList({ user }: TicketListProps) {
   const sorting = sortingOf(search, view);
   const refined = refinedBy(search);
   // Create Ticket, for a user who holds create_ticket (docs/screen-map.md,
-  // Roles, Principles), and whether its dialog is open. While the dialog is
-  // open, it stays, with Create Ticket, also when a read of the signed-in
-  // user takes the capability away (docs/behaviors.md, The Signed-in User).
+  // Roles, Principles), and whether its dialog is open. A read of the
+  // signed-in user that takes the capability away removes Create Ticket, and
+  // leaves its dialog open (docs/behaviors.md, The Signed-in User).
   const [creating, setCreating] = useState(false);
-  const createsTickets =
-    creating || user.capabilities.includes("create_ticket");
+  const createsTickets = user.capabilities.includes("create_ticket");
   const openCreate = () => {
     setCreating(true);
   };
@@ -327,9 +326,11 @@ function TicketList({ user }: TicketListProps) {
               <AttentionSummary user={user} listFetching={list.isFetching} />
               {createsTickets && (
                 <div className="ms-auto">
-                  <Button variant="primary" icon={Plus} onPress={openCreate}>
-                    Create Ticket
-                  </Button>
+                  <FocusHandOff>
+                    <Button variant="primary" icon={Plus} onPress={openCreate}>
+                      Create Ticket
+                    </Button>
+                  </FocusHandOff>
                 </div>
               )}
             </div>

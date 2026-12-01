@@ -712,14 +712,17 @@ it:
 
 Every other action asks for no confirmation, routine Ticket work included,
 such as assigning a Ticket or changing its priority: another action reverses
-it. Neither does creating a record, also one that no action deletes, such as
-a Ticket: the user asked for the record, whose screen opens with it (Outcome
-of a Change), and a Ticket created by mistake is ignored. A change can be
-undone in the UI when any user can undo it there: one that the acting user
-cannot reverse, because reversing it needs a capability
-that they lack, asks for no confirmation when another user can reverse it,
-and neither does one that takes more than one action to reverse. The
-navigations that the session forces ask nothing (Session State), and
+it. Neither does creating a record, whose screen opens with it (Outcome of a
+Change), although no action deletes some records, such as a Ticket, nor
+removes what the user gave a new record, such as the CVE of a new Ticket,
+and a Ticket created without confidentiality is visible to every user at
+once: the user asked for the record as they entered it, and a Ticket created
+by mistake is ignored. A change can be undone in the UI when any user can
+undo it there: one that the acting user cannot reverse, because reversing it
+needs a capability that they lack, asks for no confirmation when another
+user can reverse it, and neither does one that takes more than one action to
+reverse. The navigations that the session forces ask nothing (Session
+State), and
 neither does a screen that removes from its URL, in place of the URL, a
 search parameter that it does not accept, also one that it stops accepting
 while it is open, as after a read, which keeps the screen, its dialog, and
