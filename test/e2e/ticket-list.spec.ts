@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   expect,
   expectAccessible,
@@ -12,7 +12,9 @@ import {
 // The Ticket list (docs/screens/ticket-list.md), against a backend loaded
 // with Sentinel's example dataset, whose Tickets, users, and roles the tests
 // rely on as loaded (Sentinel docs/features/platform/example-dataset.md,
-// Users; CVEs; Tickets; Aged Tickets; Embargoes; Priorities).
+// Users; CVEs; Tickets; Aged Tickets; Embargoes; Priorities), except a test
+// tagged @changes-data, which changes data of its own (docs/conventions.md,
+// End-to-End Tests).
 
 // The path of Get Bugzilla Needinfo Count (Sentinel
 // docs/features/integrations/bugzilla-needinfo-count.md).
@@ -973,4 +975,492 @@ test("lands a user without a role on the All view, which the Tickets entry opens
   await page.goto("/");
   await expect(page).toHaveURL("/tickets");
   await expect(views(page).last()).toHaveAttribute("aria-selected", "true");
+});
+
+// What Create Ticket says that the creation does for a user who can be the
+// assignee of the new Ticket (docs/screens/ticket-list.md, Actions).
+const OPENS_ASSIGNED =
+  "Once created, the Ticket opens, assigned to you, in Analysis.";
+
+// The descriptions of the fields of Create Ticket.
+const TITLE_DESCRIPTION =
+  "Required without a CVE ID. It takes the place of the title of the CVE.";
+const DESCRIPTION_DESCRIPTION =
+  "What the issue is, who reported it, and where it is discussed.";
+const CONFIDENTIAL_DESCRIPTION =
+  "Only the users who see every Ticket, those you grant access to, and the maintainers of its packages see it. For a vulnerability under embargo.";
+
+// Create Ticket at the end of the heading row, for a user who holds
+// create_ticket.
+function createButton(page: Page) {
+  return page
+    .getByRole("main")
+    .getByRole("button", { name: "Create Ticket", exact: true });
+}
+
+function createDialog(page: Page) {
+  return page.getByRole("dialog", { name: "Create Ticket", exact: true });
+}
+
+// Opens Create Ticket from the heading row, once the counts of the attention
+// summary, which can move it as they arrive, have shown, and returns its
+// dialog once it shows. Every user of the dataset who holds create_ticket
+// also holds triage_ticket, so the summary holds Bugzilla needinfo (Sentinel
+// docs/features/identity/rbac.md, Predefined Roles).
+async function openCreate(page: Page) {
+  await expectAttentionCounts(page, true);
+  await createButton(page).click();
+  const dialog = createDialog(page);
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+function titleField(dialog: Locator) {
+  return dialog.getByRole("textbox", { name: "Title", exact: true });
+}
+
+function descriptionField(dialog: Locator) {
+  return dialog.getByRole("textbox", {
+    name: "Description (optional)",
+    exact: true,
+  });
+}
+
+function cveField(dialog: Locator) {
+  return dialog.getByRole("textbox", {
+    name: "CVE ID (optional)",
+    exact: true,
+  });
+}
+
+// The select of the severity, named by what it shows and by its label.
+function severitySelect(dialog: Locator, shows: string) {
+  return dialog.getByRole("button", {
+    name: `${shows} Severity (optional)`,
+    exact: true,
+  });
+}
+
+function confidentialBox(dialog: Locator) {
+  return dialog.getByRole("checkbox", { name: "Confidential", exact: true });
+}
+
+function submitButton(dialog: Locator) {
+  return dialog.getByRole("button", { name: "Create Ticket", exact: true });
+}
+
+// Checks Confidential with a press of its label, as a user does: its box
+// covers its input.
+async function checkConfidential(dialog: Locator) {
+  await dialog.getByText("Confidential", { exact: true }).click();
+  await expect(confidentialBox(dialog)).toBeChecked();
+}
+
+// Chooses a severity in the select that shows another, once its open
+// options, Not set and then the severities in their order, are checked
+// (docs/conventions.md, End-to-End Tests).
+async function chooseSeverity(
+  page: Page,
+  dialog: Locator,
+  shows: string,
+  name: string,
+) {
+  await severitySelect(dialog, shows).click();
+  const options = page.getByRole("listbox", { name: "Severity (optional)" });
+  await expect(options.getByRole("option")).toHaveText([
+    "Not set",
+    "Critical",
+    "High",
+    "Medium",
+    "Low",
+    "None",
+  ]);
+  await expectAccessible(page);
+  await options.getByRole("option", { name, exact: true }).click();
+  await expect(options).toHaveCount(0);
+  await expect(severitySelect(dialog, name)).toBeEnabled();
+}
+
+// Waits until the screen of the Ticket that Create Ticket created has opened
+// at its path, and returns its identifier, by which the test finds it.
+async function openedTicket(page: Page): Promise<string> {
+  await expect(page).toHaveURL(/\/tickets\/SNTL-\d+$/);
+  const ticketId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  await expect(
+    page.getByRole("heading", { level: 1, name: ticketId, exact: true }),
+  ).toBeVisible();
+  return ticketId;
+}
+
+// The value of a description list of the scope, by its term: the definition
+// of the same rank as the first term of that name, as each term has one,
+// once that term shows.
+async function valueOf(scope: Locator, term: string) {
+  await expect(
+    scope
+      .getByRole("term")
+      .filter({ hasText: new RegExp(`^${term}$`) })
+      .first(),
+  ).toBeAttached();
+  const terms = await scope.getByRole("term").allTextContents();
+  return scope.getByRole("definition").nth(terms.indexOf(term));
+}
+
+// The main values of the heading row of the screen of a Ticket, which come
+// first in its main content, by their terms (docs/screens/ticket.md,
+// Content).
+function headingValue(page: Page, term: string) {
+  return valueOf(page.getByRole("main"), term);
+}
+
+// A value of the details of the screen of a Ticket, by its term.
+function detail(page: Page, term: string) {
+  return valueOf(
+    page.getByRole("region", { name: "Details", exact: true }),
+    term,
+  );
+}
+
+// The events of the tab Audit log of the screen of a Ticket whose sentence
+// holds the text.
+function auditEvent(page: Page, text: string) {
+  return page
+    .getByRole("tabpanel", { name: "Audit log" })
+    .getByRole("listitem")
+    .filter({ hasText: text });
+}
+
+// Whether a response body is a page of a list with its total.
+function isCountedPage(body: unknown): body is { meta: { total: number } } {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    "meta" in body &&
+    typeof body.meta === "object" &&
+    body.meta !== null &&
+    "total" in body.meta &&
+    typeof body.meta.total === "number"
+  );
+}
+
+// The number of the Tickets that List Tickets counts for a query, as the
+// signed-in user of the page.
+async function totalOf(page: Page, query: string): Promise<number> {
+  const response = await page.request.get(`/api/v1/tickets?${query}`);
+  expect(response.ok()).toBe(true);
+  const body: unknown = await response.json();
+  if (!isCountedPage(body)) {
+    throw new Error("List Tickets returned no total");
+  }
+  return body.meta.total;
+}
+
+test.describe("Create Ticket", () => {
+  test("opens from the heading row with what the creation does for an analyst, its fields, and Confidential, disables Severity while CVE ID holds a CVE ID, asks for a title or a CVE ID, and asks before discarding the input", async ({
+    page,
+  }) => {
+    // asmith holds create_ticket and manage_confidentiality, and can be the
+    // assignee of every Ticket, a confidential one included (Users).
+    await signIn(page, "asmith");
+    // Once the rows and the counts of the views have arrived, which show
+    // behind the dialog in the references.
+    await expect(identifiers(page)).toHaveCount(10);
+    await expectViewCounts(page);
+    const create = createButton(page);
+
+    const dialog = await openCreate(page);
+
+    await expect(
+      dialog.getByText(OPENS_ASSIGNED, { exact: true }),
+    ).toBeVisible();
+    const title = titleField(dialog);
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAccessibleDescription(TITLE_DESCRIPTION);
+    const description = descriptionField(dialog);
+    await expect(description).toHaveAccessibleDescription(
+      DESCRIPTION_DESCRIPTION,
+    );
+    const cve = cveField(dialog);
+    await expect(cve).toHaveValue("");
+    await expect(severitySelect(dialog, "Not set")).toBeEnabled();
+    const confidential = confidentialBox(dialog);
+    await expect(confidential).not.toBeChecked();
+    await expect(confidential).toHaveAccessibleDescription(
+      CONFIDENTIAL_DESCRIPTION,
+    );
+    const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+    await expect(cancel).toBeVisible();
+    await expect(submitButton(dialog)).toBeVisible();
+    await expectAccessible(page);
+
+    // Without a title and without a CVE ID, the form asks for one at Title,
+    // which takes the focus.
+    await submitButton(dialog).click();
+
+    const titleOrCve = "Enter a title or a CVE ID.";
+    await expect(title).toHaveAccessibleDescription(
+      `${TITLE_DESCRIPTION} ${titleOrCve}`,
+    );
+    await expect(title).toBeFocused();
+    await expect(dialog.getByText(titleOrCve, { exact: true })).toBeVisible();
+    await expectAccessible(page);
+    await pointerAway(page);
+    await expectScreenshot(page, "ticket-list-create-error.png");
+
+    // An embargo: a title, which removes the error, a description of two
+    // lines, the CVE ID that its CNA reserved, and Confidential. The CVE ID
+    // disables Severity, which shows that the CVE sets it, and the severity
+    // chosen before returns once CVE ID is empty again. The form is not sent.
+    await title.fill("Fictional remote code execution in fictional-libgrid");
+    await expect(title).toHaveAccessibleDescription(TITLE_DESCRIPTION);
+    await description.fill(
+      "Reported privately by a fictional researcher.\nCoordinated on a fictional distribution list until the embargo ends.",
+    );
+    await chooseSeverity(page, dialog, "Not set", "High");
+    await cve.fill("CVE-2099-1234");
+    await expect(severitySelect(dialog, "From the CVE")).toBeDisabled();
+    await checkConfidential(dialog);
+    await expect(
+      dialog.getByText(OPENS_ASSIGNED, { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(page);
+    await pointerAway(page);
+    await expectScreenshot(page, "ticket-list-create.png");
+
+    await cve.fill("");
+    await expect(severitySelect(dialog, "High")).toBeEnabled();
+
+    await cancel.click();
+
+    const discard = page.getByRole("dialog", { name: "Discard changes?" });
+    await expect(
+      discard.getByText("The Ticket that you entered isn't created.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      discard.getByRole("button", { name: "Keep editing" }),
+    ).toBeFocused();
+    await expectAccessible(page);
+    await discard.getByRole("button", { name: "Discard", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(create).toBeFocused();
+  });
+
+  test("shows at CVE ID that another Ticket holds the CVE, as a link to that Ticket, and creates nothing", async ({
+    page,
+  }) => {
+    // CVE-2099-0012 is the CVE of SNTL-12, and asmith sees the 32 Tickets of
+    // the dataset (Tickets). Sentinel refuses a Ticket with that CVE with 409
+    // TICKET_CVE_CONFLICT, which names SNTL-12, and creates nothing
+    // (Sentinel docs/features/tickets/tickets.md, CVE Resolution Behavior;
+    // Create Ticket).
+    await signIn(page, "asmith");
+    // Once the rows and the counts of the views have arrived, which show
+    // behind the dialog in the reference.
+    await expect(identifiers(page)).toHaveCount(10);
+    await expectViewCounts(page);
+    const dialog = await openCreate(page);
+    const cve = cveField(dialog);
+    await cve.fill("CVE-2099-0012");
+    const refused = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/tickets",
+    );
+
+    await submitButton(dialog).click();
+
+    const response = await refused;
+    expect(response.status()).toBe(409);
+    expect(await response.json()).toMatchObject({
+      code: "TICKET_CVE_CONFLICT",
+      existing_ticket_id: "SNTL-12",
+    });
+    await expect(cve).toHaveAccessibleDescription(
+      "CVE-2099-0012 is already the CVE of SNTL-12.",
+    );
+    await expect(cve).toBeFocused();
+    await expect(cve).toHaveValue("CVE-2099-0012");
+    await expect(
+      dialog.getByRole("link", { name: "SNTL-12", exact: true }),
+    ).toHaveAttribute("href", "/tickets/SNTL-12");
+    expect(await totalOf(page, "per_page=1")).toBe(32);
+    await expectAccessible(page);
+    await pointerAway(page);
+    await expectScreenshot(page, "ticket-list-create-conflict.png");
+  });
+
+  test("offers a restricted analyst Create Ticket without Confidential, saying that the Ticket opens assigned to them", async ({
+    page,
+  }) => {
+    // cwhite holds create_ticket without manage_confidentiality, and can be
+    // the assignee of the Tickets that are not confidential (Users; Sentinel
+    // docs/features/identity/rbac.md, Business Rule 10).
+    await signIn(page, "cwhite");
+
+    const dialog = await openCreate(page);
+
+    await expect(
+      dialog.getByText(OPENS_ASSIGNED, { exact: true }),
+    ).toBeVisible();
+    await expect(titleField(dialog)).toBeFocused();
+    await expect(severitySelect(dialog, "Not set")).toBeEnabled();
+    await expect(confidentialBox(dialog)).toHaveCount(0);
+    await expectAccessible(page);
+
+    // Without input, Escape closes it at once.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(createButton(page)).toBeFocused();
+  });
+
+  test("shows a user without create_ticket no Create Ticket", async ({
+    page,
+  }) => {
+    // dbrown holds no role, so no capability, and sees the 29 Tickets that
+    // are not confidential and SNTL-18, as a maintainer of its package
+    // (Users; Tickets; Packages, Tracks, and Maintainers).
+    await signIn(page, "dbrown");
+
+    // Once the rows and the heading row with the attention summary show.
+    await expect(identifiers(page)).toHaveCount(20);
+    await expectAttentionCounts(page, false);
+    await expect(
+      page.getByRole("button", { name: "Create Ticket" }),
+    ).toHaveCount(0);
+  });
+
+  test(
+    "creates a Ticket without a CVE with its title, its description, and its severity, whose screen then opens assigned to the analyst in Analysis, and which the All view finds by its title",
+    { tag: "@changes-data" },
+    async ({ page }) => {
+      // A Ticket of this test's own, which it finds by its identifier and by
+      // its title, which no other Ticket holds. An analyst who creates a
+      // Ticket becomes its assignee, and it starts in Analysis (Sentinel
+      // docs/features/tickets/tickets.md, Manual Creation). It adds to the
+      // counts of the views of every user, such as All, Analysis, and
+      // Assigned to me of asmith, and moves the rows of the lists; as for the
+      // Tickets that the tests of ticket.spec.ts create, no other test of
+      // this project reads a count or a position in a list: those that do
+      // are read-only, in the project that runs first.
+      const title =
+        "Fictional out-of-bounds read reported by a fictional partner";
+      const description =
+        "Reported by a fictional partner on a fictional mailing list.";
+      await signIn(page, "asmith");
+      const dialog = await openCreate(page);
+      await titleField(dialog).fill(title);
+      await descriptionField(dialog).fill(description);
+      await chooseSeverity(page, dialog, "Not set", "Medium");
+
+      await submitButton(dialog).click();
+
+      const ticketId = await openedTicket(page);
+      await expect(await headingValue(page, "Status")).toHaveText("Analysis");
+      await expect(await headingValue(page, "Severity")).toHaveText("Medium");
+      await expect(
+        page
+          .getByRole("region", { name: "CVE", exact: true })
+          .getByText("No CVE.", { exact: true }),
+      ).toBeVisible();
+      await expect(await detail(page, "Assignee")).toHaveText("Alice Smith");
+
+      // Its audit log records the title and the description as typed.
+      await page.goto(`/tickets/${ticketId}/audit-log?kind=text`);
+      await expect(
+        auditEvent(
+          page,
+          `Alice Smith set the title of the Ticket to “${title}”`,
+        ),
+      ).toBeVisible();
+      await expect(
+        auditEvent(
+          page,
+          `Alice Smith set the description of the Ticket to “${description}”`,
+        ),
+      ).toBeVisible();
+
+      // The search of the All view matches the Ticket's own title, which its
+      // row does not show, in place of the title of a CVE that it lacks.
+      await page.goto("/tickets");
+      const search = page.getByRole("searchbox", { name: "Search Tickets" });
+      await search.fill(title);
+      await search.press("Enter");
+
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === "/tickets" &&
+          url.searchParams.get("search") === title,
+      );
+      await expect(identifiers(page)).toHaveText([ticketId]);
+      const row = table(page).getByRole("row", {
+        name: new RegExp(`${ticketId}\\b`),
+      });
+      await expect(row).toContainText("Analysis");
+      await expect(row).toContainText("Medium");
+      await expect(row).toContainText("Alice Smith");
+      await expect(row).not.toContainText(title);
+    },
+  );
+
+  test(
+    "creates a confidential Ticket with a CVE ID that Sentinel does not know, typed in lowercase between spaces, whose screen then opens confidential with the CVE, assigned to the analyst in Analysis",
+    { tag: "@changes-data" },
+    async ({ page }) => {
+      // A Ticket of this test's own, which it finds by its identifier, with a
+      // CVE ID that neither the dataset nor another test holds, of which
+      // Sentinel creates a record (Sentinel
+      // docs/features/platform/example-dataset.md, CVEs; Sentinel
+      // docs/features/tickets/tickets.md, CVE Resolution Behavior). A CVE ID
+      // needs no title, and asmith can be the assignee of a confidential
+      // Ticket. It adds to the views of the users who see every Ticket,
+      // Embargo included, which no other test of this project reads (above).
+      const cveId = "CVE-2099-4242";
+      await signIn(page, "asmith");
+      const dialog = await openCreate(page);
+      await cveField(dialog).fill(` ${cveId.toLowerCase()} `);
+      await checkConfidential(dialog);
+      await expect(
+        dialog.getByText(OPENS_ASSIGNED, { exact: true }),
+      ).toBeVisible();
+
+      await submitButton(dialog).click();
+
+      await openedTicket(page);
+      await expect(
+        page.getByRole("main").getByText("Confidential", { exact: true }),
+      ).toBeVisible();
+      await expect(await headingValue(page, "CVE")).toHaveText(cveId);
+      await expect(
+        page.getByRole("region", { name: cveId, exact: true }),
+      ).toBeVisible();
+      await expect(await headingValue(page, "Status")).toHaveText("Analysis");
+      await expect(await detail(page, "Assignee")).toHaveText("Alice Smith");
+    },
+  );
+
+  test(
+    "creates a Ticket as a restricted analyst, whose screen then opens assigned to them in Analysis",
+    { tag: "@changes-data" },
+    async ({ page }) => {
+      // A Ticket of this test's own, which it finds by its identifier, with a
+      // title alone. cwhite, who is not a bot account, can be the assignee of
+      // a Ticket that is not confidential, so becomes its assignee (Users;
+      // Sentinel docs/features/tickets/tickets.md, Manual Creation). It adds
+      // to the views of every user, such as Assigned to me of cwhite, which
+      // no other test of this project reads (above).
+      await signIn(page, "cwhite");
+      const dialog = await openCreate(page);
+      await titleField(dialog).fill(
+        "Fictional privilege escalation in fictional-cron",
+      );
+
+      await submitButton(dialog).click();
+
+      await openedTicket(page);
+      await expect(await headingValue(page, "Status")).toHaveText("Analysis");
+      await expect(await detail(page, "Assignee")).toHaveText("Carol White");
+    },
+  );
 });
