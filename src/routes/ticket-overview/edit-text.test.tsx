@@ -394,6 +394,22 @@ describe("the pencil of the title", () => {
     expect(anyPencil(screen).query()).toBeNull();
   });
 
+  test("goes when a read of the signed-in user takes triage_ticket away while it holds the focus, and the focus moves to the screen's heading", async () => {
+    let user: UserBody = OTHER_USER;
+    showingText({ title: OWN_TITLE }, { user: () => user });
+    const { screen } = await renderTicket();
+    const pencil = pencilOf(screen);
+    await expect.element(pencil).toBeVisible();
+    pencil.element().focus();
+    await expect.element(pencil).toHaveFocus();
+    user = WITHOUT_CAPABILITIES;
+
+    await returnToForeground();
+
+    await expect.element(anyPencil(screen)).not.toBeInTheDocument();
+    await expectFocusSettledOn(screenHeading(screen));
+  });
+
   test("stays while its dialog is open after a read of the signed-in user takes triage_ticket away, then goes as the dialog closes, and the focus moves to the screen's heading", async () => {
     let user: UserBody = OTHER_USER;
     showingText({}, { user: () => user });
@@ -801,6 +817,11 @@ describe("Save", () => {
     [
       "on a Ticket without a CVE as it opened",
       { title: OWN_TITLE, cve: null },
+      async () => undefined,
+    ],
+    [
+      "on a Ticket without a CVE and without a title as it opened, without the check of Title",
+      { cve: null },
       async () => undefined,
     ],
     [
