@@ -25,6 +25,7 @@ import { DateTime } from "../../components/date-time";
 // The anchors of the parts that the tab shows, the same on every Ticket,
 // although a Ticket without a CVE lacks its CVSS assessments and its
 // sources.
+export const DESCRIPTION_ANCHOR = "description";
 export const CVE_ANCHOR = "cve";
 export const PACKAGES_ANCHOR = "packages";
 export const CVSS_ANCHOR = "cvss";

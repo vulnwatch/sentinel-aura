@@ -72,20 +72,26 @@ describe("the CVE", () => {
       );
   });
 
-  test("shows its title, its description, its dates with their times, and its weaknesses", async () => {
-    const { part } = await renderCve({
+  test("shows its dates with their times and its weaknesses, and neither its title nor its description, which show only in the first part", async () => {
+    const { screen, part } = await renderCve({
       cwes: [
         { cwe_id: "CWE-79", sources: ["nvd"] },
         { cwe_id: "CWE-787", sources: ["nvd"] },
       ],
     });
 
+    // The title and the description of the CVE represent the Ticket, which
+    // has no text of its own, in the first part of the main column.
+    const first = region(screen, "Fictional flaw CVE-2099-0012");
     await expect
-      .element(part.getByText("Fictional flaw CVE-2099-0012"))
+      .element(first.getByText("A fictional description of CVE-2099-0012."))
       .toBeVisible();
-    await expect
-      .element(part.getByText("A fictional description of CVE-2099-0012."))
-      .toBeVisible();
+    expect(
+      part.getByText("Fictional flaw CVE-2099-0012").elements(),
+    ).toHaveLength(0);
+    expect(
+      part.getByText("A fictional description of CVE-2099-0012.").elements(),
+    ).toHaveLength(0);
     const facts = textsOf(part.getByRole("definition"));
     expect(facts.slice(0, 4)).toEqual([
       formatDateTime("2099-10-01T08:00:00Z"),
@@ -105,27 +111,18 @@ describe("the CVE", () => {
     );
   });
 
-  test("cuts a longer description to four lines with Show more", async () => {
-    const description = Array.from(
-      { length: 40 },
-      (_, index) => `Fictional sentence ${index + 1} of a long description.`,
-    ).join(" ");
-    const { part } = await renderCve({ description });
-
-    const more = part.getByRole("button", { name: "Show more" });
-    await expect.element(more).toHaveAttribute("aria-expanded", "false");
-    expect(boxOf(part.getByText(description)).height).toBe(4 * 24);
-  });
-
-  test("shows absent values, and no description, where Sentinel returns none", async () => {
-    const { part } = await renderCve({
+  test("shows absent values where Sentinel returns none, and leaves the absence of a description to the first part", async () => {
+    const { screen, part } = await renderCve({
       title: null,
       description: null,
       published_date: null,
       modified_date: null,
     });
 
-    await expect.element(part.getByText("No description.")).toBeVisible();
+    await expect
+      .element(region(screen, "No title").getByText("No description."))
+      .toBeVisible();
+    expect(part.getByText("No description.").elements()).toHaveLength(0);
     expect(textsOf(part.getByRole("definition")).slice(0, 3)).toEqual([
       "–Not set",
       "–Not set",

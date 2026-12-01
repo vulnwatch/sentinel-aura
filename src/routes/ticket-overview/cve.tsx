@@ -23,7 +23,7 @@ import { Loading } from "../../components/loading";
 import { WebLink } from "../../components/web-link";
 import { CVE_ANCHOR, InlineField, MaybeDateTime } from "./shared";
 
-// The CVE of the Ticket, the first part of the main column of Overview
+// The CVE of the Ticket, the second part of the main column of Overview
 // (src/routes/ticket-overview.tsx), with its CNA and its exploitation.
 
 // The public CVE page of SUSE, a composed address of another site, with its
@@ -318,10 +318,10 @@ interface CvePartProps {
 // The CVE of the Ticket, from Get Ticket, in its compact form: its CVE ID as
 // the heading of the part, with the label Rejected while the CVE is rejected,
 // or its state as received when the pinned contract does not list it, and
-// next to it a link to the public CVE page of SUSE; its title and its
-// description, which break a word longer than their place, the description
-// cut to four lines with Show more; its dates and identifiers;
-// and its exploitation. A Ticket without a CVE shows "No CVE." in its place.
+// next to it a link to the public CVE page of SUSE; its dates and
+// identifiers; and its exploitation. Its title and its description show only
+// where they represent the Ticket, in the first part (./description.tsx). A
+// Ticket without a CVE shows "No CVE." in its place.
 export function CvePart({ cve }: CvePartProps) {
   if (cve === null) {
     return (
@@ -361,16 +361,6 @@ export function CvePart({ cve }: CvePartProps) {
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          {cve.title !== null && (
-            <p className="max-w-180 wrap-break-word">{cve.title}</p>
-          )}
-          {cve.description === null ? (
-            <p className="text-fg-muted">No description.</p>
-          ) : (
-            <ClampedText>{cve.description}</ClampedText>
-          )}
-        </div>
         <Facts cve={cve} />
         <Exploitation cve={cve} />
       </div>

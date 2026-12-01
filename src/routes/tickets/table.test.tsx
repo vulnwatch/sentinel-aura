@@ -435,6 +435,45 @@ describe("the table", () => {
     expect(cells(2).slice(0, 2)).toEqual(["CVE-2099-0006", "–Not set"]);
   });
 
+  test("shows as the title the Ticket's own title, otherwise the title of its CVE, or an absent value without either", async () => {
+    const own = "Fictional heap overflow in fictional-lz4";
+    const ofCve = "Fictional buffer overflow in fictional-curl";
+    const cve = (cveId: string) => ({ cve_id: cveId, title: ofCve, cna: null });
+    stubTickets({
+      list: () =>
+        ticketPage([
+          fictionalTicket({
+            ticket_id: "SNTL-34",
+            title: own,
+            cve: cve("CVE-2099-0034"),
+          }),
+          fictionalTicket({
+            ticket_id: "SNTL-33",
+            title: null,
+            cve: cve("CVE-2099-0033"),
+          }),
+          fictionalTicket({ ticket_id: "SNTL-32", title: own, cve: null }),
+          fictionalTicket({ ticket_id: "SNTL-31", title: null, cve: null }),
+        ]),
+    });
+    const { screen } = await renderApp("/tickets");
+    const rows = tableOf(screen).getByRole("row");
+    const cells = (index: number) =>
+      rows
+        .nth(index)
+        .getByRole("gridcell")
+        .elements()
+        .map((cell) => cell.textContent);
+
+    await expect.element(rows.nth(4)).toBeVisible();
+    expect([1, 2, 3, 4].map((index) => cells(index).slice(0, 2))).toEqual([
+      ["CVE-2099-0034", own],
+      ["CVE-2099-0033", ofCve],
+      ["–Not set", own],
+      ["–Not set", "–Not set"],
+    ]);
+  });
+
   test("offers Create Ticket in the All view without Tickets, not refined, to a user who holds create_ticket, as a secondary button inside the frame, which opens its dialog and takes the focus back once it closes", async () => {
     stubTickets({ user: CREATOR, list: () => ticketPage([]) });
     const { screen } = await renderApp("/tickets");

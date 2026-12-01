@@ -282,12 +282,14 @@ Landing; Ticket List Views; Attention Summary).
 - **CVE**: the CVE ID as text, at the weight of the row, since it is not a
   link (Navigation; `docs/design-system.md`, Type Scale), or an absent value
   for a Ticket without a CVE.
-- **Title**: the title of the CVE, `cve.title`, or an absent value when it is
-  `null` or the Ticket has no CVE. The Ticket's own `title`, which List
-  Tickets also returns, does not show: a row that the search matches by it
-  shows the title of its CVE, or an absent value without one. The column
-  takes the width that the others leave, at least 100 px, and cuts a longer
-  title with an ellipsis, which assistive technologies read whole.
+- **Title**: the title of the Ticket, its own `title`, otherwise that of its
+  CVE, `cve.title`, or an absent value without either
+  (`docs/design-system.md`, Ticket Title). The search matches both titles
+  (Sentinel `docs/features/tickets/tickets.md`, Search), so a row that it
+  matches by the title of its CVE shows the Ticket's own title instead, when
+  it has one. The column takes the width that the others leave, at least
+  100 px, and cuts a longer title with an ellipsis, which assistive
+  technologies read whole.
 - **Packages**: the package names of the Ticket, `package_names`, in the
   order that List Tickets returns them (Sentinel
   `docs/features/tickets/tickets.md`, TicketSummary): the first, then "+N"
@@ -352,11 +354,12 @@ Creation; Title and Description; Create Ticket):
 - Then its form (`docs/design-system.md`, Forms):
   - Title, a single-line field, which takes the focus as the dialog opens,
     described "Required without a CVE ID. It takes the place of the title of
-    the CVE.": the Ticket's own title, which represents the Ticket in place
-    of the title of its CVE (Sentinel `docs/features/tickets/tickets.md`,
-    Title and Description, Precedence);
+    the CVE.": the Ticket's own title (`docs/design-system.md`, Ticket
+    Title);
   - Description (optional), a multi-line field, described "What the issue
-    is, who reported it, and where it is discussed.";
+    is, who reported it, and where it is discussed. It takes the place of
+    the description of the CVE.": the Ticket's own description (same
+    section);
   - on one row, CVE ID (optional), a single-line field, and Severity
     (optional), a select of Not set, then Critical, High, Medium, Low, and
     None, each with its mark (`docs/design-system.md`, Severity), Not set as
@@ -520,9 +523,10 @@ Creation; Title and Description; Create Ticket):
   Parameters; Retries and Unconfirmed Changes; Unknown Values; Links to Other
   Sites; Loading and Empty States; Dates and Times; Confirmation; Outcome of
   a Change; Accessibility; Wording; Representation of a User
-- `docs/design-system.md` — Type Scale; Values; Other Values; Buttons and
-  Links; Lists; Tables; Forms; Dialogs; Loading; Empty States; Errors in
-  Place of Content; Menus, Popovers, and Tooltips; Representation of a User
+- `docs/design-system.md` — Type Scale; Values; Ticket Title; Other Values;
+  Buttons and Links; Lists; Tables; Forms; Dialogs; Loading; Empty States;
+  Errors in Place of Content; Menus, Popovers, and Tooltips; Representation
+  of a User
 - `docs/screens/ticket.md` — Actions (Associate CVE…); States
 - Sentinel `docs/features/tickets/tickets.md` — Ticket Identification;
   Search; CVE Association (CVE Resolution Behavior); Manual Creation; Title

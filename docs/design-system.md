@@ -54,6 +54,7 @@ sidebar is the one exception (Spacing and Sizes).
   - [Severity](#severity)
   - [Priority](#priority)
   - [Ticket Status](#ticket-status)
+  - [Ticket Title](#ticket-title)
   - [Deadline Badge](#deadline-badge)
   - [Track Milestones](#track-milestones)
   - [Confidential Tickets](#confidential-tickets)
@@ -916,6 +917,26 @@ a disc are in `surface`:
 
 A status that the pinned contract does not list shows as received, in `fg`,
 6 px after `circle-question-mark` at 16 px in `neutral-icon`.
+
+### Ticket Title
+
+The title that names a Ticket is its own `title` when it has one, otherwise
+the title of its CVE, `cve.title`, and its description is its own
+`description`, otherwise that of its CVE (Sentinel
+`docs/features/tickets/tickets.md`, Title and Description, Precedence).
+
+- Every place that names a Ticket by a title or shows its description shows
+  this one text, as plain text, without saying whose it is: a screen that
+  shows the Ticket's own title or description does not show the CVE's in
+  another place. A form in which a user writes the Ticket's own text says
+  that it takes the place of the CVE's.
+- Without either text, the title is an absent value (`docs/behaviors.md`,
+  Absent Values): an en dash in a table cell, the word that the screen
+  document gives it elsewhere, such as "No title" as a heading, and nothing
+  in a line that joins other values, such as the second line of an option
+  that names a Ticket (Forms).
+- A place whose read does not return the Ticket's own title shows no title of
+  the Ticket, not that of its CVE either, which may not represent it.
 
 ### Deadline Badge
 

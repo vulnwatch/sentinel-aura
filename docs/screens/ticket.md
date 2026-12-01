@@ -17,7 +17,8 @@ it as a duplicate, reopens it, reverts its duplicate status, overrides its
 priority, and, without a CVE, sets its severity and associates a CVE with it,
 an analyst or a user who manages fetchers reruns its convergence, and an
 analyst who manages confidentiality places it under embargo and discloses it;
-in the tab Overview its CVE, the CVSS assessments of its CVE, whose SUSE
+in the tab Overview its title and its description, its CVE, the CVSS
+assessments of its CVE, whose SUSE
 assessment an analyst who manages CVSS adds, edits, and deletes, its package
 tree, with the IBS requests of its tracks, to which an analyst who manages
 packages adds the packages that Sentinel missed, whose packages, tracks, and Products they
@@ -125,7 +126,8 @@ confidential Ticket sees its access grants, whatever their capabilities
   Parameters). A search, a change of the filters, and a page are each an
   entry of the browser history (`docs/design-system.md`, Lists). A tab opens
   at its path without parameters.
-- Anchors: `#cve`, the CVE, `#cvss`, the CVSS assessments, `#packages`, the
+- Anchors: `#description`, the title and the description, `#cve`, the CVE,
+  `#cvss`, the CVSS assessments, `#packages`, the
   package tree, `#details`, the details, `#sources`, the sources of the CVE,
   and `#participants`, the participants; a Ticket without a CVE lacks the
   CVSS assessments and the sources. The reads of Overview are the Ticket, its
@@ -170,10 +172,11 @@ focus (`docs/behaviors.md`, Accessibility, Focus after a navigation).
 **Tabs**, named "Ticket" for assistive technologies: Overview, References,
 Affected versions, and Audit log.
 
-**Layout of Overview** (`docs/design-system.md`, Detail Screens): the CVE, the
-CVSS assessments, and the package tree in the main column, in this order, and
-the details, the sources of the CVE, and the participants in the side column;
-in one column, the details above the CVE, and the sources and the
+**Layout of Overview** (`docs/design-system.md`, Detail Screens): the title
+and the description, the CVE, the CVSS assessments, and the package tree in
+the main column, in this order, and the details, the sources of the CVE, and
+the participants in the side column; in one column, the details above the
+title and the description, and the sources and the
 participants below the package tree. The sources and the participants keep
 their place in the order of the page in both layouts, so they stay, with the
 focus, a refetch in progress, and an open dialog of the access grants, when
@@ -183,7 +186,22 @@ is in progress; while the dialog of the Coordinated Release Date is open,
 the layout waits until it closes, and then the details move
 (`docs/design-system.md`, Detail Screens).
 
-**CVE**, the first part of the main column, from `cve` of Get Ticket (Sentinel
+**Title and description**, the first part of the main column: the one title
+and the one description that represent the Ticket, its own `title` and
+`description` of Get Ticket, otherwise those of its CVE, without saying whose
+they are (`docs/design-system.md`, Ticket Title; Sentinel
+`docs/features/tickets/tickets.md`, Title and Description; TicketDetail):
+
+- Its heading is the title, which breaks a word longer than its line at any
+  character, or "No title" in `fg-muted` without either.
+- Below it the description, cut to its first four lines with Show more
+  (`docs/design-system.md`, Main Content), or "No description." in
+  `fg-muted` without either.
+- The heading row does not show the title, and neither does the title of the
+  page, so that the title of a confidential Ticket does not reach the history
+  and the bookmarks of the browser.
+
+**CVE**, the second part of the main column, from `cve` of Get Ticket (Sentinel
 `docs/features/tickets/tickets.md`, CVEDetail):
 
 - Its heading is the CVE ID. While the CVE is rejected, the label "Rejected"
@@ -197,9 +215,8 @@ the layout waits until it closes, and then the details move
   `https://www.suse.com`: `https://www.suse.com/security/cve/{cve_id}.html`,
   the CVE ID encoded in the path (`docs/behaviors.md`, Links to Other Sites,
   Composed addresses).
-- The title, when Sentinel returns one, and below it the description, cut to
-  its first four lines with Show more (`docs/design-system.md`, Main Content),
-  or "No description." in `fg-muted`.
+- Its title and its description show only in the first part, where they
+  represent a Ticket without a text of its own (Title and description).
 - On one line that wraps, each value after its term in `fg-muted`: Published
   and Modified, each a date and time; Rejected, the date and time of the
   rejection, while the CVE is rejected; CNA, the CNA that owns the record of
@@ -245,7 +262,7 @@ the layout waits until it closes, and then the details move
 - A Ticket without a CVE shows the heading "CVE" and "No CVE.".
 - Absent values show as such (`docs/behaviors.md`, Absent Values).
 
-**CVSS assessments**, the second part of the main column, for a Ticket with a
+**CVSS assessments**, the third part of the main column, for a Ticket with a
 CVE, from Get CVSS Assessments for a CVE, `GET /api/v1/cves/{cve_id}/cvss`,
 with the actions on the SUSE assessment (Actions; Sentinel
 `docs/features/tickets/cvss-scoring.md`, Get CVSS Assessments for a CVE;
@@ -319,7 +336,7 @@ without the "v" (`docs/behaviors.md`, Unknown Values).
 - A Ticket without a CVE has no CVSS assessments: the part does not show, and
   its read is not sent.
 
-**Packages**, the third part of the main column, the package tree of the
+**Packages**, the last part of the main column, the package tree of the
 Ticket, from `packages` of Get Ticket, in the order of the API, with the
 edits of its packages, tracks, and Products (Actions; Sentinel
 `docs/features/tickets/tickets.md`, Shared Sub-Schemas; Sentinel
@@ -1142,7 +1159,7 @@ Revert Duplicate Status; Rerun Ticket Convergence; Sentinel
   the Ticket leaves it open, as it leaves a menu whose change is in progress.
 - Original is a combobox that searches the Tickets that the user can see as
   the user types (`docs/design-system.md`, Forms), described "Type its
-  identifier, its CVE ID, or the name of one of its packages to find it.":
+  identifier, its CVE ID, part of its title, or a package name to find it.":
   from 2 characters, the first 20 Tickets that List Tickets, `GET
   /api/v1/tickets`, returns for the term as `search`, by identifier, with
   `sort_by=ticket_id` and `sort_order=asc`, which matches the identifier, the
@@ -1155,9 +1172,11 @@ Revert Duplicate Status; Rerun Ticket Convergence; Sentinel
   (`docs/design-system.md`, Confidential Tickets), its status (same document,
   Ticket Status), and, for a Ticket that the field does not offer, the label
   that says why (same document, Labels); below them, in `text-13`, `fg-muted`,
-  on one line that ends with an ellipsis, the CVE ID, followed by the title of
-  the CVE when it has one, such as "CVE-2099-0013 · Fictional flaw
-  CVE-2099-0013", or, for a Ticket without a CVE, "No CVE", followed by its
+  on one line that ends with an ellipsis, the CVE ID, or "No CVE" without
+  one, followed by the title of the Ticket when it has one
+  (`docs/design-system.md`, Ticket Title), such as "CVE-2099-0013 ·
+  Fictional flaw CVE-2099-0013" or "No CVE · Fictional heap overflow in
+  fictional-lz4", or, for a Ticket without a CVE and without a title, by its
   packages when it has any, such as "No CVE · fictional-lz4". The field lists,
   disabled, the Ticket itself, with the label "This Ticket", and a Duplicated
   Ticket, since an original is never a duplicate (Sentinel
@@ -2489,10 +2508,11 @@ document, Manual-Zone Exception):
   Dates and Times; Confirmations and Outcomes; Accessibility; Wording;
   Representation of a User
 - `docs/design-system.md` — Tones; Type Scale; Font; Focus and Motion; Main
-  Content; Values; Severity; Deadline Badge; Track Milestones; Labels; Other
-  Values; Buttons and Links; Lists; Tables; Timelines; Detail Screens; Forms;
-  Dialogs; Messages; Loading; Empty States; Errors in Place of Content; Menus,
-  Popovers, and Tooltips; Icons by Need; Representation of a User
+  Content; Values; Severity; Ticket Title; Deadline Badge; Track Milestones;
+  Labels; Other Values; Buttons and Links; Lists; Tables; Timelines; Detail
+  Screens; Forms; Dialogs; Messages; Loading; Empty States; Errors in Place
+  of Content; Menus, Popovers, and Tooltips; Icons by Need; Representation of
+  a User
 - Sentinel `docs/features/tickets/ticket-audit-log.md` — Event Type Contract
   (Rules); Canonical Automatic Comment Vocabulary; Cross-Event Ordering,
   Locking, and Rollback; detail JSONB Schema Contract; List Ticket Events;
@@ -2508,8 +2528,8 @@ document, Manual-Zone Exception):
   Resolved; Automatic Status Evaluation; Reassignment; Self-Unassignment;
   Auto-Assignment on Unassigned Tickets; Duplicate Handling; Ignored; Tickets
   Without CVE: Behavioral Differences; Confidential Tickets (Identifier
-  Disclosure Boundary; Coordinated Release Date); Ignore Reason; Response
-  Schemas (Shared Sub-Schemas; TicketDetail;
+  Disclosure Boundary; Coordinated Release Date); Ignore Reason; Title and
+  Description; Response Schemas (Shared Sub-Schemas; TicketDetail;
   TicketConvergenceDispatchResponse); Get Ticket; List Tickets (Duplicate
   filter); Associate CVE; Set Severity Manual; Set Priority Override; Assign
   Ticket; Ignore Ticket; Mark Ticket as Duplicate; Reopen Ticket; Revert

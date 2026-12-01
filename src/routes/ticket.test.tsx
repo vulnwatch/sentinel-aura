@@ -549,6 +549,24 @@ describe("the heading row", () => {
     expect(textsOf(screen.getByRole("term"))).not.toContain("Deadline");
   });
 
+  test("shows the Ticket's own title neither in the heading row nor in the title of the page, so that the title of a confidential Ticket does not reach the history of the browser", async () => {
+    const title = "Fictional embargoed flaw in fictional-bind";
+    showing(fictionalTicketDetail({ is_confidential: true, title }));
+
+    const { screen } = await renderTicket();
+
+    // Once, as the heading of the first part of Overview, once the effects of
+    // the render that shows the Ticket have run.
+    const part = region(screen, title);
+    await expect
+      .element(part.getByRole("heading", { level: 2, name: title }))
+      .toBeVisible();
+    await nextFrames();
+    expect(screen.getByText(title, { exact: true }).elements()).toHaveLength(1);
+    expect(part.getByText(title, { exact: true }).elements()).toHaveLength(1);
+    expect(document.title).toBe("SNTL-12 – Sentinel");
+  });
+
   test("ends with Actions, named by the Ticket, on the line of the heading, for an analyst once the Ticket has arrived, not before", async () => {
     const response = later();
     stubTicket({ ticket: () => response.promise });
@@ -658,22 +676,24 @@ describe("the heading row", () => {
 });
 
 describe("the layout", () => {
-  test("shows the details beside the CVE, 288 px wide, after it in the order of the page, with two columns from 960 px of main content", async () => {
+  test("shows the details beside the main column, 288 px wide, level with its first part, the title and the description, and after the parts in the order of the page, with two columns from 960 px of main content", async () => {
     showing(fictionalTicketDetail());
 
     const { screen } = await renderTicket();
 
-    const cve = boxOf(region(screen, "CVE-2099-0012"));
-    const details = boxOf(region(screen, "Details"));
-    expect(details.width).toBe(288);
-    expect(details.left - cve.right).toBe(32);
-    expect(details.top).toBe(cve.top);
-    expect(
-      region(screen, "CVE-2099-0012")
-        .element()
-        .compareDocumentPosition(region(screen, "Details").element()) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const first = region(screen, "Fictional flaw CVE-2099-0012");
+    const cve = region(screen, "CVE-2099-0012");
+    const details = region(screen, "Details");
+    expect(boxOf(details).width).toBe(288);
+    expect(boxOf(details).left - boxOf(first).right).toBe(32);
+    expect(boxOf(details).left - boxOf(cve).right).toBe(32);
+    expect(boxOf(details).top).toBe(boxOf(first).top);
+    for (const part of [first, cve]) {
+      expect(
+        part.element().compareDocumentPosition(details.element()) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   test.each([
@@ -720,18 +740,18 @@ describe("the layout", () => {
     },
   );
 
-  test("shows the details above the CVE in one column, first in the order of the page", async () => {
+  test("shows the details above the title and the description in one column, first in the order of the page", async () => {
     await page.viewport(900, 800);
     showing(fictionalTicketDetail());
 
     const { screen } = await renderTicket();
 
-    const cveRegion = region(screen, "CVE-2099-0012");
+    const firstRegion = region(screen, "Fictional flaw CVE-2099-0012");
     const detailsRegion = region(screen, "Details");
-    expect(boxOf(detailsRegion).bottom).toBeLessThan(boxOf(cveRegion).top);
-    expect(boxOf(detailsRegion).width).toBe(boxOf(cveRegion).width);
+    expect(boxOf(detailsRegion).bottom).toBeLessThan(boxOf(firstRegion).top);
+    expect(boxOf(detailsRegion).width).toBe(boxOf(firstRegion).width);
     expect(
-      detailsRegion.element().compareDocumentPosition(cveRegion.element()) &
+      detailsRegion.element().compareDocumentPosition(firstRegion.element()) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
@@ -992,7 +1012,7 @@ describe("the layout", () => {
     await expect.element(refetch).toBeVisible();
     // The last interaction is a pointer's, after which the browser does not
     // show the focus that a script moves.
-    await region(screen, "CVE-2099-0012")
+    await region(screen, "Fictional flaw CVE-2099-0012")
       .getByText("A fictional description of CVE-2099-0012.")
       .click();
 
