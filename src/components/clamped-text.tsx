@@ -5,6 +5,9 @@ import { FOCUS_RING } from "./focus-ring";
 interface ClampedTextProps {
   // The text, such as the description of a CVE.
   children: string;
+  // The id of the element of the text, without Show more, such as for a
+  // control that the text describes.
+  id?: string | undefined;
 }
 
 // The description of a record on its detail screen, cut to its first four
@@ -18,12 +21,17 @@ interface ClampedTextProps {
 // expanded. Whether the text is longer than four lines follows its
 // width, as the window and the text size change, and is measured again for
 // another text, which starts cut.
-export function ClampedText({ children }: ClampedTextProps) {
-  return <Clamped key={children}>{children}</Clamped>;
+export function ClampedText({ children, id }: ClampedTextProps) {
+  return (
+    <Clamped key={children} id={id}>
+      {children}
+    </Clamped>
+  );
 }
 
-function Clamped({ children }: ClampedTextProps) {
-  const id = useId();
+function Clamped({ children, id: givenId }: ClampedTextProps) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const text = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [longer, setLonger] = useState(false);

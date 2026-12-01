@@ -184,6 +184,12 @@ interface PartProps {
   // The actions of the part, and its controls, such as the switch that shows
   // its hidden records, at the end of the line of the heading.
   actions?: ReactNode;
+  // Whether the heading is a value of the record, such as the title of a
+  // Ticket, which can take several lines: it then takes the room that its
+  // actions, such as the pencil of the value, leave on the line, so that
+  // they stay at the end of its first line (docs/design-system.md, Detail
+  // Screens).
+  valueHeading?: boolean;
   children: ReactNode;
 }
 
@@ -197,13 +203,17 @@ export function Part({
   heading,
   besideHeading,
   actions,
+  valueHeading = false,
   children,
 }: PartProps) {
   const headingId = sectionHeadingId(id);
   return (
     <section id={id} aria-labelledby={headingId} className="@container">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 id={headingId} className="text-16 font-semibold">
+        <h2
+          id={headingId}
+          className={`text-16 font-semibold ${valueHeading ? "min-w-0 flex-1" : ""}`}
+        >
           {heading}
         </h2>
         {besideHeading}

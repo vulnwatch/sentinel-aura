@@ -34,7 +34,6 @@ import {
 import { Button } from "../../components/button";
 import { useMounted } from "../../components/change-outcome";
 import { CheckboxField } from "../../components/checkbox";
-import { COUNT } from "../../components/count";
 import {
   CveIdErrorText,
   cveIdFormatCheck,
@@ -49,10 +48,10 @@ import {
   ModalDialog,
   type DialogError,
 } from "../../components/modal-dialog";
-import { characters } from "../../components/search-combobox";
 import { SelectField, type FieldOption } from "../../components/select-field";
 import { Severity, severityName } from "../../components/severity";
 import { TextAreaField, TextField } from "../../components/text-field";
+import { textLengthError, writtenText } from "../../components/ticket-text";
 
 // Create Ticket, Create Ticket, POST /api/v1/tickets, from the Ticket list
 // (src/routes/tickets.tsx), for a user who holds create_ticket: a dialog
@@ -62,12 +61,6 @@ import { TextAreaField, TextField } from "../../components/text-field";
 // opens (docs/screens/ticket-list.md, Actions; Sentinel
 // docs/features/tickets/tickets.md, Manual Creation; Title and Description;
 // Create Ticket).
-
-// The longest title and description that Sentinel takes, in characters, as
-// the pinned OpenAPI document publishes them (Sentinel
-// docs/features/tickets/tickets.md, Title and Description).
-const LONGEST_TITLE = 256;
-const LONGEST_DESCRIPTION = 4096;
 
 // The message of a Ticket without a title and without a CVE ID, which no one
 // could recognize: the form requires one of them, although Sentinel does not.
@@ -112,14 +105,6 @@ const EMPTY_INPUT: CreateInput = {
   confidential: false,
 };
 
-// A text that the form sends: undefined when it is empty or holds whitespace
-// alone, which Sentinel does not take, and otherwise the text as the user
-// typed it, which Sentinel stores without trimming it (Sentinel
-// docs/features/tickets/tickets.md, Title and Description).
-function sentText(value: string): string | undefined {
-  return value.trim() === "" ? undefined : value;
-}
-
 const FIELDS = ["title", "description", "cve_id"] as const;
 type Field = (typeof FIELDS)[number];
 
@@ -143,24 +128,26 @@ const NO_FAILURE: FormFailure = {
 // The checks of the input before it is sent, as the pinned OpenAPI document
 // publishes its constraints (Sentinel docs/api-spec.md, Published Input
 // Constraints), each length counted by code point, as Sentinel counts it
-// (docs/behaviors.md, Where Errors Appear); and a title or a CVE ID.
+// (docs/behaviors.md, Where Errors Appear); and a title or a CVE ID. A title
+// or a description of whitespace alone counts as none and is not sent
+// (writtenText).
 function checked(input: CreateInput): FormFailure {
-  const title = sentText(input.title);
-  const description = sentText(input.description);
+  const title = writtenText(input.title);
+  const description = writtenText(input.description);
   const cveId = typedCveId(input.cve);
   const cveCheck = cveId === "" ? undefined : cveIdFormatCheck(cveId);
   let titleCheck: string | undefined;
   if (title === undefined && cveId === "") {
     titleCheck = MESSAGE_TITLE_OR_CVE;
-  } else if (title !== undefined && characters(title) > LONGEST_TITLE) {
-    titleCheck = `Enter at most ${COUNT.format(LONGEST_TITLE)} characters.`;
+  } else if (title !== undefined) {
+    titleCheck = textLengthError("title", title);
   }
   return {
     title: titleCheck,
     description:
-      description !== undefined && characters(description) > LONGEST_DESCRIPTION
-        ? `Enter at most ${COUNT.format(LONGEST_DESCRIPTION)} characters.`
-        : undefined,
+      description === undefined
+        ? undefined
+        : textLengthError("description", description),
     cve:
       cveCheck === undefined
         ? undefined
@@ -185,8 +172,8 @@ function hasFailure(failure: FormFailure): boolean {
 // (Sentinel docs/features/tickets/tickets.md, Create Ticket). Only a user
 // whom the dialog offers Confidential can check it.
 function createBody(input: CreateInput): TicketCreateRequest {
-  const title = sentText(input.title);
-  const description = sentText(input.description);
+  const title = writtenText(input.title);
+  const description = writtenText(input.description);
   const cveId = typedCveId(input.cve);
   return {
     ...(title === undefined ? {} : { title }),

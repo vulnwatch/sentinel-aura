@@ -186,3 +186,20 @@ test("keeps the line breaks of the text, collapses its runs of spaces, and break
     document.documentElement.clientWidth,
   );
 });
+
+test("gives its text the id that it receives, which Show more controls, so that the text alone can describe a control", async () => {
+  await page.viewport(1280, 800);
+  const screen = await render(
+    <>
+      <input aria-label="Fictional choice" aria-describedby="fictional-text" />
+      <ClampedText id="fictional-text">{LONG_TEXT}</ClampedText>
+    </>,
+  );
+
+  const more = screen.getByRole("button", { name: "Show more" });
+  await expect.element(more).toHaveAttribute("aria-controls", "fictional-text");
+  expect(screen.getByText(LONG_TEXT).element().id).toBe("fictional-text");
+  await expect
+    .element(screen.getByRole("textbox", { name: "Fictional choice" }))
+    .toHaveAccessibleDescription(LONG_TEXT);
+});

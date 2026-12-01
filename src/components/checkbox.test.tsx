@@ -6,6 +6,7 @@ import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { Checkbox, CheckboxField } from "./checkbox";
+import { ClampedText } from "./clamped-text";
 
 // A checkbox of a group of checkboxes, and a checkbox that stands alone in a
 // form (docs/design-system.md, Forms), in the light theme.
@@ -357,5 +358,82 @@ describe("a checkbox that stands alone in a form", () => {
       style.outlineColor,
       style.outlineOffset,
     ]).toEqual(["solid", "2px", FOCUS, "2px"]);
+  });
+});
+
+// The title and the description of a fictional advisory, which a checkbox
+// chooses in place of the text of a field.
+const ADVISORY_TITLE = "Fictional flaw in fictional-zlib";
+const ADVISORY_DESCRIPTION = Array.from(
+  { length: 40 },
+  (_, index) => `Fictional sentence ${index + 1} of the advisory.`,
+).join(" ");
+
+describe("a checkbox that stands alone whose meaning is a value", () => {
+  test("shows its meaning in text-15 and fg, below its label", async () => {
+    const screen = await render(
+      <CheckboxField
+        description={ADVISORY_TITLE}
+        descriptionLook="value"
+        isSelected={false}
+        onChange={() => undefined}
+      >
+        Use the title of the advisory
+      </CheckboxField>,
+    );
+    const value = screen.getByText(ADVISORY_TITLE, { exact: true });
+
+    await expect
+      .element(
+        screen.getByRole("checkbox", { name: "Use the title of the advisory" }),
+      )
+      .toHaveAccessibleDescription(ADVISORY_TITLE);
+    const style = getComputedStyle(value.element());
+    expect([style.fontSize, style.color]).toEqual(["15px", FG]);
+    // Where the text of the value shows, below the label and aligned with
+    // it.
+    const text = document.createRange();
+    text.selectNodeContents(value.element());
+    const label = screen
+      .getByText("Use the title of the advisory", { exact: true })
+      .element()
+      .getBoundingClientRect();
+    expect(text.getBoundingClientRect().left).toBe(label.left);
+    expect(text.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.bottom,
+    );
+  });
+
+  test("is described by the text of its meaning alone, without Show more, and by the elements that describe it too, in their order", async () => {
+    const screen = await render(
+      <>
+        <CheckboxField
+          description={
+            <ClampedText id="advisory-text">{ADVISORY_DESCRIPTION}</ClampedText>
+          }
+          descriptionLook="value"
+          descriptionTextId="advisory-text"
+          alsoDescribedBy="advisory-line"
+          isSelected
+          onChange={() => undefined}
+        >
+          Use the description of the advisory
+        </CheckboxField>
+        <p id="advisory-line">Save removes this fictional description.</p>
+      </>,
+    );
+
+    await expect
+      .element(screen.getByRole("button", { name: "Show more" }))
+      .toBeVisible();
+    await expect
+      .element(
+        screen.getByRole("checkbox", {
+          name: "Use the description of the advisory",
+        }),
+      )
+      .toHaveAccessibleDescription(
+        `${ADVISORY_DESCRIPTION} Save removes this fictional description.`,
+      );
   });
 });

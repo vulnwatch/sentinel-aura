@@ -422,3 +422,45 @@ test("shows an error that its form holds with a link, which names a record, afte
     field.element().getBoundingClientRect().bottom,
   );
 });
+
+describe("a disabled field", () => {
+  test.each([
+    ["single-line", TextField],
+    ["multi-line", TextAreaField],
+  ])(
+    "shows its %s control at an opacity of 0.6, keeps its text, and leaves the order of the keyboard focus",
+    async (_, Field) => {
+      const screen = await render(
+        <>
+          <Button>Before</Button>
+          <Field label="Title" isDisabled value="A fictional title" />
+          <Button>After</Button>
+        </>,
+      );
+      const field = screen.getByRole("textbox", { name: "Title" });
+
+      await expect.element(field).toBeDisabled();
+      await expect.element(field).toHaveValue("A fictional title");
+      expect(getComputedStyle(field.element()).opacity).toBe("0.6");
+      // Its label keeps its look.
+      expect(
+        getComputedStyle(screen.getByText("Title", { exact: true }).element())
+          .opacity,
+      ).toBe("1");
+      screen.getByRole("button", { name: "Before" }).element().focus();
+      await userEvent.keyboard("{Tab}");
+      await expect
+        .element(screen.getByRole("button", { name: "After" }))
+        .toHaveFocus();
+    },
+  );
+
+  test("shows its control at full opacity while enabled", async () => {
+    const screen = await render(<TextField label="Title" />);
+
+    expect(
+      getComputedStyle(screen.getByRole("textbox", { name: "Title" }).element())
+        .opacity,
+    ).toBe("1");
+  });
+});

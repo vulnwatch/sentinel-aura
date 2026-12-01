@@ -1647,7 +1647,9 @@ Sentinel `docs/features/tickets/ticket-service.md`, `update_ticket`):
   `null` for a checked checkbox, or for an empty Description of a Ticket
   without a CVE, which gives the Ticket back to the text of its CVE, if any.
   It never sends the text of the CVE. A dialog whose values are those with
-  which it opened closes without a request (above).
+  which it opened closes without a request (above), and so does one whose
+  members all keep their value, such as after a title typed on a Ticket
+  without one and given back to the CVE.
 - Save asks for no confirmation: another edit reverses it, and the audit log
   keeps every text (`docs/behaviors.md`, Confirmation). Its input is a field
   whose text, or a checkbox whose state, differs from those with which the
