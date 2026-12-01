@@ -5,6 +5,7 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import type {
@@ -13,6 +14,7 @@ import type {
   SortOrder,
 } from "../api/generated/model";
 import { useListTickets } from "../api/generated/tickets";
+import { Button } from "../components/button";
 import { ClearFilters } from "../components/filters";
 import type { TableSort } from "../components/data-table";
 import { Pagination } from "../components/pagination";
@@ -21,7 +23,7 @@ import {
   ResultAnnouncement,
   useChangedSinceOpened,
 } from "../components/result-announcement";
-import { ScreenHeading } from "../components/screen-heading";
+import { FocusHandOff, ScreenHeading } from "../components/screen-heading";
 import { SearchField } from "../components/search-field";
 import { Count, ViewTabs } from "../components/view-tabs";
 import {
@@ -32,6 +34,7 @@ import {
 import { useSignedInUser } from "../session-gate";
 import { rootRoute } from "./root";
 import { AttentionSummary } from "./tickets/attention-summary";
+import { CreateTicketDialog } from "./tickets/create-ticket";
 import { TicketFilters } from "./tickets/filters";
 import {
   ALL_VIEW,
@@ -229,6 +232,15 @@ function TicketList({ user }: TicketListProps) {
   useShownView(url, view);
   const sorting = sortingOf(search, view);
   const refined = refinedBy(search);
+  // Create Ticket, for a user who holds create_ticket (docs/screen-map.md,
+  // Roles, Principles), and whether its dialog is open. A read of the
+  // signed-in user that takes the capability away removes Create Ticket, and
+  // leaves its dialog open (docs/behaviors.md, The Signed-in User).
+  const [creating, setCreating] = useState(false);
+  const createsTickets = user.capabilities.includes("create_ticket");
+  const openCreate = () => {
+    setCreating(true);
+  };
 
   const list = useListTickets(
     {
@@ -304,78 +316,101 @@ function TicketList({ user }: TicketListProps) {
       : "";
 
   return (
-    <ScreenRead
-      read={list}
-      renderFrame={(place, data) => (
-        <>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <ScreenHeading>Tickets</ScreenHeading>
-            <AttentionSummary user={user} listFetching={list.isFetching} />
-          </div>
-          <div className="mt-4">
-            <ViewTabs
-              label="Views"
-              selected={view.id}
-              views={views.map((tab, index) => ({
-                id: tab.id,
-                label: tab.name,
-                href: viewHref(tab),
-                // The first view after the queues of the Tickets that wait
-                // for someone to take them starts the group of the others.
-                startsGroup: views[index - 1]?.waiting === true && !tab.waiting,
-                count: (
-                  <ViewCount
-                    filters={tab.filters(user)}
-                    selected={tab === view}
-                    listFetching={list.isFetching}
-                  />
-                ),
-              }))}
-              toolbar={
-                <>
-                  <SearchField
-                    placeholder="Search Tickets"
-                    applied={search.search ?? ""}
-                    maxLength={SEARCH_MAX_LENGTH}
-                    onApply={(term) => {
-                      refine({ search: term });
-                    }}
-                  />
-                  <TicketFilters
-                    view={view}
-                    search={search}
-                    onRefine={refine}
-                  />
-                  {refined !== undefined && (
-                    <ClearFilters onPress={clearFilters} />
-                  )}
-                </>
-              }
-            >
-              {place}
-              {data !== undefined && (
-                <Pagination
-                  page={data.meta.page}
-                  perPage={data.meta.per_page}
-                  total={data.meta.total}
-                  href={(target) => pageHref(shown.view, shown.search, target)}
-                />
+    <>
+      <ScreenRead
+        read={list}
+        renderFrame={(place, data) => (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <ScreenHeading>Tickets</ScreenHeading>
+              <AttentionSummary user={user} listFetching={list.isFetching} />
+              {createsTickets && (
+                <div className="ms-auto">
+                  <FocusHandOff>
+                    <Button variant="primary" icon={Plus} onPress={openCreate}>
+                      Create Ticket
+                    </Button>
+                  </FocusHandOff>
+                </div>
               )}
-            </ViewTabs>
-          </div>
-          <ResultAnnouncement state={key}>{announcement}</ResultAnnouncement>
-        </>
-      )}
-      renderPlace={(read) => (
-        <TicketTable
-          read={read}
-          shown={shown}
-          sort={sort}
-          onSort={sortBy}
-          onClear={clearFilters}
+            </div>
+            <div className="mt-4">
+              <ViewTabs
+                label="Views"
+                selected={view.id}
+                views={views.map((tab, index) => ({
+                  id: tab.id,
+                  label: tab.name,
+                  href: viewHref(tab),
+                  // The first view after the queues of the Tickets that wait
+                  // for someone to take them starts the group of the others.
+                  startsGroup:
+                    views[index - 1]?.waiting === true && !tab.waiting,
+                  count: (
+                    <ViewCount
+                      filters={tab.filters(user)}
+                      selected={tab === view}
+                      listFetching={list.isFetching}
+                    />
+                  ),
+                }))}
+                toolbar={
+                  <>
+                    <SearchField
+                      placeholder="Search Tickets"
+                      applied={search.search ?? ""}
+                      maxLength={SEARCH_MAX_LENGTH}
+                      onApply={(term) => {
+                        refine({ search: term });
+                      }}
+                    />
+                    <TicketFilters
+                      view={view}
+                      search={search}
+                      onRefine={refine}
+                    />
+                    {refined !== undefined && (
+                      <ClearFilters onPress={clearFilters} />
+                    )}
+                  </>
+                }
+              >
+                {place}
+                {data !== undefined && (
+                  <Pagination
+                    page={data.meta.page}
+                    perPage={data.meta.per_page}
+                    total={data.meta.total}
+                    href={(target) =>
+                      pageHref(shown.view, shown.search, target)
+                    }
+                  />
+                )}
+              </ViewTabs>
+            </div>
+            <ResultAnnouncement state={key}>{announcement}</ResultAnnouncement>
+          </>
+        )}
+        renderPlace={(read) => (
+          <TicketTable
+            read={read}
+            shown={shown}
+            sort={sort}
+            onSort={sortBy}
+            onClear={clearFilters}
+            onCreate={createsTickets ? openCreate : undefined}
+          />
+        )}
+      />
+      {creating && (
+        <CreateTicketDialog
+          user={user}
+          onClose={() => {
+            setCreating(false);
+          }}
         />
       )}
-    />
+    </>
   );
 }
 

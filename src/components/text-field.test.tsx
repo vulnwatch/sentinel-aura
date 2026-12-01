@@ -231,6 +231,29 @@ function FocusedArea() {
   );
 }
 
+// A form with a multi-line field whose error the form holds, which it takes
+// away once the input changes.
+function HeldErrorForm() {
+  const [value, setValue] = useState("Fictional text too long");
+  return (
+    <Form>
+      <TextAreaField
+        label="Description"
+        name="description"
+        optional
+        description="What the issue is."
+        value={value}
+        onChange={setValue}
+        error={
+          value === "Fictional text too long"
+            ? "Enter at most 4,096 characters."
+            : undefined
+        }
+      />
+    </Form>
+  );
+}
+
 describe("a multi-line field", () => {
   test("names its control with its label, above it, and keeps the line breaks of its text", async () => {
     const screen = await render(<DescriptionForm />);
@@ -310,6 +333,40 @@ describe("a multi-line field", () => {
         .element()
         .getBoundingClientRect().top,
     ).toBeGreaterThanOrEqual(field.element().getBoundingClientRect().bottom);
+  });
+
+  test("shows an error that its form holds after its control and its description, read with the control, until the form takes it away", async () => {
+    const screen = await render(<HeldErrorForm />);
+    const field = screen.getByRole("textbox", {
+      name: "Description (optional)",
+    });
+    const error = screen.getByText("Enter at most 4,096 characters.");
+
+    await expect.element(error).toBeVisible();
+    await expect.element(field).toBeInvalid();
+    await expect
+      .element(field)
+      .toHaveAccessibleDescription(
+        "What the issue is. Enter at most 4,096 characters.",
+      );
+    expect(getComputedStyle(field.element()).borderTopColor).toBe(DANGER_ICON);
+    expect(getComputedStyle(field.element()).borderTopWidth).toBe("2px");
+    expect(getComputedStyle(error.element()).color).toBe(DANGER_ON_SOFT);
+    expect(error.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      screen
+        .getByText("What the issue is.", { exact: true })
+        .element()
+        .getBoundingClientRect().bottom,
+    );
+
+    await field.fill("Fictional text");
+
+    await expect.element(error).not.toBeInTheDocument();
+    await expect.element(field).not.toBeInvalid();
+    await expect
+      .element(field)
+      .toHaveAccessibleDescription("What the issue is.");
+    expect(getComputedStyle(field.element()).borderTopWidth).toBe("1px");
   });
 
   test("lets the form reach its control", async () => {

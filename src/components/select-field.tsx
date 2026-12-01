@@ -39,6 +39,10 @@ interface SelectFieldProps<T extends string> {
   // The button of the field, which a form focuses when the field has an
   // error.
   buttonRef?: Ref<HTMLButtonElement>;
+  // What sets the value while another field of the form disables the field,
+  // such as "From the CVE" for the severity of a Ticket with a CVE ID, or
+  // undefined while the field is enabled.
+  disabledValue?: string | undefined;
 }
 
 // A select of a form (docs/design-system.md, Forms): its label above it, in
@@ -46,7 +50,9 @@ interface SelectFieldProps<T extends string> {
 // option chosen and ends with chevron-down, which opens the options below it
 // as a menu, at least as wide as the button, each 36 px high with check at
 // its end when it is chosen; and its error after it, as the error of every
-// field of a form.
+// field of a form. While another field disables it, it shows what sets its
+// value in place of a value, in fg-muted, at 60 % opacity, as a disabled
+// button does, and shows the option chosen again once it is enabled.
 export function SelectField<T extends string>({
   label,
   name,
@@ -55,12 +61,15 @@ export function SelectField<T extends string>({
   optional = false,
   onChange,
   buttonRef,
+  disabledValue,
 }: SelectFieldProps<T>) {
   const chosen = options.find((option) => option.value === value);
+  const disabled = disabledValue !== undefined;
   return (
     <Select
       name={name}
       value={value}
+      isDisabled={disabled}
       onChange={(key) => {
         const option = options.find((item) => item.value === key);
         if (option !== undefined) {
@@ -77,12 +86,18 @@ export function SelectField<T extends string>({
       </Label>
       <AriaButton
         ref={buttonRef}
-        className={`flex h-10 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-4 text-start text-15 text-fg group-data-invalid/select:border-2 group-data-invalid/select:border-danger-icon group-data-invalid/select:px-3.75 ${FOCUS_RING}`}
+        className={`flex h-10 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-4 text-start text-15 text-fg group-data-invalid/select:border-2 group-data-invalid/select:border-danger-icon group-data-invalid/select:px-3.75 data-disabled:opacity-60 ${FOCUS_RING}`}
       >
         <SelectValue className="flex min-w-0 items-center">
           {({ selectedText, isPlaceholder }) => (
             <span className="truncate">
-              {isPlaceholder ? "" : (chosen?.content ?? selectedText)}
+              {disabled ? (
+                <span className="text-fg-muted">{disabledValue}</span>
+              ) : isPlaceholder ? (
+                ""
+              ) : (
+                (chosen?.content ?? selectedText)
+              )}
             </span>
           )}
         </SelectValue>

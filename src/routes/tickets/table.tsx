@@ -1,10 +1,12 @@
 import { linkOptions } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import type {
   TicketListResponse,
   TicketSummary,
 } from "../../api/generated/model";
 import { AbsentValue } from "../../components/absent-value";
+import { Button } from "../../components/button";
 import { ButtonLink } from "../../components/button-link";
 import { ConfidentialMark } from "../../components/confidential-mark";
 import { COUNT, counted } from "../../components/count";
@@ -18,6 +20,7 @@ import { DateTime } from "../../components/date-time";
 import { DeadlineBadge } from "../../components/deadline-badge";
 import { ClearFiltersAction } from "../../components/filters";
 import { Link } from "../../components/link";
+import { FocusHandOff } from "../../components/screen-heading";
 import { ExplainedPriority } from "../../components/priority-explanation";
 import type { Read } from "../../components/read-view";
 import { Severity } from "../../components/severity";
@@ -25,6 +28,7 @@ import { SeveralValues } from "../../components/several-values";
 import { TicketStatus } from "../../components/ticket-status";
 import { User } from "../../components/user";
 import {
+  ALL_VIEW,
   pageHref,
   refinedBy,
   type ColumnId,
@@ -199,16 +203,22 @@ interface TicketTableProps {
   onSort: (column: string) => void;
   // Removes the search and the filters (src/routes/tickets.tsx, TicketList).
   onClear: () => void;
+  // Opens Create Ticket, for a user who holds create_ticket, or undefined.
+  onCreate: (() => void) | undefined;
 }
 
 // The table of the Tickets of a page, or the empty state of a page without
-// Tickets.
+// Tickets, whose action is "Go to the first page" on a page beyond the last,
+// Clear filters in a view that the user refined, and Create Ticket in the All
+// view, the one view that is sure to show the new Ticket, for a user who can
+// create one (docs/behaviors.md, Empty States).
 export function TicketTable({
   read,
   shown,
   sort,
   onSort: sortBy,
   onClear: clearFilters,
+  onCreate,
 }: TicketTableProps) {
   const columns = useMemo(
     () => columnsOf(shown.view, shown.at),
@@ -231,9 +241,15 @@ export function TicketTable({
               <ButtonLink href={pageHref(shown.view, shown.search, 1)}>
                 Go to the first page
               </ButtonLink>
-            ) : refinedBy(shown.search) === undefined ? undefined : (
+            ) : refinedBy(shown.search) !== undefined ? (
               <ClearFiltersAction onPress={clearFilters} />
-            )
+            ) : shown.view === ALL_VIEW && onCreate !== undefined ? (
+              <FocusHandOff>
+                <Button icon={Plus} onPress={onCreate}>
+                  Create Ticket
+                </Button>
+              </FocusHandOff>
+            ) : undefined
           }
         />
       )}

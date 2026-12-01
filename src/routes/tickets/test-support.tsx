@@ -11,6 +11,8 @@ import type {
   Capability,
   CurrentUserData,
   CurrentUserResponse,
+  TicketDetail,
+  TicketDetailResponse,
 } from "../../api/generated/model";
 import { getListTicketsQueryKey } from "../../api/generated/tickets";
 import { createQueryClient } from "../../query-client";
@@ -19,6 +21,7 @@ import {
   errorResponse,
   FICTIONAL_USER,
   fictionalTicket,
+  fictionalTicketDetail,
   jsonResponse,
   OTHER_USER,
   stubApi,
@@ -28,11 +31,12 @@ import {
 
 // What the test files of the Ticket list (src/routes/tickets.tsx) and of its
 // parts (src/routes/tickets/) share: the signed-in users, the requests of the
-// views and of the counts, the responses of the API to the list, its
-// rendering, the elements of its parts, and the waits for its reads.
+// views and of the counts, the responses of the API to the list and to
+// Create Ticket, its rendering, the elements of its parts, and the waits for
+// its reads.
 
 const ME = "/api/v1/users/me";
-const TICKETS = "/api/v1/tickets";
+export const TICKETS = "/api/v1/tickets";
 export const NEEDINFO = "/api/v1/bugzilla/needinfo-count";
 
 // The address of the Bugzilla search of the needinfo count, on a fictional
@@ -95,6 +99,36 @@ export const EMBARGO_ANALYST = withCapabilities(ANALYST, [
   "manage_confidentiality",
   "triage_ticket",
 ]);
+
+// An analyst who also holds create_ticket, and so is shown Create Ticket
+// (docs/screens/ticket-list.md, Access), and one who also holds
+// manage_confidentiality, and so is shown Confidential in its dialog and the
+// Embargo view.
+export const CREATOR = withCapabilities(ANALYST, [
+  "create_ticket",
+  "triage_ticket",
+]);
+export const CONFIDENTIAL_CREATOR = withCapabilities(ANALYST, [
+  "create_ticket",
+  "manage_confidentiality",
+  "triage_ticket",
+]);
+
+// The new Ticket of the tests, SNTL-42, as Create Ticket returns it: in
+// Analysis, without a CVE, with a title of its own and the fields that a test
+// sets.
+export function createdTicket(fields: Partial<TicketDetail> = {}): Response {
+  const body: TicketDetailResponse = {
+    data: fictionalTicketDetail({
+      ticket_id: "SNTL-42",
+      status: "analysis",
+      title: "Fictional embargoed flaw",
+      cve: null,
+      ...fields,
+    }),
+  };
+  return jsonResponse(201, body);
+}
 
 // The filters of the views, as the requests send them, for the analyst.
 export const FILTERS = {
@@ -214,18 +248,26 @@ interface Stub {
   count: Responder;
   // The response to the read of the Bugzilla needinfo count.
   needinfo: () => Response | Promise<Response>;
+  // The response to Create Ticket, given its body.
+  create: (body: unknown) => Response | Promise<Response>;
+  // The response to a read under a Ticket, such as Get Ticket, given its
+  // path.
+  ticket: (path: string) => Response | Promise<Response>;
 }
 
 // Answers the read of the signed-in user, the reads of the list, the reads
-// of the counts, and the read of the Bugzilla needinfo count, as the test
-// sets them, and returns the stub and the
-// spy, whose calls name the requests.
+// of the counts, the read of the Bugzilla needinfo count, Create Ticket, by
+// default with SNTL-42, and the reads under a Ticket, by default with a
+// 404, as the test sets them, and returns the stub and the spy, whose calls
+// name the requests.
 export function stubTickets(fields: Partial<Stub> = {}) {
   const stub: Stub = {
     user: ANALYST,
     list: () => ticketPage([ROW]),
     count: countOf,
     needinfo: () => needinfoCount(),
+    create: () => createdTicket(),
+    ticket: () => errorResponse(404, "RESOURCE_NOT_FOUND"),
     ...fields,
   };
   const spy = stubApi((request) => {
@@ -234,6 +276,12 @@ export function stubTickets(fields: Partial<Stub> = {}) {
     }
     if (request.path === NEEDINFO) {
       return stub.needinfo();
+    }
+    if (request.path === TICKETS && request.method === "POST") {
+      return stub.create(request.body);
+    }
+    if (request.path.startsWith(`${TICKETS}/`)) {
+      return stub.ticket(request.path);
     }
     if (request.path !== TICKETS) {
       return errorResponse(404, "RESOURCE_NOT_FOUND");
@@ -245,12 +293,14 @@ export function stubTickets(fields: Partial<Stub> = {}) {
   return { stub, spy };
 }
 
-// The queries of the reads of the lists, or of the counts, in their order.
+// The queries of the reads of the lists, or of the counts, in their order,
+// without Create Ticket, which is sent to the same path.
 export function queriesOf(
   spy: ReturnType<typeof stubApi>,
   kind: "list" | "count",
 ): string[] {
   return spy.mock.calls
+    .filter(([, init]) => (init?.method ?? "GET") === "GET")
     .map(([input]) => urlOf(input))
     .filter(
       (url) =>
@@ -258,6 +308,42 @@ export function queriesOf(
         (url.searchParams.get("per_page") === "1") === (kind === "count"),
     )
     .map((url) => url.search.slice(1));
+}
+
+// The bodies of the requests of Create Ticket, in their order.
+export function creations(spy: ReturnType<typeof stubApi>): unknown[] {
+  return spy.mock.calls
+    .filter(
+      ([input, init]) =>
+        init?.method === "POST" && urlOf(input).pathname === TICKETS,
+    )
+    .map(([, init]) =>
+      typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+    );
+}
+
+// Create Ticket of the heading row, outside the dialog that it opens.
+export function createButton(screen: Screen) {
+  return screen
+    .getByRole("main")
+    .getByRole("button", { name: "Create Ticket", exact: true });
+}
+
+export function createDialog(screen: Screen) {
+  return screen.getByRole("dialog", { name: "Create Ticket", exact: true });
+}
+
+// Opens Create Ticket with the button and waits until Title has the focus.
+export async function openCreate(
+  screen: Screen,
+  button = createButton(screen),
+) {
+  await button.click();
+  const dialog = createDialog(screen);
+  await expect
+    .element(dialog.getByRole("textbox", { name: "Title", exact: true }))
+    .toHaveFocus();
+  return dialog;
 }
 
 export async function renderApp(path: string) {

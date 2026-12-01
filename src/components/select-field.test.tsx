@@ -7,6 +7,7 @@ import "../styles.css";
 import { Button } from "./button";
 import { SelectField, type FieldOption } from "./select-field";
 import { Severity } from "./severity";
+import { TextField } from "./text-field";
 
 // A select of a form (docs/design-system.md, Forms), at the browser's
 // default text size, in the light theme.
@@ -373,6 +374,79 @@ test("shows the content of an option in the option and in the field once it is c
   await expect.element(chosen).toBeVisible();
   expect(chosen.element().textContent).toBe("NVD, 7.5 High");
   expect(markOf(chosen.element())).toBe(MARK_HIGH);
+});
+
+// A form whose source sets the type while it holds text, as a CVE ID sets
+// the severity of a new Ticket: the select of the type, Advisory at first,
+// then shows what sets it.
+function SourcedTypeForm() {
+  const [source, setSource] = useState("");
+  const [value, setValue] = useState<FictionalType>("advisory");
+  return (
+    <Form>
+      <TextField label="Source" value={source} onChange={setSource} />
+      <SelectField
+        label="Type"
+        name="type"
+        options={TYPES}
+        value={value}
+        onChange={setValue}
+        disabledValue={source === "" ? undefined : "From the source"}
+      />
+    </Form>
+  );
+}
+
+test("shows what sets its value in place of a value, in fg-muted, disabled at 60 % opacity, while another field sets it", async () => {
+  const screen = await render(<SourcedTypeForm />);
+  await selectOf(screen).click();
+  await page.getByRole("option", { name: "Patch" }).click();
+  await expect
+    .element(screen.getByRole("button", { name: "Patch Type", exact: true }))
+    .toBeVisible();
+
+  await screen.getByRole("textbox", { name: "Source" }).fill("fictional");
+
+  const button = screen.getByRole("button", {
+    name: "From the source Type",
+    exact: true,
+  });
+  await expect.element(button).toBeDisabled();
+  expect(button.element().textContent).toBe("From the source");
+  expect(getComputedStyle(button.element()).opacity).toBe("0.6");
+  expect(
+    getComputedStyle(
+      screen.getByText("From the source", { exact: true }).element(),
+    ).color,
+  ).toBe(FG_MUTED);
+});
+
+test("shows the option chosen again, enabled, once the field that set its value is empty", async () => {
+  const screen = await render(<SourcedTypeForm />);
+  await selectOf(screen).click();
+  await page.getByRole("option", { name: "Uncategorized" }).click();
+  const source = screen.getByRole("textbox", { name: "Source" });
+  await source.fill("fictional");
+  await expect
+    .element(screen.getByRole("button", { name: "From the source Type" }))
+    .toBeDisabled();
+
+  await source.fill("");
+
+  const button = screen.getByRole("button", {
+    name: "Uncategorized Type",
+    exact: true,
+  });
+  await expect.element(button).toBeEnabled();
+  expect(getComputedStyle(button.element()).opacity).toBe("1");
+  await button.click();
+  await expect
+    .element(
+      page
+        .getByRole("listbox", { name: "Type" })
+        .getByRole("option", { name: "Uncategorized" }),
+    )
+    .toHaveAttribute("aria-selected", "true");
 });
 
 test("lets the keyboard find an option with content by the text of its label", async () => {

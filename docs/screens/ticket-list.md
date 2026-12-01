@@ -17,9 +17,12 @@ sorting of its columns. It is the landing of every user. Vulnerability and
 restricted analysts work their queues in it, starting from the queue of new
 Tickets; every other user finds a Ticket in it, starting from all of them.
 The attention summary above the views shows every user the Tickets that need
-attention. The analysts who hold `manage_confidentiality` also follow the
-embargoes in the Embargo view, and the summary counts for them those whose
-Coordinated Release Date has passed; for the analysts who hold
+attention. The analysts create from it, by hand, a Ticket that Sentinel did
+not create by itself, such as one for a CVE under embargo that Sentinel does
+not know yet, or one without a CVE. The analysts who hold
+`manage_confidentiality` also follow the embargoes in the Embargo view, and
+the summary counts for them those whose Coordinated Release Date has passed;
+for the analysts who hold
 `triage_ticket`, it also counts the SUSE Bugzilla bugs that ask the security
 team for information (`docs/screen-map.md`, Users and Frequent Tasks;
 Landing; Ticket List Views; Attention Summary).
@@ -46,6 +49,12 @@ Landing; Ticket List Views; Attention Summary).
     `triage_ticket`, which its operation requires (Sentinel
     `docs/features/identity/rbac.md`, Endpoint Permission Map). For any other
     user the list does not read it.
+- Create Ticket shows to a user whose `capabilities` include `create_ticket`,
+  and Confidential in its dialog to one whose `capabilities` include
+  `manage_confidentiality`, which a request that sets the confidentiality of
+  the new Ticket needs as well (Actions; Sentinel
+  `docs/features/identity/rbac.md`, Endpoint Permission Map (Tickets);
+  Business Rule 13).
 
 ## Navigation
 
@@ -112,6 +121,13 @@ Landing; Ticket List Views; Attention Summary).
 ## Content
 
 - The heading "Tickets", and the page title "Tickets – Sentinel".
+- **Create Ticket**, a primary button with `plus`, at the end of the heading
+  row, for a user who holds `create_ticket` (Access; Actions;
+  `docs/design-system.md`, Lists). When the attention summary fills the row,
+  it wraps to a row of its own, at its end. A read of the signed-in user that
+  takes `create_ticket` away removes it, and leaves its dialog open
+  (`docs/behaviors.md`, The Signed-in User), as Add package does
+  (`docs/screens/ticket.md`, Actions).
 - **Attention summary**, in the heading row after the heading, named "Needs
   attention" for assistive technologies: the counts of `docs/screen-map.md`
   (Attention Summary), in this order, Embargo expired only for a user who
@@ -314,11 +330,109 @@ Landing; Ticket List Views; Attention Summary).
   (`docs/behaviors.md`, Accessibility, Focus after an action). It goes with
   the rows when an error takes their place.
 
+## Actions
+
+**Create Ticket**, Create Ticket, `POST /api/v1/tickets`, for a user who
+holds `create_ticket`, from the heading row and from the empty state of the
+All view (States; Sentinel `docs/features/tickets/tickets.md`, Manual
+Creation; Title and Description; Create Ticket):
+
+- It opens a dialog at most 560 px wide (`docs/design-system.md`, Dialogs),
+  titled "Create Ticket". Its text, in `fg-muted`, says what the creation does
+  for the user: "Once created, the Ticket opens, assigned to you, in
+  Analysis.", since Sentinel assigns the new Ticket to a creator who can be
+  its assignee, or "Once created, the Ticket opens in New, without an
+  assignee." for a user whose assignment eligibility does not admit it: `all`
+  admits every Ticket, `non_confidential` a Ticket that is not confidential,
+  and a value that the pinned contract does not list none
+  (`docs/screen-map.md`, Roles, Principles; Sentinel
+  `docs/features/identity/rbac.md`, Business Rule 10). The text follows
+  Confidential as the dialog shows it, and the latest read of the signed-in
+  user.
+- Then its form (`docs/design-system.md`, Forms):
+  - Title, a single-line field, which takes the focus as the dialog opens,
+    described "Required without a CVE ID. It takes the place of the title of
+    the CVE.": the Ticket's own title, which represents the Ticket in place
+    of the title of its CVE (Sentinel `docs/features/tickets/tickets.md`,
+    Title and Description, Precedence);
+  - Description (optional), a multi-line field, described "What the issue
+    is, who reported it, and where it is discussed.";
+  - on one row, CVE ID (optional), a single-line field, and Severity
+    (optional), a select of Not set, then Critical, High, Medium, Low, and
+    None, each with its mark (`docs/design-system.md`, Severity), Not set as
+    the dialog opens. While CVE ID holds text other than whitespace,
+    Severity is disabled and shows "From the CVE", since Sentinel then
+    derives the severity from the CVSS assessments of the CVE and refuses a
+    severity sent with it (same document, Severity Resolution; Create
+    Ticket), and the choice returns once CVE ID is empty again
+    (`docs/design-system.md`, Forms);
+  - for a user who held `manage_confidentiality` as the dialog opened,
+    Confidential, a checkbox with `lock` after its label, described "Only
+    the users who see every Ticket, those you grant access to, and the
+    maintainers of its packages see it. For a vulnerability under embargo."
+    (Sentinel `docs/features/tickets/tickets.md`, Confidential Tickets). It
+    stays while the dialog is open, also when a read of the signed-in user
+    takes the capability away (`docs/behaviors.md`, The Signed-in User), so
+    that the choice of a confidential Ticket is never dropped from a request
+    that the user then sends: Sentinel refuses it instead.
+- Then Cancel and Create Ticket, a primary button.
+- The form checks before sending (`docs/behaviors.md`, Where Errors Appear),
+  each length counted by code point:
+  - a title or a CVE ID: with neither, "Enter a title or a CVE ID." at Title,
+    since no one could recognize such a Ticket, although Sentinel creates
+    it; a CVE ID typed meanwhile also removes that error;
+  - Title, at most 256 characters, "Enter at most 256 characters.", and
+    Description, at most 4,096, "Enter at most 4,096 characters.", as the
+    pinned OpenAPI document publishes them (Sentinel `docs/api-spec.md`,
+    Published Input Constraints). A title or a description of whitespace
+    alone counts as none and is not sent, since Sentinel takes neither;
+  - CVE ID, as Associate CVE… checks it (`docs/screens/ticket.md`,
+    Actions): without its surrounding whitespace, with `CVE-` in any letter
+    case, "Enter at most 20 characters." and "Enter a CVE ID, such as
+    CVE-2099-1234."; a CVE ID of whitespace alone counts as none and is not
+    sent.
+
+  Every error of a check shows at its field, and each error goes once the
+  input of its field changes. After each submission that fails, the first
+  field with an error takes the focus (`docs/behaviors.md`, Accessibility,
+  Announcements), and an error that goes as the user types moves the focus
+  nowhere.
+- The request sends only what the user entered: the title and the
+  description as typed, since Sentinel stores them without trimming them;
+  the CVE ID in capitals, as Associate CVE… sends it; the severity chosen,
+  only without a CVE ID; and `is_confidential: true` only when Confidential
+  is checked, since its mere presence needs `manage_confidentiality`
+  (Sentinel `docs/features/tickets/tickets.md`, Create Ticket).
+- Create Ticket asks for no confirmation (`docs/behaviors.md`,
+  Confirmation). Its input is a text other than whitespace in a field, a
+  severity other than Not set, or Confidential checked, and before
+  discarding it, on Cancel, on Escape, and before a navigation of the UI,
+  the question says "The Ticket that you entered isn't created.", or, once a
+  creation that Sentinel did not confirm has failed since the dialog opened,
+  whatever the attempts after it, "Sentinel may have created the Ticket that
+  you entered: the All view of the Ticket list shows it if it did.", the one
+  view that is sure to show it (States, Empty), since a search, a filter, or
+  another view can leave it out, and the list reads its Tickets again
+  (below). While the creation
+  is in progress, Create Ticket is busy, the fields are read-only and keep
+  their input, the dialog cannot be closed, and a navigation asks nothing
+  (`docs/behaviors.md`, Confirmation; Loading).
+- Once Sentinel creates the Ticket, the screen of the new Ticket,
+  `/tickets/{ticket_id}`, opens as a new entry of the browser history, and
+  shows the result without a message (`docs/behaviors.md`, Outcome of a
+  Change; `docs/screens/ticket.md`). When the user has left the Ticket list
+  meanwhile, the message area says "Ticket created.", after the new Ticket
+  as a link to its screen, such as "SNTL-42: Ticket created.". Whatever the
+  outcome, the list then reads again the Tickets, the counts of the views,
+  and the counts of Tickets of the attention summary, and the CVE that it
+  sent, which the address of the CVE reads (`docs/screen-map.md`, Contract
+  URLs).
+
 ## States
 
-- **Loading.** The heading, the attention summary, the tabs, the toolbar, and
-  the header row of the table show at once; the loading indicator shows
-  inside the frame of the table, below the header row, and a count that
+- **Loading.** The heading, the attention summary, Create Ticket, the tabs, the
+  toolbar, and the header row of the table show at once; the loading indicator
+  shows inside the frame of the table, below the header row, and a count that
   waits leaves its name alone (`docs/behaviors.md`, Loading;
   `docs/design-system.md`, Tables).
 - **Another view, page, search, filter, or sorting.** The rows that show
@@ -342,8 +456,9 @@ Landing; Ticket List Views; Attention Summary).
   the focus, such as "Go to the first page" once the rows arrive, the
   explanation of a priority whose row a new read removes, the pagination when
   an error takes the place of the rows, Clear filters once it removed the
-  search and the filters, or a tab or a count that a read of the signed-in
-  user removes (Access), the focus moves to the screen's heading
+  search and the filters, or a tab, a count, or Create Ticket that a read of
+  the signed-in user removes (Access), the focus moves to the screen's
+  heading
   (`docs/behaviors.md`, Accessibility, Focus after an action).
 - **Empty.** A view without Tickets says "No Tickets in this view.", on any
   page. A view that the user refined without Tickets that match says "No
@@ -354,7 +469,11 @@ Landing; Ticket List Views; Attention Summary).
   list with Tickets says "There are no Tickets on this page." and offers "Go
   to the first page", a link that looks like a secondary button, in place of
   the pagination (`docs/behaviors.md`, Empty States). Each shows inside the
-  frame, below the header row, and keeps the tabs and the toolbar.
+  frame, below the header row, and keeps the tabs and the toolbar. The All
+  view without Tickets, not refined, also offers Create Ticket, a secondary
+  button with `plus`, to a user who holds `create_ticket` (Actions): it is
+  the one view that is sure to show the new Ticket, which Sentinel creates in
+  Analysis or New.
 - **Errors.** The default presentation applies to every failure
   (`docs/behaviors.md`, Errors): the error of the first read of the list
   replaces the screen; the error of a read of another view, page, search,
@@ -372,6 +491,25 @@ Landing; Ticket List Views; Attention Summary).
   available, as any other failure of its read does (Sentinel
   `docs/features/integrations/bugzilla-needinfo-count.md`, Get Bugzilla
   Needinfo Count).
+- **Errors of Create Ticket.** A failure shows in its form, which keeps the
+  input (`docs/behaviors.md`, Where Errors Appear). The screen handles `422
+  CVE_INVALID_FORMAT` and `409 TICKET_CVE_CONFLICT` at CVE ID, with the
+  messages and the link to the Ticket that holds the CVE of Associate CVE…
+  (`docs/screens/ticket.md`, States). A field error of a `VALIDATION_ERROR` for
+  `title`, `description`, or `cve_id` shows at its field. Every other failure
+  shows at the top of the form, in the presentation of a change, as a warning
+  when Sentinel did not confirm it, after which the new Ticket may exist: the
+  All view of the Ticket list shows it if it does, and Create Ticket again
+  would create a second Ticket without a CVE, since Sentinel refuses a second
+  Ticket only for the same CVE (Sentinel `docs/features/tickets/tickets.md`,
+  CVE Resolution Behavior; Create Ticket; `docs/behaviors.md`, Default
+  Presentation by Status; Retries and Unconfirmed Changes). The form never sends a severity
+  with a CVE ID, nor a Coordinated Release Date, so `409
+  TICKET_SEVERITY_DERIVED` and `422 TICKET_COORDINATED_RELEASE_BEFORE_CREATION`
+  get no presentation of their own. A failure that ends after the user left the
+  Ticket list shows in the message area after "Create Ticket: ", such as
+  "Create Ticket: CVE-2099-0012 is already the CVE of SNTL-12.", the conflict
+  without a link.
 
 ## Cross-references
 
@@ -379,15 +517,19 @@ Landing; Ticket List Views; Attention Summary).
   Sidebar; Links Between Areas; Browser History; Landing; Ticket List Views;
   Attention Summary; Contract URLs; Roles
 - `docs/behaviors.md` — The Signed-in User; Errors; Invalid Search
-  Parameters; Unknown Values; Links to Other Sites; Loading and Empty States;
-  Dates and Times; Accessibility; Wording; Representation of a User
+  Parameters; Retries and Unconfirmed Changes; Unknown Values; Links to Other
+  Sites; Loading and Empty States; Dates and Times; Confirmation; Outcome of
+  a Change; Accessibility; Wording; Representation of a User
 - `docs/design-system.md` — Type Scale; Values; Other Values; Buttons and
-  Links; Lists; Tables; Forms; Loading; Empty States; Errors in Place of
-  Content; Menus, Popovers, and Tooltips; Representation of a User
+  Links; Lists; Tables; Forms; Dialogs; Loading; Empty States; Errors in
+  Place of Content; Menus, Popovers, and Tooltips; Representation of a User
+- `docs/screens/ticket.md` — Actions (Associate CVE…); States
 - Sentinel `docs/features/tickets/tickets.md` — Ticket Identification;
-  Search; Statuses; Ignore Reason; Confidential Tickets (Coordinated Release
+  Search; CVE Association (CVE Resolution Behavior); Manual Creation; Title
+  and Description; Severity Resolution; Statuses; Ignore Reason;
+  Confidential Tickets (Identifier Disclosure Boundary; Coordinated Release
   Date); PriorityBasis; PriorityEvidence; TicketSummary; List Tickets
-  (Embargo filters); Reassignment
+  (Embargo filters); Create Ticket; Reassignment
 - Sentinel `docs/features/tickets/cna.md` — A Curated Policy per CNA
 - Sentinel `docs/features/integrations/bugzilla-needinfo-count.md` — Search
   URL; Get Bugzilla Needinfo Count; Security and Privacy; Known Limitations
@@ -401,9 +543,9 @@ Landing; Ticket List Views; Attention Summary).
   Filter); Sorting, Current Due Date
 - Sentinel `docs/features/identity/authentication.md` — Get Current User
 - Sentinel `docs/features/identity/rbac.md` — Capabilities; Endpoint
-  Permission Map; Scope and Confidential Ticket Visibility; Assignment
-  Eligibility Wire Format
+  Permission Map; Scope and Confidential Ticket Visibility; Business Rules
+  (10; 13); Assignment Eligibility Wire Format
 - Sentinel `docs/api-spec.md` — Query Parameter Length Limit; Inadmissible
-  Characters in Request Input; Pagination; Filtering; Enum Filter
-  Validation; Sorting (Nullable Sort Field Ordering); User Identifier
-  Resolution (User References in Responses)
+  Characters in Request Input; Published Input Constraints; Pagination;
+  Filtering; Enum Filter Validation; Sorting (Nullable Sort Field Ordering);
+  User Identifier Resolution (User References in Responses)

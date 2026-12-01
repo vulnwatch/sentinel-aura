@@ -1,4 +1,3 @@
-import { linkOptions } from "@tanstack/react-router";
 import {
   createRef,
   useEffect,
@@ -11,7 +10,6 @@ import { Form } from "react-aria-components";
 import {
   cveIdError,
   isRequestFailure,
-  MESSAGE_CVE_ID_FORMAT,
   MESSAGE_INVALID_VALUE,
   presentAssociateCveFailure,
   presentLeftAssociateCveFailure,
@@ -26,9 +24,13 @@ import type {
 import { useAssociateTicketCve } from "../../api/generated/tickets";
 import { Button } from "../../components/button";
 import { useChangeOutcome, useMounted } from "../../components/change-outcome";
+import {
+  CveIdErrorText,
+  cveIdFormatCheck,
+  typedCveId,
+} from "../../components/cve-id";
 import { useDiscardQuestion } from "../../components/discard-question";
 import { useFieldErrorFocus } from "../../components/field-error-focus";
-import { Link } from "../../components/link";
 import type { MessageRecord } from "../../components/message-area";
 import {
   ConfirmationDialog,
@@ -37,7 +39,6 @@ import {
   ModalDialog,
   type DialogError,
 } from "../../components/modal-dialog";
-import { characters } from "../../components/search-combobox";
 import { severityName } from "../../components/severity";
 import { TextField } from "../../components/text-field";
 
@@ -48,31 +49,10 @@ import { TextField } from "../../components/text-field";
 // Association; Associating a CVE Later; CVE Resolution Behavior; Associate
 // CVE; docs/behaviors.md, Confirmation).
 
-// A CVE ID as the contract declares it, with at most 20 characters (Sentinel
-// docs/features/tickets/tickets.md, Associate CVE).
-const CVE_ID = /^CVE-[0-9]{4}-[0-9]{4,}$/;
-const LONGEST_CVE_ID = 20;
-
-// The CVE ID that the user typed, without its surrounding whitespace, and
-// with its prefix in capitals, as the contract writes it: "cve-2099-1234"
-// gives CVE-2099-1234.
-export function typedCveId(text: string): string {
-  const typed = text.trim();
-  return /^cve-/i.test(typed) ? `CVE-${typed.slice("CVE-".length)}` : typed;
-}
-
-// The check of the CVE ID before it is sent, as the pinned OpenAPI document
-// publishes it (Sentinel docs/api-spec.md, Published Input Constraints): its
-// length counts its characters as Sentinel does, by code point
-// (docs/behaviors.md, Where Errors Appear).
+// The check of the CVE ID before it is sent: it is required here, and
+// otherwise has the form of the contract (cveIdFormatCheck).
 function cveIdCheck(cveId: string): string | undefined {
-  if (cveId === "") {
-    return "Enter the CVE ID.";
-  }
-  if (characters(cveId) > LONGEST_CVE_ID) {
-    return `Enter at most ${LONGEST_CVE_ID} characters.`;
-  }
-  return CVE_ID.test(cveId) ? undefined : MESSAGE_CVE_ID_FORMAT;
+  return cveId === "" ? "Enter the CVE ID." : cveIdFormatCheck(cveId);
 }
 
 // The outcome of an association, as Sentinel returns the Ticket after it,
@@ -97,36 +77,6 @@ const NO_FAILURE: FormFailure = { field: undefined, form: undefined };
 
 function atField(message: string): FormFailure {
   return { field: { message, holder: undefined }, form: undefined };
-}
-
-interface FieldErrorTextProps {
-  error: FieldFailure;
-}
-
-// The text of the error of the field, whose Ticket that holds the CVE, which
-// it names last, is a link to its screen, in the color of the text of the
-// error (docs/design-system.md, Forms; Messages).
-function FieldErrorText({ error }: FieldErrorTextProps) {
-  const holder = error.holder;
-  if (holder === undefined) {
-    return error.message;
-  }
-  const at = error.message.lastIndexOf(holder);
-  return (
-    <>
-      {error.message.slice(0, at)}
-      <Link
-        placement="message"
-        href={linkOptions({
-          to: "/tickets/$ticketId",
-          params: { ticketId: holder },
-        })}
-      >
-        {holder}
-      </Link>
-      {error.message.slice(at + holder.length)}
-    </>
-  );
 }
 
 interface ConsequencesProps {
@@ -396,7 +346,7 @@ export function AssociateCveDialog({
             inputRef={inputRef}
             error={
               failure.field === undefined ? undefined : (
-                <FieldErrorText error={failure.field} />
+                <CveIdErrorText error={failure.field} />
               )
             }
           />

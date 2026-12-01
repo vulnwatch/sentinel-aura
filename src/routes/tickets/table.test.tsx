@@ -4,13 +4,20 @@ import "../../styles.css";
 import type { TicketSummary } from "../../api/generated/model";
 import { formatDateTime } from "../../components/date-time";
 import { fictionalTicket, ticketPage } from "../../test-api";
+import { pointerAwayFrom } from "../../test-pointer";
 import {
+  ANALYST,
   ancestorOf,
+  createButton,
+  createDialog,
+  CREATOR,
   EMBARGO_ANALYST,
   frameOf,
+  openCreate,
   prepareEachTest,
   renderApp,
   returnToForeground,
+  type Screen,
   stubTickets,
   tableOf,
 } from "./test-support";
@@ -35,6 +42,13 @@ const OVERRIDE_BY: NonNullable<TicketSummary["priority_override_by"]> = {
   avatar_url: null,
 };
 const OVERRIDE_AT = "2099-10-09T15:05:09Z";
+
+// Create Ticket of the empty state, inside the frame of the table.
+function emptyStateCreate(screen: Screen) {
+  return page
+    .elementLocator(frameOf(screen))
+    .getByRole("button", { name: "Create Ticket", exact: true });
+}
 
 describe("the table", () => {
   // The names of the columns that every view shows first.
@@ -420,6 +434,104 @@ describe("the table", () => {
     expect(cells(1)[7]).toBe("Unassigned");
     expect(cells(2).slice(0, 2)).toEqual(["CVE-2099-0006", "–Not set"]);
   });
+
+  test("offers Create Ticket in the All view without Tickets, not refined, to a user who holds create_ticket, as a secondary button inside the frame, which opens its dialog and takes the focus back once it closes", async () => {
+    stubTickets({ user: CREATOR, list: () => ticketPage([]) });
+    const { screen } = await renderApp("/tickets");
+    await expect
+      .element(screen.getByText("No Tickets in this view.", { exact: true }))
+      .toBeVisible();
+    const button = emptyStateCreate(screen);
+    await expect.element(button).toBeVisible();
+    // The one of the heading row, and the one of the empty state.
+    expect(
+      screen
+        .getByRole("main")
+        .getByRole("button", { name: "Create Ticket", exact: true })
+        .elements(),
+    ).toHaveLength(2);
+    // secondary: surface, with fg and a border-strong boundary
+    // (docs/design-system.md, Buttons and Links).
+    await pointerAwayFrom(button);
+    const style = getComputedStyle(button.element());
+    expect([style.backgroundColor, style.color, style.borderTopWidth]).toEqual([
+      "rgb(255, 255, 255)",
+      "rgb(31, 35, 40)",
+      "1px",
+    ]);
+
+    const dialog = await openCreate(screen, button);
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(button).toHaveFocus();
+  });
+
+  test("moves the focus from Create Ticket of the empty state to the heading when a read of the signed-in user takes create_ticket away", async () => {
+    const { stub } = stubTickets({ user: CREATOR, list: () => ticketPage([]) });
+    const { screen } = await renderApp("/tickets");
+    const button = emptyStateCreate(screen);
+    await expect.element(button).toBeVisible();
+    button.element().focus();
+    await expect.element(button).toHaveFocus();
+
+    stub.user = ANALYST;
+    await returnToForeground();
+
+    await expect.element(button).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByText("No Tickets in this view.", { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Tickets" }))
+      .toHaveFocus();
+  });
+
+  test.each([
+    [
+      "in another view without Tickets",
+      CREATOR,
+      "/tickets?view=new",
+      () => ticketPage([]),
+      "No Tickets in this view.",
+    ],
+    [
+      "in the All view that the user refined without Tickets that match",
+      CREATOR,
+      "/tickets?search=curl",
+      () => ticketPage([]),
+      "No Tickets in this view match the search.",
+    ],
+    [
+      "on a page beyond the last of the All view",
+      CREATOR,
+      "/tickets?page=3",
+      () => ticketPage([], { total: 3, page: 3 }),
+      "There are no Tickets on this page.",
+    ],
+    [
+      "to a user who does not hold create_ticket, in the All view without Tickets",
+      ANALYST,
+      "/tickets",
+      () => ticketPage([]),
+      "No Tickets in this view.",
+    ],
+  ])(
+    "offers no Create Ticket in the empty state %s",
+    async (_, user, path, list, message) => {
+      stubTickets({ user, list });
+      const { screen } = await renderApp(path);
+
+      await expect
+        .element(screen.getByText(message, { exact: true }))
+        .toBeVisible();
+      expect(emptyStateCreate(screen).query()).toBeNull();
+      expect(createDialog(screen).query()).toBeNull();
+      if (user === CREATOR) {
+        await expect.element(createButton(screen)).toBeVisible();
+      }
+    },
+  );
 
   test("cuts a long title with an ellipsis, gives it at least 100 px, and scrolls within its frame in a narrow window", async () => {
     await page.viewport(800, 700);
