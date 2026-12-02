@@ -111,20 +111,30 @@ report so that a partly covered line shows as covered too. The LCOV report
 names each file by its path in the repository, so Codecov needs no mapping of
 the paths.
 
+**Unit test results.** When a check of `UI Checks` fails, the job retains
+`test-results/vitest/` — the screenshot of each unit and component test that
+failed, which Vitest takes as it fails — as the seven-day workflow artifact
+`ui-test-results`, as `End-to-End Tests` retains its results (End-to-end
+tests).
+
 **Dependency audit.** `scripts/tooling.sh audit` runs `npm audit signatures`,
 which verifies the registry signatures and the provenance attestations of the
 installed packages, and `npm audit`, which reports the known vulnerabilities
 of the locked dependency set, development dependencies included; each fails on
-any finding. `UI Checks` runs it, as a blocking step before its other checks,
-only when the run can change or ship the locked dependency set: a pull request
-or push that changes `package.json`, `package-lock.json`, or `.npmrc`, a
-release-please pull request, a manual run, or a run whose changed files cannot
-be determined. `scripts/dependency-audit-scope.sh` takes that decision;
-locally, `scripts/ci.sh ui-checks` takes it as for a pull request. Other
-changes skip the audit, so a vulnerability disclosed against an unchanged
-lockfile reaches the repository as a Dependabot alert and a fix (Dependency
-Updates) rather than as a failure of unrelated work, while a dependency
-change cannot merge with a known vulnerability.
+any finding. Each is tried again, as a download of an image is (Workflow
+Conventions, Downloads of images), when it fails with an error that the
+registry or the network causes, such as a response that is not JSON or a
+`5xx`, and never after a finding. `UI Checks` runs it, as a blocking step
+before its other checks, only when the run can change or ship the locked
+dependency set: a pull request or push that changes `package.json`,
+`package-lock.json`, or `.npmrc`, a release-please pull request, a manual run,
+or a run whose changed files cannot be determined.
+`scripts/dependency-audit-scope.sh` takes that decision; locally,
+`scripts/ci.sh ui-checks` takes it as for a pull request. Other changes skip
+the audit, so a vulnerability disclosed against an unchanged lockfile reaches
+the repository as a Dependabot alert and a fix (Dependency Updates) rather
+than as a failure of unrelated work, while a dependency change cannot merge
+with a known vulnerability.
 
 **Image test.** `scripts/image.sh build` runs the production build through
 `scripts/tooling.sh`, then builds the image of `docs/architecture.md`
