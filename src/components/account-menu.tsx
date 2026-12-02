@@ -11,7 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRouterState } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import {
   Button as AriaButton,
   Header,
@@ -79,6 +80,8 @@ function selectTheme(keys: Selection) {
 interface AccountTriggerProps {
   user: CurrentUserData;
   compact: boolean;
+  // The element of the button, to which About Sentinel returns the focus.
+  buttonRef: RefObject<HTMLButtonElement | null>;
 }
 
 // The account button, 44 px high: the avatar at the medium size, 12 px from
@@ -88,11 +91,16 @@ interface AccountTriggerProps {
 // form of the user, named by the compact name, which its tooltip shows
 // (docs/behaviors.md, Representation of a User; docs/design-system.md,
 // Sidebar). The button keeps its element across the states.
-function AccountTrigger({ user, compact }: AccountTriggerProps): ReactNode {
+function AccountTrigger({
+  user,
+  compact,
+  buttonRef,
+}: AccountTriggerProps): ReactNode {
   const name = compactName(user);
   return (
     <Tooltip text={name} placement="end" isDisabled={!compact}>
       <AriaButton
+        ref={buttonRef}
         aria-label={compact ? name : undefined}
         className={`flex h-11 items-center gap-2 rounded-md px-1 text-start ${compact ? "w-10" : "w-full"} font-medium data-hovered:bg-sidebar-active ${FOCUS_RING}`}
       >
@@ -139,6 +147,8 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
   const showMessage = useShowMessage();
   const theme = usePreference(themePreference);
   const [isOpen, setOpen] = useState(false);
+  // The account button, which takes the focus as About Sentinel closes.
+  const button = useRef<HTMLButtonElement>(null);
   // The URL at which About Sentinel opened: a navigation closes it, as it
   // closes the sidebar opened over the content (docs/screen-map.md,
   // Sidebar), and the focus follows the navigation.
@@ -181,6 +191,19 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
       });
     });
   };
+  // As it closes, the dialog leaves the page at once, and the account button
+  // takes the focus itself in the same task. React Aria returns the focus
+  // only in the next frame, and only while nothing else took it, to the
+  // element that had it as the dialog opened, which is not the button when
+  // something took the focus as the menu closed. The sidebar over the content
+  // can take it in either case: it takes the focus itself when it finds it
+  // on the body half a second after it opens (React Aria's useDialog).
+  const closeAbout = () => {
+    flushSync(() => {
+      setAboutOpenedAt(undefined);
+    });
+    button.current?.focus();
+  };
 
   return (
     <>
@@ -194,7 +217,7 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
           }
         }}
       >
-        <AccountTrigger user={user} compact={compact} />
+        <AccountTrigger user={user} compact={compact} buttonRef={button} />
         <Popover
           placement="top start"
           offset={4}
@@ -273,13 +296,7 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
           </Menu>
         </Popover>
       </MenuTrigger>
-      {aboutOpen && (
-        <AboutDialog
-          onClose={() => {
-            setAboutOpenedAt(undefined);
-          }}
-        />
-      )}
+      {aboutOpen && <AboutDialog onClose={closeAbout} />}
     </>
   );
 }
