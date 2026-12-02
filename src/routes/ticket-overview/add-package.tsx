@@ -52,8 +52,9 @@ import { useReadAfterTicketChange } from "./shared";
 // The name of a package as Add Package to Ticket takes it: 1 to 255
 // characters, the first a letter or a digit, then letters, digits, ".", "_",
 // "+", and "-", as the pinned OpenAPI document publishes it, in its own
-// text, whose escaped "-" a regular expression literal would not keep
-// (Sentinel docs/api-spec.md, Published Input Constraints).
+// text, with an escaped "-", which the lint refuses in a regular expression
+// literal as an escape that it does not need (Sentinel docs/api-spec.md,
+// Published Input Constraints).
 export const NAME_PATTERN = new RegExp(
   String.raw`^[a-zA-Z0-9][a-zA-Z0-9._+\-]{0,254}$`,
 );

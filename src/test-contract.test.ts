@@ -30,6 +30,12 @@ describe("bodyConstraints", () => {
     ).toEqual({ enum: ["not_shipped", "cve_rejected", "other"] });
   });
 
+  test("gives the format of a member", () => {
+    expect(
+      bodyConstraints("post", "/api/v1/tickets", "coordinated_release_at"),
+    ).toEqual({ format: "date-time" });
+  });
+
   test("gives none for a member without constraints", () => {
     expect(
       bodyConstraints("post", "/api/v1/tickets/{ticket_id}/access", "user"),

@@ -386,16 +386,16 @@ describe("typedTicketId", () => {
   // SNTL-{n} that typedTicketId writes, whose longest identifier holds the
   // largest number that Sentinel takes.
   test("writes an identifier as Mark Ticket as Duplicate publishes it", () => {
+    const pattern = "^SNTL-[1-9][0-9]*$";
+    const longest = typedTicketId(String(LARGEST_TICKET_NUMBER));
     expect(
       bodyConstraints(
         "post",
         "/api/v1/tickets/{ticket_id}/duplicate",
         "duplicate_of_ticket_id",
       ),
-    ).toEqual({
-      pattern: "^SNTL-[1-9][0-9]*$",
-      maxLength: typedTicketId(String(LARGEST_TICKET_NUMBER))?.length,
-    });
+    ).toEqual({ pattern, maxLength: longest?.length });
+    expect(longest).toMatch(new RegExp(pattern));
   });
 });
 
