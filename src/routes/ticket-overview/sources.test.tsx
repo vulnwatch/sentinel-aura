@@ -19,6 +19,7 @@ import {
   requestsTo,
   sourcesResponse,
   ticketResponse,
+  unauthorized,
   urlOf,
 } from "../../test-api";
 import {
@@ -967,14 +968,26 @@ describe("the sources of the CVE", () => {
   );
 
   test("end the session after a 401 of a refetch, without a failure of the UI", async () => {
-    stubTicket({ refetch: () => errorResponse(401, "AUTH_NOT_AUTHENTICATED") });
+    // The session has ended: Sentinel answers every read that needs one, the
+    // read of the signed-in user that Sign in sends included, with a 401.
+    let session = true;
+    stubTicket({
+      user: () => (session ? OTHER_USER : unauthorized()),
+      refetch: () => {
+        session = false;
+        return unauthorized();
+      },
+    });
     const { screen } = await renderSources();
 
     await press(refetchOf(screen, "NVD"));
 
-    await expect
-      .element(screen.getByRole("heading", { level: 1, name: "Sign in" }))
-      .toBeVisible();
+    const signIn = screen.getByRole("heading", { level: 1, name: "Sign in" });
+    await expect.element(signIn).toBeVisible();
+    // Once its read of the signed-in user has ended, Sign in stays.
+    await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+    await nextFrames();
+    await expect.element(signIn).toBeVisible();
   });
 
   test("leave an answer of a refetch that the UI cannot show to the page of a failure of the UI", async () => {

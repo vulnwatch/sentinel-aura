@@ -177,8 +177,9 @@ export interface UserBody {
 }
 
 export interface Stub {
-  // The signed-in user, or the user at each read of it.
-  user: UserBody | (() => UserBody);
+  // The signed-in user, or the response to each read of it: the user, or
+  // another response, such as the 401 of a session that has ended.
+  user: UserBody | (() => UserBody | Response);
   // The response to Get Ticket.
   ticket: () => Response | Promise<Response>;
   // The response to the read of the duplicates, given its query.
@@ -279,10 +280,8 @@ export function stubTicket(fields: Partial<Stub> = {}) {
   };
   return stubApi((request) => {
     if (request.path === ME) {
-      return jsonResponse(
-        200,
-        typeof stub.user === "function" ? stub.user() : stub.user,
-      );
+      const user = typeof stub.user === "function" ? stub.user() : stub.user;
+      return user instanceof Response ? user : jsonResponse(200, user);
     }
     if (request.path === TICKETS) {
       return stub.duplicates(request.query);
