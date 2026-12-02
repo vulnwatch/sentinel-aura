@@ -37,7 +37,9 @@
 #   scripts/tooling.sh audit                 Audit the installed dependencies:
 #                                            their registry signatures and
 #                                            attestations, and their known
-#                                            vulnerabilities
+#                                            vulnerabilities; each query is
+#                                            tried again, as a download, after
+#                                            an error of the registry
 #   scripts/tooling.sh dev <network> [<port>]
 #                                            Start the development server in
 #                                            the network of a local backend,
@@ -270,12 +272,43 @@ cmd_npm() {
     run_container "${mounts[@]}" -- npm "$@"
 }
 
+# The codes of the npm errors that the registry or the network causes, such
+# as a response that is not JSON (FETCH_ERROR) or a 5xx (E500 to E599), each
+# on the line that npm prints for the code of its error.
+readonly REGISTRY_ERROR='^npm error code (FETCH_ERROR|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|E5[0-9]{2})$'
+
+# Runs npm with the arguments $@ in a container, and tries it again as
+# retry_download does when it fails with an error of the registry or of the
+# network (REGISTRY_ERROR); any other failure, such as a finding of an audit,
+# fails at once. The output of each attempt is printed once it ends.
+run_npm_query() {
+    local attempt=1 delay="${DOWNLOAD_DELAY}" status output
+    while true; do
+        status=0
+        output="$(run_container -- npm "$@" 2>&1)" || status=$?
+        printf '%s\n' "${output}"
+        if ((status == 0)); then
+            return 0
+        fi
+        if ((attempt >= DOWNLOAD_ATTEMPTS)) ||
+            ! grep -Eq "${REGISTRY_ERROR}" <<<"${output}"; then
+            return "${status}"
+        fi
+        warn "npm $* failed with an error of the registry (attempt ${attempt} of ${DOWNLOAD_ATTEMPTS}); trying again in ${delay} s"
+        sleep "${delay}"
+        attempt=$((attempt + 1))
+        delay=$((delay * 2))
+    done
+}
+
 cmd_audit() {
     [[ $# -eq 0 ]] || die "audit: takes no arguments"
     ensure_installed
     # Both commands query the registry, so the container keeps the network;
-    # the repository stays read-only. Each fails on any finding.
-    run_container -- bash -c 'npm audit signatures && npm audit'
+    # the repository stays read-only. Each fails on any finding, and is tried
+    # again after an error of the registry.
+    run_npm_query audit signatures
+    run_npm_query audit
 }
 
 # The server joins the network of the backend, where its proxy reaches the API
