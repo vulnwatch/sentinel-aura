@@ -78,9 +78,9 @@ const READ_PARTS = {
 };
 
 // Waits until each part of Overview whose read the test does not hold back
-// shows what its read gave, and then for two more frames of the page, after
-// which the effect of the commit that showed them has run, such as the one
-// that shows the target of the anchor.
+// shows what its read gave, then for two more frames of the page, after which
+// the effect of the commit that showed them has run, and for the frame that
+// this effect asks for, in which the page shows the target of the anchor.
 async function partsShown(screen: Screen, held?: keyof typeof READ_PARTS) {
   for (const [name, shown] of Object.entries(READ_PARTS)) {
     if (name !== held) {
@@ -88,6 +88,7 @@ async function partsShown(screen: Screen, held?: keyof typeof READ_PARTS) {
     }
   }
   await nextFrames();
+  await new Promise((done) => requestAnimationFrame(done));
 }
 
 describe("the anchor of the URL", () => {
@@ -188,6 +189,44 @@ describe("the anchor of the URL", () => {
         region(screen, "CVSS assessments").getByRole("heading", {
           level: 2,
           name: "CVSS assessments",
+        }),
+      )
+      .toBeInViewport();
+  });
+
+  test("shows the packages in two columns once the rows of the CVSS assessments above them show, when their read settles last", async () => {
+    await page.viewport(1280, 300);
+    const cvss = later();
+    stubTicket({ cvss: () => cvss.promise });
+    const { screen } = await renderTicket("/tickets/SNTL-12#packages");
+    await expect
+      .poll(() => valueOf(screen, "Duplicates").textContent)
+      .toBe("None");
+    await partsShown(screen, "CVSS assessments");
+    expect(window.scrollY).toBe(0);
+
+    // The table renders its rows in a commit after the one of the read, so
+    // the target lies lower once they show.
+    cvss.resolve(cvssResponse());
+
+    await expect
+      .element(region(screen, "CVSS assessments").getByRole("row").nth(1))
+      .toBeVisible();
+    // The page is too short for the packages to reach the compact heading,
+    // so the window scrolls it to its end, below which the packages show.
+    const root = document.documentElement;
+    await expect
+      .poll(() => window.scrollY)
+      .toBe(root.scrollHeight - window.innerHeight);
+    const tabs = boxOf(screen.getByRole("tab", { name: "Overview" }));
+    expect(boxOf(region(screen, "Packages")).top).toBeGreaterThanOrEqual(
+      tabs.bottom,
+    );
+    await expect
+      .element(
+        region(screen, "Packages").getByRole("heading", {
+          level: 2,
+          name: "Packages",
         }),
       )
       .toBeInViewport();

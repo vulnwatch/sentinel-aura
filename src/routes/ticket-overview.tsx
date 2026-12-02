@@ -52,14 +52,21 @@ function settled(read: TabRead): boolean {
   return read.status !== "pending" || !read.isFetching;
 }
 
-// Shows the target of the anchor of the URL once every read of the tab has
-// settled, unless the user has scrolled meanwhile, so that a read that
-// arrives later does not move the target out of view; the window scrolls it
-// below what stays at the top of the window (src/components/fixed-top.ts),
+// Shows the target of the anchor of the URL once every part of the tab shows
+// what its read gave, unless the user has scrolled meanwhile, so that a read
+// that arrives later does not move the target out of view; the window scrolls
+// it below what stays at the top of the window (src/components/fixed-top.ts),
 // also in the side column, which can show it only toward the end of the page
 // (showAnchorTarget). An anchor whose target the Ticket lacks, such as a part
 // that it does not have, shows the top of the screen (docs/design-system.md,
 // Main Content).
+//
+// A part shows its read in the commit in which the read settles, except a
+// collection of React Aria, such as the rows of the table of the CVSS
+// assessments, which renders in the next commit: React makes it among the
+// effects of the first commit, after this one, in the same task. So the
+// target shows in the next frame, before it is painted, once the whole tab
+// has rendered; shown earlier, it would lie lower once the rows show.
 function useAnchorTarget(reads: readonly TabRead[]) {
   const ready = reads.every(settled);
   const hash = useRouterState({ select: (state) => state.location.hash });
@@ -85,18 +92,25 @@ function useAnchorTarget(reads: readonly TabRead[]) {
   }, []);
   useEffect(() => {
     if (!ready || shown.current) {
-      return;
+      return undefined;
     }
-    shown.current = true;
-    if (hash === "" || scrolled.current) {
-      return;
-    }
-    const target = document.getElementById(hash);
-    if (target === null) {
-      window.scrollTo(0, 0);
-    } else {
-      showAnchorTarget(target);
-    }
+    const frame = requestAnimationFrame(() => {
+      shown.current = true;
+      if (hash === "" || scrolled.current) {
+        return;
+      }
+      const target = document.getElementById(hash);
+      if (target === null) {
+        window.scrollTo(0, 0);
+      } else {
+        showAnchorTarget(target);
+      }
+    });
+    // A read that starts again before the frame, or another anchor, shows
+    // the target once the tab has settled again.
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [ready, hash]);
 }
 

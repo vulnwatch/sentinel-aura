@@ -100,12 +100,59 @@ async function expectOverviewShown(page: Page) {
       .getByRole("toolbar", { name: "Participants" })
       .or(participants.getByText("No participants.", { exact: true })),
   ).toBeVisible();
-  // The anchors of these tests lead below the top of the page.
-  if (new URL(page.url()).hash !== "") {
+  // The anchors of these tests lead below the top of the page, where the
+  // window shows the target once every part shows its data.
+  const hash = new URL(page.url()).hash.slice(1);
+  if (hash !== "") {
     await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(0);
+      .poll(() => page.evaluate(targetPlacement, hash), {
+        message: `the page shows the target of #${hash} below the compact heading, or as far as it scrolls`,
+      })
+      .toBe("shown");
   }
+}
+
+// Where the target of an anchor lies: "shown" right below the compact
+// heading, as the window scrolls it below what stays at the top, whose height
+// the page takes as its scroll padding. The page scrolls from its top, where
+// the heading row is full; once scrolled, the row becomes the compact heading,
+// which keeps the room of the full row with a margin below it
+// (src/components/detail-screen.tsx), so the target then lies that margin
+// below it. Also "shown" further below while the page has scrolled to its
+// end, as far as the window could scroll it. Otherwise "elsewhere", such as
+// when the page scrolled before a part above the target showed all its data
+// (docs/design-system.md, Main Content). Runs in the page.
+//
+// The compact heading has no role or name of its own: it is the element that
+// sticks to the top of the window around the tabs of the screen, which the
+// tab list finds, so this check reads the structure of the page, a trade-off
+// against the rule that tests find elements as users do
+// (docs/conventions.md, Tests). It fails, rather than passes, when that
+// structure changes.
+function targetPlacement(id: string): "shown" | "elsewhere" {
+  const target = document.getElementById(id);
+  if (target === null) {
+    return "elsewhere";
+  }
+  const root = document.documentElement;
+  const padding =
+    Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+  let compactHeading = document.querySelector('[role="tablist"]');
+  while (
+    compactHeading !== null &&
+    getComputedStyle(compactHeading).position !== "sticky"
+  ) {
+    compactHeading = compactHeading.parentElement;
+  }
+  const margin =
+    compactHeading === null
+      ? 0
+      : Number.parseFloat(getComputedStyle(compactHeading).marginBottom) || 0;
+  const below = target.getBoundingClientRect().top - padding;
+  const atEnd = window.scrollY >= root.scrollHeight - window.innerHeight - 1;
+  return Math.abs(below - margin) <= 1 || (below > 0 && atEnd)
+    ? "shown"
+    : "elsewhere";
 }
 
 // A date and time as the screen shows it, such as 9 Oct 2026, 14:05.
