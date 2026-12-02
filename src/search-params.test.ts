@@ -1,14 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import {
+  LAST_PAGE,
   parseSearch,
   sameSearch,
+  SEARCH_MAX_LENGTH,
   searchRedirect,
   searchTermParam,
   stringifySearch,
   valueListParam,
   wholeNumberParam,
 } from "./search-params";
+import { queryConstraints } from "./test-contract";
 
 // How the router reads and writes the search parameters of a URL, and the
 // schemas of the parameters that a route accepts (docs/conventions.md,
@@ -277,5 +280,23 @@ describe("searchRedirect", () => {
         hash: "",
       })?.search,
     ).toEqual({ page: undefined, search: "curl" });
+  });
+});
+
+// The limits of the parameters that the lists send, compared with those that
+// the pinned OpenAPI document publishes, so that a change of them fails here
+// (docs/conventions.md, Tests). The pages of a list start at 1.
+describe("the published limits of the parameters of a list", () => {
+  test.each([
+    ["the Ticket list", "/api/v1/tickets"],
+    ["the audit log of a Ticket", "/api/v1/tickets/{ticket_id}/audit-log"],
+  ])("are those of %s", (_, path) => {
+    expect(queryConstraints("get", path, "search")).toEqual({
+      maxLength: SEARCH_MAX_LENGTH,
+    });
+    expect(queryConstraints("get", path, "page")).toEqual({
+      minimum: 1,
+      maximum: LAST_PAGE,
+    });
   });
 });

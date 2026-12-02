@@ -10,6 +10,7 @@ import {
   Text,
   type Key,
 } from "react-aria-components";
+import { SEARCH_MAX_LENGTH } from "../search-params";
 import { COUNT } from "./count";
 import { FOCUS_RING } from "./focus-ring";
 import { Loading } from "./loading";
@@ -21,22 +22,24 @@ import { placeMessage, type Read } from "./read-view";
 // options, which open below it, or above it where they do not fit, such as
 // the combobox of users or the name of a package.
 
-// The shortest term that the combobox searches, and the longest that the
-// field takes, the length of a query parameter (Sentinel docs/api-spec.md,
-// Query Parameter Length Limit).
+// The shortest term that the combobox searches: the shortest that the search
+// of the user directory takes, as the pinned OpenAPI document publishes it
+// (Sentinel docs/api-spec.md, Published Input Constraints), and the shortest
+// that the other searches of the combobox wait for. The field takes at most
+// SEARCH_MAX_LENGTH, the length of a query parameter.
 export const SEARCH_MIN_LENGTH = 2;
-export const SEARCH_MAX_LENGTH = 500;
 
 // How long the field waits after the user stops typing before it reads the
 // options of the term, so that it does not read them for every character.
 export const SEARCH_DELAY_MS = 250;
 
-// The length of a term as Sentinel counts it, in characters, rather than in
-// the UTF-16 code units of a string of JavaScript (Sentinel docs/api-spec.md,
-// Query Parameter Length Limit).
-export function characters(term: string): number {
+// The length of a text as Sentinel counts it, in characters, by code point,
+// rather than in the UTF-16 code units of a string of JavaScript
+// (docs/behaviors.md, Where Errors Appear), such as a search term or the
+// value of a field of a form.
+export function characters(text: string): number {
   // oxlint-disable-next-line typescript/no-misused-spread -- the code points are what Sentinel counts, as Python's len does
-  return [...term].length;
+  return [...text].length;
 }
 
 // The term of the field once the user has stopped typing for SEARCH_DELAY_MS.

@@ -24,7 +24,9 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { bodyConstraints } from "../../test-contract";
 import { pointerAwayFrom } from "../../test-pointer";
+import { NAME_MAX_LENGTH, NAME_PATTERN } from "./add-package";
 import {
   ACTORS,
   ADD_PACKAGE,
@@ -532,6 +534,19 @@ describe("the dialog of Add package", () => {
       expect(additions(spy)).toEqual([{ package_name: sent }]);
     },
   );
+
+  // Compared with what the pinned OpenAPI document publishes, so that a
+  // change of it fails here (docs/conventions.md, Tests). A change of the
+  // pattern also needs a review of MESSAGE_PATTERN, which describes it.
+  test("checks what Add Package to Ticket publishes for the name", () => {
+    expect(
+      bodyConstraints(
+        "post",
+        "/api/v1/tickets/{ticket_id}/packages",
+        "package_name",
+      ),
+    ).toEqual({ pattern: NAME_PATTERN.source, maxLength: NAME_MAX_LENGTH });
+  });
 
   test("announces the error of a check after Enter in the field in a status region that was there before it, while the field keeps the focus", async () => {
     showingAddable();

@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
+import { bodyConstraints } from "../test-contract";
 import {
+  LONGEST_TEXT,
   textLengthError,
   ticketDescription,
   ticketTitle,
@@ -117,5 +119,24 @@ test.each([
   "checks the length of %s by code point, as Sentinel counts it",
   (_, member, value, error) => {
     expect(textLengthError(member, value)).toBe(error);
+  },
+);
+
+// Compared with what the pinned OpenAPI document publishes, so that a change
+// of it fails here (docs/conventions.md, Tests). A form sends no empty text,
+// which writtenText takes as no text, so a text that it sends has at least 1
+// character.
+test.each([
+  ["Create Ticket", "post", "/api/v1/tickets"],
+  ["Update Ticket", "patch", "/api/v1/tickets/{ticket_id}"],
+] as const)(
+  "checks what %s publishes for the title and the description",
+  (_, method, path) => {
+    for (const member of ["title", "description"] as const) {
+      expect(bodyConstraints(method, path, member)).toEqual({
+        minLength: 1,
+        maxLength: LONGEST_TEXT[member],
+      });
+    }
   },
 );

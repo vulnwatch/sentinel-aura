@@ -30,6 +30,7 @@ import {
   type DialogError,
 } from "../../components/modal-dialog";
 import { referenceTypeName } from "../../components/reference-type";
+import { characters } from "../../components/search-combobox";
 import { SelectField, type FieldOption } from "../../components/select-field";
 import { TextAreaField, TextField } from "../../components/text-field";
 import { addressText, WebAddress } from "../../components/web-link";
@@ -41,17 +42,11 @@ import { referenceName, useReadAgain } from "./shared";
 // outcomes of its changes.
 
 // The longest values that the contract accepts, in characters, as Sentinel
-// counts them, by code point (Sentinel
-// docs/features/tickets/ticket-references.md, API Schemas).
-const ADDRESS_MAX_LENGTH = 2048;
-const TITLE_MAX_LENGTH = 500;
-const DESCRIPTION_MAX_LENGTH = 2000;
-
-// The length of a text as Sentinel counts it, by code point.
-function characters(value: string): number {
-  // oxlint-disable-next-line typescript/no-misused-spread -- the code points are what Sentinel counts, as Python's len does
-  return [...value].length;
-}
+// counts them, by code point, as the pinned OpenAPI document publishes them
+// (Sentinel docs/features/tickets/ticket-references.md, API Schemas).
+export const ADDRESS_MAX_LENGTH = 2048;
+export const TITLE_MAX_LENGTH = 500;
+export const DESCRIPTION_MAX_LENGTH = 2000;
 
 // The choice of the type in the form: a type of the contract;
 // uncategorized, which sends null; detect, which Add alone offers and which

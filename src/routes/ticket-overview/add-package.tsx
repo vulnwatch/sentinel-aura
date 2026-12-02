@@ -51,10 +51,13 @@ import { useReadAfterTicketChange } from "./shared";
 
 // The name of a package as Add Package to Ticket takes it: 1 to 255
 // characters, the first a letter or a digit, then letters, digits, ".", "_",
-// "+", and "-", as the pinned OpenAPI document publishes it (Sentinel
-// docs/api-spec.md, Published Input Constraints).
-const NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,254}$/;
-const NAME_MAX_LENGTH = 255;
+// "+", and "-", as the pinned OpenAPI document publishes it, in its own
+// text, whose escaped "-" a regular expression literal would not keep
+// (Sentinel docs/api-spec.md, Published Input Constraints).
+export const NAME_PATTERN = new RegExp(
+  String.raw`^[a-zA-Z0-9][a-zA-Z0-9._+\-]{0,254}$`,
+);
+export const NAME_MAX_LENGTH = 255;
 
 // The most names that the field suggests for a term, those that start with
 // it first; a longer term narrows them.

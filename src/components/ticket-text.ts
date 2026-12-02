@@ -41,7 +41,7 @@ export function ticketDescription(ticket: DescribedTicket): string | null {
 // characters, as the pinned OpenAPI document publishes them (Sentinel
 // docs/features/tickets/tickets.md, Title and Description, Values; Sentinel
 // docs/api-spec.md, Published Input Constraints).
-const LONGEST_TEXT = { title: 256, description: 4096 } as const;
+export const LONGEST_TEXT = { title: 256, description: 4096 } as const;
 
 // The members of a Ticket that hold its own text.
 export type TicketTextMember = keyof typeof LONGEST_TEXT;

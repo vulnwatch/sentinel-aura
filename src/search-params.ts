@@ -159,11 +159,12 @@ export function valueListParam<const T extends readonly [string, ...string[]]>(
 }
 
 // The last page of a list that Sentinel accepts (Sentinel docs/api-spec.md,
-// Pagination).
+// Pagination), as the pinned OpenAPI document publishes it.
 export const LAST_PAGE = 2_147_483_647;
 
-// The longest search term that Sentinel accepts (Sentinel docs/api-spec.md,
-// Query Parameter Length Limit).
+// The longest value of a string query parameter that Sentinel accepts, such
+// as a search term, as the pinned OpenAPI document publishes it (Sentinel
+// docs/api-spec.md, Query Parameter Length Limit).
 export const SEARCH_MAX_LENGTH = 500;
 
 // The search term of a list, without its surrounding whitespace: at most the
