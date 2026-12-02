@@ -65,6 +65,19 @@ function fromTop(locator: Locator): number {
   return Math.abs(boxOf(locator).top);
 }
 
+// Whether an element lies where the window shows the target of an anchor:
+// within half a pixel of the top of the window, or of the bottom of the
+// compact heading, whose height the page takes as its scroll padding
+// (src/components/fixed-top.ts); or below it while the page has scrolled to
+// its end, as far as the window could scroll it.
+function showsAsTarget(locator: Locator): boolean {
+  const root = document.documentElement;
+  const padding = Number.parseFloat(getComputedStyle(root).scrollPaddingTop);
+  const top = boxOf(locator).top - (Number.isNaN(padding) ? 0 : padding);
+  const atEnd = window.scrollY >= root.scrollHeight - window.innerHeight - 1;
+  return Math.abs(top) <= 0.5 || (top > 0 && atEnd);
+}
+
 // The parts of Overview that the target of an anchor waits for besides the
 // duplicates and the work of the signed-in user, which these tests do not
 // read, by the name of their region, each with what it shows once its read
@@ -191,6 +204,29 @@ describe("the anchor of the URL", () => {
         }),
       )
       .toBeInViewport();
+  });
+
+  test("shows the packages in two columns once the rows of the CVSS assessments above them show, when their read settles last", async () => {
+    await page.viewport(1280, 300);
+    const cvss = later();
+    stubTicket({ cvss: () => cvss.promise });
+    const { screen } = await renderTicket("/tickets/SNTL-12#packages");
+    await expect
+      .poll(() => valueOf(screen, "Duplicates").textContent)
+      .toBe("None");
+    await partsShown(screen, "CVSS assessments");
+    expect(window.scrollY).toBe(0);
+
+    // The table renders its rows in a commit after the one of the read, so
+    // the target lies lower once they show.
+    cvss.resolve(cvssResponse());
+
+    await expect
+      .element(region(screen, "CVSS assessments").getByRole("row").nth(1))
+      .toBeVisible();
+    await expect
+      .poll(() => showsAsTarget(region(screen, "Packages")))
+      .toBe(true);
   });
 
   test.each([
