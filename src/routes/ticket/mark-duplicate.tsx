@@ -75,11 +75,13 @@ function suggestionsOf(term: string) {
 }
 
 // A Ticket identifier as the user can type it: SNTL- in any letter case, or
-// the number alone, which the field writes in the canonical form SNTL-{n},
-// with n at most the largest positive INTEGER of PostgreSQL (Sentinel
-// docs/api-spec.md, Ticket Identifier Resolution).
+// the number alone, which the field writes in the canonical form SNTL-{n}
+// that the pinned OpenAPI document publishes, with n at most the largest
+// positive INTEGER of PostgreSQL, which only its description states (Sentinel
+// docs/api-spec.md, Ticket Identifier Resolution; Published Input
+// Constraints).
 const TYPED_ID = /^(?:sntl-)?([1-9][0-9]*)$/i;
-const LARGEST_TICKET_NUMBER = 2_147_483_647;
+export const LARGEST_TICKET_NUMBER = 2_147_483_647;
 
 // The identifier that the user typed, in its canonical form, or undefined
 // for another text.

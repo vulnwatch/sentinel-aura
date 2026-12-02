@@ -17,6 +17,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { bodyConstraints } from "../../test-contract";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ACTORS,
@@ -54,7 +55,7 @@ import {
   TICKETS,
   YOUR_WORK,
 } from "../ticket-overview/test-support";
-import { typedTicketId } from "./mark-duplicate";
+import { LARGEST_TICKET_NUMBER, typedTicketId } from "./mark-duplicate";
 
 // Mark as duplicate…, the dialog that Actions opens in the heading row of
 // the Ticket screen (src/routes/ticket/mark-duplicate.tsx;
@@ -378,6 +379,23 @@ describe("typedTicketId", () => {
     ["a UUID", "00000000-0000-0000-0000-000000000042"],
   ])("reads %s as no identifier", (_, text) => {
     expect(typedTicketId(text)).toBeUndefined();
+  });
+
+  // Compared with what the pinned OpenAPI document publishes, so that a
+  // change of it fails here (docs/conventions.md, Tests): the canonical form
+  // SNTL-{n} that typedTicketId writes, whose longest identifier holds the
+  // largest number that Sentinel takes.
+  test("writes an identifier as Mark Ticket as Duplicate publishes it", () => {
+    const pattern = "^SNTL-[1-9][0-9]*$";
+    const longest = typedTicketId(String(LARGEST_TICKET_NUMBER));
+    expect(
+      bodyConstraints(
+        "post",
+        "/api/v1/tickets/{ticket_id}/duplicate",
+        "duplicate_of_ticket_id",
+      ),
+    ).toEqual({ pattern, maxLength: longest?.length });
+    expect(longest).toMatch(new RegExp(pattern));
   });
 });
 

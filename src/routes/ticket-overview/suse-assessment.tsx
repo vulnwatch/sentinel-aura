@@ -57,6 +57,7 @@ import {
   ModalDialog,
   type DialogError,
 } from "../../components/modal-dialog";
+import { characters } from "../../components/search-combobox";
 import { SegmentedControl } from "../../components/segmented-control";
 import { SelectField, type FieldOption } from "../../components/select-field";
 import { Severity, severityName } from "../../components/severity";
@@ -109,10 +110,11 @@ export function versionsToAdd(
   );
 }
 
-// The longest vector that Set or Update SUSE CVSS Assessment accepts, in
-// characters, as Sentinel counts them, by code point (Sentinel
+// The longest vector that Set or Update SUSE CVSS Assessment and Calculate
+// CVSS Base Score accept, in characters, as Sentinel counts them, by code
+// point, as the pinned OpenAPI document publishes it (Sentinel
 // docs/features/tickets/cvss-scoring.md, Input Rules).
-const VECTOR_MAX_LENGTH = 200;
+export const VECTOR_MAX_LENGTH = 200;
 
 // A value of a metric: its letter in the vector and its value in the API,
 // whose words name it (Sentinel docs/features/tickets/cvss-scoring.md, CVSS
@@ -413,12 +415,6 @@ function assessmentOption(
       </span>
     ),
   };
-}
-
-// The length of a text as Sentinel counts it, by code point.
-function codePoints(value: string): number {
-  // oxlint-disable-next-line typescript/no-misused-spread -- the code points are what Sentinel counts, as Python's len does
-  return [...value].length;
 }
 
 interface MetricColumnProps {
@@ -989,7 +985,7 @@ export function SuseAssessmentDialog({
     if (vector === "") {
       return "Choose the metrics, or enter the vector.";
     }
-    if (codePoints(vector) > VECTOR_MAX_LENGTH) {
+    if (characters(vector) > VECTOR_MAX_LENGTH) {
       return `Enter at most ${VECTOR_MAX_LENGTH} characters.`;
     }
     if (!vector.startsWith(prefix)) {

@@ -10,7 +10,8 @@ import type {
   CurrentUserResponse,
 } from "../../api/generated/model";
 import { LOADING_DELAY_MS } from "../../components/loading";
-import { SCORE_DELAY_MS } from "./suse-assessment";
+import { bodyConstraints, queryConstraints } from "../../test-contract";
+import { SCORE_DELAY_MS, VECTOR_MAX_LENGTH } from "./suse-assessment";
 import {
   cvssResponse,
   errorResponse,
@@ -2435,6 +2436,21 @@ describe("the SUSE assessment", () => {
           `${VECTOR_DESCRIPTION} Sentinel doesn't accept this vector. Enter a complete CVSS v3.1 Base vector.`,
         );
       expect(bodies).toEqual([{ vector_string: vector }]);
+    });
+
+    // Compared with what the pinned OpenAPI document publishes, so that a
+    // change of it fails here (docs/conventions.md, Tests).
+    test("check the length that the pinned contract publishes for the vector that Save and the score send", () => {
+      expect(
+        bodyConstraints(
+          "post",
+          "/api/v1/cves/{cve_id}/cvss/suse",
+          "vector_string",
+        ),
+      ).toEqual({ maxLength: VECTOR_MAX_LENGTH });
+      expect(
+        queryConstraints("get", "/api/v1/cvss/base-score", "vector_string"),
+      ).toEqual({ maxLength: VECTOR_MAX_LENGTH });
     });
 
     test.each<[string, (dialog: Locator) => Promise<void>]>([

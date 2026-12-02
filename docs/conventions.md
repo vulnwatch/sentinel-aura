@@ -189,6 +189,7 @@ rules; review enforces the rest.
 | `src/test-pointer.ts` | What several component tests share: the move of the pointer away from an element, before a check of how the element looks at rest (Tests) |
 | `src/test-announcements.ts` | What several component tests share: what the announcer of the page holds, read as assistive technologies reach it, and whether an element is in their reach while a modal overlay is open (Tests) |
 | `src/test-screenshot.ts` | What several component tests share: the colors of the pixels of a screenshot of an element, such as a mark that is hidden from assistive technologies, taken once the pictures of the element have loaded, with the pointer away from it (Tests) |
+| `src/test-contract.ts` | What several unit tests share: the input constraints that the pinned OpenAPI document publishes for a request-body member or a query parameter of an operation, with which a test compares those that a module copies (Tests) |
 | `src/test-setup.ts` | The setup that Vitest runs in the document of every unit and component test file before its tests: it gives that document the focus, which Playwright's Firefox does not reliably move into it |
 | `src/no-node-types.ts` | A module that nothing imports: the check that the UI's program has no types of Node.js (Checks) |
 | `test/e2e/` | The end-to-end tests, those of how the UI is served included, and their shared fixture, `fixtures.ts` (End-to-End Tests), and the configuration of the reverse proxy in front of the UI and the API, `proxy.conf` (`docs/architecture.md`, Development Environment) |
@@ -508,6 +509,22 @@ that needs it; content of another kind needs a new row first.
   runs the test, sees it fail because of the break, and restores the code.
   The pull request records the break and the failure of each such test with
   its test evidence (Pull Request Requirements).
+- A module that copies an input constraint that the pinned OpenAPI document
+  publishes for a request input that the UI checks or sends, such as the
+  `pattern` or the `maxLength` of a field of a form or the `maxLength` of a
+  search term (Sentinel `docs/api-spec.md`, Published Input Constraints),
+  has a unit test that compares the module's constraints for that input with
+  every constraint that the document publishes for it, which
+  `src/test-contract.ts` reads. A change of the pinned Sentinel version that
+  changes or adds a constraint of such an input then fails the test, and the
+  pull request that updates the constant also reviews the message that
+  states the constraint, such as the words that describe a pattern
+  (`docs/deployment.md`, Dependency Updates, Sentinel version). A constraint
+  that Sentinel states only in a description, such as the range of `n` in a
+  request-body `SNTL-{n}`, or the grammar of a username or an API key name,
+  which Sentinel checks after it trims and lowercases the value, has a
+  hand-written check that names its Sentinel section and, for a value that
+  Sentinel normalizes, normalizes the input in the same way first.
 - The tests of code that maps or branches on a value of a response enum, or
   that handles an error code or status specifically, also cover a value of
   that enum, or an error code and a status, that the contract of the pinned

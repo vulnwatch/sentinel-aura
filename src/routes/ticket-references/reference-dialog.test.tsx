@@ -13,6 +13,12 @@ import {
   announcementNode,
   timesAnnounced,
 } from "../../test-announcements";
+import { bodyConstraints } from "../../test-contract";
+import {
+  ADDRESS_MAX_LENGTH,
+  DESCRIPTION_MAX_LENGTH,
+  TITLE_MAX_LENGTH,
+} from "./reference-dialog";
 import {
   ACTORS,
   addButton,
@@ -639,6 +645,31 @@ describe("Add reference", () => {
 
     await expect.element(dialog).not.toBeInTheDocument();
     expect(bodies).toEqual([{ url: address, title, description }]);
+  });
+
+  // Compared with what the pinned OpenAPI document publishes, so that a
+  // change of it fails here (docs/conventions.md, Tests). The dialog sends
+  // null for an empty title or description, so a text that it sends has at
+  // least 1 character.
+  test.each([
+    ["Add Reference", "post", "/api/v1/tickets/{ticket_id}/references"],
+    [
+      "Update Reference",
+      "patch",
+      "/api/v1/tickets/{ticket_id}/references/{reference_id}",
+    ],
+  ])("checks what %s publishes for the texts", (_, method, path) => {
+    expect(bodyConstraints(method, path, "url")).toEqual({
+      maxLength: ADDRESS_MAX_LENGTH,
+    });
+    expect(bodyConstraints(method, path, "title")).toEqual({
+      minLength: 1,
+      maxLength: TITLE_MAX_LENGTH,
+    });
+    expect(bodyConstraints(method, path, "description")).toEqual({
+      minLength: 1,
+      maxLength: DESCRIPTION_MAX_LENGTH,
+    });
   });
 
   test.each([
