@@ -116,6 +116,9 @@ const DIALOG_REFOCUS_MS = 500;
 // the function that runs it, so that a test runs it at the moment that it
 // chooses.
 async function openSidebarHoldingItsFocusTimer(screen: Screen) {
+  // From the keyboard, with the pointer away from the sidebar, so that no
+  // tooltip that closes as the pointer leaves arms a timer of the same delay.
+  await pointerAwayFrom(screen.getByRole("navigation", { name: "Main" }));
   const held: (() => void)[] = [];
   const setTimeout = window.setTimeout.bind(window);
   const spy = vi.spyOn(window, "setTimeout").mockImplementation(((
@@ -131,13 +134,11 @@ async function openSidebarHoldingItsFocusTimer(screen: Screen) {
     }
     return setTimeout(handler, timeout, ...args);
   }) as typeof window.setTimeout);
-  // From the keyboard, with the pointer away from the sidebar, so that no
-  // tooltip that closes as the pointer leaves arms a timer of the same delay.
-  const expand = screen
+  screen
     .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "Expand navigation" });
-  await pointerAwayFrom(screen.getByRole("navigation", { name: "Main" }));
-  expand.element().focus();
+    .getByRole("button", { name: "Expand navigation" })
+    .element()
+    .focus();
   await userEvent.keyboard("{Enter}");
   await expect
     .element(screen.getByRole("dialog", { name: "Navigation" }))
@@ -174,17 +175,6 @@ function runWhenRemoved(find: () => Element | null, action: () => void) {
   });
   observer.observe(document.body, { childList: true, subtree: true });
   observers.push(observer);
-}
-
-// The element of a dialog by its title, which names it.
-function dialogTitled(title: string): Element | null {
-  return (
-    [...document.querySelectorAll('[role="dialog"]')].find(
-      (dialog) =>
-        document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")
-          ?.textContent === title,
-    ) ?? null
-  );
 }
 
 // Opens About Sentinel from the account menu, and returns its dialog.
@@ -645,8 +635,9 @@ describe("About Sentinel", () => {
       // on the body, right after the element leaves the page.
       runWhenRemoved(
         gap === "menu"
-          ? () => document.querySelector('[role="menu"]')
-          : () => dialogTitled("About Sentinel"),
+          ? () => screen.getByRole("menu", { name: "John Doe" }).query()
+          : () =>
+              screen.getByRole("dialog", { name: "About Sentinel" }).query(),
         takeFocus,
       );
 
@@ -655,6 +646,9 @@ describe("About Sentinel", () => {
       await userEvent.keyboard("{Escape}");
 
       await expect.element(dialog).not.toBeInTheDocument();
+      // Also after the frame in which React Aria returns the focus, when it
+      // finds it on the body, to the element that had it as About opened.
+      await nextFrames();
       await expect.element(accountButton(screen, true)).toHaveFocus();
     },
   );
