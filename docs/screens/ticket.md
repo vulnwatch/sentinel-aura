@@ -17,7 +17,8 @@ it as a duplicate, reopens it, reverts its duplicate status, overrides its
 priority, and, without a CVE, sets its severity and associates a CVE with it,
 an analyst or a user who manages fetchers reruns its convergence, and an
 analyst who manages confidentiality places it under embargo and discloses it;
-in the tab Overview its title and its description, its CVE, the CVSS
+in the tab Overview its title and its description, which an analyst writes
+in place of those of its CVE and gives back to them, its CVE, the CVSS
 assessments of its CVE, whose SUSE
 assessment an analyst who manages CVSS adds, edits, and deletes, its package
 tree, with the IBS requests of its tracks, to which an analyst who manages
@@ -49,26 +50,27 @@ Ticket that Get Ticket returns to the user, whose scope, access grants, and
 package maintainership decide which confidential Tickets they are (Sentinel
 `docs/features/tickets/tickets.md`, Get Ticket; Sentinel
 `docs/features/identity/rbac.md`, Scope and Confidential Ticket Visibility).
-The screen is the same for every user, except that it offers Refetch, Edit
-assignee, Ignore… and Ignore as not shipped by SUSE, Mark as duplicate…,
-Reopen, Revert duplicate, Override priority…, Set severity…, and Associate CVE…
-to a user who holds `triage_ticket`; Rerun convergence to a user who holds
-`triage_ticket` or `manage_fetchers`; Add SUSE assessment, and Edit and Delete
-on the SUSE assessments, to a user who holds `manage_cvss`, Grant access and
-Revoke access, Make confidential… and Make non-confidential…, and Edit
-Coordinated Release Date to a user who holds `manage_confidentiality`, Add
-reference, and Edit and Delete on the manual references, to a user who holds
-`manage_references`, Add package, Exclude and Restore on the packages, tracks,
-and Products, the affectedness of the tracks, and the eligibility of the
-Products to a user who holds `manage_packages`, and Fixed to a user who holds
-`admin_ticket_ops`, or `manage_packages` on a Ticket without a CVE (Actions;
-Sentinel `docs/features/identity/rbac.md`, Endpoint Permission Map (CVEs;
-Tickets; Ticket Packages; Ticket References)), lists the signed-in user first
-among the users who can be the assignee when their assignment eligibility
-admits the Ticket (`docs/screen-map.md`, Roles, Principles), and marks for a
-maintainer the tracks that wait for them (Packages). Every user who sees a
-confidential Ticket sees its access grants, whatever their capabilities
-(Sentinel `docs/features/tickets/tickets.md`, List Access Grants).
+The screen is the same for every user, except that it offers Edit title and
+description, Refetch, Edit assignee, Ignore… and Ignore as not shipped by
+SUSE, Mark as duplicate…, Reopen, Revert duplicate, Override priority…, Set
+severity…, and Associate CVE… to a user who holds `triage_ticket`; Rerun
+convergence to a user who holds `triage_ticket` or `manage_fetchers`; Add SUSE
+assessment, and Edit and Delete on the SUSE assessments, to a user who holds
+`manage_cvss`, Grant access and Revoke access, Make confidential… and Make
+non-confidential…, and Edit Coordinated Release Date to a user who holds
+`manage_confidentiality`, Add reference, and Edit and Delete on the manual
+references, to a user who holds `manage_references`, Add package, Exclude and
+Restore on the packages, tracks, and Products, the affectedness of the tracks,
+and the eligibility of the Products to a user who holds `manage_packages`, and
+Fixed to a user who holds `admin_ticket_ops`, or `manage_packages` on a Ticket
+without a CVE (Actions; Sentinel `docs/features/identity/rbac.md`, Endpoint
+Permission Map (CVEs; Tickets; Ticket Packages; Ticket References)), lists the
+signed-in user first among the users who can be the assignee when their
+assignment eligibility admits the Ticket (`docs/screen-map.md`, Roles,
+Principles), and marks for a maintainer the tracks that wait for them
+(Packages). Every user who sees a confidential Ticket sees its access grants,
+whatever their capabilities (Sentinel `docs/features/tickets/tickets.md`, List
+Access Grants).
 
 ## Navigation
 
@@ -193,7 +195,9 @@ they are (`docs/design-system.md`, Ticket Title; Sentinel
 `docs/features/tickets/tickets.md`, Title and Description; TicketDetail):
 
 - Its heading is the title, which breaks a word longer than its line at any
-  character, or "No title" in `fg-muted` without either.
+  character, or "No title" in `fg-muted` without either; at the end of the
+  line of the heading, for a user who holds `triage_ticket`, Edit title and
+  description (Actions).
 - Below it the description, cut to its first four lines with Show more
   (`docs/design-system.md`, Main Content), or "No description." in
   `fg-muted` without either.
@@ -1020,16 +1024,16 @@ depart from them:
   guard covers on a Ticket in New, Analysis, Analyzed, or Resolved, and none
   on a Ticket of a status that the pinned contract does not list (Sentinel
   `docs/api-spec.md`, Manual-Zone Mutability Guard; `docs/behaviors.md`,
-  Unknown Values). Refetch, Grant access and Revoke access, Make
-  confidential… and Make non-confidential…, Edit Coordinated Release Date,
-  and the actions of the references are outside the guard, and the screen
-  offers them in every status. Reopen, Revert duplicate, and Rerun
-  convergence are outside the guard too, each with the statuses that its
-  entry states. An action that the status of the Ticket does not allow is not offered, in a menu
-  too, rather than shown disabled: the arrow keys of a menu pass over a
-  disabled item, so its reason would not be read, and a control whose
-  actions are all left out does not show (`docs/screen-map.md`, Roles,
-  Principles).
+  Unknown Values). Edit title and description, Refetch, Grant access and
+  Revoke access, Make confidential… and Make non-confidential…, Edit
+  Coordinated Release Date, and the actions of the references are outside
+  the guard, and the screen offers them in every status. Reopen, Revert
+  duplicate, and Rerun convergence are outside the guard too, each with the
+  statuses that its entry states. An action that the status of the Ticket does
+  not allow is not offered, in a menu too, rather than shown disabled: the
+  arrow keys of a menu pass over a disabled item, so its reason would not be
+  read, and a control whose actions are all left out does not show
+  (`docs/screen-map.md`, Roles, Principles).
 - **Dialogs and confirmations of a change.** With input that the user
   changed, Cancel, Escape, and a navigation of the UI, such as back, ask
   "Discard changes?", with the consequence that the entry states, Keep
@@ -1574,6 +1578,87 @@ Coordinated Release Window):
 - The outcome is announced once the read of the Ticket after it arrives
   (above), as Sentinel returns the Ticket: "Coordinated Release Date set to
   25 Nov 2026, 14:00." or "Coordinated Release Date removed.".
+
+**Edit title and description**, Update Ticket,
+`PATCH /api/v1/tickets/{ticket_id}`, in the first part of Overview, for a
+user who holds `triage_ticket`, in every status (above; Sentinel
+`docs/features/tickets/tickets.md`, Title and Description; Update Ticket;
+Sentinel `docs/features/tickets/ticket-service.md`, `update_ticket`):
+
+- The pencil of the title (`docs/design-system.md`, Detail Screens), named
+  "Edit title and description", which its tooltip shows, at the end of the
+  line of the heading of the part (Content, Title and description). While its
+  dialog is open, it stays, also when a read of the signed-in user takes
+  `triage_ticket` away (`docs/behaviors.md`, The Signed-in User).
+- It opens a dialog at most 560 px wide (`docs/design-system.md`, Dialogs),
+  titled such as "Edit the title and the description of SNTL-31", which
+  shows the Ticket as it opened, until it closes, so that a read does not
+  change its fields under the user. It says, in `fg-muted`, "A title or a
+  description written here takes the place of that of CVE-2099-0027 for
+  every user. CVE-2099-0027 keeps its own.", or, for a Ticket without a CVE,
+  "A title or a description written here takes the place of that of a CVE
+  associated with SNTL-21 later.", since Sentinel never changes the text of a
+  Ticket by itself (Sentinel `docs/features/tickets/tickets.md`, Title and
+  Description, No automatic change). Then, in a form
+  (`docs/design-system.md`, Forms):
+  - Title, a single-line field, and Description, a multi-line field,
+    described "What the issue is, who reported it, and where it is
+    discussed.", the first sentence of its description in Create Ticket
+    (`docs/screens/ticket-list.md`, Actions). Each holds the Ticket's own
+    text, or nothing, never the text of its CVE, which saved unchanged would
+    become the Ticket's own without anyone deciding it.
+  - For a Ticket with a CVE, after each field, its checkbox
+    (`docs/design-system.md`, Forms), "Use the title of CVE-2099-0027" or
+    "Use the description of CVE-2099-0027", whose value is the text of the
+    CVE, or "No title" or "No description." for a CVE without it, the words
+    of the part: the Ticket then shows the text that the CVE has once
+    Sentinel ingests one. It is checked as the dialog opens when the Ticket
+    has no text of its own. While it is checked, the line below the field
+    says "Save removes SNTL-31's own title." for a Ticket that opened with a
+    title of its own, whatever the field holds, or "Save doesn't keep the
+    typed title." for a text typed on a Ticket without one, and so for the
+    description.
+  - For a Ticket without a CVE, Title is described "Required without a
+    CVE.", and Description is optional.
+
+  Then Cancel and Save, a primary button. The first enabled control takes
+  the focus as the dialog opens: the title field, or its checkbox while it
+  disables the field (`docs/behaviors.md`, Accessibility, Dialogs).
+- Save first closes the dialog without a request when its texts and its
+  checkboxes are those with which it opened (above), also on a Ticket
+  without a CVE and without a title. Otherwise it checks each text that the
+  user writes, its field enabled: Title and Description as Create Ticket
+  checks their lengths and a text of whitespace alone
+  (`docs/screens/ticket-list.md`, Actions); empty or whitespace alone, for a
+  Ticket with a CVE, "Enter a title, or use the title of CVE-2099-0027." or
+  "Enter a description, or use the description of CVE-2099-0027." at the
+  field alone (`docs/design-system.md`, Forms); for a Ticket without a CVE,
+  "Enter a title." at Title, as Create Ticket requires a title without a
+  CVE ID, although Sentinel accepts a Ticket without one, and a Description
+  empty or of whitespace alone is no description.
+- Save sends only the members whose value differs from the Ticket as the
+  dialog opened (Sentinel `docs/api-spec.md`, Partial Update Semantics): a
+  text written as typed, since Sentinel stores it without trimming it, and
+  `null` for a checked checkbox, or for an empty Description of a Ticket
+  without a CVE, which gives the Ticket back to the text of its CVE, if any.
+  It never sends the text of the CVE. When no member changes its value, such
+  as after a title typed on a Ticket without one and given back to the CVE,
+  the dialog closes without a request.
+- Save asks for no confirmation: another edit reverses it, and the audit log
+  keeps every text (`docs/behaviors.md`, Confirmation). Its input is a field
+  whose text, or a checkbox whose state, differs from those with which the
+  dialog opened, and before discarding it the question says "The title and
+  the description of SNTL-31 aren't changed." (above). While the request is
+  in progress, the fields and the checkboxes are read-only.
+- The change neither assigns the Ticket nor changes its status (Sentinel
+  `docs/features/tickets/tickets.md`, Update Ticket). Once Sentinel confirms
+  it, the dialog closes and the focus returns to the pencil. The screen then
+  reads again the Ticket, the work of a maintainer on it, the users who
+  acted on it, its audit log, and the reads of the Ticket list, whose Title
+  column and search the title changes.
+- The outcome is announced once the read of the Ticket after it arrives
+  (above), naming what the request sent: "Title changed.", "Description
+  changed.", or "Title and description changed.".
 
 **Refetch**, Re-fetch CVE Data, `POST /api/v1/cves/{cve_id}/refetch`, for a
 user who holds `triage_ticket` (Sentinel
@@ -2340,6 +2425,12 @@ document, Manual-Zone Exception):
   stays open. A failure that ends after the user left the screen shows in the
   message area in the presentation of the dialog, starting with the Ticket
   (Actions).
+- **Errors of Edit title and description.** A failure shows in the form of
+  its dialog (Errors). The screen handles no code of Update Ticket
+  specifically, which has none of its own (Sentinel
+  `docs/features/tickets/tickets.md`, Update Ticket). A failure that ends
+  after the user left the screen shows in the message area in the
+  presentation of the dialog, starting with the Ticket (Actions).
 - **Errors of Edit assignee.** A failure shows in the popover, which stays open
   (`docs/behaviors.md`, Where Errors Appear; Accessibility, Announcements). The
   screen handles three codes specifically, at the search field: `404
@@ -2531,13 +2622,14 @@ document, Manual-Zone Exception):
   Disclosure Boundary; Coordinated Release Date); Ignore Reason; Title and
   Description; Response Schemas (Shared Sub-Schemas; TicketDetail;
   TicketConvergenceDispatchResponse); Get Ticket; List Tickets (Duplicate
-  filter); Associate CVE; Set Severity Manual; Set Priority Override; Assign
-  Ticket; Ignore Ticket; Mark Ticket as Duplicate; Reopen Ticket; Revert
-  Duplicate Status; Rerun Ticket Convergence; Set Confidentiality; Set
-  Coordinated Release Date; Access Grant Management (List Access Grants;
-  Grant Access; Revoke Access)
+  filter); Update Ticket; Associate CVE; Set Severity Manual; Set Priority
+  Override; Assign Ticket; Ignore Ticket; Mark Ticket as Duplicate; Reopen
+  Ticket; Revert Duplicate Status; Rerun Ticket Convergence; Set
+  Confidentiality; Set Coordinated Release Date; Access Grant Management (List
+  Access Grants; Grant Access; Revoke Access)
 - Sentinel `docs/features/tickets/ticket-service.md` — `associate_cve`;
-  `mark_as_duplicate`; `reopen_from_ignored()`; `revert_duplicate()`
+  `mark_as_duplicate`; `reopen_from_ignored()`; `revert_duplicate()`;
+  `update_ticket`
 - Sentinel `docs/features/tickets/ticket-deadlines.md` — Actors and Phases;
   SLA Tier; Due Dates (Coordinated Release Window; Null Due Dates); Track
   Milestones (Observability of Later Phases; Completion Evidence); Ticket

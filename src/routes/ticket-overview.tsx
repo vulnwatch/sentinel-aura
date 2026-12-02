@@ -11,6 +11,7 @@ import { CvePart } from "./ticket-overview/cve";
 import { CvssPart, useCvssAssessments } from "./ticket-overview/cvss";
 import { DescriptionPart } from "./ticket-overview/description";
 import { Details, useDuplicates } from "./ticket-overview/details";
+import { useEditText } from "./ticket-overview/edit-text";
 import {
   HIDDEN_SHOWN,
   PackagesPart,
@@ -109,6 +110,7 @@ function TicketOverview() {
   const participants = useParticipantReads(ticket);
   const assignee = useAssignee(ticket, twoColumns);
   const release = useCoordinatedReleaseDate(ticket);
+  const editText = useEditText(ticket);
   // The reads of the tab, which useReadAgain reads again too
   // (src/routes/ticket-overview/shared.tsx).
   useAnchorTarget([
@@ -146,7 +148,7 @@ function TicketOverview() {
         }
         parts={
           <>
-            <DescriptionPart ticket={ticket} />
+            <DescriptionPart ticket={ticket} edit={editText} />
             <CvePart cve={ticket.cve} />
             {ticket.cve !== null && <CvssPart read={cvss} ticket={ticket} />}
             <PackagesPart
@@ -161,6 +163,8 @@ function TicketOverview() {
       {assignee.region}
       {release.region}
       {release.dialog}
+      {editText.region}
+      {editText.dialog}
     </>
   );
 }

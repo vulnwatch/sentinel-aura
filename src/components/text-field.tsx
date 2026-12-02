@@ -52,8 +52,10 @@ export type TextAreaFieldProps = FieldProps & {
 
 // The control of a field: 40 px high, or at least 88 px for three lines of
 // text, on surface, with a border-strong boundary, a 6 px radius, and 16 px
-// of side padding; with an error, a 2 px boundary in danger-icon.
-const CONTROL = `rounded-md border border-border-strong bg-surface px-4 text-15 text-fg data-invalid:border-2 data-invalid:border-danger-icon data-invalid:px-3.75 ${FOCUS_RING}`;
+// of side padding; with an error, a 2 px boundary in danger-icon; disabled,
+// as by the checkbox that gives its value from another record instead, at
+// 60 % opacity, as a disabled button is (docs/design-system.md, Forms).
+const CONTROL = `rounded-md border border-border-strong bg-surface px-4 text-15 text-fg data-disabled:opacity-60 data-invalid:border-2 data-invalid:border-danger-icon data-invalid:px-3.75 ${FOCUS_RING}`;
 
 interface FieldLabelProps {
   label: string;

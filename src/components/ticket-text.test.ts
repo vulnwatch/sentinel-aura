@@ -1,9 +1,15 @@
 import { expect, test } from "vitest";
-import { ticketDescription, ticketTitle } from "./ticket-text";
+import {
+  textLengthError,
+  ticketDescription,
+  ticketTitle,
+  writtenText,
+} from "./ticket-text";
 
 // The text that represents a Ticket (docs/design-system.md, Ticket Title;
 // Sentinel docs/features/tickets/tickets.md, Title and Description,
-// Precedence): its own text when it has one, otherwise that of its CVE.
+// Precedence): its own text when it has one, otherwise that of its CVE; and
+// the checks of a text that a user writes as the Ticket's own.
 
 const OWN_TITLE = "Fictional heap overflow in fictional-lz4";
 const CVE_TITLE = "Fictional flaw CVE-2099-0012";
@@ -60,3 +66,56 @@ test.each([
 ])("describes a Ticket by %s", (_, description, cve, expected) => {
   expect(ticketDescription({ description, cve })).toBe(expected);
 });
+
+test.each([
+  ["an empty text", ""],
+  ["spaces", "   "],
+  ["tabs and line breaks", "\t\n\r\n"],
+  ["a no-break space and an ideographic space", "\u00a0\u3000"],
+])("takes %s as no text", (_, value) => {
+  expect(writtenText(value)).toBeUndefined();
+});
+
+test("keeps a text as typed, with its surrounding whitespace, which Sentinel stores without trimming it", () => {
+  expect(writtenText(" A fictional title\n")).toBe(" A fictional title\n");
+});
+
+test.each([
+  ["a title of 256 characters", "title", "a".repeat(256), undefined],
+  [
+    "a title of 257 characters",
+    "title",
+    "a".repeat(257),
+    "Enter at most 256 characters.",
+  ],
+  [
+    "a title of 256 emoji, of two UTF-16 code units each",
+    "title",
+    "😀".repeat(256),
+    undefined,
+  ],
+  [
+    "a title of 257 emoji",
+    "title",
+    "😀".repeat(257),
+    "Enter at most 256 characters.",
+  ],
+  [
+    "a description of 4,096 characters",
+    "description",
+    "a".repeat(4096),
+    undefined,
+  ],
+  [
+    "a description of 4,097 characters",
+    "description",
+    "a".repeat(4097),
+    "Enter at most 4,096 characters.",
+  ],
+  ["a description of 4,096 emoji", "description", "😀".repeat(4096), undefined],
+] as const)(
+  "checks the length of %s by code point, as Sentinel counts it",
+  (_, member, value, error) => {
+    expect(textLengthError(member, value)).toBe(error);
+  },
+);

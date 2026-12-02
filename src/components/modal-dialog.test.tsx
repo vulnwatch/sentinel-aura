@@ -6,6 +6,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { Button } from "./button";
+import { CheckboxField } from "./checkbox";
 import { FramedTable, type TableColumn } from "./data-table";
 import { DateField } from "./date-field";
 import {
@@ -15,6 +16,7 @@ import {
   type DialogError,
 } from "./modal-dialog";
 import { RadioGroupField } from "./radio-group";
+import { TextField } from "./text-field";
 
 // A dialog centered over the page and a confirmation (docs/design-system.md,
 // Dialogs; docs/behaviors.md, Confirmation), in the light theme.
@@ -665,5 +667,47 @@ test.each([
     // of the day could have set.
     await nextFrames();
     expect(screen.getByRole("dialog").elements()).toHaveLength(1);
+  },
+);
+
+test.each([
+  ["while it is enabled, to the field", false, "textbox"],
+  [
+    "while the checkbox after it disables it, to that checkbox",
+    true,
+    "checkbox",
+  ],
+] as const)(
+  "gives the focus as it opens to the first control that is not disabled: for a field that comes first in its content %s",
+  async (_, disabled, role) => {
+    const screen = await render(
+      <ModalDialog
+        isOpen
+        onClose={() => undefined}
+        width="form"
+        title="Fictional title"
+        buttons={<Button>Cancel</Button>}
+      >
+        <FirstFieldFocus>
+          <Form>
+            <TextField label="Title" isDisabled={disabled} />
+            <CheckboxField
+              description="A fictional title of another record."
+              isSelected={disabled}
+              onChange={() => undefined}
+            >
+              Use the other title
+            </CheckboxField>
+          </Form>
+        </FirstFieldFocus>
+      </ModalDialog>,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Fictional title" });
+    const control =
+      role === "textbox"
+        ? dialog.getByRole("textbox", { name: "Title" })
+        : dialog.getByRole("checkbox", { name: "Use the other title" });
+    await expect.element(control).toHaveFocus();
   },
 );

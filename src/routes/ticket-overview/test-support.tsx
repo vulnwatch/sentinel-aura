@@ -232,6 +232,8 @@ export interface Stub {
   // or of its severity, or a rerun of its convergence, given the last segment
   // of its path, such as reopen or priority, and its body.
   ticketChange: (action: string, body: unknown) => Response | Promise<Response>;
+  // The response to Update Ticket, given its body.
+  update: (body: unknown) => Response | Promise<Response>;
 }
 
 // Answers the read of the signed-in user, an analyst who maintains no
@@ -244,7 +246,8 @@ export interface Stub {
 // without any, the search of the directory, Grant and Revoke Access, Assign
 // Ticket, Add Package to Ticket, by default an addition of
 // fictional-openssl, the search of the maintained packages, by default
-// without any, the changes of Actions (ticketChangeResponse), and the reads
+// without any, the changes of Actions (ticketChangeResponse), Update Ticket,
+// by default with SNTL-12 as Get Ticket returns it by default, and the reads
 // of Audit log, and returns the spy, whose calls name the requests.
 export function stubTicket(fields: Partial<Stub> = {}) {
   const stub: Stub = {
@@ -271,6 +274,7 @@ export function stubTicket(fields: Partial<Stub> = {}) {
     addPackage: () => packageAdditionResponse(),
     maintainedPackages: () => maintainedPackagesPage([]),
     ticketChange: ticketChangeResponse,
+    update: () => ticketResponse(fictionalTicketDetail()),
     ...fields,
   };
   return stubApi((request) => {
@@ -337,6 +341,9 @@ export function stubTicket(fields: Partial<Stub> = {}) {
         request.path.slice(`${TICKET}/`.length),
         request.body,
       );
+    }
+    if (request.path === TICKET && request.method === "PATCH") {
+      return stub.update(request.body);
     }
     if (request.path.startsWith(`${TICKETS}/`)) {
       return stub.ticket();
