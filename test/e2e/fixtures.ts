@@ -243,9 +243,10 @@ const REQUEST_ID =
 // of an error (src/components/reference.tsx), which Playwright masks in the
 // reference screenshots: Sentinel generates one for each request. A
 // stylesheet cannot find them by their text, as MASKS_STYLE finds the dates,
-// and each shows in a message, which shows above the content of the page
-// (docs/design-system.md, Messages; Main Content). Each takes the same width
-// in every run, in the monospace font of a reference.
+// and Playwright draws each mask above everything, so a reference shows an
+// identifier only where nothing covers it, such as in a dialog
+// (docs/conventions.md, End-to-End Tests). Each takes the same width in every
+// run, in the monospace font of a reference.
 function requestIds(page: Page): Locator {
   return page.getByText(REQUEST_ID);
 }

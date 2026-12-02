@@ -621,15 +621,16 @@ that needs it; content of another kind needs a new row first.
   screen (`docs/design-system.md`, Dialogs; Detail Screens), and within what
   clips it, such as a table that scrolls, so that it hides nothing else that
   the reference shows. The page therefore paints the masks of the dates and
-  of the avatars itself, in their places; a region that only its text finds,
-  such as the identifier of a request or a version, which shows in a message
-  or a dialog, above the content of the screen, has its mask drawn over the
-  screenshot, in the same color. `expectScreenshot` of `fixtures.ts` takes every reference, with
-  these masks and widths. The widths and the masks that the page paints come
-  from stylesheets of the CSS object model, which the policy allows
-  (`docs/architecture.md`, Security Headers), and set nothing that moves an
-  element or the focus; the page returns to its own style once the
-  screenshot is taken.
+  of the avatars itself, in their places, with a style that moves neither an
+  element nor the focus. A region that a stylesheet cannot select, such as
+  the identifier of a request, which only its text finds, or a version, has
+  its mask drawn over the screenshot, above everything, in the same color,
+  so a reference shows such a region only where nothing covers it.
+  `expectScreenshot` of `fixtures.ts` takes every reference, with these
+  masks and widths. The widths and the masks that the page paints come from
+  stylesheets of the CSS object model, which the policy allows
+  (`docs/architecture.md`, Security Headers), and the page returns to its
+  own style once the screenshot is taken.
 - A test that changes no data that a screen shows takes the references of
   the dataset as loaded; its own sign-in, which changes only the sessions and
   the time of last sign-in of its user, is not such a change. It runs before
