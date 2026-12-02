@@ -615,11 +615,22 @@ that needs it; content of another kind needs a new row first.
   moves: the text of a date changes in width with the day and the month of
   the run, so each date takes, for the screenshot alone, a fixed width of at
   least its widest text, and a version is masked with the value of its
-  description list, whose width does not depend on it. `expectScreenshot` of
-  `fixtures.ts` takes every reference, with these masks and widths. The
-  widths come from a stylesheet of the CSS object model, which the policy
-  allows (`docs/architecture.md`, Security Headers), and the page returns to
-  its own style once the screenshot is taken.
+  description list, whose width does not depend on it. A mask hides only
+  what its region shows: it lies beneath what covers the region, such as a
+  dialog with its overlay, a popover, or the compact heading of a detail
+  screen (`docs/design-system.md`, Dialogs; Detail Screens), and within what
+  clips it, such as a table that scrolls, so that it hides nothing else that
+  the reference shows. The page therefore paints the masks of the dates and
+  of the avatars itself, in their places, with a style that moves neither an
+  element nor the focus. A region that a stylesheet cannot select, such as
+  the identifier of a request, which only its text finds, or a version, has
+  its mask drawn over the screenshot, above everything, in the same color,
+  so a reference shows such a region only where nothing covers it.
+  `expectScreenshot` of `fixtures.ts` takes every reference, with these
+  masks and widths. The widths and the masks that the page paints come from
+  stylesheets of the CSS object model, which the policy allows
+  (`docs/architecture.md`, Security Headers), and the page returns to its
+  own style once the screenshot is taken.
 - A test that changes no data that a screen shows takes the references of
   the dataset as loaded; its own sign-in, which changes only the sessions and
   the time of last sign-in of its user, is not such a change. It runs before

@@ -186,16 +186,53 @@ export async function expectAttentionCounts(page: Page, needinfo: boolean) {
   }
 }
 
-// The generated avatars that the page shows, which the reference screenshots
-// mask: the dataset does not fix the users' ids, from which they are
-// generated (docs/conventions.md, End-to-End Tests). No dataset user has a
-// profile picture, which would need no mask. An avatar is hidden from
-// assistive technologies, so it has no role or name to find it by; a
-// generated avatar is the only picture of the page with the view box of 6 by
-// 6 units that src/components/avatar.tsx draws it in.
-function avatars(page: Page): Locator {
-  return page.locator('svg[viewBox="0 0 6 6"]');
-}
+// The color of every mask of a reference screenshot, Playwright's default,
+// which the masks that the page paints itself share (MASKS_STYLE).
+const MASK_COLOR = "#FF00FF";
+
+// The style of the regions that change from one load of the dataset to the
+// next while a reference is taken: the page paints each in MASK_COLOR itself,
+// in its place, so that each mask lies beneath what covers its region, such as
+// a dialog with its overlay, a popover, or the compact heading of a detail
+// screen (docs/design-system.md, Dialogs; Detail Screens), and is clipped
+// where its container clips the region; a mask of Playwright would show above
+// them all, at the box of its element (docs/conventions.md, End-to-End Tests).
+// Its corners are square, as those of a mask of Playwright are. No property
+// that it sets moves anything or the focus: what it hides stays visible to the
+// browser, at no opacity, since the browser moves the focus away from an
+// element that becomes hidden, such as the focused day of a calendar.
+//
+// The dates and times: the dataset computes them from the instant of its load
+// (Sentinel docs/features/platform/example-dataset.md, Time Base). A date and
+// time shows in a time element (src/components/date-time.tsx), at its fixed
+// width (DATE_TIMES_STYLE); a date field shows a date in its parts, each a
+// spinbutton of a type, day, month, or year, unless it shows its placeholder;
+// and a calendar shows the current month by default, in its heading and in its
+// days, which take the same room in every month.
+//
+// The generated avatars: the dataset does not fix the users' ids, from which
+// they are generated (same document, Users). No dataset user has a profile
+// picture, which would need no mask. A generated avatar is the only picture of
+// the page with the view box of 6 by 6 units that src/components/avatar.tsx
+// draws it in.
+const MASKS_STYLE = `
+  time,
+  [role="spinbutton"][data-type]:not([data-placeholder]),
+  [role="application"] header h2 {
+    color: transparent;
+    background: ${MASK_COLOR};
+    border-radius: 0;
+  }
+  [role="application"] div:has(> table),
+  svg[viewBox="0 0 6 6"] {
+    background: ${MASK_COLOR};
+    border-radius: 0;
+  }
+  [role="application"] div:has(> table) > table,
+  svg[viewBox="0 0 6 6"] > * {
+    opacity: 0;
+  }
+`;
 
 // The identifier of a request as Sentinel generates it, a UUIDv7 (Sentinel
 // docs/api-spec.md, Request Tracing).
@@ -203,24 +240,15 @@ const REQUEST_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The identifiers of the requests that the page shows, each in the reference
-// of an error (src/components/reference.tsx), which the reference
-// screenshots mask: Sentinel generates one for each request. Each takes the
-// same width in every run, in the monospace font of a reference.
+// of an error (src/components/reference.tsx), which Playwright masks in the
+// reference screenshots: Sentinel generates one for each request. A
+// stylesheet cannot find them by their text, as MASKS_STYLE finds the dates,
+// and Playwright draws each mask above everything, so a reference shows an
+// identifier only where nothing covers it, such as in a dialog
+// (docs/conventions.md, End-to-End Tests). Each takes the same width in every
+// run, in the monospace font of a reference.
 function requestIds(page: Page): Locator {
   return page.getByText(REQUEST_ID);
-}
-
-// The dates and times that the page shows, which the reference screenshots
-// mask: the dataset computes them from the instant of its load (same
-// document, Time Base). A date and time shows in a time element
-// (src/components/date-time.tsx); a date field shows a date in its parts,
-// each a spinbutton of a type, day, month, or year, unless it shows its
-// placeholder; and a calendar shows the current month by default, in its
-// heading and in its days, which take the same room in every month.
-function dateTimes(page: Page): Locator {
-  return page
-    .locator("time, [role=spinbutton][data-type]:not([data-placeholder])")
-    .or(page.getByRole("application").locator("header h2, div:has(> table)"));
 }
 
 // The style of the dates while a reference is taken: each takes a fixed
@@ -248,33 +276,36 @@ const DATE_TIMES_STYLE = `
   }
 `;
 
-// The versions that the page shows, in About Sentinel, which the reference
-// screenshots mask: they change from one release of the UI, or of Sentinel,
-// to the next (docs/conventions.md, End-to-End Tests). Each is masked with
-// the value of the description list that holds it, whose width the dialog
-// fixes, so that its mask does not change with the width of the version
-// (docs/design-system.md, Account Menu).
+// The versions that the page shows, in About Sentinel, which Playwright masks
+// in the reference screenshots: they change from one release of the UI, or of
+// Sentinel, to the next (docs/conventions.md, End-to-End Tests). Each is
+// masked with the value of the description list that holds it, whose width
+// the dialog fixes, so that its mask does not change with the width of the
+// version (docs/design-system.md, Account Menu); the dialog shows above the
+// rest of the page.
 function versions(page: Page): Locator {
   return page
     .getByRole("dialog", { name: "About Sentinel" })
     .getByRole("definition");
 }
 
-// Runs an action while the dates of the page have their fixed widths
-// (DATE_TIMES_STYLE), and then gives the page back its own style, so that the
-// test continues, and its checks run, on the page as the UI renders it. The
-// style comes from a stylesheet of the CSS object model, which the policy
-// allows, unlike a style element (docs/architecture.md, Security Headers).
-export async function withFixedDates<T>(
+// Runs an action while the page has the given style, and then gives the page
+// back its own style, so that the test continues, and its checks run, on the
+// page as the UI renders it. The style comes from a stylesheet of the CSS
+// object model, which the policy allows, unlike a style element
+// (docs/architecture.md, Security Headers). It comes after the stylesheets of
+// the page and in no cascade layer, so it prevails over their rules.
+async function withStyle<T>(
   page: Page,
+  style: string,
   action: () => Promise<T>,
 ): Promise<T> {
-  const sheet = await page.evaluateHandle((style) => {
+  const sheet = await page.evaluateHandle((text) => {
     const added = new CSSStyleSheet();
-    added.replaceSync(style);
+    added.replaceSync(text);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, added];
     return added;
-  }, DATE_TIMES_STYLE);
+  }, style);
   try {
     return await action();
   } finally {
@@ -287,53 +318,33 @@ export async function withFixedDates<T>(
   }
 }
 
+// Runs an action while the dates of the page have their fixed widths
+// (DATE_TIMES_STYLE), such as the opening of a popover that takes its place
+// beside a date before a reference, and then gives the page back its own
+// style.
+export async function withFixedDates<T>(
+  page: Page,
+  action: () => Promise<T>,
+): Promise<T> {
+  return withStyle(page, DATE_TIMES_STYLE, action);
+}
+
 // Takes the reference screenshot of the page with the given name, and fails
 // unless it matches (docs/conventions.md, End-to-End Tests). Every reference
-// is taken with it, so that each masks the avatars and the dates, which change
-// from one load of the dataset to the next, with the dates at their fixed
-// widths, the identifiers of the requests, which change with each request,
-// and the versions, which change with each release.
+// is taken with it, so that each masks the dates, at their fixed widths, and
+// the avatars, which change from one load of the dataset to the next and
+// which the page paints beneath what covers them (MASKS_STYLE), and the
+// identifiers of the requests, which change with each request, and the
+// versions, which change with each release, which Playwright masks.
 export async function expectScreenshot(page: Page, name: string) {
-  await withFixedDates(page, async () => {
-    // A date that a popover open above it covers whole, such as one of the
-    // details of a record below the popover of a field, shows nothing of its
-    // own, and its mask would cover the popover instead. React Aria marks a
-    // popover with the side of its trigger on which it opens. So does a date
-    // that the page has scrolled below an element that stays at the top of
-    // the window, such as the compact heading of a detail screen with its
-    // actions (docs/design-system.md, Detail Screens), which sticks there.
-    const dates = dateTimes(page);
-    const shown = await dates.evaluateAll((elements) => {
-      const popovers = [
-        ...document.querySelectorAll("[data-placement]"),
-        ...[...document.querySelectorAll("main *")].filter(
-          (candidate) => getComputedStyle(candidate).position === "sticky",
-        ),
-      ];
-      return elements.flatMap((element, index) => {
-        const box = element.getBoundingClientRect();
-        const covered = popovers.some((popover) => {
-          const over = popover.getBoundingClientRect();
-          return (
-            !popover.contains(element) &&
-            box.left >= over.left &&
-            box.right <= over.right &&
-            box.top >= over.top &&
-            box.bottom <= over.bottom
-          );
-        });
-        return covered ? [] : [index];
+  await withFixedDates(page, () =>
+    withStyle(page, MASKS_STYLE, async () => {
+      await expect(page).toHaveScreenshot(name, {
+        mask: [requestIds(page), versions(page)],
+        maskColor: MASK_COLOR,
       });
-    });
-    await expect(page).toHaveScreenshot(name, {
-      mask: [
-        avatars(page),
-        requestIds(page),
-        versions(page),
-        ...shown.map((index) => dates.nth(index)),
-      ],
-    });
-  });
+    }),
+  );
 }
 
 export const test = base.extend<{ pageChecks: undefined }>({
