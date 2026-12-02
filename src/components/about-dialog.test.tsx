@@ -21,6 +21,7 @@ import {
   stubApi,
   type ApiResponder,
 } from "../test-api";
+import { pointerAwayFrom } from "../test-pointer";
 
 // About Sentinel, which the account menu opens (docs/screen-map.md, Sidebar;
 // docs/design-system.md, Account Menu), at the browser's default text size,
@@ -103,6 +104,87 @@ function accountButton(screen: Screen, over = false) {
         .getByRole("navigation", { name: "Main" })
     : screen.getByRole("navigation", { name: "Main" });
   return sidebar.getByRole("button", { name: "John Doe" });
+}
+
+// How long after it opens a dialog of React Aria takes the focus itself when
+// the focus is then on the body, as React Aria's useDialog does to have
+// VoiceOver read it.
+const DIALOG_REFOCUS_MS = 500;
+
+// Expands the sidebar over the content, holding back the timer with which its
+// dialog takes the focus itself DIALOG_REFOCUS_MS after it opens, and returns
+// the function that runs it, so that a test runs it at the moment that it
+// chooses.
+async function openSidebarHoldingItsFocusTimer(screen: Screen) {
+  const held: (() => void)[] = [];
+  const setTimeout = window.setTimeout.bind(window);
+  const spy = vi.spyOn(window, "setTimeout").mockImplementation(((
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ) => {
+    if (timeout === DIALOG_REFOCUS_MS && typeof handler === "function") {
+      held.push(() => {
+        handler(...args);
+      });
+      return 0;
+    }
+    return setTimeout(handler, timeout, ...args);
+  }) as typeof window.setTimeout);
+  // From the keyboard, with the pointer away from the sidebar, so that no
+  // tooltip that closes as the pointer leaves arms a timer of the same delay.
+  const expand = screen
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("button", { name: "Expand navigation" });
+  await pointerAwayFrom(screen.getByRole("navigation", { name: "Main" }));
+  expand.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect
+    .element(screen.getByRole("dialog", { name: "Navigation" }))
+    .toBeVisible();
+  // The dialog arms it in an effect after it renders, once.
+  await expect.poll(() => held.length).toBe(1);
+  spy.mockRestore();
+  return () => {
+    held[0]?.();
+  };
+}
+
+// The observers of runWhenRemoved, which each test disconnects.
+const observers: MutationObserver[] = [];
+
+afterEach(() => {
+  for (const observer of observers.splice(0)) {
+    observer.disconnect();
+  }
+});
+
+// Runs the action once, right after the element that find returns, once it
+// has shown, leaves the page: in a microtask after the change of the page,
+// before the next frame, in which React Aria returns the focus.
+function runWhenRemoved(find: () => Element | null, action: () => void) {
+  let shown = false;
+  const observer = new MutationObserver(() => {
+    if (find() !== null) {
+      shown = true;
+    } else if (shown) {
+      observer.disconnect();
+      action();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  observers.push(observer);
+}
+
+// The element of a dialog by its title, which names it.
+function dialogTitled(title: string): Element | null {
+  return (
+    [...document.querySelectorAll('[role="dialog"]')].find(
+      (dialog) =>
+        document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")
+          ?.textContent === title,
+    ) ?? null
+  );
 }
 
 // Opens About Sentinel from the account menu, and returns its dialog.
@@ -548,6 +630,34 @@ describe("About Sentinel", () => {
     await expect.element(accountButton(screen, true)).toHaveFocus();
     await expect.element(sidebar).toBeVisible();
   });
+
+  test.each([
+    ["the account menu has left the page, before About opens", "menu"],
+    ["About has left the page, as it closes", "dialog"],
+  ])(
+    "returns the focus to the account button of the sidebar over the content also when the sidebar takes the focus as soon as %s",
+    async (_, gap) => {
+      await page.viewport(1023, 700);
+      stubSession();
+      const screen = await renderApp();
+      const takeFocus = await openSidebarHoldingItsFocusTimer(screen);
+      // The sidebar takes the focus in the frame in which the focus would be
+      // on the body, right after the element leaves the page.
+      runWhenRemoved(
+        gap === "menu"
+          ? () => document.querySelector('[role="menu"]')
+          : () => dialogTitled("About Sentinel"),
+        takeFocus,
+      );
+
+      const dialog = await openAbout(screen, true);
+      await expect.element(dialog).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(accountButton(screen, true)).toHaveFocus();
+    },
+  );
 
   test("closes on a navigation to another screen, with the focus on its heading, and does not open again when the user returns", async () => {
     stubSession();

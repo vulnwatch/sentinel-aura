@@ -1370,7 +1370,14 @@ describe("the outcome of Mark as duplicate…", () => {
     await expect.poll(() => duplicatesReads(spy)).toBe(reads.duplicates + 1);
     await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
     expect(leftInvalidated(EVENTS)).toBe(true);
-    expect(leftInvalidated(TICKETS)).toBe(true);
+    // The read of the Ticket list that the user saw, not the suggestions of
+    // Original, a read of the same path that the field sends once the user
+    // pauses typing, which can be while the change is in progress: read
+    // again after the change while the dialog was open, it is no longer to be
+    // read again once it closes.
+    expect(client.getQueryState([TICKETS, { page: 1 }])?.isInvalidated).toBe(
+      true,
+    );
   });
 
   test("shows the outcome of a change that ends after the user left the screen in the message area, naming the Ticket, without asking to discard the original", async () => {
