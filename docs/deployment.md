@@ -124,16 +124,17 @@ of the locked dependency set, development dependencies included; each fails on
 any finding. Each is tried again, as a download of an image is (Workflow
 Conventions, Downloads of images), when it fails with an error that the
 registry or the network causes, such as a response that is not JSON or a
-`5xx`, and never after a finding. `UI Checks` runs it, as a blocking step before its other checks,
-only when the run can change or ship the locked dependency set: a pull request
-or push that changes `package.json`, `package-lock.json`, or `.npmrc`, a
-release-please pull request, a manual run, or a run whose changed files cannot
-be determined. `scripts/dependency-audit-scope.sh` takes that decision;
-locally, `scripts/ci.sh ui-checks` takes it as for a pull request. Other
-changes skip the audit, so a vulnerability disclosed against an unchanged
-lockfile reaches the repository as a Dependabot alert and a fix (Dependency
-Updates) rather than as a failure of unrelated work, while a dependency
-change cannot merge with a known vulnerability.
+`5xx`, and never after a finding. `UI Checks` runs it, as a blocking step
+before its other checks, only when the run can change or ship the locked
+dependency set: a pull request or push that changes `package.json`,
+`package-lock.json`, or `.npmrc`, a release-please pull request, a manual run,
+or a run whose changed files cannot be determined.
+`scripts/dependency-audit-scope.sh` takes that decision; locally,
+`scripts/ci.sh ui-checks` takes it as for a pull request. Other changes skip
+the audit, so a vulnerability disclosed against an unchanged lockfile reaches
+the repository as a Dependabot alert and a fix (Dependency Updates) rather
+than as a failure of unrelated work, while a dependency change cannot merge
+with a known vulnerability.
 
 **Image test.** `scripts/image.sh build` runs the production build through
 `scripts/tooling.sh`, then builds the image of `docs/architecture.md`

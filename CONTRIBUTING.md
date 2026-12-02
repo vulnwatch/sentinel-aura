@@ -182,7 +182,9 @@ them on every pull request.
   differing screenshots and a trace of each failed test. In CI, the
   `e2e-results` artifact of the `End-to-End Tests` job holds those of its
   projects, and the log of `UI Checks` shows the failures of the `image`
-  project.
+  project. A failed unit or component test leaves its screenshot under
+  `test-results/vitest/`, which the `ui-test-results` artifact of `UI Checks`
+  holds in CI.
 - Two projects besides the browsers check how the UI is served: `dev-server`,
   which `scripts/dev-env.sh test` runs against the development server, and
   `image`, which `scripts/image.sh test` runs against the UI's image

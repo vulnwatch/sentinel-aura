@@ -272,15 +272,20 @@ cmd_npm() {
     run_container "${mounts[@]}" -- npm "$@"
 }
 
-# The codes of the npm errors that the registry or the network causes, such
-# as a response that is not JSON (FETCH_ERROR) or a 5xx (E500 to E599), each
-# on the line that npm prints for the code of its error.
-readonly REGISTRY_ERROR='^npm error code (FETCH_ERROR|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|E5[0-9]{2})$'
+# The lines that npm prints when a request to the registry fails, for an
+# error of the registry or of the network rather than a finding: the code of
+# the error of `npm audit signatures`, such as a response that is not JSON
+# (FETCH_ERROR) or a 5xx (E500 to E599); and the error of `npm audit`, which
+# prints no code when its request of the advisories fails, whatever the
+# cause, a 4xx included.
+readonly REGISTRY_ERROR='^npm error (code (FETCH_ERROR|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|E5[0-9]{2})|audit endpoint returned an error)$'
 
 # Runs npm with the arguments $@ in a container, and tries it again as
 # retry_download does when it fails with an error of the registry or of the
 # network (REGISTRY_ERROR); any other failure, such as a finding of an audit,
-# fails at once. The output of each attempt is printed once it ends.
+# fails at once. The output of each attempt, which it reads, is printed once
+# the attempt ends, as one stream on stdout, its errors included: nothing
+# reads the output of the audit but the user and the log of CI.
 run_npm_query() {
     local attempt=1 delay="${DOWNLOAD_DELAY}" status output
     while true; do
