@@ -20,6 +20,9 @@ import type {
   ListCompletedPackagesParams,
   ListInProgressPackagesParams,
   ListPendingPackagesParams,
+  ListUserCompletedPackagesParams,
+  ListUserInProgressPackagesParams,
+  ListUserPendingPackagesParams,
   MaintainerTicketWorkResponse,
   MaintainerWorkListResponse,
   ValidationErrorResponse,
@@ -846,6 +849,677 @@ export function useGetTicketPackageWork<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getGetTicketPackageWorkQueryOptions(ticketId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListUserPendingPackagesUrl = (
+  user: string,
+  params?: ListUserPendingPackagesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/users/${encodeURIComponent(String(user))}/packages/pending?${stringifiedParams}`
+    : `/api/v1/users/${encodeURIComponent(String(user))}/packages/pending`;
+};
+
+/**
+ * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's pending packages
+ */
+export const listUserPendingPackages = async (
+  user: string,
+  params?: ListUserPendingPackagesParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<MaintainerWorkListResponse> => {
+  return apiRequest<MaintainerWorkListResponse>(
+    getListUserPendingPackagesUrl(user, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListUserPendingPackagesQueryKey = (
+  user: string,
+  params?: ListUserPendingPackagesParams,
+) => {
+  return [
+    `/api/v1/users/${user}/packages/pending`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListUserPendingPackagesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserPendingPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserPendingPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListUserPendingPackagesQueryKey(user, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listUserPendingPackages>>
+  > = ({ signal }) =>
+    listUserPendingPackages(user, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: user !== null && user !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUserPendingPackages>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListUserPendingPackagesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserPendingPackages>>
+>;
+export type ListUserPendingPackagesQueryError = ErrorType<
+  ErrorResponse | ValidationErrorResponse
+>;
+
+/**
+ * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's pending packages
+ * @route GET /api/v1/users/{user}/packages/pending
+ */
+export function useListUserPendingPackages<
+  TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params: undefined | ListUserPendingPackagesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserPendingPackages>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserPendingPackages>>,
+          TError,
+          Awaited<ReturnType<typeof listUserPendingPackages>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's pending packages
+ * @route GET /api/v1/users/{user}/packages/pending
+ */
+export function useListUserPendingPackages<
+  TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserPendingPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserPendingPackages>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserPendingPackages>>,
+          TError,
+          Awaited<ReturnType<typeof listUserPendingPackages>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's pending packages
+ * @route GET /api/v1/users/{user}/packages/pending
+ */
+export function useListUserPendingPackages<
+  TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserPendingPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserPendingPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's pending packages
+ * @route GET /api/v1/users/{user}/packages/pending
+ */
+export function useListUserPendingPackages<
+  TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserPendingPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserPendingPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListUserPendingPackagesQueryOptions(
+    user,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListUserInProgressPackagesUrl = (
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/users/${encodeURIComponent(String(user))}/packages/in-progress?${stringifiedParams}`
+    : `/api/v1/users/${encodeURIComponent(String(user))}/packages/in-progress`;
+};
+
+/**
+ * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's in-progress packages
+ */
+export const listUserInProgressPackages = async (
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<MaintainerWorkListResponse> => {
+  return apiRequest<MaintainerWorkListResponse>(
+    getListUserInProgressPackagesUrl(user, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListUserInProgressPackagesQueryKey = (
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+) => {
+  return [
+    `/api/v1/users/${user}/packages/in-progress`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListUserInProgressPackagesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserInProgressPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListUserInProgressPackagesQueryKey(user, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listUserInProgressPackages>>
+  > = ({ signal }) =>
+    listUserInProgressPackages(user, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: user !== null && user !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUserInProgressPackages>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListUserInProgressPackagesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserInProgressPackages>>
+>;
+export type ListUserInProgressPackagesQueryError = ErrorType<
+  ErrorResponse | ValidationErrorResponse
+>;
+
+/**
+ * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's in-progress packages
+ * @route GET /api/v1/users/{user}/packages/in-progress
+ */
+export function useListUserInProgressPackages<
+  TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params: undefined | ListUserInProgressPackagesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserInProgressPackages>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserInProgressPackages>>,
+          TError,
+          Awaited<ReturnType<typeof listUserInProgressPackages>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's in-progress packages
+ * @route GET /api/v1/users/{user}/packages/in-progress
+ */
+export function useListUserInProgressPackages<
+  TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserInProgressPackages>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserInProgressPackages>>,
+          TError,
+          Awaited<ReturnType<typeof listUserInProgressPackages>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's in-progress packages
+ * @route GET /api/v1/users/{user}/packages/in-progress
+ */
+export function useListUserInProgressPackages<
+  TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserInProgressPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's in-progress packages
+ * @route GET /api/v1/users/{user}/packages/in-progress
+ */
+export function useListUserInProgressPackages<
+  TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserInProgressPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserInProgressPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListUserInProgressPackagesQueryOptions(
+    user,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListUserCompletedPackagesUrl = (
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/users/${encodeURIComponent(String(user))}/packages/completed?${stringifiedParams}`
+    : `/api/v1/users/${encodeURIComponent(String(user))}/packages/completed`;
+};
+
+/**
+ * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's completed packages
+ */
+export const listUserCompletedPackages = async (
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<MaintainerWorkListResponse> => {
+  return apiRequest<MaintainerWorkListResponse>(
+    getListUserCompletedPackagesUrl(user, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListUserCompletedPackagesQueryKey = (
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+) => {
+  return [
+    `/api/v1/users/${user}/packages/completed`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListUserCompletedPackagesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserCompletedPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListUserCompletedPackagesQueryKey(user, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listUserCompletedPackages>>
+  > = ({ signal }) =>
+    listUserCompletedPackages(user, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: user !== null && user !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUserCompletedPackages>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListUserCompletedPackagesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listUserCompletedPackages>>
+>;
+export type ListUserCompletedPackagesQueryError = ErrorType<
+  ErrorResponse | ValidationErrorResponse
+>;
+
+/**
+ * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's completed packages
+ * @route GET /api/v1/users/{user}/packages/completed
+ */
+export function useListUserCompletedPackages<
+  TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params: undefined | ListUserCompletedPackagesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserCompletedPackages>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserCompletedPackages>>,
+          TError,
+          Awaited<ReturnType<typeof listUserCompletedPackages>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's completed packages
+ * @route GET /api/v1/users/{user}/packages/completed
+ */
+export function useListUserCompletedPackages<
+  TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserCompletedPackages>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUserCompletedPackages>>,
+          TError,
+          Awaited<ReturnType<typeof listUserCompletedPackages>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's completed packages
+ * @route GET /api/v1/users/{user}/packages/completed
+ */
+export function useListUserCompletedPackages<
+  TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserCompletedPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
+ * @summary List another user's completed packages
+ * @route GET /api/v1/users/{user}/packages/completed
+ */
+export function useListUserCompletedPackages<
+  TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  user: string,
+  params?: ListUserCompletedPackagesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listUserCompletedPackages>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListUserCompletedPackagesQueryOptions(
+    user,
+    params,
+    options,
+  );
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
