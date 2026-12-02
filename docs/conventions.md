@@ -517,14 +517,14 @@ that needs it; content of another kind needs a new row first.
   every constraint that the document publishes for it, which
   `src/test-contract.ts` reads. A change of the pinned Sentinel version that
   changes or adds a constraint of such an input then fails the test, and the
-  change that follows it also checks the message that states the constraint,
-  such as the words that describe a pattern (`docs/deployment.md`,
-  Dependency Updates, Sentinel version). A constraint that Sentinel states
-  only in a description, such as the range of `n` in a request-body
-  `SNTL-{n}`, or the grammar of a username or an API key name, which Sentinel
-  checks after it trims and lowercases the value, has a hand-written check
-  that names its Sentinel section and, for a value that Sentinel normalizes,
-  normalizes the input in the same way first.
+  pull request that updates the constant also reviews the message that
+  states the constraint, such as the words that describe a pattern
+  (`docs/deployment.md`, Dependency Updates, Sentinel version). A constraint
+  that Sentinel states only in a description, such as the range of `n` in a
+  request-body `SNTL-{n}`, or the grammar of a username or an API key name,
+  which Sentinel checks after it trims and lowercases the value, has a
+  hand-written check that names its Sentinel section and, for a value that
+  Sentinel normalizes, normalizes the input in the same way first.
 - The tests of code that maps or branches on a value of a response enum, or
   that handles an error code or status specifically, also cover a value of
   that enum, or an error code and a status, that the contract of the pinned

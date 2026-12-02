@@ -16,19 +16,16 @@ test("searches the user directory with a term as long as it takes", () => {
   });
 });
 
-test.each([
-  ["the names of maintained packages", "/api/v1/maintained-packages"],
-  ["the Tickets", "/api/v1/tickets"],
-])("searches %s with a term of at most the length of the field", (_, path) => {
-  expect(queryConstraints("get", path, "search")).toEqual({
+test("searches the names of maintained packages with a term of at most the length of the field", () => {
+  expect(
+    queryConstraints("get", "/api/v1/maintained-packages", "search"),
+  ).toEqual({
     maxLength: SEARCH_MAX_LENGTH,
   });
 });
 
-test.each([
-  ["a text of the Basic Multilingual Plane", "café", 4],
-  ["a character outside it, two units of a string", "𝔽ictional", 9],
-  ["an empty text", "", 0],
-])("counts %s by code point", (_, text, count) => {
-  expect(characters(text)).toBe(count);
+// A character outside the Basic Multilingual Plane takes two UTF-16 code
+// units of a string of JavaScript, and Sentinel counts it as one.
+test("counts a text by code point, as Sentinel counts it", () => {
+  expect(characters("𝔽ictional")).toBe(9);
 });

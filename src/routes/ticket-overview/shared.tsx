@@ -33,8 +33,9 @@ export const DETAILS_ANCHOR = "details";
 export const SOURCES_ANCHOR = "sources";
 export const PARTICIPANTS_ANCHOR = "participants";
 
-// The largest page of List Tickets (Sentinel docs/api-spec.md, Pagination):
-// the details show at most this many duplicates, and how many more there are.
+// The largest page of List Tickets, as the pinned OpenAPI document publishes
+// it (Sentinel docs/api-spec.md, Pagination): the details show at most this
+// many duplicates, and how many more there are.
 const DUPLICATES_PAGE = 100;
 
 // The parameters of the read of the duplicates of a Ticket: the visible
