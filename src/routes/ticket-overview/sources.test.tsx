@@ -19,6 +19,7 @@ import {
   requestsTo,
   sourcesResponse,
   ticketResponse,
+  unauthorized,
   urlOf,
 } from "../../test-api";
 import {
@@ -971,11 +972,10 @@ describe("the sources of the CVE", () => {
     // read of the signed-in user that Sign in sends included, with a 401.
     let session = true;
     stubTicket({
-      user: () =>
-        session ? OTHER_USER : errorResponse(401, "AUTH_NOT_AUTHENTICATED"),
+      user: () => (session ? OTHER_USER : unauthorized()),
       refetch: () => {
         session = false;
-        return errorResponse(401, "AUTH_NOT_AUTHENTICATED");
+        return unauthorized();
       },
     });
     const { screen } = await renderSources();
