@@ -112,16 +112,23 @@ async function expectOverviewShown(page: Page) {
   }
 }
 
-// Where the target of an anchor lies: "shown" at the bottom of the heading
-// row, as the window scrolls it below what stays at the top, whose height the
-// page takes as its scroll padding; the heading row, which the page scrolls
-// from the top, then becomes the compact heading, which is shorter by the
-// margin below it (src/components/detail-screen.tsx), so the target lies
-// below the compact heading by at most that margin. Also "shown" further
-// below while the page has scrolled to its end, as far as the window could
-// scroll it. Otherwise "elsewhere", such as when the page scrolled before a
-// part above the target showed all its data (docs/design-system.md, Main
-// Content). Runs in the page.
+// Where the target of an anchor lies: "shown" right below the compact
+// heading, as the window scrolls it below what stays at the top, whose height
+// the page takes as its scroll padding. The page scrolls from its top, where
+// the heading row is full; once scrolled, the row becomes the compact heading,
+// which keeps the room of the full row with a margin below it
+// (src/components/detail-screen.tsx), so the target then lies that margin
+// below it. Also "shown" further below while the page has scrolled to its
+// end, as far as the window could scroll it. Otherwise "elsewhere", such as
+// when the page scrolled before a part above the target showed all its data
+// (docs/design-system.md, Main Content). Runs in the page.
+//
+// The compact heading has no role or name of its own: it is the element that
+// sticks to the top of the window around the tabs of the screen, which the
+// tab list finds, so this check reads the structure of the page, a trade-off
+// against the rule that tests find elements as users do
+// (docs/conventions.md, Tests). It fails, rather than passes, when that
+// structure changes.
 function targetPlacement(id: string): "shown" | "elsewhere" {
   const target = document.getElementById(id);
   if (target === null) {
@@ -130,17 +137,20 @@ function targetPlacement(id: string): "shown" | "elsewhere" {
   const root = document.documentElement;
   const padding =
     Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-  let heading = document.querySelector('[role="tablist"]');
-  while (heading !== null && getComputedStyle(heading).position !== "sticky") {
-    heading = heading.parentElement;
+  let compactHeading = document.querySelector('[role="tablist"]');
+  while (
+    compactHeading !== null &&
+    getComputedStyle(compactHeading).position !== "sticky"
+  ) {
+    compactHeading = compactHeading.parentElement;
   }
-  const shorter =
-    heading === null
+  const margin =
+    compactHeading === null
       ? 0
-      : Number.parseFloat(getComputedStyle(heading).marginBottom) || 0;
+      : Number.parseFloat(getComputedStyle(compactHeading).marginBottom) || 0;
   const below = target.getBoundingClientRect().top - padding;
   const atEnd = window.scrollY >= root.scrollHeight - window.innerHeight - 1;
-  return (below >= -1 && below <= shorter + 1) || (below > 0 && atEnd)
+  return Math.abs(below - margin) <= 1 || (below > 0 && atEnd)
     ? "shown"
     : "elsewhere";
 }

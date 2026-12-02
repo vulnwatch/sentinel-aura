@@ -65,19 +65,6 @@ function fromTop(locator: Locator): number {
   return Math.abs(boxOf(locator).top);
 }
 
-// Whether an element lies where the window shows the target of an anchor:
-// within half a pixel of the top of the window, or of the bottom of the
-// compact heading, whose height the page takes as its scroll padding
-// (src/components/fixed-top.ts); or below it while the page has scrolled to
-// its end, as far as the window could scroll it.
-function showsAsTarget(locator: Locator): boolean {
-  const root = document.documentElement;
-  const padding = Number.parseFloat(getComputedStyle(root).scrollPaddingTop);
-  const top = boxOf(locator).top - (Number.isNaN(padding) ? 0 : padding);
-  const atEnd = window.scrollY >= root.scrollHeight - window.innerHeight - 1;
-  return Math.abs(top) <= 0.5 || (top > 0 && atEnd);
-}
-
 // The parts of Overview that the target of an anchor waits for besides the
 // duplicates and the work of the signed-in user, which these tests do not
 // read, by the name of their region, each with what it shows once its read
@@ -91,9 +78,9 @@ const READ_PARTS = {
 };
 
 // Waits until each part of Overview whose read the test does not hold back
-// shows what its read gave, and then for two more frames of the page, after
-// which the effect of the commit that showed them has run, such as the one
-// that shows the target of the anchor.
+// shows what its read gave, then for two more frames of the page, after which
+// the effect of the commit that showed them has run, and for the frame that
+// this effect asks for, in which the page shows the target of the anchor.
 async function partsShown(screen: Screen, held?: keyof typeof READ_PARTS) {
   for (const [name, shown] of Object.entries(READ_PARTS)) {
     if (name !== held) {
@@ -101,6 +88,7 @@ async function partsShown(screen: Screen, held?: keyof typeof READ_PARTS) {
     }
   }
   await nextFrames();
+  await new Promise((done) => requestAnimationFrame(done));
 }
 
 describe("the anchor of the URL", () => {
@@ -224,9 +212,24 @@ describe("the anchor of the URL", () => {
     await expect
       .element(region(screen, "CVSS assessments").getByRole("row").nth(1))
       .toBeVisible();
+    // The page is too short for the packages to reach the compact heading,
+    // so the window scrolls it to its end, below which the packages show.
+    const root = document.documentElement;
     await expect
-      .poll(() => showsAsTarget(region(screen, "Packages")))
-      .toBe(true);
+      .poll(() => window.scrollY)
+      .toBe(root.scrollHeight - window.innerHeight);
+    const tabs = boxOf(screen.getByRole("tab", { name: "Overview" }));
+    expect(boxOf(region(screen, "Packages")).top).toBeGreaterThanOrEqual(
+      tabs.bottom,
+    );
+    await expect
+      .element(
+        region(screen, "Packages").getByRole("heading", {
+          level: 2,
+          name: "Packages",
+        }),
+      )
+      .toBeInViewport();
   });
 
   test.each([
