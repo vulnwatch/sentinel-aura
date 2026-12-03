@@ -30,7 +30,7 @@ import type { UserFields } from "./user";
 // The list of a combobox of users that lists its users at once
 // (docs/design-system.md, Forms), which the assignee picker of a Ticket and a
 // filter of one user among many share (src/components/user-picker.tsx;
-// src/components/user-select.tsx): the users without a term, or those that
+// FilterUserSelect, src/components/filters.tsx): the users without a term, or those that
 // match a term, the choices that come before them, and what shows below
 // them.
 

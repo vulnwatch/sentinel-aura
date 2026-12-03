@@ -55,8 +55,10 @@ export function AssigneeFilter({ selected, onChange }: AssigneeFilterProps) {
   );
   const userId =
     selected === undefined || selected === UNASSIGNED ? undefined : selected;
+  // Read as the field shows, and not again while it stays, when the tab
+  // returns to the foreground (docs/behaviors.md, Loading).
   const chosen = useGetUser(userId ?? "", {
-    query: { enabled: userId !== undefined },
+    query: { enabled: userId !== undefined, refetchOnWindowFocus: false },
   });
   const marked = me === undefined ? undefined : { id: me.id, label: "You" };
 

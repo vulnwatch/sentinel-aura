@@ -16,6 +16,7 @@ import {
   ANALYST,
   ASSIGNEES,
   assigneesPage,
+  client,
   EMBARGO_ANALYST,
   later,
   openFilters,
@@ -346,7 +347,7 @@ describe("the assignee filter", () => {
   });
 
   test("chooses with the arrow keys and Enter from the search field, not with Enter alone as the users of a term arrive, and Escape empties the field, then closes the menu, whose field is empty when it opens again, also after a choice with a term", async () => {
-    stubTickets({
+    const { spy } = stubTickets({
       assignees: (query) =>
         assigneesPage(
           query.get("search") === "ro" ? [ROBERT!] : FICTIONAL_ACTORS,
@@ -407,12 +408,27 @@ describe("the assignee filter", () => {
     await expect.element(menuOf(screen)).not.toBeInTheDocument();
     await expect.element(fieldOf(screen)).toHaveFocus();
 
+    // At once, before the pause of a term has passed: the menu searches no
+    // earlier term.
     await userEvent.keyboard("{Enter}");
     await expect.element(searchOf(screen)).toHaveFocus();
     await expect.element(searchOf(screen)).toHaveValue("");
     await expect
       .element(menuOf(screen).getByRole("option", { name: "Any assignee" }))
       .toBeVisible();
+    await expect
+      .poll(() => optionNames(screen))
+      .toEqual([
+        "Any assignee",
+        "Unassigned",
+        "Ana Garcia @agarcia",
+        "Alice Smith @asmithYou",
+        "Fictional Bot @fictional-botBot",
+        "Robert Lee @rleeInactive",
+      ]);
+    expect(
+      assigneeReads(spy).filter((query) => query.startsWith("search=")),
+    ).toEqual(["search=ro&per_page=20"]);
   });
 
   test("shows the user that the URL names, from Get User, the loading indicator while it loads, and applies the filter meanwhile", async () => {
@@ -428,15 +444,14 @@ describe("the assignee filter", () => {
     await expect
       .element(fieldOf(screen).getByRole("progressbar", { name: "Loading" }))
       .toBeVisible();
-    user.resolve(
-      jsonResponse(200, {
-        data: fictionalDirectoryUser({
-          id: ALICE_ID,
-          username: "asmith",
-          full_name: "Alice Smith",
-        }),
+    const alice: UserDirectoryResponse = {
+      data: fictionalDirectoryUser({
+        id: ALICE_ID,
+        username: "asmith",
+        full_name: "Alice Smith",
       }),
-    );
+    };
+    user.resolve(jsonResponse(200, alice));
     await expect
       .element(fieldOf(screen))
       .toHaveAccessibleName("Alice Smith @asmith You Assignee");
@@ -489,6 +504,55 @@ describe("the assignee filter", () => {
 
     await fieldOf(screen).click();
     await expect.poll(() => assigneeReads(spy)).toHaveLength(2);
+  });
+
+  test("reads the user that the field shows as the popover of the filters opens, and not again when the tab returns to the foreground", async () => {
+    const { spy } = stubTickets({
+      directoryUser: (user) =>
+        directoryUser(FICTIONAL_ACTORS.find(({ id }) => id === user)),
+    });
+    const { screen } = await renderApp(`/tickets?assignee=${ANA?.id}`);
+    await openFilters(screen);
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Ana Garcia @agarcia Assignee");
+
+    await returnToForeground();
+    await nextFrames();
+    await expect.poll(() => client.isFetching()).toBe(0);
+
+    expect(userReads(spy)).toEqual([`/api/v1/users/${ANA?.id}`]);
+  });
+
+  test("scrolls its users beneath the search field in a menu shorter than they are", async () => {
+    const twenty = Array.from({ length: 20 }, (_, index) => ({
+      id: `00000000-0000-0000-0000-0000000001${String(index).padStart(2, "0")}`,
+      username: `user${String(index).padStart(2, "0")}`,
+      full_name: `Fictional User ${String(index).padStart(2, "0")}`,
+      active: true,
+      bot: false,
+      avatar_url: null,
+    }));
+    stubTickets({ assignees: () => assigneesPage(twenty, { total: 63 }) });
+    const { screen } = await renderApp("/tickets");
+    await openMenu(screen);
+    const last = menuOf(screen).getByRole("option", {
+      name: "Fictional User 19 @user19",
+    });
+    await expect.element(last).toBeInTheDocument();
+    const list = menuOf(screen).element();
+    expect(getComputedStyle(list).overflowY).toBe("auto");
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+
+    last.element().scrollIntoView({ block: "nearest" });
+
+    await expect
+      .poll(() => last.element().getBoundingClientRect().bottom)
+      .toBeLessThanOrEqual(list.getBoundingClientRect().bottom);
+    // The search field stays above the list, in sight.
+    const field = searchOf(screen).element().getBoundingClientRect();
+    expect(field.bottom).toBeLessThanOrEqual(list.getBoundingClientRect().top);
+    expect(field.top).toBeGreaterThanOrEqual(0);
   });
 
   test("is removed by Clear filters", async () => {
