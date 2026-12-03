@@ -233,8 +233,10 @@ describe("the address", () => {
 
       const { router } = await renderUser(path);
 
+      // Once the router has shown the address with the username, whose path
+      // the focus follows.
       await expect
-        .poll(() => router.state.location.href)
+        .poll(() => router.state.resolvedLocation?.href)
         .toBe("/users/agarcia");
       await nextFrames();
       expect(document.activeElement).toBe(document.body);
