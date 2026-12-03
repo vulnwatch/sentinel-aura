@@ -213,31 +213,6 @@ Landing; Ticket List Views; Attention Summary).
   A filter with several values matches a Ticket that has any of them, and the
   filters and the search together match a Ticket that each of them matches
   (Sentinel `docs/api-spec.md`, Filtering; Enum Filter Validation).
-
-  **Assignee** is a filter of one user among many (`docs/design-system.md`,
-  Lists; Forms), the first of the popover. Its menu offers, while no term is
-  typed, Any assignee, which removes the filter, and Unassigned, which also
-  finds the Tickets without an assignee in Resolved, Ignored, and
-  Duplicated, which the Unassigned view leaves out; then, after a line, the
-  users of List Ticket Assignees, `GET /api/v1/tickets/assignees`: those who
-  are the current assignee of a Ticket that the user can see, in any status,
-  each once, by username, an inactive user and a bot account with their
-  labels, and the signed-in user, in their place, with the label You
-  (Sentinel `docs/features/tickets/tickets.md`, List Ticket Assignees;
-  `docs/design-system.md`, Labels). It reads the first 20 as the menu opens,
-  without a term, and those that match from 2 characters, with `search`,
-  each time the menu opens and for each term, and not when the tab returns
-  to the foreground (`docs/behaviors.md`, Loading). Its field shows the
-  value that applies: Any assignee, Unassigned, or the user in the full form
-  with the username and the labels, from Get User,
-  `GET /api/v1/users/{user}` with the `id`, since the users that the menu
-  lists need not hold them, as after a reload or from a shared link (Sentinel
-  `docs/features/identity/user-management.md`, Get User), read as the
-  popover of Filters opens and not again while it stays open. While that
-  read loads, the field shows the loading indicator, and when it fails, such as
-  for an `id` that names no user, "Unknown user" in `fg-muted`; the list
-  applies the filter meanwhile, and an `id` that names no user matches no
-  Ticket (Sentinel `docs/api-spec.md`, User Identifier Resolution).
   Ignore reason is a filter of its own, which no status needs, and checking a
   reason changes no other filter: with a status other than Ignored, it
   matches no Ticket of that status, and the list says that none match the
@@ -248,6 +223,34 @@ Landing; Ticket List Views; Attention Summary).
   an Ignored Ticket (`docs/screens/ticket.md`, Content, Details); the rows
   do not show it, so that the Status column keeps its width from one page to
   the next and leaves its room to the other columns.
+
+  **Assignee** is a filter of one user among many (`docs/design-system.md`,
+  Lists; Forms), the first of the popover. Its menu holds the search field
+  "Search users", and offers, while the field is empty, Any assignee, which
+  removes the filter, and Unassigned, which also finds the Tickets without
+  an assignee in New, Resolved, Ignored, and Duplicated, which the
+  Unassigned view leaves out; then, after a line, the users of List Ticket
+  Assignees, `GET /api/v1/tickets/assignees`: those who are the current
+  assignee of a Ticket that the user can see, in any status, each once, by
+  username, an inactive user and a bot account with their labels, and the
+  signed-in user, in their place, with the label You (Sentinel
+  `docs/features/tickets/tickets.md`, List Ticket Assignees;
+  `docs/design-system.md`, Labels). It reads the first 20 as the menu opens,
+  without a term, and those that match from 2 characters, with `search`,
+  each time the menu opens and for each term, and not when the tab returns
+  to the foreground (`docs/behaviors.md`, Loading). Its field shows the
+  value that applies: Any assignee, Unassigned, or the user in the full form
+  with the username and the labels. The user comes from Get User,
+  `GET /api/v1/users/{user}` with the `id`, since the users that the menu
+  lists need not hold the user that applies, as after a reload or from a
+  shared link (Sentinel `docs/features/identity/user-management.md`, Get
+  User). The list reads it with its own data, as it opens with the filter
+  and as the filter changes, so that the field shows the user as the popover
+  opens. While that read loads, such as just after a user is chosen in the
+  menu, the field shows the loading indicator, and when it fails, such as
+  for an `id` that names no user, "Unknown user" in `fg-muted`; the list
+  applies the filter meanwhile, and an `id` that names no user matches no
+  Ticket (Sentinel `docs/api-spec.md`, User Identifier Resolution).
 - The table of the Tickets of the view, "Tickets" for assistive
   technologies, from List Tickets with the filters of the view, the search
   and the filters that the user applied, the sorting, the page, and
@@ -475,8 +478,9 @@ Creation; Title and Description; Create Ticket):
   arrive, and are marked by the progress bar along the top edge of the frame
   once the new rows take longer than 300 milliseconds (`docs/behaviors.md`,
   Loading). The tab of the new view, the search field, the filters, and the
-  sorting of the header show the new state at once; the rows of another view
-  keep the sorting of their own. The focus stays where it was, and once the
+  sorting of the header show the new state at once, the user of Assignee
+  once Get User answers (Content); the rows of another view keep the
+  sorting of their own. The focus stays where it was, and once the
   new rows show, assistive technologies announce what the list shows:
   "12 Tickets", "21–26 of 26 Tickets" when the list has more than one page,
   or the message of an empty state, also when the words are those of the

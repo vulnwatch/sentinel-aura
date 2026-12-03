@@ -1240,8 +1240,7 @@ A list screen, such as the Ticket list, shows from top to bottom:
      screen reads, such as the actor of the events of a timeline, is a select
      (Forms); a filter of one user among many, such as the assignee of the
      Tickets, a select whose menu holds the combobox of users that lists its
-     users at once, with the values that are not users, such as Unassigned,
-     before them (Forms); and a range of dates two date fields 160 px wide,
+     users at once (Forms); and a range of dates two date fields 160 px wide,
      12 px apart, each named by its end, such as From and To; a select and
      each date field has its name above it in the style of the name of a
      group of checkboxes, 4 px apart. The calendar of the start also disables the
@@ -1654,20 +1653,21 @@ states it, such as that of a Ticket; the other audit logs are tables
   `border` line, as a group of options: without a term at once, as one of
   the 20, also when they are not among the first 20 by username, and with a
   term when they match. A choice that is not a user, such as Unassign
-  yourself or Unassigned, which its screen document names, comes first in
-  that group while no term is typed, as its name. Its field keeps the term,
+  yourself or Unassigned, which its screen document names, comes first while
+  no term is typed, as its name: in the group of the first user where there
+  is one, and otherwise in a group of its own, apart from the users by a
+  `border` line. Its field keeps the term,
   and the user who holds the field shows as the chosen item of a single
   selection, with `check` (Menus, Popovers, and Tooltips).
 - In the menu of a select, such as a filter of one user among many (Lists),
-  the combobox of users that lists its users at once holds the whole menu:
-  the menu opens below the select, at least as wide as it, with 8 px of
-  padding, its search field at its top, which takes the focus as the menu
-  opens, and its list 8 px below the field, which scrolls beneath it. The
-  select shows the value that applies as its option does, a user in the full
-  form with the username and the labels, and its option is chosen, with
-  `check`. A choice applies and closes the menu, as choosing the value that
-  applies does, without a change. Escape empties the field while it holds a
-  term, then closes the menu, whose field is empty each time it opens.
+  the combobox of users that lists its users at once holds the whole menu
+  (Menus, Popovers, and Tooltips): its search field at the top, which takes
+  the focus as the menu opens, and its list 8 px below the field, which
+  scrolls beneath it. The select shows the value that applies as its option
+  does, a user in the full form with the username and the labels. A choice
+  applies and closes the menu, as choosing the value that applies does,
+  without a change. Escape empties the field while it holds a term, then
+  closes the menu, whose field is empty each time it opens.
 - A combobox that searches other records as the user types, such as the
   names of the packages that SMELT maintains, follows the combobox of users:
   from 2 characters without their surrounding whitespace, after a pause of
