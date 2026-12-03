@@ -139,9 +139,11 @@ Access Grants).
   Content).
 - The rows of the Ticket list lead to it, and so do the original and the
   duplicates in its details. Its CVE ID is not a link: the address of the CVE
-  would lead to this screen (`docs/screen-map.md`, Links Between Areas). Users
-  show without the popover of a user while the UI does not have it
-  (`docs/behaviors.md`, Open Decisions).
+  would lead to this screen (`docs/screen-map.md`, Links Between Areas). A
+  user in the full or the compact form, the assignee, a maintainer, a
+  participant, an access grant, or the actor of an event, opens the popover
+  of the user, whose link leads to their page (`docs/behaviors.md`,
+  Representation of a User).
 
 ## Content
 
@@ -182,11 +184,11 @@ title and the description, and the sources and the
 participants below the package tree. The sources and the participants keep
 their place in the order of the page in both layouts, so they stay, with the
 focus, a refetch in progress, and an open dialog of the access grants, when
-the layout changes. The details move: an open popover of the assignee
-closes, and Edit assignee stays busy in the new place while its assignment
-is in progress; while the dialog of the Coordinated Release Date is open,
-the layout waits until it closes, and then the details move
-(`docs/design-system.md`, Detail Screens).
+the layout changes. The details move: an open popover of Edit assignee, or
+of the user of the assignee, closes, and Edit assignee stays busy in the new
+place while its assignment is in progress; while the dialog of the
+Coordinated Release Date is open, the layout waits until it closes, and then
+the details move (`docs/design-system.md`, Detail Screens).
 
 **Title and description**, the first part of the main column: the one title
 and the one description that represent the Ticket, its own `title` and
@@ -356,7 +358,9 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   maintainer in the full form at the medium size with the username, or
   "Sentinel knows no maintainer of this package." (Sentinel
   `docs/features/packages/package-maintainership.md`, Maintainers in the
-  Package Tree). Users show without a popover (Navigation). For a user who
+  Package Tree). Each maintainer opens the popover of the user over it; a
+  click outside the popover of the user closes it alone, as Escape does, and
+  the focus returns to the maintainer. For a user who
   holds `manage_packages`, the band ends with the menu of the actions of the
   package (Actions).
 - Its tracks are a list below the band, 12 px apart, indented by 12 px on
@@ -551,7 +555,7 @@ edits of its packages, tracks, and Products (Actions; Sentinel
 
 | Term | Value |
 |---|---|
-| Assignee | The assignee in the full form at the small size, or "Unassigned", and, for a user who can change it, Edit assignee at the end of the line (Actions) |
+| Assignee | The assignee in the full form at the small size, which opens the popover of the user, or "Unassigned", and, for a user who can change it, Edit assignee at the end of the line (Actions) |
 | Ignore reason | While the Ticket is Ignored, `ignore_reason` by its name: `not_shipped` Not shipped, `cve_rejected` CVE rejected, `cna_policy` CNA policy, which only Sentinel sets, and `other` Other; a reason that the pinned contract does not list shows as received (Sentinel `docs/features/tickets/tickets.md`, Ignore Reason; `docs/behaviors.md`, Unknown Values) |
 | Coordinated Release Date | While the Ticket is confidential, or while it has a Coordinated Release Date, also after it became non-confidential: the date and time, or an absent value, and, for a user who holds `manage_confidentiality`, Edit Coordinated Release Date at the end of the line (Actions; Sentinel `docs/features/tickets/tickets.md`, Coordinated Release Date) |
 | Deadlines | A line per phase, Triage, Submission, UM, and QA, with its due date and time; the QA line reads "QA, release" while the QA due date is the final release deadline, and a line Release follows it otherwise. The phases before the current phase are in `fg-muted`; the current phase is at weight 600, with the state of its milestone below its date, as `docs/behaviors.md` (Deadlines) words it; the later phases are plain. When the current phase is done, every phase is in `fg-muted`; when it is `null` with due dates, Triage is in `fg-muted` and the other phases are plain; a current phase that the pinned contract does not list marks no phase. Without due dates, an absent value (Sentinel `docs/features/tickets/ticket-deadlines.md`, Null Due Dates; Ticket Current Phase) |
@@ -626,8 +630,9 @@ and is never one; an inactive user is. The participants show as a group of
 users named "Participants" (`docs/design-system.md`, Representation of a
 User): the assignee first, then the others by display name, and by username
 between equal names. Each shows its name in the compact form when it takes
-the focus or the pointer rests on it, such as "Robert Lee (inactive)"
-(`docs/behaviors.md`, Representation of a User). A Ticket without any says
+the focus or the pointer rests on it, such as "Robert Lee (inactive)", and
+opens the popover of the user (`docs/behaviors.md`, Representation of a
+User). A Ticket without any says
 "No participants.".
 
 On a confidential Ticket, Access grants, a quiet button 32 px high with
@@ -645,7 +650,9 @@ Dialogs):
   access (Actions);
 - the grants, as a list named "Access grants", in the order of the API, by
   the time of the grant, between `border` lines: each its user in the full
-  form at the medium size with the username and the labels, and below it, in
+  form at the medium size with the username and the labels, which opens the
+  popover of the user over the dialog, closed alone by a click outside it in
+  the dialog, as by Escape, and below it, in
   `text-13`, `fg-muted`, "Granted by", the user who granted it in the name
   form, "on", and the date and time of the grant, such
   as "Granted by Alice Smith on 8 Nov 2026, 13:05"; and, for a user who holds
@@ -950,10 +957,14 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
 - **The events**, grouped by day, each day a level-two heading. Each event
   shows its time, the icon of its kind, or `circle-question-mark` for an
   event type that the pinned contract does not list, and its sentence, which
-  starts with its actor, or System without one (`docs/behaviors.md`,
-  Representation of a User). A user whom an event names only by the username
-  that it recorded, such as the assignee of an `assignment`, shows as `@`
-  and that username, at weight 500, without an avatar or labels. A value of
+  starts with its actor, who opens the popover of the user, or System
+  without one (`docs/behaviors.md`, Representation of a User). A user whom an
+  event names only by the username that it recorded, such as the assignee of
+  an `assignment`, shows as `@` and that username, at weight 500, without an
+  avatar or labels, and opens no popover: Sentinel records the username of
+  the time of the event, which can now belong to another user or to none
+  (Sentinel `docs/features/tickets/ticket-audit-log.md`, Event Type
+  Contract). A value of
   the pinned contract shows by the name that the screen gives it elsewhere,
   as `docs/behaviors.md` (Domain Terms) names it: a Ticket status, a
   severity, a priority, a track status, such as `WONT_FIX` as Won't fix, an
@@ -2235,7 +2246,7 @@ document, Manual-Zone Exception):
   dialog shows the loading indicator in place of the grants until they arrive.
   The dialog of Add SUSE assessment and Edit shows the loading indicator in the
   place of the score until the first outcome of its vector is known (Actions).
-  The popover of the assignee shows its field, Unassign yourself, and the
+  The popover of Edit assignee shows its field, Unassign yourself, and the
   signed-in user at once, from the read of the signed-in user, and the loading
   indicator below them until its other users arrive, and again while the users
   of a new term are read, which the failure of their read replaces with the

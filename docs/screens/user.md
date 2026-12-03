@@ -66,9 +66,9 @@ every user does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
   current username (`docs/screen-map.md`, Sidebar). A user whom a screen
-  shows as a detail of another record opens no popover yet, so it leads to
-  no page (`docs/behaviors.md`, Open Decisions). The page belongs to no entry
-  of the sidebar.
+  shows as a detail of another record leads to the page through the link of
+  the popover of the user (`docs/behaviors.md`, Representation of a User).
+  The page belongs to no entry of the sidebar.
 
 ## Content
 
@@ -94,7 +94,7 @@ Screens):
 | Term | Value |
 |---|---|
 | Email | `email`, as text, not a link: only a web address becomes a link (`docs/behaviors.md`, Links to Other Sites). It breaks where it is longer than its place |
-| Roles | `roles`, in the order of Sentinel, separated by commas, each named in sentence case: Admin, Vulnerability analyst, Restricted analyst (`docs/behaviors.md`, Domain Terms; Sentinel `docs/features/identity/rbac.md`, Role Wire Format; Predefined Roles). A role that the pinned contract does not list shows as received (`docs/behaviors.md`, Unknown Values). A user without roles shows "No roles" in `fg-muted` (`docs/behaviors.md`, Absent Values) |
+| Roles | `roles`, as the roles of a user show (`docs/behaviors.md`, Representation of a User, Roles): Admin, Vulnerability analyst, Restricted analyst (Sentinel `docs/features/identity/rbac.md`, Predefined Roles) |
 
 The username, the display name, the active status, and the bot marker show
 in the heading row. The assignment eligibility of the entry does not show.
@@ -113,9 +113,8 @@ tab.
 
 - `docs/screen-map.md` — Users and Frequent Tasks; Areas and Screens;
   Sidebar; Links Between Areas; Browser History; Contract URLs; Roles
-- `docs/behaviors.md` — Errors; Unknown Values; Links to Other Sites;
-  Loading and Empty States; Accessibility; Wording; Representation of a
-  User; Open Decisions
+- `docs/behaviors.md` — Errors; Links to Other Sites; Loading and Empty
+  States; Accessibility; Wording; Representation of a User
 - `docs/design-system.md` — Labels; Detail Screens; Main Content;
   Representation of a User; Avatar
 - Sentinel `docs/features/identity/user-management.md` — Access Level
@@ -124,5 +123,4 @@ tab.
 - Sentinel `docs/api-spec.md` — User Identifier Resolution; User References
   in Responses
 - Sentinel `docs/conventions.md` — Username Format
-- Sentinel `docs/features/identity/rbac.md` — Role Wire Format; Predefined
-  Roles
+- Sentinel `docs/features/identity/rbac.md` — Predefined Roles

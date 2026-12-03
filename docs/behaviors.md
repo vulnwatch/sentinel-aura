@@ -1045,16 +1045,17 @@ complete profile and its manager, and the signed-in user alike: `id`,
   (`docs/design-system.md`, Profile Picture). The browser loads the picture
   from the host that serves it, which receives no URL of the UI's screens
   (`docs/architecture.md`, Security Headers).
-- **Full form.** The avatar followed by the display name. The avatar is
-  hidden from assistive technologies, because the name identifies the user.
-  Where users must be told apart exactly, such as in a user picker, the
-  access grants of a Ticket, the page of a user, or the screens of
-  Administration, the username follows the display name, as `@` and the
-  username, such as `@jdoe`, before the labels; the account menu and the
-  heading of the page of a user show it on a line of its own, below the name
-  and its labels (`docs/design-system.md`, Account Menu; Representation of a
-  User). In these places it shows also when it is the display name, so that
-  it is always found in the same place and never taken for a name.
+- **Full form.** The avatar followed by the display name. The avatar is hidden
+  from assistive technologies, because the name identifies the user. Where
+  users must be told apart exactly, such as in a user picker, the access
+  grants of a Ticket, the page of a user, or the screens of Administration,
+  the username follows the display name, as `@` and the username, such as
+  `@jdoe`, before the labels; the account menu and the heading of the page of
+  a user show it on a line of its own, below the name and its labels, and the
+  popover of a user on a line of its own between the name and the labels
+  (`docs/design-system.md`, Account Menu; Representation of a User). In these
+  places it shows also when it is the display name, so that it is always found
+  in the same place and never taken for a name.
 - **Compact form.** The avatar alone, in a link, a button, or another
   interactive element without room for the name. The display name is its
   accessible name and shows in a tooltip on hover and on keyboard focus, also
@@ -1085,8 +1086,8 @@ complete profile and its manager, and the signed-in user alike: `id`,
   the labels together, so that its accessible name is the display name
   followed by the username where it shows and by the labels. The popover
   shows the avatar, the display name, the username, the labels, and, from the
-  user's directory entry, their roles, named as Domain Terms names them, or
-  "No roles" (Sentinel `docs/features/identity/user-management.md`, Get User).
+  user's directory entry, their roles (Roles; Sentinel
+  `docs/features/identity/user-management.md`, Get User).
   Its avatar, display name, username, and labels are together one link to
   the user's page, User (`docs/screen-map.md`, Areas and Screens), its only
   control, whose accessible name is the display name followed by the
@@ -1104,6 +1105,14 @@ complete profile and its manager, and the signed-in user alike: `id`,
   alone, as it closes the calendar of a date field in Filters
   (`docs/design-system.md`, Lists). `docs/design-system.md` (Representation
   of a User) defines how the button and the popover look.
+- **Roles.** A place that shows the roles of a user, such as the popover of
+  a user or the page of a user, shows them in the order in which Sentinel
+  returns them, by their values (Sentinel `docs/features/identity/rbac.md`,
+  Role Wire Format), each named as Domain Terms names it, such as
+  "Vulnerability analyst", and a role that the pinned contract does not list
+  as received (Unknown Values); a user without roles shows "No roles", the
+  precise name of the absence (Absent Values). `docs/design-system.md`
+  (Representation of a User) defines how they look.
 - **Link to the user.** A user who is the record of a row, as in Users of
   Administration (`docs/screen-map.md`, Areas and Screens), is a link to
   their page instead, without a popover, as the identifier of a record that
@@ -1143,18 +1152,7 @@ complete profile and its manager, and the signed-in user alike: `id`,
 
 ## Open Decisions
 
-A decision that is not taken yet is listed here, with who takes it, and every
-design that depends on it waits for it; so is a behavior of this document that
-does not take effect yet, with what it waits for and how the screens show
-meanwhile.
-
-- **The popover of a user.** A user whom a screen shows as a detail of
-  another record opens the popover of the user, which links to their page,
-  User (Representation of a User; `docs/screen-map.md`, Areas and Screens;
-  Links Between Areas), and the UI does not have the popover yet. Until it
-  has it, it does not take effect: a user shows in the full, the compact, or
-  the name form without a popover, and the compact form names the user in its
-  tooltip (`docs/design-system.md`, Representation of a User), so a user
-  whom a screen shows as a detail of another record leads to no page. The
-  change that builds the popover adds it wherever a user shows, and this
-  entry is then removed.
+No decision is open. A decision that is not taken yet is listed here, with
+who takes it, and every design that depends on it waits for it; so is a
+behavior of this document that does not take effect yet, with what it waits
+for and how the screens show meanwhile.

@@ -2005,7 +2005,7 @@ states it, such as that of a Ticket; the other audit logs are tables
 `docs/behaviors.md` (Representation of a User) defines what shows for a user.
 This section defines the dimensions of its three sizes, where each is used,
 where the labels show, a group of users, the heading of the page of a user,
-and the popover of a user.
+the popover of a user, and the roles of a user.
 
 | Size | Avatar | Use |
 |---|---|---|
@@ -2018,26 +2018,29 @@ and the popover of a user.
   follows, as `@` and the username (`docs/behaviors.md`, Representation of a
   User), it comes after a space, in `fg-muted` at weight 400, or, in the
   account menu and the heading of the page of a user, on a line of its own
-  below the name and its labels (Account Menu; Heading of the page of a
-  user). The `@` sets it apart from the name without relying on color, also
-  for an inactive user, whose name is in `fg-muted` too. In running text,
-  such as the sentence of an event (Timelines), the name stands on the
-  baseline of the text around it, and the avatar is centered on the line, as
-  the dot of a severity is (Severity); elsewhere, the name and the labels are
-  centered on the avatar, except in the account menu and the heading of the
-  page of a user, whose two lines are (Account Menu; Heading of the page of
-  a user).
+  below the name and its labels (Account Menu; Heading of the page of a user),
+  and in the popover of a user on a line of its own between the name and the
+  labels (Popover of a user). The `@` sets it apart from the name without
+  relying on color, also for an inactive user, whose name is in `fg-muted`
+  too. In running text, such as the sentence of an event (Timelines), the name
+  stands on the baseline of the text around it, and the avatar is centered on
+  the line, as the dot of a severity is (Severity); elsewhere, the name and
+  the labels are centered on the avatar, except in the account menu and the
+  heading of the page of a user, whose two lines are, and in the popover of a
+  user, whose three lines are (Account Menu; Heading of the page of a user;
+  Popover of a user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
-  where it follows the name. An inactive user's name is in `fg-muted`, and
-  its avatar is the generated one, in gray (Avatar). Where the place is too
-  narrow, only the name, with the username that follows it, ends with an
-  ellipsis, unless a table, the account menu, the heading of the page of a
-  user, the popover of a user, the explanation of a priority, or the
-  description list of a popover wraps it (Tables; Account Menu; Heading of
-  the page of a user; Popover of a user; Priority, Explanation; Menus,
-  Popovers, and Tooltips); the labels always show. A name that ends with an
-  ellipsis shows whole in the popover of its user where it opens one, such as
-  at a zoom of 400 %, and in the account menu for the account button.
+  where it follows the name, or, in the popover of a user, stands on the line
+  below the username (Popover of a user). An inactive user's name is in
+  `fg-muted`, and its avatar is the generated one, in gray (Avatar). Where the
+  place is too narrow, only the name, with the username that follows it, ends
+  with an ellipsis, unless a table, the account menu, the heading of the page
+  of a user, the popover of a user, the explanation of a priority, or the
+  description list of a popover wraps it (Tables; Account Menu; Heading of the
+  page of a user; Popover of a user; Priority, Explanation; Menus, Popovers,
+  and Tooltips); the labels always show. A name that ends with an ellipsis
+  shows whole in the popover of its user where it opens one, such as at a zoom
+  of 400 %, and in the account menu for the account button.
 - **Compact form:** the avatar alone in its control, with the tooltip of its
   name, also where it opens the popover of its user (below).
 - **Group of users:** the users of a group, such as the participants of a
@@ -2082,11 +2085,14 @@ and the popover of a user.
   the name and the username wrapping instead of ending with an ellipsis, so
   that the popover shows them whole; the link has the focus ring around
   them, with a 6 px radius. Then a `border` line 12 px below, and 12 px
-  below the line the roles, separated by commas, in `fg`. While the
-  directory entry loads, the loading indicator (Loading) takes the place of
-  the roles, and its failure line, in `fg-muted`, does when the read fails.
-  It has no email and no action, so that it stays short
+  below the line the roles (Roles). While the directory entry loads, the
+  loading indicator (Loading) takes the place of the roles, and its failure
+  line, in `fg-muted`, does when the read fails. It has no email and no action, so that it stays short
   (`docs/behaviors.md`, Representation of a User).
+- **Roles:** separated by commas, in the style of the text around them, and
+  "No roles" in `fg-muted` (`docs/behaviors.md`, Representation of a User,
+  Roles). They are text, not labels, so that they read as values rather than
+  as states of the user.
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the

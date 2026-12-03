@@ -54,6 +54,7 @@ import { Message } from "../../components/message";
 import { userOptionText } from "../../components/options";
 import { dataShown, PartRead } from "../../components/read-view";
 import { displayName, User } from "../../components/user";
+import { UserButton } from "../../components/user-popover";
 import { UserComboBox } from "../../components/user-combobox";
 import { ticketRecord } from "../ticket";
 
@@ -381,7 +382,7 @@ function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
     <li className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2">
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex min-w-0">
-          <User user={grant.user} size="medium" withUsername />
+          <UserButton user={grant.user} size="medium" withUsername />
         </div>
         <p className="mt-0.5 text-13 text-fg-muted">
           Granted by <User user={grant.granted_by} withAvatar={false} /> on{" "}
@@ -535,10 +536,12 @@ export function AccessGrantsDialog({
       return;
     }
     focused.current = undefined;
+    // Revoke access, the one button of the line outside its user, who opens
+    // the popover of the user.
     const next = list.current
       ?.querySelectorAll(":scope > li")
       .item(line.index)
-      ?.querySelector("button");
+      ?.querySelector<HTMLElement>(":scope > button");
     (next ?? field.current)?.focus();
   }, [grants]);
   // A Ticket found no longer confidential while the dialog is open: the
