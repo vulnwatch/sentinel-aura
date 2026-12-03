@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.14.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.13.0...v0.14.0) (2026-12-03)
+
+
+### Features
+
+* create a Ticket from the Ticket list ([#374](https://github.com/vulnwatch/sentinel-aura/issues/374)) ([0952782](https://github.com/vulnwatch/sentinel-aura/commit/0952782cbbc24afb19104e3b2ff51271baab92a2))
+* **deps:** pin Sentinel 0.30.0 ([#369](https://github.com/vulnwatch/sentinel-aura/issues/369)) ([4f6cb3a](https://github.com/vulnwatch/sentinel-aura/commit/4f6cb3a8b14dcc125dba7d99f05bb4cb17d1aef7))
+* **deps:** pin Sentinel 0.31.0 ([#393](https://github.com/vulnwatch/sentinel-aura/issues/393)) ([1914a7d](https://github.com/vulnwatch/sentinel-aura/commit/1914a7d2e2a8092e51bb1bc4fb2387b24e1937ec))
+* edit the Ticket's own title and description ([#377](https://github.com/vulnwatch/sentinel-aura/issues/377)) ([4ca6dbd](https://github.com/vulnwatch/sentinel-aura/commit/4ca6dbdc9c25568c470461cc8599486f81c9c752))
+* filter the Ticket list by assignee ([#394](https://github.com/vulnwatch/sentinel-aura/issues/394)) ([2555305](https://github.com/vulnwatch/sentinel-aura/commit/25553053a85738f94ee8c2f949b71c56a1c563c5))
+* show the Ticket's own title and description ([#375](https://github.com/vulnwatch/sentinel-aura/issues/375)) ([1126a53](https://github.com/vulnwatch/sentinel-aura/commit/1126a53ff30fa359ea330a6e460c4b749a4b1bc5)), closes [#371](https://github.com/vulnwatch/sentinel-aura/issues/371)
+
+
+### Bug Fixes
+
+* announce messages while a dialog, menu, or popover is open ([#352](https://github.com/vulnwatch/sentinel-aura/issues/352)) ([d550d2c](https://github.com/vulnwatch/sentinel-aura/commit/d550d2c75ac7d0979f42e18b0de28e6f2061c6e7)), closes [#228](https://github.com/vulnwatch/sentinel-aura/issues/228)
+* **deps:** update cross-spawn to fix GHSA-ghv9-86vm-4v8m ([#382](https://github.com/vulnwatch/sentinel-aura/issues/382)) ([9bd3b65](https://github.com/vulnwatch/sentinel-aura/commit/9bd3b65b77a295de5aed4db03194d4e2a16de1e1))
+* float the message area over the content so the page stays still ([#357](https://github.com/vulnwatch/sentinel-aura/issues/357)) ([bc9eb0d](https://github.com/vulnwatch/sentinel-aura/commit/bc9eb0d29123a72fa4b1b8988194f880c40fb501))
+* return the focus to the account button after About ([#386](https://github.com/vulnwatch/sentinel-aura/issues/386)) ([6657552](https://github.com/vulnwatch/sentinel-aura/commit/6657552b89f905ddfa58d3b734946eed248cb412))
+* show the target of an anchor once the parts show their data ([#384](https://github.com/vulnwatch/sentinel-aura/issues/384)) ([49c9603](https://github.com/vulnwatch/sentinel-aura/commit/49c9603f5febb229405951bcbbfc44b8248c7c54))
+
+
+### Dependencies
+
+* **deps:** Update nginx ([#365](https://github.com/vulnwatch/sentinel-aura/issues/365)) ([2981d82](https://github.com/vulnwatch/sentinel-aura/commit/2981d82dc8e940837af1d9fc5e300b7f734737dd))
+
 ## [0.13.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.12.0...v0.13.0) (2026-11-26)
 
 
