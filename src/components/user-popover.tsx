@@ -128,11 +128,13 @@ interface UserButtonProps {
 }
 
 // A user in the full form that opens the popover of the user: the whole
-// representation is the button, in the style of the text around it, its
-// target at least 24 px high, and its name alone has the dotted underline of
-// a name that opens a popover (src/components/user.tsx). Its accessible name
-// is the display name, followed by the username where it shows and by the
-// labels. The popover opens below it and aligned to its start.
+// representation is the button, in the style of the text around it, whose
+// avatar, 24 px at the smallest size, makes its target at least 24 px high
+// without changing the height of its line, and its name alone has the dotted
+// underline of a name that opens a popover (src/components/user.tsx). Its
+// accessible name is the display name, followed by the username where it
+// shows and by the labels. The popover opens below it and aligned to its
+// start.
 export function UserButton({
   user,
   size = "small",
@@ -142,7 +144,7 @@ export function UserButton({
     <DialogTrigger>
       <AriaButton
         aria-label={fullName(user, withUsername)}
-        className={`group inline-flex max-w-full min-w-0 cursor-default rounded py-0.5 text-start align-baseline ${FOCUS_RING}`}
+        className={`group inline-flex max-w-full min-w-0 cursor-default rounded text-start align-baseline ${FOCUS_RING}`}
       >
         <User
           user={user}
