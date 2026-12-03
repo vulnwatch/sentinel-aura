@@ -291,7 +291,7 @@ test("shows the name form without the avatar: the name at the start of its place
 
   await expect.element(screen.getByText("Inactive")).toBeVisible();
   expect(screen.getByRole("region").element().textContent).toBe(
-    "Security ScannerBotInactive",
+    "Security Scanner Bot Inactive",
   );
   expect(name.getBoundingClientRect().left).toBe(row.left);
   // The line of text-14, 20 px, below the 24 px of the small avatar.

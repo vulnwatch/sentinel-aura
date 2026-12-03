@@ -173,7 +173,7 @@ describe("the access grants", () => {
     expect(grantLines(screen)).toEqual([
       `Carol White @cwhiteGranted by Alice Smith on ${formatDateTime(CAROL.granted_at)}`,
       `Emma Green @egreenGranted by Alice Smith on ${formatDateTime(EMMA.granted_at)}`,
-      `Fictional Bot @fictional-botBotGranted by Alice Smith on ${formatDateTime(bot.granted_at)}`,
+      `Fictional Bot @fictional-bot BotGranted by Alice Smith on ${formatDateTime(bot.granted_at)}`,
     ]);
     await expect
       .element(dialog.getByRole("button", { name: /^Revoke access/ }))

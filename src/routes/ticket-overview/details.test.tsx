@@ -114,7 +114,7 @@ describe("the details", () => {
       boxOf(region(screen, "Details")).right,
     );
     expect(valueOf(screen, "Assignee").textContent).toBe(
-      "Alexandra Konstantina Papadopoulou-FictionalInactive",
+      "Alexandra Konstantina Papadopoulou-Fictional Inactive",
     );
   });
 

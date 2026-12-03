@@ -216,7 +216,7 @@ test("opens the maintainers in a popover that takes the focus, each in the full 
       .getByRole("listitem")
       .elements()
       .map((element) => element.textContent),
-  ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghillInactive"]);
+  ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghill Inactive"]);
 
   await userEvent.keyboard("{Escape}");
 

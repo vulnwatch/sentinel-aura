@@ -477,7 +477,7 @@ describe("the popover of a user", () => {
     expect(popover.getByRole("button").elements()).toHaveLength(0);
     // The avatar, the name, the username, and the labels, all in the link.
     expect(link.element().textContent).toBe(
-      "Fictional Bot@fictional-botBotInactive",
+      "Fictional Bot@fictional-bot Bot Inactive",
     );
 
     await userEvent.tab();

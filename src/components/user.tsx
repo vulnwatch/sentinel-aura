@@ -47,12 +47,26 @@ interface LabelsProps {
   user: UserFields;
 }
 
-// The labels of a user after the name: Bot, then Inactive.
+// The labels of a user after the name: Bot, then Inactive. A space precedes
+// each, which the flex container around them does not show, so that the
+// text of the representation reads the label as a word of its own, as the
+// accessible name of a control that holds it does (fullName; WCAG 2.2, 2.5.3
+// Label in Name).
 export function UserLabels({ user }: LabelsProps) {
   return (
     <>
-      {user.bot && <Label>Bot</Label>}
-      {!user.active && <Label>Inactive</Label>}
+      {user.bot && (
+        <>
+          {" "}
+          <Label>Bot</Label>
+        </>
+      )}
+      {!user.active && (
+        <>
+          {" "}
+          <Label>Inactive</Label>
+        </>
+      )}
     </>
   );
 }

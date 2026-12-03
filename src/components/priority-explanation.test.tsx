@@ -462,13 +462,13 @@ test.each([
   [
     "an inactive user with the label Inactive, in fg-muted",
     { ...SETTER, active: false },
-    "Jane DoeInactive",
+    "Jane Doe Inactive",
     FG_MUTED,
   ],
   [
     "a bot account with the label Bot",
     { ...SETTER, bot: true },
-    "Jane DoeBot",
+    "Jane Doe Bot",
     FG,
   ],
   [

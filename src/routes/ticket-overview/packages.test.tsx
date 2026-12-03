@@ -428,7 +428,7 @@ describe("a package", () => {
         .getByRole("listitem")
         .elements()
         .map((element) => element.textContent),
-    ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghillInactive"]);
+    ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghill Inactive"]);
   });
 });
 
@@ -1664,12 +1664,12 @@ describe("a Product", () => {
     [
       "an inactive user with the label Inactive",
       { ...SETTER, active: false },
-      "Alice SmithInactive",
+      "Alice Smith Inactive",
     ],
     [
       "a bot account with the label Bot",
       { ...SETTER, bot: true },
-      "Alice SmithBot",
+      "Alice Smith Bot",
     ],
     [
       "a user without a full name by the username",

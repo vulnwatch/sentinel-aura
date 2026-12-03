@@ -189,7 +189,7 @@ test("makes the actor of an event, in the full form, the button of the popover o
     .getByRole("button", { name: "Alice Smith Bot", exact: true });
   await expect.element(actor).toBeVisible();
   // The actor alone, not the rest of the sentence.
-  expect(actor.element().textContent).toBe("Alice SmithBot");
+  expect(actor.element().textContent).toBe("Alice Smith Bot");
   expect(
     page.elementLocator(system).getByRole("button").elements(),
   ).toHaveLength(0);

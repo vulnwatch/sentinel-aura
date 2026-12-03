@@ -186,8 +186,8 @@ describe("the assignee filter", () => {
         "Unassigned",
         "Ana Garcia @agarcia",
         "Alice Smith @asmithYou",
-        "Fictional Bot @fictional-botBot",
-        "Robert Lee @rleeInactive",
+        "Fictional Bot @fictional-bot Bot",
+        "Robert Lee @rlee Inactive",
       ]);
     for (const name of OPTIONS) {
       await expect
@@ -253,7 +253,7 @@ describe("the assignee filter", () => {
 
     await expect
       .poll(() => optionNames(screen))
-      .toEqual(["Robert Lee @rleeInactive"]);
+      .toEqual(["Robert Lee @rlee Inactive"]);
     expect(assigneeReads(spy)).toEqual([
       "per_page=20",
       "search=ro&per_page=20",
@@ -392,7 +392,7 @@ describe("the assignee filter", () => {
     await userEvent.keyboard("ro");
     await expect
       .poll(() => optionNames(screen))
-      .toEqual(["Robert Lee @rleeInactive"]);
+      .toEqual(["Robert Lee @rlee Inactive"]);
     // Once React Aria has followed the users of the term.
     await nextFrames();
     await userEvent.keyboard("{Enter}");
@@ -422,8 +422,8 @@ describe("the assignee filter", () => {
         "Unassigned",
         "Ana Garcia @agarcia",
         "Alice Smith @asmithYou",
-        "Fictional Bot @fictional-botBot",
-        "Robert Lee @rleeInactive",
+        "Fictional Bot @fictional-bot Bot",
+        "Robert Lee @rlee Inactive",
       ]);
     expect(
       assigneeReads(spy).filter((query) => query.startsWith("search=")),
