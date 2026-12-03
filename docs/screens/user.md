@@ -105,7 +105,9 @@ The read of the user is the read of the page, without which it shows
 nothing, and Overview waits for it (`docs/behaviors.md`, Where Errors Appear;
 Loading): a user who does not exist shows Not found, as every `404` of the
 read of a screen does (`docs/behaviors.md`, Missing and Inaccessible
-Records).
+Records), and a later read of the user that fails, such as when the tab
+returns to the foreground, shows its warning at the top of the panel of the
+tab.
 
 ## Cross-references
 
