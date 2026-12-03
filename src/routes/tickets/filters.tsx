@@ -7,7 +7,9 @@ import { ignoreReasonName } from "../../components/ignore-reason";
 import { Priority } from "../../components/priority";
 import { Severity } from "../../components/severity";
 import { TicketStatus } from "../../components/ticket-status";
+import { AssigneeFilter } from "./assignee-filter";
 import {
+  acceptsAssignee,
   EMBARGO_STATES,
   EMBARGO_VIEW,
   filtersApplied,
@@ -79,10 +81,11 @@ interface TicketFiltersProps {
   onRefine: (change: Partial<TicketListSearch>) => void;
 }
 
-// Filters, with the number of the filters that apply and a group of
-// checkboxes for each filter that the view accepts: the status and the
-// ignore reason in a view whose Tickets have every status, and the embargo in
-// the Embargo view. The ignore reason is a filter of its own, as List Tickets
+// Filters, with the number of the filters that apply and a field for each
+// filter that the view accepts: first the assignee, in a view that shows the
+// Assignee column, then a group of checkboxes for each other filter: the
+// status and the ignore reason in a view whose Tickets have every status, and
+// the embargo in the Embargo view. The ignore reason is a filter of its own, as List Tickets
 // gives it, rather than a part of Ignored: a reason matches only an ignored
 // Ticket, whatever the statuses that apply (Sentinel
 // docs/features/tickets/tickets.md, List Tickets).
@@ -93,6 +96,14 @@ export function TicketFilters({
 }: TicketFiltersProps) {
   return (
     <Filters applied={filtersApplied(search)}>
+      {acceptsAssignee(view) && (
+        <AssigneeFilter
+          selected={search.assignee}
+          onChange={(assignee) => {
+            refine({ assignee });
+          }}
+        />
+      )}
       {view.everyStatus && (
         <>
           <FilterGroup

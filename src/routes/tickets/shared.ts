@@ -18,6 +18,7 @@ import { PHASE_NAMES as REMEDIATION_PHASE_NAMES } from "../../components/phases"
 import {
   LAST_PAGE,
   searchTermParam,
+  userIdParam,
   valueListParam,
   wholeNumberParam,
 } from "../../search-params";
@@ -93,6 +94,10 @@ export const OVERDUE_PHASES = [
 // (Sentinel docs/features/tickets/tickets.md, List Tickets, Embargo filters).
 export const EMBARGO_STATES = ["expired"] as const;
 
+// The value of the assignee filter that matches the Tickets without an
+// assignee (Sentinel docs/features/tickets/tickets.md, List Tickets).
+export const UNASSIGNED = "none";
+
 // The columns by which the user can sort, as the sort search parameter names
 // them.
 const SORT_COLUMNS = [
@@ -136,11 +141,15 @@ export function isSortColumn(column: string): column is SortColumn {
 
 // The search parameters that the Ticket list accepts: a value that it does
 // not accept counts as absent (docs/behaviors.md, Invalid Search Parameters).
+// The assignee is the id of a user, never the username, which can change, or
+// none for the Tickets without an assignee (Sentinel docs/api-spec.md, User
+// Identifier Resolution).
 // A sorting that it does not accept reads as null until acceptedInView
 // (src/routes/tickets.tsx) removes it, so that it removes its order too.
 export const ticketListParams = z.object({
   view: z.enum(QUEUES).optional().catch(undefined),
   search: searchTermParam,
+  assignee: userIdParam(UNASSIGNED),
   status: valueListParam(STATUSES),
   ignore_reason: valueListParam(IGNORE_REASONS),
   embargo: valueListParam(EMBARGO_STATES),
@@ -378,6 +387,13 @@ export const VIEWS: readonly TicketView[] = [
   EMBARGO_VIEW,
 ];
 
+// Whether the view accepts the assignee filter: a view that shows the
+// Assignee column, since a view without it has no assignee or only the
+// signed-in user (docs/screens/ticket-list.md, Content).
+export function acceptsAssignee(view: TicketView): boolean {
+  return view.columns.includes("assignee");
+}
+
 // The view that the view search parameter names, whoever the user is.
 export function viewNamed(id: Queue | undefined): TicketView {
   return VIEWS.find((view) => view.id === id) ?? ALL_VIEW;
@@ -408,7 +424,9 @@ export function pageHref(
 // The search and the filters that the user applied, as List Tickets receives
 // them, and as they read the Tickets of a count of the attention summary.
 // Only a view whose Tickets have every status accepts the status filter, so
-// it never replaces the statuses of a queue; an expired embargo is a
+// it never replaces the statuses of a queue, and only a view without an
+// assignee of its own accepts the assignee filter, so it never replaces the
+// assignee of Unassigned or Assigned to me; an expired embargo is a
 // confidential Ticket whose Coordinated Release Date has passed (Sentinel
 // docs/features/tickets/tickets.md, List Tickets, Embargo filters). An ignore
 // reason matches only an ignored Ticket, whatever the status filter (same
@@ -423,6 +441,7 @@ export function refinementOf(search: TicketListSearch): ListTicketsParams {
     coordinated_release_passed:
       search.embargo?.includes("expired") === true ? true : undefined,
     ...(search.status === undefined ? {} : { status: search.status }),
+    ...(search.assignee === undefined ? {} : { assignee: search.assignee }),
     ignore_reason: search.ignore_reason,
   };
 }
@@ -430,6 +449,7 @@ export function refinementOf(search: TicketListSearch): ListTicketsParams {
 // The number of the filters that apply.
 export function filtersApplied(search: TicketListSearch): number {
   return [
+    search.assignee,
     search.status,
     search.ignore_reason,
     search.embargo,

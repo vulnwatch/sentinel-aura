@@ -158,6 +158,23 @@ export function valueListParam<const T extends readonly [string, ...string[]]>(
     .catch(undefined);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A search parameter that names a user by their id, a UUID, in lower case,
+// never by the username, which can change (Sentinel docs/api-spec.md, User
+// Identifier Resolution), or a keyword that names no user, such as system
+// for the actor of an event or none for a Ticket without an assignee. Any
+// other value counts as absent (docs/behaviors.md, Invalid Search
+// Parameters), and so does the parameter given more than once.
+export function userIdParam(keyword: string) {
+  return z
+    .string()
+    .refine((value) => value === keyword || UUID.test(value))
+    .transform((value) => value.toLowerCase())
+    .optional()
+    .catch(undefined);
+}
+
 // The last page of a list that Sentinel accepts (Sentinel docs/api-spec.md,
 // Pagination), as the pinned OpenAPI document publishes it.
 export const LAST_PAGE = 2_147_483_647;

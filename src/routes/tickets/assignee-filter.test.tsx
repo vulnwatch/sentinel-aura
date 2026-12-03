@@ -1,0 +1,441 @@
+import { describe, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import "../../styles.css";
+import type { UserDirectoryResponse } from "../../api/generated/model";
+import { SEARCH_DELAY_MS } from "../../components/search-combobox";
+import {
+  errorResponse,
+  FICTIONAL_ACTORS,
+  fictionalDirectoryUser,
+  jsonResponse,
+  urlOf,
+  type stubApi,
+} from "../../test-api";
+import {
+  ALL_PAGE,
+  ANALYST,
+  ASSIGNEES,
+  assigneesPage,
+  EMBARGO_ANALYST,
+  later,
+  openFilters,
+  returnToForeground,
+  prepareEachTest,
+  queriesOf,
+  renderApp,
+  type Screen,
+  stubTickets,
+} from "./test-support";
+
+// The assignee filter of the Ticket list (src/routes/tickets/assignee-filter.tsx;
+// docs/screens/ticket-list.md, Content), which offers the users of List
+// Ticket Assignees (Sentinel docs/features/tickets/tickets.md, List Ticket
+// Assignees), at the browser's default text size, in the light theme.
+
+prepareEachTest();
+
+// The users of the default response of List Ticket Assignees, by username:
+// Ana Garcia; Alice Smith, the signed-in analyst; a bot account; and an
+// inactive user.
+const [ANA, , BOT, ROBERT] = FICTIONAL_ACTORS;
+const ALICE_ID = ANALYST.data.id;
+
+// fg-muted in the light theme.
+const FG_MUTED = "rgb(89, 99, 110)";
+
+// The options of the default response, as assistive technologies name them.
+const OPTIONS = [
+  "Any assignee",
+  "Unassigned",
+  "Ana Garcia @agarcia",
+  "Alice Smith @asmith You",
+  "Fictional Bot @fictional-bot Bot",
+  "Robert Lee @rlee Inactive",
+];
+
+// Get User's response for a user of the dataset of the tests.
+function directoryUser(
+  user: (typeof FICTIONAL_ACTORS)[number] | undefined,
+): Response {
+  if (user === undefined) {
+    throw new Error("No such user");
+  }
+  const body: UserDirectoryResponse = {
+    data: fictionalDirectoryUser({
+      ...user,
+      email: `${user.username}@example.com`,
+    }),
+  };
+  return jsonResponse(200, body);
+}
+
+// The field of the assignee filter in the popover of the filters.
+function fieldOf(screen: Screen) {
+  return screen
+    .getByRole("dialog", { name: "Filters" })
+    .getByRole("button", { name: /Assignee$/ });
+}
+
+function menuOf(screen: Screen) {
+  return screen.getByRole("listbox", { name: "Users Assignee" });
+}
+
+function searchOf(screen: Screen) {
+  return screen.getByRole("searchbox", { name: "Search users" });
+}
+
+// The names of the options of the menu, in their order.
+function optionNames(screen: Screen): string[] {
+  return menuOf(screen)
+    .getByRole("option")
+    .elements()
+    .map((option) => option.textContent);
+}
+
+// The reads of List Ticket Assignees, as their queries.
+function assigneeReads(spy: ReturnType<typeof stubApi>): string[] {
+  return spy.mock.calls
+    .map(([input]) => urlOf(input))
+    .filter((url) => url.pathname === ASSIGNEES)
+    .map((url) => url.search.slice(1));
+}
+
+// Opens the popover of the filters and the menu of the assignee filter,
+// and waits until its users show.
+async function openMenu(screen: Screen) {
+  await openFilters(screen);
+  await fieldOf(screen).click();
+  await expect.element(searchOf(screen)).toHaveFocus();
+}
+
+// Waits until the browser has rendered two more frames, after which the
+// field has rendered the term that settled, and a read of it has started.
+async function nextFrames() {
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
+}
+
+describe("the assignee filter", () => {
+  test.each([
+    ["All", ""],
+    ["Analysis", "?view=analysis"],
+    ["Analyzed", "?view=analyzed"],
+    ["Embargo", "?view=embargo"],
+  ])(
+    "comes first in the filters of %s, shows Any assignee, and takes the focus",
+    async (_, search) => {
+      stubTickets({ user: EMBARGO_ANALYST });
+      const { screen } = await renderApp(`/tickets${search}`);
+
+      await openFilters(screen);
+
+      await expect
+        .element(fieldOf(screen))
+        .toHaveAccessibleName("Any assignee Assignee");
+      await expect.element(fieldOf(screen)).toHaveFocus();
+    },
+  );
+
+  test.each([
+    ["New", "?view=new"],
+    ["Unassigned", "?view=unassigned"],
+    ["Assigned to me", "?view=assigned-to-me"],
+  ])(
+    "is not among the filters of %s, whose assignee the view fixes or has none",
+    async (_, search) => {
+      const { spy } = stubTickets();
+      const { screen } = await renderApp(`/tickets${search}`);
+
+      const dialog = await openFilters(screen);
+
+      await expect
+        .element(dialog.getByRole("group", { name: "Severity" }))
+        .toBeVisible();
+      expect(dialog.getByRole("button").elements()).toHaveLength(0);
+      expect(assigneeReads(spy)).toEqual([]);
+    },
+  );
+
+  test("reads the assignees as its menu opens, and lists Any assignee, Unassigned, then the users by username, with their labels, the signed-in user with You", async () => {
+    const { spy } = stubTickets();
+    const { screen } = await renderApp("/tickets");
+    await openFilters(screen);
+    expect(assigneeReads(spy)).toEqual([]);
+
+    await fieldOf(screen).click();
+
+    await expect
+      .poll(() => optionNames(screen))
+      .toEqual([
+        "Any assignee",
+        "Unassigned",
+        "Ana Garcia @agarcia",
+        "Alice Smith @asmithYou",
+        "Fictional Bot @fictional-botBot",
+        "Robert Lee @rleeInactive",
+      ]);
+    for (const name of OPTIONS) {
+      await expect
+        .element(menuOf(screen).getByRole("option", { name, exact: true }))
+        .toBeVisible();
+    }
+    expect(assigneeReads(spy)).toEqual(["per_page=20"]);
+    await expect.element(searchOf(screen)).toHaveFocus();
+    await expect.element(searchOf(screen)).toHaveAttribute("maxlength", "500");
+    // Any assignee applies, and Unassigned and the users stand apart from it
+    // by a line, as a group of options.
+    await expect
+      .element(menuOf(screen).getByRole("option", { name: "Any assignee" }))
+      .toHaveAttribute("aria-selected", "true");
+    expect(menuOf(screen).getByRole("group").elements()).toHaveLength(2);
+  });
+
+  test("says how many more users there are, keeps them for 1 character, and reads those that match from 2, without Any assignee and Unassigned", async () => {
+    const { spy } = stubTickets({
+      assignees: (query) =>
+        query.get("search") === "ro"
+          ? assigneesPage([ROBERT])
+          : query.get("search") === "zz"
+            ? assigneesPage([])
+            : assigneesPage(FICTIONAL_ACTORS, { total: 63 }),
+    });
+    const { screen } = await renderApp("/tickets");
+    await openMenu(screen);
+    await expect
+      .element(
+        screen.getByText("The first 4 of 63 users. Type to find the others."),
+      )
+      .toBeVisible();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    await userEvent.keyboard("r");
+    vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    await nextFrames();
+    expect(assigneeReads(spy)).toEqual(["per_page=20"]);
+    // A term hides the values that are not users.
+    expect(optionNames(screen)).toHaveLength(4);
+
+    await userEvent.keyboard("o");
+    vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    vi.useRealTimers();
+
+    await expect
+      .poll(() => optionNames(screen))
+      .toEqual(["Robert Lee @rleeInactive"]);
+    expect(assigneeReads(spy)).toEqual([
+      "per_page=20",
+      "search=ro&per_page=20",
+    ]);
+
+    await userEvent.fill(searchOf(screen), "zz");
+    await expect.element(screen.getByText("No users match.")).toBeVisible();
+  });
+
+  test("shows the loading indicator while the assignees load, and why they couldn't be read, with Any assignee and Unassigned", async () => {
+    const response = later();
+    stubTickets({ assignees: () => response.promise });
+    const { screen } = await renderApp("/tickets");
+    await openMenu(screen);
+
+    await expect
+      .element(menuOf(screen).getByRole("option", { name: "Unassigned" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    response.resolve(errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION"));
+
+    await expect
+      .element(screen.getByText("You don't have permission to do this."))
+      .toBeVisible();
+    expect(optionNames(screen)).toEqual(["Any assignee", "Unassigned"]);
+  });
+
+  test("applies a user at once, at the first page, as a new entry of the browser history, and shows them in the field from Get User", async () => {
+    const { spy } = stubTickets({
+      directoryUser: (user) =>
+        directoryUser(FICTIONAL_ACTORS.find(({ id }) => id === user)),
+    });
+    const { router, screen } = await renderApp("/tickets?page=2");
+    await openMenu(screen);
+
+    await menuOf(screen)
+      .getByRole("option", { name: "Robert Lee @rlee Inactive" })
+      .click();
+
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe(`/tickets?assignee=${ROBERT?.id}`);
+    expect(router.history.length).toBe(2);
+    await expect
+      .poll(() => queriesOf(spy, "list").at(-1))
+      .toBe(`assignee=${ROBERT?.id}&${ALL_PAGE}`);
+    await expect.element(menuOf(screen)).not.toBeInTheDocument();
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Robert Lee @rlee Inactive Assignee");
+    await expect.element(fieldOf(screen)).toHaveFocus();
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 1 applied" }))
+      .toBeInTheDocument();
+  });
+
+  test("applies Unassigned, removes the filter with Any assignee, and changes nothing when the value that applies is chosen", async () => {
+    const { spy } = stubTickets();
+    const { router, screen } = await renderApp("/tickets");
+    await openMenu(screen);
+
+    await menuOf(screen).getByRole("option", { name: "Unassigned" }).click();
+
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe("/tickets?assignee=none");
+    await expect
+      .poll(() => queriesOf(spy, "list").at(-1))
+      .toBe(`assignee=none&${ALL_PAGE}`);
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Unassigned Assignee");
+
+    await fieldOf(screen).click();
+    await menuOf(screen).getByRole("option", { name: "Unassigned" }).click();
+    await expect.element(menuOf(screen)).not.toBeInTheDocument();
+    await nextFrames();
+    expect(router.history.length).toBe(2);
+
+    await fieldOf(screen).click();
+    await menuOf(screen).getByRole("option", { name: "Any assignee" }).click();
+
+    await expect.poll(() => router.state.location.href).toBe("/tickets");
+    expect(router.history.length).toBe(3);
+    await expect
+      .element(screen.getByRole("button", { name: "Filters", exact: true }))
+      .toBeInTheDocument();
+  });
+
+  test("chooses with the arrow keys and Enter from the search field, and Escape empties the field, then closes the menu, whose field is empty again", async () => {
+    stubTickets();
+    const { router, screen } = await renderApp("/tickets");
+    await openMenu(screen);
+    await expect
+      .element(
+        menuOf(screen).getByRole("option", { name: "Ana Garcia @agarcia" }),
+      )
+      .toBeVisible();
+
+    await userEvent.fill(searchOf(screen), "a");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(searchOf(screen)).toHaveValue("");
+    await expect.element(menuOf(screen)).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    await expect.element(menuOf(screen)).not.toBeInTheDocument();
+    await expect.element(fieldOf(screen)).toHaveFocus();
+    // The popover of the filters stays.
+    await expect
+      .element(screen.getByRole("dialog", { name: "Filters" }))
+      .toBeVisible();
+
+    await userEvent.keyboard("{Enter}");
+    await expect.element(searchOf(screen)).toHaveFocus();
+    await expect
+      .element(
+        menuOf(screen).getByRole("option", { name: "Ana Garcia @agarcia" }),
+      )
+      .toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe(`/tickets?assignee=${ANA?.id}`);
+  });
+
+  test("shows the user that the URL names, from Get User, the loading indicator while it loads, and applies the filter meanwhile", async () => {
+    const user = later();
+    const { spy } = stubTickets({ directoryUser: () => user.promise });
+    const { screen } = await renderApp(`/tickets?assignee=${ALICE_ID}`);
+    await expect
+      .poll(() => queriesOf(spy, "list"))
+      .toEqual([`assignee=${ALICE_ID}&${ALL_PAGE}`]);
+
+    await openFilters(screen);
+
+    await expect
+      .element(fieldOf(screen).getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    user.resolve(
+      jsonResponse(200, {
+        data: fictionalDirectoryUser({
+          id: ALICE_ID,
+          username: "asmith",
+          full_name: "Alice Smith",
+        }),
+      }),
+    );
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Alice Smith @asmith You Assignee");
+    expect(
+      spy.mock.calls
+        .map(([input]) => urlOf(input).pathname)
+        .filter((path) => path.startsWith("/api/v1/users/0")),
+    ).toEqual([`/api/v1/users/${ALICE_ID}`]);
+  });
+
+  test.each([
+    ["names no user", () => errorResponse(404, "USER_NOT_FOUND")],
+    [
+      "cannot be read",
+      () => errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION"),
+    ],
+  ])(
+    "shows Unknown user in fg-muted when the user that the URL names %s, and keeps the filter",
+    async (_, respond) => {
+      const { spy } = stubTickets({ directoryUser: respond });
+      const { router, screen } = await renderApp(
+        `/tickets?assignee=${BOT?.id}`,
+      );
+
+      await openFilters(screen);
+
+      await expect
+        .element(fieldOf(screen))
+        .toHaveAccessibleName("Unknown user Assignee");
+      const unknown = fieldOf(screen).getByText("Unknown user");
+      expect(getComputedStyle(unknown.element()).color).toBe(FG_MUTED);
+      expect(router.state.location.href).toBe(`/tickets?assignee=${BOT?.id}`);
+      expect(queriesOf(spy, "list")).toEqual([
+        `assignee=${BOT?.id}&${ALL_PAGE}`,
+      ]);
+    },
+  );
+
+  test("reads the assignees again each time its menu opens, and not when the tab returns to the foreground", async () => {
+    const { spy } = stubTickets();
+    const { screen } = await renderApp("/tickets");
+    await openMenu(screen);
+    await expect
+      .element(
+        menuOf(screen).getByRole("option", { name: "Ana Garcia @agarcia" }),
+      )
+      .toBeVisible();
+
+    await returnToForeground();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(menuOf(screen)).not.toBeInTheDocument();
+    await returnToForeground();
+    expect(assigneeReads(spy)).toEqual(["per_page=20"]);
+
+    await fieldOf(screen).click();
+    await expect.poll(() => assigneeReads(spy)).toHaveLength(2);
+  });
+
+  test("is removed by Clear filters", async () => {
+    stubTickets();
+    const { router, screen } = await renderApp("/tickets?assignee=none");
+
+    await screen.getByRole("button", { name: "Clear filters" }).click();
+
+    await expect.poll(() => router.state.location.href).toBe("/tickets");
+  });
+});

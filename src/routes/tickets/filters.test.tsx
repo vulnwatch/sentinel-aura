@@ -54,7 +54,7 @@ describe("the filters", () => {
       "the All view",
       "",
       [STATUS_VALUES, IGNORE_REASON_VALUES, ...FILTER_VALUES],
-      "New",
+      "Assignee",
     ],
     [
       "a queue, without the status and the ignore reason filters",
@@ -66,10 +66,10 @@ describe("the filters", () => {
       "the Embargo view, with the status, the ignore reason, and the embargo filters",
       "?view=embargo",
       [STATUS_VALUES, IGNORE_REASON_VALUES, EMBARGO_VALUES, ...FILTER_VALUES],
-      "New",
+      "Assignee",
     ],
   ])(
-    "offer in %s their values, and move the focus to the first",
+    "offer in %s their values, and move the focus to the first field, the assignee where the view accepts it (src/routes/tickets/assignee-filter.test.tsx)",
     async (_, search, filters, first) => {
       stubTickets({ user: EMBARGO_ANALYST });
       const { screen } = await renderApp(`/tickets${search}`);
@@ -88,7 +88,11 @@ describe("the filters", () => {
         }
       }
       await expect
-        .element(groups.first().getByRole("checkbox", { name: first }))
+        .element(
+          first === "Assignee"
+            ? dialog.getByRole("button", { name: /Assignee$/ })
+            : groups.first().getByRole("checkbox", { name: first }),
+        )
         .toHaveFocus();
     },
   );

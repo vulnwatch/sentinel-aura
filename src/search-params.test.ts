@@ -8,6 +8,7 @@ import {
   searchRedirect,
   searchTermParam,
   stringifySearch,
+  userIdParam,
   valueListParam,
   wholeNumberParam,
 } from "./search-params";
@@ -233,6 +234,41 @@ describe("valueListParam", () => {
 
   test("reads a missing parameter as absent", () => {
     expect(schema.parse({}).status).toBeUndefined();
+  });
+});
+
+describe("userIdParam", () => {
+  const schema = z.object({ assignee: userIdParam("none") });
+
+  test.each([
+    ["the keyword", "none", "none"],
+    [
+      "the id of a user",
+      "0000000a-0000-0000-0000-00000000000b",
+      "0000000a-0000-0000-0000-00000000000b",
+    ],
+    [
+      "the id of a user in upper case, in lower case",
+      "0000000A-0000-0000-0000-00000000000B",
+      "0000000a-0000-0000-0000-00000000000b",
+    ],
+  ])("reads %s", (_, value, read) => {
+    expect(schema.parse({ assignee: value }).assignee).toBe(read);
+  });
+
+  test.each([
+    ["a username", "asmith"],
+    ["the keyword in another letter case", "NONE"],
+    ["another keyword", "system"],
+    [
+      "an id with a character that is not hexadecimal",
+      "0000000g-0000-0000-0000-00000000000b",
+    ],
+    ["an id without its hyphens", "0000000a00000000000000000000000b"],
+    ["a repeated value", ["none", "none"]],
+    ["no value", undefined],
+  ])("reads %s as absent", (_, value) => {
+    expect(schema.parse({ assignee: value }).assignee).toBeUndefined();
   });
 });
 

@@ -11,15 +11,12 @@ import {
   SEARCH_MIN_LENGTH,
   useSettledTerm,
 } from "./search-combobox";
+import { LISTED_USERS } from "./user-list";
 
 // A combobox of users (docs/design-system.md, Forms): a field in which the
 // user types part of a name, a username, or an email, with the matching
 // users of the directory listed below it (Sentinel
 // docs/features/identity/user-management.md, List Users).
-
-// The most users that the field lists for a term, the first by username;
-// a longer term narrows them.
-export const LISTED_USERS = 20;
 
 interface UserComboBoxProps {
   // The label above the field.

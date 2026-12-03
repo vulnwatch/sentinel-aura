@@ -11,14 +11,17 @@ import type {
   Capability,
   CurrentUserData,
   CurrentUserResponse,
+  TicketAssigneeListResponse,
   TicketDetail,
   TicketDetailResponse,
+  UserReference,
 } from "../../api/generated/model";
 import { getListTicketsQueryKey } from "../../api/generated/tickets";
 import { createQueryClient } from "../../query-client";
 import { createAppRouter } from "../../router";
 import {
   errorResponse,
+  FICTIONAL_ACTORS,
   FICTIONAL_USER,
   fictionalTicket,
   fictionalTicketDetail,
@@ -36,7 +39,9 @@ import {
 // its reads.
 
 const ME = "/api/v1/users/me";
+const USERS = "/api/v1/users/";
 export const TICKETS = "/api/v1/tickets";
+export const ASSIGNEES = "/api/v1/tickets/assignees";
 export const NEEDINFO = "/api/v1/bugzilla/needinfo-count";
 
 // The address of the Bugzilla search of the needinfo count, on a fictional
@@ -128,6 +133,18 @@ export function createdTicket(fields: Partial<TicketDetail> = {}): Response {
     }),
   };
   return jsonResponse(201, body);
+}
+
+// A page of List Ticket Assignees: the users, of total users.
+export function assigneesPage(
+  users: readonly UserReference[],
+  { total = users.length } = {},
+): Response {
+  const body: TicketAssigneeListResponse = {
+    data: users,
+    meta: { total, page: 1, per_page: 20 },
+  };
+  return jsonResponse(200, body);
 }
 
 // The filters of the views, as the requests send them, for the analyst.
@@ -253,12 +270,17 @@ interface Stub {
   // The response to a read under a Ticket, such as Get Ticket, given its
   // path.
   ticket: (path: string) => Response | Promise<Response>;
+  // The response to List Ticket Assignees, given its query.
+  assignees: Responder;
+  // The response to Get User, given the user of its path.
+  directoryUser: (user: string) => Response | Promise<Response>;
 }
 
 // Answers the read of the signed-in user, the reads of the list, the reads
 // of the counts, the read of the Bugzilla needinfo count, Create Ticket, by
-// default with SNTL-42, and the reads under a Ticket, by default with a
-// 404, as the test sets them, and returns the stub and the spy, whose calls
+// default with SNTL-42, the reads under a Ticket, by default with a 404,
+// List Ticket Assignees, by default with the users who acted on SNTL-12, and
+// Get User, by default with a 404, as the test sets them, and returns the stub and the spy, whose calls
 // name the requests.
 export function stubTickets(fields: Partial<Stub> = {}) {
   const stub: Stub = {
@@ -268,6 +290,8 @@ export function stubTickets(fields: Partial<Stub> = {}) {
     needinfo: () => needinfoCount(),
     create: () => createdTicket(),
     ticket: () => errorResponse(404, "RESOURCE_NOT_FOUND"),
+    assignees: () => assigneesPage(FICTIONAL_ACTORS),
+    directoryUser: () => errorResponse(404, "USER_NOT_FOUND"),
     ...fields,
   };
   const spy = stubApi((request) => {
@@ -276,6 +300,12 @@ export function stubTickets(fields: Partial<Stub> = {}) {
     }
     if (request.path === NEEDINFO) {
       return stub.needinfo();
+    }
+    if (request.path === ASSIGNEES) {
+      return stub.assignees(request.query);
+    }
+    if (request.path.startsWith(USERS)) {
+      return stub.directoryUser(request.path.slice(USERS.length));
     }
     if (request.path === TICKETS && request.method === "POST") {
       return stub.create(request.body);

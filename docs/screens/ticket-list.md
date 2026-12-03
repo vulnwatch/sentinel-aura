@@ -66,6 +66,7 @@ Landing; Ticket List Views; Attention Summary).
   |---|---|---|
   | `view` | `new`, `unassigned`, `analysis`, `analyzed`, `assigned-to-me`, `embargo` | The All view |
   | `search` | The search term, at most 500 characters, without surrounding whitespace and without U+0000, which Sentinel rejects (Sentinel `docs/api-spec.md`, Query Parameter Length Limit; Inadmissible Characters in Request Input) | No search |
+  | `assignee` | The `id` of a user, a UUID in lower case, never the username, which can change, or `none` for the Tickets without an assignee, in the All, Analysis, Analyzed, and Embargo views only (Sentinel `docs/api-spec.md`, User Identifier Resolution) | No filter by assignee |
   | `status` | One or more of `new`, `analysis`, `analyzed`, `resolved`, `ignored`, `duplicated`, in the All and Embargo views only | No filter by status |
   | `ignore_reason` | One or more of `not_shipped`, `cve_rejected`, `cna_policy`, `other`, in the All and Embargo views only | No filter by ignore reason |
   | `embargo` | `expired`, in the Embargo view only: a Coordinated Release Date that has passed | No filter by embargo |
@@ -80,17 +81,21 @@ Landing; Ticket List Views; Attention Summary).
   The URL leaves out a parameter whose value is the one of the last column,
   such as the first page, the sorting of the view, or the first direction of
   the column that sorts the rows.
-- Any other search parameter, a value that the list does not accept, and a
-  parameter other than a filter that the URL gives more than once are
-  removed from the URL in place of the URL in the browser history, before the
-  list reads anything (`docs/behaviors.md`, Invalid Search Parameters). So
-  are a status filter and an ignore reason filter in a view whose statuses
-  its filters fix, an embargo filter outside the Embargo view, and a sorting
+- Any other search parameter, a value that the list does not accept, a
+  parameter other than a filter that the URL gives more than once, and the
+  assignee filter given more than once are removed from the URL in place of
+  the URL in the browser history, before the list reads anything
+  (`docs/behaviors.md`, Invalid Search Parameters). So are a status filter
+  and an ignore reason filter in a view whose statuses its filters fix, an
+  assignee filter in a view without the Assignee column, New, Unassigned,
+  and Assigned to me, whose Tickets have no assignee or the one that their
+  filters fix, an embargo filter outside the Embargo view, and a sorting
   that the list does not accept, such as by a column that the view does not
   show, with its order. A filter keeps the values that it knows, once each,
   in the order of the table above, a search term loses its surrounding
-  whitespace, and a parameter that names the value of the last column, such
-  as `page=1`, is left out, all in place of the URL in the browser history.
+  whitespace, the `id` of an assignee is given in lower case, and a
+  parameter that names the value of the last column, such as `page=1`, is
+  left out, all in place of the URL in the browser history.
   A user who is not shown a view, Assigned to me or Embargo (Access), sees
   the All view for its `view`, and the list removes that parameter in the
   same way once it knows the user, with those that the All view does not
@@ -190,11 +195,13 @@ Landing; Ticket List Views; Attention Summary).
     identifier, the CVE ID, the package names, the external identifiers, the
     Ticket's own title, and the title of the CVE of each Ticket (Sentinel
     `docs/features/tickets/tickets.md`, Search);
-  - Filters, whose popover holds a group of checkboxes for each filter below;
+  - Filters, whose popover holds Assignee, then a group of checkboxes for
+    each other filter below;
   - Clear filters.
 
   | Filter | Values | Of List Tickets |
   |---|---|---|
+  | Assignee, in the views that show the Assignee column | Any assignee, Unassigned, then the users who are the assignee of a Ticket that the user can see | `assignee`: the `id` of the user, or `none` for Unassigned |
   | Status, in the All and Embargo views only | New, Analysis, Analyzed, Resolved, Ignored, Duplicated, each with its mark | `status` (Sentinel `docs/features/tickets/tickets.md`, Statuses) |
   | Ignore reason, in the All and Embargo views only | Not shipped, CVE rejected, CNA policy, Other | `ignore_reason`: a reason matches only an Ignored Ticket (Sentinel `docs/features/tickets/tickets.md`, Ignore Reason; List Tickets) |
   | Embargo, in the Embargo view only | Expired | `coordinated_release_passed=true`: a confidential Ticket whose Coordinated Release Date is at or before the instant at which Sentinel evaluates the read (Sentinel `docs/features/tickets/tickets.md`, List Tickets, Embargo filters) |
@@ -206,6 +213,30 @@ Landing; Ticket List Views; Attention Summary).
   A filter with several values matches a Ticket that has any of them, and the
   filters and the search together match a Ticket that each of them matches
   (Sentinel `docs/api-spec.md`, Filtering; Enum Filter Validation).
+
+  **Assignee** is a filter of one user among many (`docs/design-system.md`,
+  Lists; Forms), the first of the popover. Its menu offers, while no term is
+  typed, Any assignee, which removes the filter, and Unassigned, which also
+  finds the Tickets without an assignee in Resolved, Ignored, and
+  Duplicated, which the Unassigned view leaves out; then, after a line, the
+  users of List Ticket Assignees, `GET /api/v1/tickets/assignees`: those who
+  are the current assignee of a Ticket that the user can see, in any status,
+  each once, by username, an inactive user and a bot account with their
+  labels, and the signed-in user, in their place, with the label You
+  (Sentinel `docs/features/tickets/tickets.md`, List Ticket Assignees;
+  `docs/design-system.md`, Labels). It reads the first 20 as the menu opens,
+  without a term, and those that match from 2 characters, with `search`,
+  each time the menu opens and for each term, and not when the tab returns
+  to the foreground (`docs/behaviors.md`, Loading). Its field shows the
+  value that applies: Any assignee, Unassigned, or the user in the full form
+  with the username and the labels, from Get User,
+  `GET /api/v1/users/{user}` with the `id`, since the users that the menu
+  lists need not hold them, as after a reload or from a shared link (Sentinel
+  `docs/features/identity/user-management.md`, Get User). While that read
+  loads, the field shows the loading indicator, and when it fails, such as
+  for an `id` that names no user, "Unknown user" in `fg-muted`; the list
+  applies the filter meanwhile, and an `id` that names no user matches no
+  Ticket (Sentinel `docs/api-spec.md`, User Identifier Resolution).
   Ignore reason is a filter of its own, which no status needs, and checking a
   reason changes no other filter: with a status other than Ignored, it
   matches no Ticket of that status, and the list says that none match the
@@ -486,9 +517,12 @@ Creation; Title and Description; Create Ticket):
   summary whose read fails shows an en dash, read as "Not available" after the
   name of a view and as "not available" after the name of a count of the
   summary, until a later read of it succeeds; each read of the list reads it
-  again. The screen handles no error code specifically: List Tickets
-  documents only the global responses (Sentinel
-  `docs/features/tickets/tickets.md`, List Tickets), and the
+  again. The menu of Assignee shows the failure of its read in place of its
+  users, and its field "Unknown user" for any failure of Get User (Content).
+  The screen handles no error code specifically: List Tickets and List
+  Ticket Assignees document only the global responses (Sentinel
+  `docs/features/tickets/tickets.md`, List Tickets; List Ticket Assignees),
+  and the
   `503 BUGZILLA_UNAVAILABLE` of Get Bugzilla Needinfo Count, its answer when
   no count from Bugzilla is available, shows Bugzilla needinfo as not
   available, as any other failure of its read does (Sentinel
@@ -533,7 +567,8 @@ Creation; Title and Description; Create Ticket):
   and Description; Severity Resolution; Statuses; Ignore Reason;
   Confidential Tickets (Identifier Disclosure Boundary; Coordinated Release
   Date); PriorityBasis; PriorityEvidence; TicketSummary; List Tickets
-  (Embargo filters); Create Ticket; Reassignment
+  (Embargo filters); List Ticket Assignees; Create Ticket; Reassignment
+- Sentinel `docs/features/identity/user-management.md` — Get User
 - Sentinel `docs/features/tickets/cna.md` — A Curated Policy per CNA
 - Sentinel `docs/features/integrations/bugzilla-needinfo-count.md` — Search
   URL; Get Bugzilla Needinfo Count; Security and Privacy; Known Limitations

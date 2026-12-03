@@ -50,6 +50,7 @@ import {
   searchRedirect,
   searchTermParam,
   stringifySearch,
+  userIdParam,
   valueListParam,
   wholeNumberParam,
 } from "../search-params";
@@ -76,17 +77,10 @@ const LAST_DAY = "9999-12-30";
 // --------------------------------------------------------------------------
 // The search parameters (docs/screens/ticket.md, Navigation).
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // The actor: system, or the id of a user in lower case, never a username,
 // which can change and can be system (Sentinel
 // docs/features/tickets/ticket-audit-log.md, List Ticket Events).
-const actorParam = z
-  .string()
-  .refine((value) => value === "system" || UUID.test(value))
-  .transform((value) => value.toLowerCase())
-  .optional()
-  .catch(undefined);
+const actorParam = userIdParam("system");
 
 // The year, the month, and the day of a date such as 2026-11-08, or
 // undefined for another value.
