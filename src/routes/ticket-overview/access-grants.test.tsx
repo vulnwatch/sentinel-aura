@@ -1078,6 +1078,65 @@ describe("the access grants", () => {
     await expect.element(revokeOf(screen, "Emma Green @egreen")).toHaveFocus();
   });
 
+  test.each([
+    ["who manages them", MANAGER],
+    ["who cannot change them", FICTIONAL_USER],
+  ])(
+    "move the focus to the user of the next grant, for a user %s, when a read removes the grant whose user has it",
+    async (_, user) => {
+      let grants = [CAROL, EMMA];
+      stubTicket({
+        user,
+        ticket: () => confidentialTicket(),
+        grants: () => grantsResponse(grants),
+      });
+      const { screen } = await renderParticipants();
+      await openAccessGrants(screen);
+      const carol = accessGrantsDialog(screen).getByRole("button", {
+        name: "Carol White @cwhite",
+        exact: true,
+      });
+      carol.element().focus();
+      // Meanwhile another analyst revoked it.
+      grants = [EMMA];
+
+      await returnToForeground();
+
+      await expect.element(carol).not.toBeInTheDocument();
+      await expect
+        .element(
+          accessGrantsDialog(screen).getByRole("button", {
+            name: "Emma Green @egreen",
+            exact: true,
+          }),
+        )
+        .toHaveFocus();
+    },
+  );
+
+  test("move the focus to the dialog itself, for a user who cannot change them, when a read removes the last grant while its user has the focus", async () => {
+    let grants = [EMMA, CAROL];
+    stubTicket({
+      user: FICTIONAL_USER,
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse(grants),
+    });
+    const { screen } = await renderParticipants();
+    await openAccessGrants(screen);
+    const carol = accessGrantsDialog(screen).getByRole("button", {
+      name: "Carol White @cwhite",
+      exact: true,
+    });
+    carol.element().focus();
+    // Meanwhile another analyst revoked it.
+    grants = [EMMA];
+
+    await returnToForeground();
+
+    await expect.element(carol).not.toBeInTheDocument();
+    await expect.element(accessGrantsDialog(screen)).toHaveFocus();
+  });
+
   test("keep the grant after Cancel", async () => {
     const spy = stubTicket({
       user: MANAGER,

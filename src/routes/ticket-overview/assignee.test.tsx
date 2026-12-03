@@ -205,6 +205,30 @@ describe("the assignee", () => {
     await expect.element(assignee).toHaveFocus();
   });
 
+  test("moves the focus to the screen's heading when a later read of the Ticket shows it Unassigned while the assignee has the focus", async () => {
+    let shown: TicketDetail["assignee"] = BOB;
+    stubTicket({ ticket: () => assignedTo(shown) });
+    const { screen } = await renderDetails();
+    const assignee = assigneeValue(screen).getByRole("button", {
+      name: "Bob Wilson",
+      exact: true,
+    });
+    await expect.element(assignee).toBeVisible();
+    assignee.element().focus();
+    // Meanwhile another analyst unassigned the Ticket.
+    shown = null;
+
+    await returnToForeground();
+
+    await expect.element(assignee).not.toBeInTheDocument();
+    await expect.element(assigneeValue(screen)).toHaveTextContent("Unassigned");
+    await expect
+      .element(
+        screen.getByRole("heading", { level: 1, name: "SNTL-12", exact: true }),
+      )
+      .toHaveFocus();
+  });
+
   test.each(["new", "analysis", "analyzed", "resolved"] as const)(
     "has a pencil on a Ticket in %s",
     async (status) => {

@@ -137,6 +137,33 @@ describe("the participants", () => {
     await expect.element(participant).toHaveFocus();
   });
 
+  test("move the focus to the screen's heading when a read removes the participant who has it", async () => {
+    let grants = [CAROL];
+    stubTicket({
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse(grants),
+    });
+    const { screen } = await renderParticipants();
+    const carol = participantsGroup(screen).getByRole("button", {
+      name: "Carol White",
+      exact: true,
+    });
+    await expect.element(carol).toBeVisible();
+    carol.element().focus();
+    // Meanwhile another analyst revoked the grant of Carol White.
+    grants = [];
+
+    await returnToForeground();
+
+    await expect.element(carol).not.toBeInTheDocument();
+    expect(participantNames(screen)).toEqual(["Alice Smith"]);
+    await expect
+      .element(
+        screen.getByRole("heading", { level: 1, name: "SNTL-12", exact: true }),
+      )
+      .toHaveFocus();
+  });
+
   test("order users of the same display name by username", () => {
     const namesake = {
       id: "00000000-0000-0000-0000-00000000000b",

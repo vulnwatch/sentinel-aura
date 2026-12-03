@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
-import { useListUsers } from "../api/generated/users";
+import { useGetUser, useListUsers } from "../api/generated/users";
 import { createQueryClient } from "../query-client";
 import {
   directoryUserResponse,
@@ -131,6 +131,13 @@ function stubUsers(
   });
 }
 
+// Waits until the browser has rendered two more frames, after which the
+// effects of the commits before have run, and what they set has rendered.
+async function nextFrames() {
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
+}
+
 // A response that the test gives when it chooses.
 function later() {
   let resolve!: (response: Response) => void;
@@ -145,6 +152,19 @@ function later() {
 function OtherRead() {
   const read = useListUsers();
   return <p>{read.data === undefined ? "Reading" : "Read"}</p>;
+}
+
+interface OtherEntryReadProps {
+  id: string;
+}
+
+// Another read of the directory entry of a user on the screen, Get User by
+// the user's id with the defaults of a read, as the assignee filter of the
+// Ticket list reads its user, which holds the entry in the cache of the
+// query client.
+function OtherEntryRead({ id }: OtherEntryReadProps) {
+  const read = useGetUser(id);
+  return <p>{read.data === undefined ? "Reading the entry" : "Entry read"}</p>;
 }
 
 // Renders the content on a fictional screen, after its heading and a button
@@ -452,6 +472,13 @@ describe("the popover of a user", () => {
         screen.getByRole("button", { name: "Before" }).element().focus();
         await userEvent.tab();
         await expect.element(button).toHaveFocus();
+        // The focus ring on keyboard focus.
+        const ring = getComputedStyle(button.element());
+        expect([
+          ring.outlineStyle,
+          ring.outlineWidth,
+          ring.outlineColor,
+        ]).toEqual(["solid", "2px", FOCUS]);
         await userEvent.keyboard(way);
       }
 
@@ -697,6 +724,9 @@ describe("the roles in the popover of a user", () => {
     await expect
       .element(screen.getByRole("button", { name: "Ana Garcia", exact: true }))
       .toBeVisible();
+    // Once React has run the effects of the render of the button, in which a
+    // read would start.
+    await nextFrames();
     expect(requestsTo(spy, entryPath(ANA))).toBe(0);
 
     const popover = await openPopover(screen, "Ana Garcia", "Ana Garcia");
@@ -844,6 +874,77 @@ describe("the roles in the popover of a user", () => {
       .element(popover.getByText("Vulnerability analyst", { exact: true }))
       .toBeVisible();
     expect(popover.getByRole("status").element().textContent).toBe("");
+  });
+
+  test("show the loading indicator, not the roles of an earlier read that the screen holds, until the read that this opening sent arrives", async () => {
+    const own = later();
+    let reads = 0;
+    const spy = stubUsers((id) => {
+      reads += 1;
+      return reads === 1
+        ? directoryUserResponse({ ...ANA, id, roles: ["admin"] })
+        : own.promise;
+    });
+    const { screen } = await renderScreen(
+      <>
+        <OtherEntryRead id={ANA.id} />
+        <UserButton user={ANA} />
+      </>,
+    );
+    await expect
+      .element(screen.getByText("Entry read", { exact: true }))
+      .toBeVisible();
+
+    const popover = await openPopover(screen, "Ana Garcia", "Ana Garcia");
+
+    await expect
+      .element(popover.getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    expect(popover.getByText("Admin", { exact: true }).elements()).toHaveLength(
+      0,
+    );
+    expect(requestsTo(spy, entryPath(ANA))).toBe(2);
+
+    own.resolve(
+      directoryUserResponse({ ...ANA, roles: ["restricted_analyst"] }),
+    );
+
+    await expect
+      .element(popover.getByText("Restricted analyst", { exact: true }))
+      .toBeVisible();
+    expect(popover.getByRole("progressbar").elements()).toHaveLength(0);
+  });
+
+  test("say that they aren't available when the read that this opening sent fails, although the screen holds an earlier read", async () => {
+    let reads = 0;
+    const spy = stubUsers((id) => {
+      reads += 1;
+      return reads === 1
+        ? directoryUserResponse({ ...ANA, id, roles: ["admin"] })
+        : errorResponse(500, "INTERNAL_ERROR");
+    });
+    const { screen } = await renderScreen(
+      <>
+        <OtherEntryRead id={ANA.id} />
+        <UserButton user={ANA} />
+      </>,
+    );
+    await expect
+      .element(screen.getByText("Entry read", { exact: true }))
+      .toBeVisible();
+
+    const popover = await openPopover(screen, "Ana Garcia", "Ana Garcia");
+
+    await expect
+      .element(popover.getByRole("status"))
+      .toHaveTextContent("The roles aren't available.");
+    expect(popover.getByText("Admin", { exact: true }).elements()).toHaveLength(
+      0,
+    );
+    expect(popover.getByRole("progressbar").elements()).toHaveLength(0);
+    // The read of the opening, sent again twice after a 5xx, as every read
+    // (docs/behaviors.md, Retries and Unconfirmed Changes).
+    expect(requestsTo(spy, entryPath(ANA))).toBe(4);
   });
 
   test("are not read again while the popover is open, also when the tab returns to the foreground", async () => {
