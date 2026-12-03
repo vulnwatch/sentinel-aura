@@ -16,7 +16,6 @@ import {
   ANALYST,
   ASSIGNEES,
   assigneesPage,
-  client,
   EMBARGO_ANALYST,
   later,
   openFilters,
@@ -506,22 +505,33 @@ describe("the assignee filter", () => {
     await expect.poll(() => assigneeReads(spy)).toHaveLength(2);
   });
 
-  test("reads the user that the field shows as the popover of the filters opens, and not again when the tab returns to the foreground", async () => {
+  test("reads the user that the filter names with the list, before the popover of the filters opens, and again for each other user", async () => {
     const { spy } = stubTickets({
       directoryUser: (user) =>
         directoryUser(FICTIONAL_ACTORS.find(({ id }) => id === user)),
     });
     const { screen } = await renderApp(`/tickets?assignee=${ANA?.id}`);
+
+    await expect
+      .poll(() => userReads(spy))
+      .toEqual([`/api/v1/users/${ANA?.id}`]);
     await openFilters(screen);
     await expect
       .element(fieldOf(screen))
       .toHaveAccessibleName("Ana Garcia @agarcia Assignee");
 
-    await returnToForeground();
-    await nextFrames();
-    await expect.poll(() => client.isFetching()).toBe(0);
+    await fieldOf(screen).click();
+    await menuOf(screen)
+      .getByRole("option", { name: "Robert Lee @rlee Inactive" })
+      .click();
 
-    expect(userReads(spy)).toEqual([`/api/v1/users/${ANA?.id}`]);
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Robert Lee @rlee Inactive Assignee");
+    expect(userReads(spy)).toEqual([
+      `/api/v1/users/${ANA?.id}`,
+      `/api/v1/users/${ROBERT?.id}`,
+    ]);
   });
 
   test("scrolls its users beneath the search field in a menu shorter than they are", async () => {

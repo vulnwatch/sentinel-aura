@@ -7,7 +7,7 @@ import { ignoreReasonName } from "../../components/ignore-reason";
 import { Priority } from "../../components/priority";
 import { Severity } from "../../components/severity";
 import { TicketStatus } from "../../components/ticket-status";
-import { AssigneeFilter } from "./assignee-filter";
+import { AssigneeFilter, useAssigneeUser } from "./assignee-filter";
 import {
   acceptsAssignee,
   EMBARGO_STATES,
@@ -94,11 +94,14 @@ export function TicketFilters({
   search,
   onRefine: refine,
 }: TicketFiltersProps) {
+  // Read with the list, before the popover opens (useAssigneeUser).
+  const assigneeUser = useAssigneeUser(search.assignee);
   return (
     <Filters applied={filtersApplied(search)}>
       {acceptsAssignee(view) && (
         <AssigneeFilter
           selected={search.assignee}
+          user={assigneeUser}
           onChange={(assignee) => {
             refine({ assignee });
           }}

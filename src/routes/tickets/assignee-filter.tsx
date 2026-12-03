@@ -27,9 +27,29 @@ const CHOICES: readonly Choice[] = [
   { id: UNASSIGNED, text: "Unassigned", label: "Unassigned" },
 ];
 
+// The id of the user that an assignee filter names, or undefined for none
+// and without a filter.
+function userIdOf(assignee: string | undefined): string | undefined {
+  return assignee === undefined || assignee === UNASSIGNED
+    ? undefined
+    : assignee;
+}
+
+// The read of the user that the assignee filter names, from Get User, which
+// the list sends with its own reads, as it opens with the filter and as the
+// filter changes, so that the field of the filter shows the user as the
+// popover of Filters opens (Sentinel
+// docs/features/identity/user-management.md, Get User).
+export function useAssigneeUser(assignee: string | undefined) {
+  const userId = userIdOf(assignee);
+  return useGetUser(userId ?? "", { query: { enabled: userId !== undefined } });
+}
+
 interface AssigneeFilterProps {
   // The assignee filter that applies: the id of a user, none, or undefined.
   selected: string | undefined;
+  // The read of the user that it names (useAssigneeUser).
+  user: ReturnType<typeof useAssigneeUser>;
   // Applies the assignee filter that the user chooses, or removes it.
   onChange: (assignee: string | undefined) => void;
 }
@@ -39,12 +59,15 @@ interface AssigneeFilterProps {
 // menu opens and for each term, and not when the tab returns to the
 // foreground (Sentinel docs/features/tickets/tickets.md, List Ticket
 // Assignees; docs/behaviors.md, Loading). The signed-in user shows with the
-// label You. The field shows the user that the filter names from Get User,
-// since the users that the menu lists need not hold them, such as after a
-// reload: the loading indicator while it loads, and "Unknown user" in
-// fg-muted when it fails; the list applies the filter meanwhile (Sentinel
-// docs/features/identity/user-management.md, Get User).
-export function AssigneeFilter({ selected, onChange }: AssigneeFilterProps) {
+// label You. The field shows the user that the filter names from Get User
+// (useAssigneeUser), since the users that the menu lists need not hold them,
+// such as after a reload: the loading indicator while it loads, and "Unknown
+// user" in fg-muted when it fails; the list applies the filter meanwhile.
+export function AssigneeFilter({
+  selected,
+  user: chosen,
+  onChange,
+}: AssigneeFilterProps) {
   const me = useSignedInUser();
   const [isOpen, setOpen] = useState(false);
   const users = useUserSearch();
@@ -53,13 +76,7 @@ export function AssigneeFilter({ selected, onChange }: AssigneeFilterProps) {
     { ...(searching ? { search: term } : {}), per_page: LISTED_USERS },
     { query: { enabled: isOpen, gcTime: 0, refetchOnWindowFocus: false } },
   );
-  const userId =
-    selected === undefined || selected === UNASSIGNED ? undefined : selected;
-  // Read as the field shows, and not again while it stays, when the tab
-  // returns to the foreground (docs/behaviors.md, Loading).
-  const chosen = useGetUser(userId ?? "", {
-    query: { enabled: userId !== undefined, refetchOnWindowFocus: false },
-  });
+  const userId = userIdOf(selected);
   const marked = me === undefined ? undefined : { id: me.id, label: "You" };
 
   let value: ReactNode;
