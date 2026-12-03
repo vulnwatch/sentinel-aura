@@ -915,6 +915,128 @@ test.describe("refined by an analyst", () => {
 
     await expectScreenshot(page, "ticket-list-ignore-reason.png");
   });
+
+  test("filters the Tickets by their assignee, an inactive one included, and by Unassigned, in every status", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+    await expectViewCounts(page);
+    await views(page).filter({ hasText: "All" }).click();
+    await expect(page).toHaveURL("/tickets");
+    // Once the counts have arrived, which widen the tabs and the summary, so
+    // that the popover opens below Filters where it stays.
+    await expectAttentionCounts(page, true);
+
+    await page.getByRole("button", { name: "Filters" }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    const field = filters.getByRole("button", { name: /Assignee$/ });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAccessibleName("Any assignee Assignee");
+    await field.click();
+
+    // The users who are the assignee of a Ticket that the analyst sees, by
+    // username, the inactive eblack, who remains the assignee of the Ignored
+    // SNTL-17, included (Sentinel docs/features/platform/example-dataset.md,
+    // Tickets).
+    const menu = page.getByRole("listbox", { name: "Users Assignee" });
+    const options = menu.getByRole("option");
+    await expect(options).toHaveText([
+      "Any assignee",
+      "Unassigned",
+      "Alice Smith @asmithYou",
+      "Bob Wilson @bwilson",
+      "Carol White @cwhite",
+      "Eve Black @eblackInactive",
+    ]);
+    await expect(
+      page.getByRole("searchbox", { name: "Search users" }),
+    ).toBeFocused();
+    await expectAccessible(page);
+
+    await expectScreenshot(page, "ticket-list-assignee.png");
+
+    await menu
+      .getByRole("option", { name: "Eve Black @eblack Inactive" })
+      .click();
+
+    await expect(page).toHaveURL(/\/tickets\?assignee=[0-9a-f-]{36}$/);
+    await expect(identifiers(page)).toHaveText(["SNTL-17"]);
+    await expect(field).toHaveAccessibleName(
+      "Eve Black @eblack Inactive Assignee",
+    );
+    await expect(
+      page.getByRole("button", { name: "Filters 1 applied" }),
+    ).toBeVisible();
+    // The field with the user, the labels, and the avatar.
+    await expectAccessible(page);
+
+    // Unassigned finds the closed Tickets without an assignee too, which the
+    // Unassigned view leaves out.
+    await field.click();
+    await menu.getByRole("option", { name: "Unassigned" }).click();
+
+    await expect(page).toHaveURL("/tickets?assignee=none");
+    const unassigned = await ticketsOf(
+      page,
+      "assignee=none&sort_by=updated_at&sort_order=desc",
+    );
+    expect(unassigned).toContain("SNTL-8");
+    await expect(identifiers(page)).toHaveText(unassigned);
+    await page.keyboard.press("Escape");
+
+    // A tab opens its view without the filter, and Analysis takes it.
+    await views(page).filter({ hasText: "Analysis" }).click();
+    await expect(page).toHaveURL("/tickets?view=analysis");
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    await field.click();
+    await menu.getByRole("option", { name: "Unassigned" }).click();
+
+    await expect(page).toHaveURL("/tickets?view=analysis&assignee=none");
+    await expect(identifiers(page)).toHaveText(["SNTL-9"]);
+  });
+
+  test("opens the list filtered by the assignee that the URL names, and drops the filter where the view does not take it", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+    const response = await page.request.get("/api/v1/users/bwilson");
+    expect(response.ok()).toBe(true);
+    const body: unknown = await response.json();
+    const id =
+      typeof body === "object" &&
+      body !== null &&
+      "data" in body &&
+      typeof body.data === "object" &&
+      body.data !== null &&
+      "id" in body.data &&
+      typeof body.data.id === "string"
+        ? body.data.id
+        : "";
+
+    // The id in upper case takes the form of the list, in lower case.
+    await page.goto(`/tickets?view=analyzed&assignee=${id.toUpperCase()}`);
+
+    await expect(page).toHaveURL(`/tickets?view=analyzed&assignee=${id}`);
+    await expect(identifiers(page)).toHaveText(
+      await ticketsOf(
+        page,
+        `status=analyzed&assignee=${id}&sort_by=priority_then_current_due&sort_order=desc`,
+      ),
+    );
+    await expectViewCounts(page);
+    await expectAttentionCounts(page, true);
+    await page.getByRole("button", { name: "Filters 1 applied" }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Filters" })
+        .getByRole("button", { name: /Assignee$/ }),
+    ).toHaveAccessibleName("Bob Wilson @bwilson Assignee");
+    await expectAccessible(page);
+
+    // The filter in a view whose filters fix the assignee.
+    await page.goto(`/tickets?view=unassigned&assignee=${id}`);
+    await expect(page).toHaveURL("/tickets?view=unassigned");
+  });
 });
 
 test.describe("for a restricted analyst", () => {

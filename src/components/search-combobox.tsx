@@ -43,8 +43,14 @@ export function characters(text: string): number {
 }
 
 // The term of the field once the user has stopped typing for SEARCH_DELAY_MS.
+// An empty field has no term to wait for: emptying it, such as with Clear
+// search or as the menu that holds it closes, removes the term at once, so
+// that a field that opens again searches no earlier term.
 export function useSettledTerm(input: string): string {
   const [term, setTerm] = useState(input);
+  if (input === "" && term !== "") {
+    setTerm("");
+  }
   useEffect(() => {
     const timer = setTimeout(() => {
       setTerm(input);

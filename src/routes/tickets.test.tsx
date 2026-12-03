@@ -867,6 +867,32 @@ describe("the URL", () => {
       "/tickets",
       ALL,
     ],
+    ["an assignee by username", "?assignee=asmith", "/tickets", ALL],
+    [
+      "an assignee that is neither the id of a user nor none",
+      "?assignee=NONE",
+      "/tickets",
+      ALL,
+    ],
+    ["a repeated assignee", "?assignee=none&assignee=none", "/tickets", ALL],
+    [
+      "an assignee filter in New",
+      "?view=new&assignee=none",
+      "/tickets?view=new",
+      NEW,
+    ],
+    [
+      "an assignee filter in Unassigned, which keeps the assignee of the view",
+      `?view=unassigned&assignee=${ANALYST.data.id}`,
+      "/tickets?view=unassigned",
+      `${FILTERS.Unassigned}&${QUEUE_SORT}&sort_order=desc&page=1&per_page=20`,
+    ],
+    [
+      "an assignee filter in Assigned to me, which keeps the assignee of the view",
+      "?view=assigned-to-me&assignee=none",
+      "/tickets?view=assigned-to-me",
+      `${FILTERS["Assigned to me"]}&${QUEUE_SORT}&sort_order=desc&page=1&per_page=20`,
+    ],
   ])(
     "drops %s, in place of the URL, and sends no request with it",
     async (_, search, accepted, read) => {
@@ -924,6 +950,12 @@ describe("the URL", () => {
       "sort_by=current_due_at&sort_order=asc&page=1&per_page=20",
     ],
     [
+      "the id of an assignee in lower case",
+      "?assignee=0000000A-0000-0000-0000-00000000000B",
+      "/tickets?assignee=0000000a-0000-0000-0000-00000000000b",
+      `assignee=0000000a-0000-0000-0000-00000000000b&${ALL}`,
+    ],
+    [
       "the list with the other direction of the sorting of the view alone",
       "?view=new&sort=priority&order=asc",
       "/tickets?view=new&order=asc",
@@ -952,6 +984,38 @@ describe("the URL", () => {
     expect(router.state.location.href).toBe(`/tickets${search}`);
     expect(router.history.length).toBe(1);
   });
+
+  test.each([
+    [
+      "Analysis",
+      ANALYST,
+      `?view=analysis&assignee=${ANALYST.data.id}`,
+      `${FILTERS.Analysis}&assignee=${ANALYST.data.id}&${QUEUE_SORT}&sort_order=desc&page=1&per_page=20`,
+    ],
+    [
+      "Analyzed",
+      ANALYST,
+      "?view=analyzed&assignee=none",
+      `${FILTERS.Analyzed}&assignee=none&${QUEUE_SORT}&sort_order=desc&page=1&per_page=20`,
+    ],
+    ["All", ANALYST, "?assignee=none", `assignee=none&${ALL}`],
+    [
+      "Embargo",
+      EMBARGO_ANALYST,
+      "?view=embargo&assignee=none",
+      `${EMBARGO}&assignee=none&${EMBARGO_PAGE}`,
+    ],
+  ])(
+    "keeps the assignee filter in %s, and sends it to List Tickets",
+    async (_, user, search, read) => {
+      const { spy } = stubTickets({ user });
+      const { router } = await renderApp(`/tickets${search}`);
+
+      await expect.poll(() => queriesOf(spy, "list")).toEqual([read]);
+      expect(router.state.location.href).toBe(`/tickets${search}`);
+      expect(router.history.length).toBe(1);
+    },
+  );
 
   test("keeps a search of 500 characters", async () => {
     const { spy } = stubTickets();
@@ -1507,6 +1571,7 @@ describe("Clear filters", () => {
     ["with a search", "?view=new&search=curl", true],
     ["with a filter", "?view=new&overdue=triage", true],
     ["with an ignore reason", "?ignore_reason=cna_policy", true],
+    ["with an assignee", "?view=analysis&assignee=none", true],
     ["with a sorting alone", "?view=new&sort=deadline", false],
   ])("shows %s: %s", async (_, search, shown) => {
     stubTickets();

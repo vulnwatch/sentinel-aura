@@ -1,6 +1,7 @@
 import { ChevronDown, ListFilter, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import {
+  Autocomplete,
   Button as AriaButton,
   CheckboxGroup,
   Dialog,
@@ -17,7 +18,17 @@ import { Checkbox } from "./checkbox";
 import { FOCUS_RING } from "./focus-ring";
 import { FirstFieldFocus } from "./modal-dialog";
 import { Option, OPTIONS_POPOVER } from "./options";
+import type { Read } from "./read-view";
 import { FocusHandOff } from "./screen-heading";
+import {
+  userListOf,
+  UserListStatus,
+  UserSearchField,
+  UserSections,
+  type Choice,
+  type UserSearch,
+  type UsersPage,
+} from "./user-list";
 
 // The filters of a list (docs/design-system.md, Lists): Filters in the
 // toolbar, which opens a popover with a group of checkboxes for each filter,
@@ -77,6 +88,9 @@ export function FilterGroup<T extends string>({
 
 // The name of a filter, above its field or its checkboxes.
 const FILTER_NAME = "text-12 font-medium text-fg-muted";
+
+// The field-like button of a select of a filter.
+const SELECT_BUTTON = `flex h-10 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-4 text-start text-15 text-fg ${FOCUS_RING}`;
 
 export interface SelectOption<T extends string> {
   // The value that the filter sends.
@@ -140,9 +154,7 @@ export function FilterSelect<T extends string>({
       className="flex flex-col gap-1"
     >
       <Label className={FILTER_NAME}>{label}</Label>
-      <AriaButton
-        className={`flex h-10 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-4 text-start text-15 text-fg ${FOCUS_RING}`}
-      >
+      <AriaButton className={SELECT_BUTTON}>
         <SelectValue className="flex min-w-0 items-center">
           {({ isPlaceholder }) =>
             isPlaceholder
@@ -182,6 +194,131 @@ export function FilterSelect<T extends string>({
         ) : (
           described
         )}
+      </Popover>
+    </Select>
+  );
+}
+
+interface FilterUserSelectProps {
+  // The name of the filter, above its field.
+  label: string;
+  // The accessible name of the search field of its menu, which its
+  // placeholder shows.
+  searchLabel: string;
+  // The values that the menu offers before the users while no term is
+  // typed, such as Unassigned, each with a key that cannot be the id of a
+  // user, a UUID.
+  choices: readonly Choice[];
+  // The term of the search field (useUserSearch), and the read of the users
+  // of the term, which the caller sends while the menu is open: the first 20
+  // by username without a term, and with 1 character, and those that match
+  // from 2 characters.
+  users: UserSearch;
+  read: Read<UsersPage>;
+  // A user who shows with a label wherever they are listed, such as the
+  // signed-in user with You, or undefined.
+  marked: { id: string; label: string } | undefined;
+  // The value that applies: the key of a choice or the id of a user.
+  selected: string;
+  // What the field shows for it, such as the user in the full form.
+  value: ReactNode;
+  // Whether the menu is open.
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  // Applies the value that the user chooses: the key of a choice or the id
+  // of a user.
+  onChange: (key: string) => void;
+}
+
+// A filter of one user among many, as a select whose menu holds the combobox
+// of users that lists its users at once (docs/design-system.md, Lists;
+// Forms): its name above it, then a field-like button 40 px high that shows
+// the value that applies and ends with chevron-down. It opens below it, at
+// least as wide as the button, a menu with 8 px of padding: the search field
+// at its top, which takes the focus, then, 8 px below it, the choices while
+// no term is typed, apart from the users by a border line, and the users,
+// each in the full form at the small size with the username and the labels,
+// which scroll beneath the field; below them, how many more there are, "No
+// users match.", the loading indicator, or the message of the failure of
+// their read, which a status region announces. The value that applies shows
+// with check. A choice applies at once and closes the menu, and so does the
+// value that applies, without a change. Escape empties the field that holds
+// a term, then closes the menu, whose field is empty when it opens again.
+export function FilterUserSelect({
+  label,
+  searchLabel,
+  choices,
+  users,
+  read,
+  marked,
+  selected,
+  value,
+  isOpen,
+  onOpenChange,
+  onChange,
+}: FilterUserSelectProps) {
+  const statusId = useId();
+  const list = userListOf(users, read, undefined);
+  return (
+    <Select
+      value={selected}
+      onChange={(key) => {
+        if (typeof key === "string") {
+          onChange(key);
+        }
+      }}
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          users.setInput("");
+        }
+        onOpenChange(open);
+      }}
+      className="flex flex-col gap-1"
+    >
+      <Label className={FILTER_NAME}>{label}</Label>
+      <AriaButton className={SELECT_BUTTON}>
+        <SelectValue className="flex min-w-0 items-center">
+          {() => value}
+        </SelectValue>
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-fg-muted" />
+      </AriaButton>
+      <Popover
+        offset={4}
+        className="flex max-h-96 max-w-[calc(100vw-1rem)] min-w-(--trigger-width) flex-col rounded-lg border border-border bg-surface p-2 shadow-lg outline-none"
+      >
+        <Autocomplete
+          // The users change once the term has settled, after the input, so
+          // the arrow keys make an option current, and Enter chooses only
+          // that one (src/components/user-picker.tsx).
+          disableAutoFocusFirst
+          inputValue={users.input}
+          onInputChange={users.setInput}
+        >
+          {/* The search field takes the focus as the menu opens. */}
+          <FirstFieldFocus>
+            <UserSearchField label={searchLabel} />
+          </FirstFieldFocus>
+          <ListBox
+            // Named by its users and by the name of the filter, which the
+            // select gives it.
+            aria-label="Users"
+            aria-describedby={statusId}
+            className="mt-2 min-h-0 overflow-y-auto outline-none"
+          >
+            <UserSections
+              list={list}
+              choices={choices}
+              busy={null}
+              marked={marked}
+            />
+          </ListBox>
+          <UserListStatus
+            id={statusId}
+            waiting={list.waiting}
+            status={list.status}
+          />
+        </Autocomplete>
       </Popover>
     </Select>
   );

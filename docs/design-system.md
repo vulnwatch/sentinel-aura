@@ -1238,10 +1238,12 @@ A list screen, such as the Ticket list, shows from top to bottom:
      icon of its kind at 14 px in `fg-muted`, such as a kind of event of a
      timeline (Timelines). A filter of one value among a short list that the
      screen reads, such as the actor of the events of a timeline, is a select
-     (Forms), and a range of dates two date fields 160 px wide, 12 px apart,
-     each named by its end, such as From and To; a select and each date field
-     has its name above it in the style of the name of a group of
-     checkboxes, 4 px apart. The calendar of the start also disables the
+     (Forms); a filter of one user among many, such as the assignee of the
+     Tickets, a select whose menu holds the combobox of users that lists its
+     users at once (Forms); and a range of dates two date fields 160 px wide,
+     12 px apart, each named by its end, such as From and To; a select and
+     each date field has its name above it in the style of the name of a
+     group of checkboxes, 4 px apart. The calendar of the start also disables the
      days after the applied end, and that of the end the days before the
      applied start, while that other date is a day that its own field
      takes, so that a calendar always enables a day; these are days that
@@ -1623,7 +1625,9 @@ states it, such as that of a Ticket; the other audit logs are tables
 - A combobox of users, such as the user field of a grant, searches the
   directory, List Users, with the filters that its screen document states,
   such as active users only (Sentinel
-  `docs/features/identity/user-management.md`, List Users). Once the user has
+  `docs/features/identity/user-management.md`, List Users), or another read
+  of users with the search of the directory that its screen document names,
+  such as the assignees of the Tickets. Once the user has
   typed at least 2 characters, without their surrounding whitespace, the
   shortest term that List Users searches, and has paused for 250 ms, it reads
   the first 20 users that match, by username, and opens them, each in the
@@ -1650,9 +1654,22 @@ states it, such as that of a Ticket; the other audit logs are tables
   label that names them, such as You, apart from the other users by a
   `border` line, as a group of options: without a term at once, as one of
   the 20, also when they are not among the first 20 by username, and with a
-  term when they match. Its field keeps the term, and the user who holds the
-  field shows as the chosen item of a single selection, with `check` (Menus,
-  Popovers, and Tooltips).
+  term when they match. A choice that is not a user, such as Unassign
+  yourself or Unassigned, which its screen document names, comes first while
+  no term is typed, as its name: in the group of the first user where there
+  is one, and otherwise in a group of its own, apart from the users by a
+  `border` line. Its field keeps the term,
+  and the user who holds the field shows as the chosen item of a single
+  selection, with `check` (Menus, Popovers, and Tooltips).
+- In the menu of a select, such as a filter of one user among many (Lists),
+  the combobox of users that lists its users at once holds the whole menu
+  (Menus, Popovers, and Tooltips): its search field at the top, which takes
+  the focus as the menu opens, and its list 8 px below the field, which
+  scrolls beneath it. The select shows the value that applies as its option
+  does, a user in the full form with the username and the labels. A choice
+  applies and closes the menu, as choosing the value that applies does,
+  without a change. Escape empties the field while it holds a term, then
+  closes the menu, whose field is empty each time it opens.
 - A combobox that searches other records as the user types, such as the
   names of the packages that SMELT maintains, follows the combobox of users:
   from 2 characters without their surrounding whitespace, after a pause of
@@ -1882,9 +1899,10 @@ states it, such as that of a Ticket; the other audit logs are tables
 
 - A menu or a popover is on `surface`, with a `border` line, an 8 px radius, a
   shadow, and 4 px of padding, or 16 px for a popover that holds fields, such
-  as that of Filters (Lists), or 12 px for the calendar of a date field
-  (Forms). A menu item is 36 px high with a 6 px radius and 10 px of side
-  padding, its icon at 16 px in `fg-muted` before its label in `text-15`, and
+  as that of Filters (Lists), 12 px for the calendar of a date field, or
+  8 px for the menu of a select that holds a combobox of users (Forms). A
+  menu item is 36 px high with a 6 px radius and 10 px of side padding, its
+  icon at 16 px in `fg-muted` before its label in `text-15`, and
   `surface-hover` under the pointer and on focus, with the focus ring inside it
   on keyboard focus (Focus and Motion). The heading of a section is in
   `text-12`, weight 500, `fg-muted`; groups are separated by `border` lines;
