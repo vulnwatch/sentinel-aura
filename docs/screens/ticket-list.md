@@ -232,8 +232,9 @@ Landing; Ticket List Views; Attention Summary).
   with the username and the labels, from Get User,
   `GET /api/v1/users/{user}` with the `id`, since the users that the menu
   lists need not hold them, as after a reload or from a shared link (Sentinel
-  `docs/features/identity/user-management.md`, Get User). While that read
-  loads, the field shows the loading indicator, and when it fails, such as
+  `docs/features/identity/user-management.md`, Get User), read as the
+  popover of Filters opens and not again while it stays open. While that
+  read loads, the field shows the loading indicator, and when it fails, such as
   for an `id` that names no user, "Unknown user" in `fg-muted`; the list
   applies the filter meanwhile, and an `id` that names no user matches no
   Ticket (Sentinel `docs/api-spec.md`, User Identifier Resolution).

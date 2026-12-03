@@ -1897,9 +1897,10 @@ states it, such as that of a Ticket; the other audit logs are tables
 
 - A menu or a popover is on `surface`, with a `border` line, an 8 px radius, a
   shadow, and 4 px of padding, or 16 px for a popover that holds fields, such
-  as that of Filters (Lists), or 12 px for the calendar of a date field
-  (Forms). A menu item is 36 px high with a 6 px radius and 10 px of side
-  padding, its icon at 16 px in `fg-muted` before its label in `text-15`, and
+  as that of Filters (Lists), 12 px for the calendar of a date field, or
+  8 px for the menu of a select that holds a combobox of users (Forms). A
+  menu item is 36 px high with a 6 px radius and 10 px of side padding, its
+  icon at 16 px in `fg-muted` before its label in `text-15`, and
   `surface-hover` under the pointer and on focus, with the focus ring inside it
   on keyboard focus (Focus and Motion). The heading of a section is in
   `text-12`, weight 500, `fg-muted`; groups are separated by `border` lines;

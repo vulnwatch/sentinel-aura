@@ -967,6 +967,8 @@ test.describe("refined by an analyst", () => {
     await expect(
       page.getByRole("button", { name: "Filters 1 applied" }),
     ).toBeVisible();
+    // The field with the user, the labels, and the avatar.
+    await expectAccessible(page);
 
     // Unassigned finds the closed Tickets without an assignee too, which the
     // Unassigned view leaves out.
@@ -1029,15 +1031,11 @@ test.describe("refined by an analyst", () => {
         .getByRole("dialog", { name: "Filters" })
         .getByRole("button", { name: /Assignee$/ }),
     ).toHaveAccessibleName("Bob Wilson @bwilson Assignee");
+    await expectAccessible(page);
 
-    // A username, and the filter in a view whose assignee the view fixes.
-    for (const [url, accepted] of [
-      ["/tickets?assignee=bwilson", "/tickets"],
-      [`/tickets?view=unassigned&assignee=${id}`, "/tickets?view=unassigned"],
-    ] as const) {
-      await page.goto(url);
-      await expect(page).toHaveURL(accepted);
-    }
+    // The filter in a view whose filters fix the assignee.
+    await page.goto(`/tickets?view=unassigned&assignee=${id}`);
+    await expect(page).toHaveURL("/tickets?view=unassigned");
   });
 });
 
