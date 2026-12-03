@@ -2276,10 +2276,10 @@ document, Manual-Zone Exception):
   Menus, Popovers, and Tooltips), and announces it, since the popover holds
   the focus (`docs/behaviors.md`, Accessibility, Announcements). When List
   Submission Requests or List Release Requests fails, whatever its status, the
-  place of its request in Phases or in
-  the popover of a delivery says, in `fg-muted`, "The submission requests
-  aren't available." or "The release requests aren't available.", which the
-  popover announces, for each read that fails, as for the details of a CNA
+  place of its request in Phases or in the popover of a delivery says, in
+  `fg-muted`, "The submission requests aren't available." or "The release
+  requests aren't available.", which the popover announces, for each read
+  that fails, as for the details of a CNA
   (`docs/design-system.md`, Menus, Popovers, and Tooltips; Track Milestones;
   `docs/behaviors.md`, Accessibility, Announcements); in Phases, the line goes
   below the name of its phase where it does not fit beside it, as beside that

@@ -1071,10 +1071,13 @@ complete profile and its manager, and the signed-in user alike: `id`,
   the username, also where the user of the value shows it. The avatar is
   hidden from
   assistive technologies in the full form, so the name form reads the same,
-  and its labels still show the state of the user (Accessibility).
+  and its labels still show the state of the user (Accessibility). A user in
+  the name form neither opens a popover nor is a link: it is a detail of a
+  value, often within the popover that explains the value, such as the
+  explanation of a priority, which holds no control.
 - **Popover of a user.** A user whom a screen shows as a detail of another
-  record, in the full, the compact, or the name form, such as the assignee of
-  a Ticket, the actor of a recorded action, a maintainer of a package, or a
+  record, in the full or the compact form, such as the assignee of a Ticket,
+  the actor of a recorded action, a maintainer of a package, or a
   participant or an access grant of a Ticket, is a button that opens a
   popover of the user with a click, a tap, Enter, or Space, so that a reader
   learns who the user is without leaving the screen. The representation as a
@@ -1095,19 +1098,20 @@ complete profile and its manager, and the signed-in user alike: `id`,
   Announcements), and its next opening sends the read again. It takes the
   focus itself as it opens (Accessibility, Dialogs), and Tab reaches the
   link; Escape or a click or tap outside it closes it and returns the focus
-  to the button. `docs/design-system.md` (Representation of a User) defines
-  how the button and the popover look.
+  to the button. A user within a popover or a dialog, such as the
+  maintainers of a package or the access grants of a Ticket, opens the
+  popover of the user over it, and Escape closes the popover of the user
+  alone, as it closes the calendar of a date field in Filters
+  (`docs/design-system.md`, Lists). `docs/design-system.md` (Representation
+  of a User) defines how the button and the popover look.
 - **Link to the user.** A user who is the record of a row, as in Users of
   Administration (`docs/screen-map.md`, Areas and Screens), is a link to
   their page instead, without a popover, as the identifier of a record that
   has a screen of its own is. A user neither opens a popover nor is a link
   where the representation is part of another control, such as an option of
   a user picker, the value of a filter, the account button, or the account
-  menu; inside another popover, such as who set a priority override in the
-  explanation of the priority, so that one popover never opens over another;
-  in the heading of their page; and in the popover of the user itself. Inside
-  a dialog, such as the access grants of a Ticket, a user opens the popover
-  over the dialog, and Escape closes the popover alone.
+  menu, nor in the heading of their page, nor in the popover of the user
+  itself.
 - **Inactive user** (`active` is `false`). The label "Inactive" follows the
   name, and the avatar is the generated one, in gray, never a profile
   picture, which Sentinel does not keep for an inactive user (Sentinel

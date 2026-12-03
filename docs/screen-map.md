@@ -190,12 +190,12 @@ under the path of the screen, and its screen document records it.
   Events). An administrator lists and revokes the API keys of another user
   but creates none, since Sentinel creates an API key only for the user who
   requests it (Sentinel `docs/features/identity/api-key-management.md`,
-  Create API Key). The path of a tab that the user is not shown, such as
-  Activity of another user, leads to Overview of the same user, in place of
-  itself in the browser history (Browser History), as a view of the Ticket
-  list that the user is not shown leads to its All view (Ticket List Views):
-  no read would show it, since List My Ticket Events returns the signed-in
-  user's own actions whatever the page.
+  Create API Key). The path of Activity of another user leads to Overview of
+  that user, in place of itself in the browser history (Browser History), as
+  a view of the Ticket list that the user is not shown leads to its All view
+  (Ticket List Views): no read can show it, and none refuses it, since List
+  My Ticket Events returns the signed-in user's own actions whatever the
+  page.
 - The signed-in user's own page is their account, to which the account menu
   leads (Sidebar): a user changes nothing of their own profile or password,
   which Sentinel leaves to an administrator (Sentinel
@@ -379,12 +379,10 @@ same Ticket.
   signed in; the Ticket of a CVE in place of the address of the CVE (Contract
   URLs); the page of the signed-in user in place of `/users/me`, the address
   of a user with their username in place of another that leads to them, and
-  Overview in place of a tab of the page of a user that the user is not shown
-  (Areas and Screens; Contract URLs); and a screen's default in place of a
-  search parameter
-  that it does not accept or that names that default, or its own form of a
-  value in place of another form (`docs/behaviors.md`, Session; Invalid
-  Search Parameters).
+  Overview in place of Activity of another user (Areas and Screens; Contract
+  URLs); and a screen's default in place of a search parameter that it does
+  not accept or that names that default, or its own form of a value in place
+  of another form (`docs/behaviors.md`, Session; Invalid Search Parameters).
 
 ### Search
 
@@ -578,13 +576,15 @@ changes this document first.
   in lower case. When the user that it reads has another username than the
   address, such as for an address in upper case or with the user's `id`,
   which Sentinel resolves too (Sentinel `docs/api-spec.md`, User Identifier
-  Resolution), the address of the same tab with the user's username takes
-  its place in the browser history (Browser History).
+  Resolution), the address of the same tab with the user's username, with
+  the same search parameters and anchor, takes its place in the browser
+  history (Browser History).
 - `/users/me`, and each path of a tab under it, leads to the same path of the
-  signed-in user's page, in place of itself in the browser history: Sentinel
-  never assigns the username `me` (same section), so the address names no
-  other user, and a guide can lead a user to their own page, such as to its
-  API keys, without knowing the username.
+  signed-in user's page, with the same search parameters and anchor, in
+  place of itself in the browser history: Sentinel never assigns the
+  username `me` (same section), so the address names no other user, and a
+  guide can lead a user to their own page, such as to its API keys, without
+  knowing the username.
 - No path of the UI is `/api` or under `/api/`, which the host routes to the
   API (`docs/architecture.md`, Same Origin).
 - The search parameters of a screen, such as its view, filters, sorting, and

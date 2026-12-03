@@ -2047,12 +2047,13 @@ where the labels show, a group of users, and the popover of a user.
 - **A user that opens the popover** (`docs/behaviors.md`, Representation of
   a User) has the style of a name that opens a popover (Menus, Popovers, and
   Tooltips), in a table, a list, or running text alike, and keeps the colors
-  of the full form, so an inactive user's name stays in `fg-muted`. The
-  dotted underline is under the name alone, not under the username and the
-  labels, and the target is the whole representation. In the compact form,
-  the avatar alone is the button, with the focus ring following its shape
-  (Focus and Motion). It opens the popover of a user (below), not that of a
-  name.
+  of the full form, so an inactive user's name stays in `fg-muted`, and its
+  name ends with an ellipsis or wraps as the full form states (Inactive and
+  Bot). The dotted underline is under the name alone, not under the username
+  and the labels, and the target is the whole representation. In the
+  compact form, the avatar alone is the button, with the focus ring
+  following its shape (Focus and Motion). It opens the popover of a user
+  (below), not that of a name.
 - **A user that links to their page**, as the record of a row of Users of
   Administration, is the identifier of the row, and follows Tables: the name
   is in `link` at weight 500, also for an inactive user, whose label and gray
