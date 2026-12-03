@@ -274,9 +274,6 @@ export function FilterUserSelect({
         }
         onOpenChange(open);
       }}
-      // The users of a term can be none, after which the menu stays open
-      // with the line that says so.
-      allowsEmptyCollection
       className="flex flex-col gap-1"
     >
       <Label className={FILTER_NAME}>{label}</Label>

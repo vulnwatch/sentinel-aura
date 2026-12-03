@@ -40,8 +40,9 @@ prepareEachTest();
 const [ANA, , BOT, ROBERT] = FICTIONAL_ACTORS;
 const ALICE_ID = ANALYST.data.id;
 
-// fg-muted in the light theme.
+// fg-muted and border in the light theme.
 const FG_MUTED = "rgb(89, 99, 110)";
+const BORDER = "rgb(216, 222, 228)";
 
 // The options of the default response, as assistive technologies name them.
 const OPTIONS = [
@@ -100,8 +101,19 @@ function assigneeReads(spy: ReturnType<typeof stubApi>): string[] {
     .map((url) => url.search.slice(1));
 }
 
+// The reads of Get User, as their paths, without the read of the signed-in
+// user.
+function userReads(spy: ReturnType<typeof stubApi>): string[] {
+  return spy.mock.calls
+    .map(([input]) => urlOf(input).pathname)
+    .filter(
+      (path) =>
+        path.startsWith("/api/v1/users/") && path !== "/api/v1/users/me",
+    );
+}
+
 // Opens the popover of the filters and the menu of the assignee filter,
-// and waits until its users show.
+// and waits until its search field holds the focus.
 async function openMenu(screen: Screen) {
   await openFilters(screen);
   await fieldOf(screen).click();
@@ -122,9 +134,9 @@ describe("the assignee filter", () => {
     ["Analyzed", "?view=analyzed"],
     ["Embargo", "?view=embargo"],
   ])(
-    "comes first in the filters of %s, shows Any assignee, and takes the focus",
+    "comes first in the filters of %s, shows Any assignee without reading a user, and takes the focus",
     async (_, search) => {
-      stubTickets({ user: EMBARGO_ANALYST });
+      const { spy } = stubTickets({ user: EMBARGO_ANALYST });
       const { screen } = await renderApp(`/tickets${search}`);
 
       await openFilters(screen);
@@ -133,6 +145,8 @@ describe("the assignee filter", () => {
         .element(fieldOf(screen))
         .toHaveAccessibleName("Any assignee Assignee");
       await expect.element(fieldOf(screen)).toHaveFocus();
+      await nextFrames();
+      expect(userReads(spy)).toEqual([]);
     },
   );
 
@@ -160,6 +174,7 @@ describe("the assignee filter", () => {
     const { spy } = stubTickets();
     const { screen } = await renderApp("/tickets");
     await openFilters(screen);
+    await nextFrames();
     expect(assigneeReads(spy)).toEqual([]);
 
     await fieldOf(screen).click();
@@ -182,19 +197,33 @@ describe("the assignee filter", () => {
     expect(assigneeReads(spy)).toEqual(["per_page=20"]);
     await expect.element(searchOf(screen)).toHaveFocus();
     await expect.element(searchOf(screen)).toHaveAttribute("maxlength", "500");
-    // Any assignee applies, and Unassigned and the users stand apart from it
-    // by a line, as a group of options.
+    // Any assignee applies, and it and Unassigned stand apart from the users
+    // by a border line, as a group of options.
     await expect
       .element(menuOf(screen).getByRole("option", { name: "Any assignee" }))
       .toHaveAttribute("aria-selected", "true");
-    expect(menuOf(screen).getByRole("group").elements()).toHaveLength(2);
+    const groups = menuOf(screen).getByRole("group");
+    expect(groups.elements()).toHaveLength(2);
+    expect(
+      groups
+        .first()
+        .getByRole("option")
+        .elements()
+        .map((option) => option.textContent),
+    ).toEqual(["Any assignee", "Unassigned"]);
+    const line = getComputedStyle(groups.first().element());
+    expect([
+      line.borderBottomWidth,
+      line.borderBottomStyle,
+      line.borderBottomColor,
+    ]).toEqual(["1px", "solid", BORDER]);
   });
 
-  test("says how many more users there are, keeps them for 1 character, and reads those that match from 2, without Any assignee and Unassigned", async () => {
+  test("says how many more users there are, keeps them for 1 character, and reads those that match from 2 once the user stops typing, without Any assignee and Unassigned", async () => {
     const { spy } = stubTickets({
       assignees: (query) =>
         query.get("search") === "ro"
-          ? assigneesPage([ROBERT])
+          ? assigneesPage([ROBERT!])
           : query.get("search") === "zz"
             ? assigneesPage([])
             : assigneesPage(FICTIONAL_ACTORS, { total: 63 }),
@@ -216,7 +245,10 @@ describe("the assignee filter", () => {
     expect(optionNames(screen)).toHaveLength(4);
 
     await userEvent.keyboard("o");
-    vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    vi.advanceTimersByTime(SEARCH_DELAY_MS - 1);
+    await nextFrames();
+    expect(assigneeReads(spy)).toEqual(["per_page=20"]);
+    vi.advanceTimersByTime(1);
     vi.useRealTimers();
 
     await expect
@@ -313,8 +345,13 @@ describe("the assignee filter", () => {
       .toBeInTheDocument();
   });
 
-  test("chooses with the arrow keys and Enter from the search field, and Escape empties the field, then closes the menu, whose field is empty again", async () => {
-    stubTickets();
+  test("chooses with the arrow keys and Enter from the search field, not with Enter alone as the users of a term arrive, and Escape empties the field, then closes the menu, whose field is empty when it opens again, also after a choice with a term", async () => {
+    stubTickets({
+      assignees: (query) =>
+        assigneesPage(
+          query.get("search") === "ro" ? [ROBERT!] : FICTIONAL_ACTORS,
+        ),
+    });
     const { router, screen } = await renderApp("/tickets");
     await openMenu(screen);
     await expect
@@ -348,6 +385,34 @@ describe("the assignee filter", () => {
     await expect
       .poll(() => router.state.location.href)
       .toBe(`/tickets?assignee=${ANA?.id}`);
+
+    await expect.element(fieldOf(screen)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(searchOf(screen)).toHaveFocus();
+    await userEvent.keyboard("ro");
+    await expect
+      .poll(() => optionNames(screen))
+      .toEqual(["Robert Lee @rleeInactive"]);
+    // Once React Aria has followed the users of the term.
+    await nextFrames();
+    await userEvent.keyboard("{Enter}");
+    await nextFrames();
+    expect(router.state.location.href).toBe(`/tickets?assignee=${ANA?.id}`);
+    await expect.element(menuOf(screen)).toBeVisible();
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe(`/tickets?assignee=${ROBERT?.id}`);
+    await expect.element(menuOf(screen)).not.toBeInTheDocument();
+    await expect.element(fieldOf(screen)).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+    await expect.element(searchOf(screen)).toHaveFocus();
+    await expect.element(searchOf(screen)).toHaveValue("");
+    await expect
+      .element(menuOf(screen).getByRole("option", { name: "Any assignee" }))
+      .toBeVisible();
   });
 
   test("shows the user that the URL names, from Get User, the loading indicator while it loads, and applies the filter meanwhile", async () => {
@@ -375,11 +440,7 @@ describe("the assignee filter", () => {
     await expect
       .element(fieldOf(screen))
       .toHaveAccessibleName("Alice Smith @asmith You Assignee");
-    expect(
-      spy.mock.calls
-        .map(([input]) => urlOf(input).pathname)
-        .filter((path) => path.startsWith("/api/v1/users/0")),
-    ).toEqual([`/api/v1/users/${ALICE_ID}`]);
+    expect(userReads(spy)).toEqual([`/api/v1/users/${ALICE_ID}`]);
   });
 
   test.each([
