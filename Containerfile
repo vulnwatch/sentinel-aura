@@ -7,7 +7,7 @@
 
 # The official unprivileged nginx image, pinned by version and digest and
 # updated by Renovate.
-FROM docker.io/nginx/nginx-unprivileged:1.31.10-alpine-slim@sha256:f4afc48254dc77ea692ec6979d220e5b1176331c636a4d51c502ffdded6789bd
+FROM docker.io/nginx/nginx-unprivileged:1.31.10-alpine-slim@sha256:fb5a2e7312fbeb24915eae41ed734b0ad0dcb1d58c25fd02087a09f548905c7c
 
 # The base image's default site and server give way to the build and to the
 # server of nginx/default.conf. The build belongs to root, so the runtime user
