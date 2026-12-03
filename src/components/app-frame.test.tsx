@@ -335,7 +335,7 @@ describe("the focus after a navigation", () => {
     const { router, screen } = await renderApp("/fictional/path");
     const entry = screen
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Users" });
+      .getByRole("link", { name: "Fetchers" });
     entry.element().focus();
 
     router.history.push("/fictional/path?page=2");

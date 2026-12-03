@@ -10,7 +10,7 @@ import {
   User as UserIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useRouterState } from "@tanstack/react-router";
+import { linkOptions, useRouterState } from "@tanstack/react-router";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -39,8 +39,7 @@ import { WebAddress } from "./web-link";
 
 // The account button of the sidebar and the account menu that it opens
 // (docs/screen-map.md, Sidebar; docs/design-system.md, Sidebar; Account
-// Menu): the signed-in user, the screens of the user's own account, the
-// theme, and Sign out.
+// Menu): the signed-in user, the user's own page, the theme, and Sign out.
 
 // The choices of the theme, in the order of the menu (docs/behaviors.md,
 // Preferences).
@@ -133,8 +132,9 @@ interface AccountMenuProps {
 // named by the button. The menu starts with the signed-in user, with the
 // username always on a line of its own, and the name and the username wrap
 // rather than end with an ellipsis, so that the menu shows whole the name
-// that the button cuts. Its items follow in four groups: Account and its API
-// keys, the screens of the user's own account; the theme, which applies at
+// that the button cuts. Its items follow in four groups: Account, the
+// user's own page, and API keys, its tab of the user's API keys, at the
+// address that the user's current username gives; the theme, which applies at
 // once in every open tab; Guides, which leads to the tutorials on another
 // site, and About Sentinel, which opens its dialog once the menu has closed
 // (src/components/about-dialog.tsx); and Sign out, which asks
@@ -232,7 +232,10 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
               <Item
                 id="account"
                 icon={UserIcon}
-                href="/account"
+                href={linkOptions({
+                  to: "/users/$username",
+                  params: { username: user.username },
+                })}
                 unavailable={signOut.busy}
               >
                 Account
@@ -240,7 +243,10 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
               <Item
                 id="api-keys"
                 icon={KeyRound}
-                href="/account/api-keys"
+                href={linkOptions({
+                  to: "/users/$username/api-keys",
+                  params: { username: user.username },
+                })}
                 unavailable={signOut.busy}
               >
                 API keys

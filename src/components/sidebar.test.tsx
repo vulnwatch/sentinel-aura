@@ -22,7 +22,6 @@ const ME = "/api/v1/users/me";
 const ENTRIES = [
   ["Tickets", "/tickets"],
   ["My packages", "/my-packages"],
-  ["Users", "/users"],
   ["Fetchers", "/fetchers"],
 ] as const;
 // A path that requires a session and matches no screen, so that it shows Not
@@ -128,7 +127,7 @@ describe("expanded", () => {
   });
 
   test("scrolls within itself when the window is shorter than the sidebar", async () => {
-    await page.viewport(1280, 300);
+    await page.viewport(1280, 240);
     const { screen } = await renderApp(SCREEN);
     const sidebar = sidebarOf(screen).element();
 
@@ -143,7 +142,7 @@ describe("expanded", () => {
       ["fictional_capability", "manage_users"],
     ],
   ])(
-    "ends with Administration, which opens API keys, for a user who holds %s",
+    "ends with Administration, which opens Users, for a user who holds %s",
     async (_, capabilities) => {
       const { screen } = await renderApp(SCREEN, capabilities);
       const links = sidebarOf(screen).getByRole("list").getByRole("link");
@@ -154,7 +153,7 @@ describe("expanded", () => {
       ]);
       await expect
         .element(links.last())
-        .toHaveAttribute("href", "/admin/api-keys");
+        .toHaveAttribute("href", "/admin/users");
     },
   );
 
@@ -188,11 +187,7 @@ describe("expanded", () => {
 
   test.each([
     ["the screen of an area", "/tickets", "Tickets"],
-    [
-      "a path under an area",
-      "/users/00000000-0000-0000-0000-000000000002",
-      "Users",
-    ],
+    ["a path under an area", "/tickets/SNTL-0042", "Tickets"],
     [
       "a path under an area, in another case",
       "/Fetchers/fictional-fetcher/runs/00000000-0000-0000-0000-000000000003",
@@ -252,7 +247,7 @@ describe("expanded", () => {
   });
 
   test.each([
-    ["a screen of the user's own account", "/account/api-keys"],
+    ["a tab of the page of a user", "/users/jdoe/api-keys"],
     ["the address of a CVE", "/cves/CVE-2099-0001"],
     ["a path that starts like an area", "/ticketsandmore"],
   ])("marks no entry as current on %s", async (_, path) => {
@@ -267,7 +262,7 @@ describe("expanded", () => {
   test("shows no tooltip on an entry, whose name shows", async () => {
     const { screen } = await renderApp(SCREEN);
     const entry = sidebarOf(screen).getByRole("link", {
-      name: "Users",
+      name: "Fetchers",
       exact: true,
     });
     sidebarOf(screen)
@@ -286,14 +281,14 @@ describe("expanded", () => {
   test("leads to the screen of an entry and moves the focus to its heading", async () => {
     const { router, screen } = await renderApp(SCREEN);
 
-    await sidebarOf(screen).getByRole("link", { name: "Users" }).click();
+    await sidebarOf(screen).getByRole("link", { name: "Fetchers" }).click();
 
     await expect
       .element(screen.getByRole("heading", { level: 1, name: "Not found" }))
       .toHaveFocus();
-    expect(router.state.location.pathname).toBe("/users");
+    expect(router.state.location.pathname).toBe("/fetchers");
     await expect
-      .element(sidebarOf(screen).getByRole("link", { name: "Users" }))
+      .element(sidebarOf(screen).getByRole("link", { name: "Fetchers" }))
       .toHaveAttribute("aria-current", "page");
   });
 
@@ -371,13 +366,13 @@ describe("collapsed", () => {
     window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "collapsed");
     const { screen } = await renderApp(SCREEN);
     const sidebar = sidebarOf(screen);
-    const entry = sidebar.getByRole("link", { name: "Users" });
+    const entry = sidebar.getByRole("link", { name: "Fetchers" });
 
     entry.element().focus();
     await userEvent.keyboard("{Shift>}{Tab}{/Shift}{Tab}");
 
     await expect.element(entry).toHaveFocus();
-    const tooltip = screen.getByRole("tooltip", { name: "Users" });
+    const tooltip = screen.getByRole("tooltip", { name: "Fetchers" });
     await expect.element(tooltip).toBeVisible();
     expect(tooltip.element().getBoundingClientRect().left).toBeGreaterThan(
       entry.element().getBoundingClientRect().right,
@@ -407,7 +402,7 @@ describe("collapsed", () => {
 
   test("leaves the focus where it was when another tab collapses it", async () => {
     const { screen } = await renderApp(SCREEN);
-    const entry = sidebarOf(screen).getByRole("link", { name: "Users" });
+    const entry = sidebarOf(screen).getByRole("link", { name: "Fetchers" });
     await expect.element(entry).toBeVisible();
     // An earlier switch in this tab, which took the focus.
     await sidebarOf(screen)
@@ -416,7 +411,7 @@ describe("collapsed", () => {
     await sidebarOf(screen)
       .getByRole("button", { name: "Expand navigation" })
       .click();
-    sidebarOf(screen).getByRole("link", { name: "Users" }).element().focus();
+    sidebarOf(screen).getByRole("link", { name: "Fetchers" }).element().focus();
 
     window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "collapsed");
     window.dispatchEvent(
@@ -433,7 +428,7 @@ describe("collapsed", () => {
       .toBeVisible();
     // The entry stays the same element, with the focus.
     await expect
-      .element(sidebarOf(screen).getByRole("link", { name: "Users" }))
+      .element(sidebarOf(screen).getByRole("link", { name: "Fetchers" }))
       .toHaveFocus();
   });
 
@@ -634,10 +629,10 @@ describe("in a window narrower than 1024 px", () => {
       .click();
     const dialog = screen.getByRole("dialog", { name: "Navigation" });
 
-    await dialog.getByRole("link", { name: "Users" }).click();
+    await dialog.getByRole("link", { name: "Fetchers" }).click();
 
     await expect.element(dialog).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/users");
+    expect(router.state.location.pathname).toBe("/fetchers");
     await expect
       .element(screen.getByRole("heading", { level: 1, name: "Not found" }))
       .toHaveFocus();
@@ -667,16 +662,16 @@ describe("in a window narrower than 1024 px", () => {
   });
 
   test("closes after a navigation from it to the URL that shows", async () => {
-    const { router, screen } = await renderApp("/users");
+    const { router, screen } = await renderApp("/fetchers");
     await sidebarOf(screen)
       .getByRole("button", { name: "Expand navigation" })
       .click();
     const dialog = screen.getByRole("dialog", { name: "Navigation" });
 
-    await dialog.getByRole("link", { name: "Users", exact: true }).click();
+    await dialog.getByRole("link", { name: "Fetchers", exact: true }).click();
 
     await expect.element(dialog).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/users");
+    expect(router.state.location.pathname).toBe("/fetchers");
   });
 
   test("closes after a navigation that keeps the screen, such as back or forward, and returns the focus to the expand button", async () => {

@@ -297,7 +297,7 @@ describe("the account menu", () => {
     ]);
     expect(
       items.slice(0, 2).map((item) => item.element().getAttribute("href")),
-    ).toEqual(["/account", "/account/api-keys"]);
+    ).toEqual(["/users/jdoe", "/users/jdoe/api-keys"]);
     const themes = menu.getByRole("menuitemradio").all();
     expect(themes.map((item) => item.element().textContent)).toEqual([
       "System",
@@ -369,7 +369,31 @@ describe("the account menu", () => {
       .toBeVisible();
   });
 
-  test("leads to a screen of the account, and closes", async () => {
+  test("leads with Account to the signed-in user's own page, and closes", async () => {
+    stubApi((request) => {
+      if (request.path === ME) {
+        return jsonResponse(200, FICTIONAL_USER);
+      }
+      if (request.path === "/api/v1/users/jdoe") {
+        return jsonResponse(200, {
+          data: { ...FICTIONAL_USER.data, capabilities: undefined },
+        });
+      }
+      return jsonResponse(200, { data: [] });
+    });
+    const { router, screen } = await renderApp();
+    const menu = await openMenu(screen);
+
+    await menu.getByRole("menuitem", { name: "Account" }).click();
+
+    await expect.element(menu).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/users/jdoe");
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "John Doe" }))
+      .toHaveFocus();
+  });
+
+  test("leads with API keys to the tab of the signed-in user's API keys, and closes", async () => {
     stubSession();
     const { router, screen } = await renderApp();
     const menu = await openMenu(screen);
@@ -377,10 +401,24 @@ describe("the account menu", () => {
     await menu.getByRole("menuitem", { name: "API keys" }).click();
 
     await expect.element(menu).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/account/api-keys");
+    expect(router.state.location.pathname).toBe("/users/jdoe/api-keys");
     await expect
       .element(screen.getByRole("heading", { level: 1, name: "Not found" }))
       .toHaveFocus();
+  });
+
+  test("builds the addresses of Account and API keys from the current username", async () => {
+    stubSession({ data: { ...FICTIONAL_USER.data, username: "j.doe-2" } });
+    const { screen } = await renderApp();
+
+    const menu = await openMenu(screen);
+
+    await expect
+      .element(menu.getByRole("menuitem", { name: "Account" }))
+      .toHaveAttribute("href", "/users/j.doe-2");
+    await expect
+      .element(menu.getByRole("menuitem", { name: "API keys" }))
+      .toHaveAttribute("href", "/users/j.doe-2/api-keys");
   });
 
   test("leads to Guides, the tutorials of Sentinel on another site, which the browser loads, marked at its end", async () => {

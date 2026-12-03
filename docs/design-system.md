@@ -2004,7 +2004,8 @@ states it, such as that of a Ticket; the other audit logs are tables
 
 `docs/behaviors.md` (Representation of a User) defines what shows for a user.
 This section defines the dimensions of its three sizes, where each is used,
-where the labels show, a group of users, and the popover of a user.
+where the labels show, a group of users, the heading of the page of a user,
+and the popover of a user.
 
 | Size | Avatar | Use |
 |---|---|---|
@@ -2015,21 +2016,24 @@ where the labels show, a group of users, and the popover of a user.
 - **Full form:** the avatar, 6 px of space, and the display name in the
   surrounding text's style; where the username follows, as `@` and the
   username (`docs/behaviors.md`, Representation of a User), it comes after a
-  space, in `fg-muted` at weight 400, or, in the account menu, on a line of
-  its own below the name and its labels (Account Menu). The `@` sets it
+  space, in `fg-muted` at weight 400, or, in the account menu and the
+  heading of the page of a user, on a line of its own below the name and its
+  labels (Account Menu; Heading of the page of a user, below). The `@` sets it
   apart from the name without relying on color, also for an inactive user,
   whose name is in `fg-muted` too. In running text, such as the sentence of
   an event (Timelines), the name stands on the baseline of the text around
   it, and the avatar is centered on the line, as the dot of a severity is
   (Severity); elsewhere, the name and the labels are centered on the
-  avatar, except in the account menu, whose two lines are (Account Menu).
+  avatar, except in the account menu and the heading of the page of a user,
+  whose two lines are (Account Menu; Heading of the page of a user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
   where it follows the name. An inactive user's name is in `fg-muted`, and
   its avatar is the generated one, in gray (Avatar). Where the place is too
   narrow, only the name, with the username that follows it, ends with an
-  ellipsis, unless a table, the account menu, the popover of a user, the
-  explanation of a priority, or the description list of a popover wraps it
-  (Tables; Account Menu; Popover of a user; Priority, Explanation; Menus,
+  ellipsis, unless a table, the account menu, the heading of the page of a
+  user, the popover of a user, the explanation of a priority, or the
+  description list of a popover wraps it (Tables; Account Menu; Heading of
+  the page of a user; Popover of a user; Priority, Explanation; Menus,
   Popovers, and Tooltips); the labels always show. A name that ends with an
   ellipsis shows whole in the popover of its user where it opens one, such as
   at a zoom of 400 %, and in the account menu for the account button.
@@ -2058,6 +2062,15 @@ where the labels show, a group of users, and the popover of a user.
   Administration, is the identifier of the row, and follows Tables: the name
   is in `link` at weight 500, also for an inactive user, whose label and gray
   avatar show the state.
+- **Heading of the page of a user:** the heading row of the page
+  (`docs/screen-map.md`, Areas and Screens), at least 64 px high: the
+  avatar at the large size and, 12 px after it, two lines centered on it,
+  the display name, the level-one heading in `text-20`, weight 600 (Main
+  Content), in `fg-muted` for an inactive user, followed by its labels, and
+  below them `@` and the username in `text-14`, `fg-muted`, at weight 400,
+  the name and the username wrapping instead of ending with an ellipsis. The
+  user is neither a link nor a button there (`docs/behaviors.md`,
+  Representation of a User, Link to the user).
 - **Popover of a user:** the popover of a name that opens a popover, with
   its width, padding, type, and placement (Menus, Popovers, and Tooltips),
   that holds, in place of its title and what follows it, the link to the

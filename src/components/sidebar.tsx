@@ -6,7 +6,6 @@ import {
   PanelLeftOpen,
   Settings,
   Ticket,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -73,7 +72,6 @@ const OTHER_ENTRIES: readonly Entry[] = [
     area: "/my-packages",
     icon: PackageCheck,
   },
-  { name: "Users", href: "/users", area: "/users", icon: Users },
   {
     name: "Fetchers",
     href: "/fetchers",
@@ -86,7 +84,7 @@ const OTHER_ENTRIES: readonly Entry[] = [
 // only guide what the UI shows (docs/screen-map.md, Roles; Capabilities of
 // the Signed-in User): Tickets first, which opens the landing of the user;
 // then the entries of every user; and Administration last, only to a user
-// who holds manage_users, opening API keys. A capability that the pinned
+// who holds manage_users, opening Users. A capability that the pinned
 // contract does not list changes nothing.
 function entriesOf(user: CurrentUserData): readonly Entry[] {
   const entries: Entry[] = [
@@ -96,7 +94,7 @@ function entriesOf(user: CurrentUserData): readonly Entry[] {
   if (user.capabilities.includes("manage_users")) {
     entries.push({
       name: "Administration",
-      href: "/admin/api-keys",
+      href: "/admin/users",
       area: "/admin",
       icon: Settings,
     });
@@ -105,8 +103,9 @@ function entriesOf(user: CurrentUserData): readonly Entry[] {
 }
 
 // Whether the screen at the path belongs to the area of the entry, as the
-// router matches a path: in any case, and with a trailing slash. The screens
-// of the user's own account and the address of a CVE belong to no entry.
+// router matches a path: in any case, and with a trailing slash. The pages
+// of the users, the signed-in user's own included, and the address of a CVE
+// belong to no entry.
 function isCurrent(entry: Entry, path: string): boolean {
   const lowerPath = path.toLowerCase();
   return lowerPath === entry.area || lowerPath.startsWith(`${entry.area}/`);
