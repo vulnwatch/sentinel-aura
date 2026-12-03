@@ -1,4 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
+import { useRef } from "react";
 import { Button as AriaButton, DialogTrigger } from "react-aria-components";
 import { useGetUser } from "../api/generated/users";
 import { Avatar, type AvatarSize } from "./avatar";
@@ -6,6 +7,7 @@ import { FOCUS_RING } from "./focus-ring";
 import { InfoPopover, PopoverLine } from "./info-popover";
 import { Link } from "./link";
 import { Loading } from "./loading";
+import { useFocusHeadingOnRemoval } from "./screen-heading";
 import { Tooltip } from "./tooltip";
 import {
   compactName,
@@ -26,8 +28,10 @@ import {
 // The read of the user's directory entry, Get User, by the user's id, which
 // never changes (Sentinel docs/features/identity/user-management.md, Get
 // User; Sentinel docs/api-spec.md, User Identifier Resolution). The popover
-// sends it each time it opens: the query goes when the popover closes, and
-// the entry is not read again while it is open (docs/behaviors.md, Loading).
+// sends it each time it opens: the query goes when the popover closes, unless
+// another read of the screen holds it, such as that of the user of the
+// assignee filter of the Ticket list, and the popover does not read it again
+// while it is open (docs/behaviors.md, Loading).
 function useDirectoryEntry(id: string) {
   return useGetUser(id, {
     query: { gcTime: 0, refetchOnWindowFocus: false },
@@ -39,24 +43,28 @@ interface UserRolesProps {
 }
 
 // The roles of the user, below the line of the popover, once the read of the
-// entry arrives; the loading indicator meanwhile; and, when the read fails,
-// "The roles aren't available." in fg-muted, which a status region
+// entry that this opening sent arrives, never those of an earlier read that
+// the screen holds; the loading indicator meanwhile; and, when that read
+// fails, "The roles aren't available." in fg-muted, which a status region
 // announces, since the popover holds the focus (docs/behaviors.md,
 // Accessibility, Announcements).
 function UserRoles({ id }: UserRolesProps) {
   const read = useDirectoryEntry(id);
-  const entry = read.data?.data;
+  const arrived = read.isFetchedAfterMount;
+  const failed = arrived && read.status === "error";
+  const entry =
+    arrived && read.status === "success" ? read.data.data : undefined;
   return (
     <>
       <output className="block">
-        {entry === undefined && read.status === "error" && (
+        {failed && (
           <span className="text-fg-muted">
             The roles aren&apos;t available.
           </span>
         )}
       </output>
       {entry === undefined ? (
-        read.status === "pending" && <Loading inValue />
+        !failed && <Loading inValue />
       ) : (
         <p>
           <Roles roles={entry.roles} />
@@ -71,16 +79,16 @@ interface UserPopoverProps {
 }
 
 // The popover of a user, the popover of a name, 320 px wide (InfoPopover),
-// named by the display name, which takes the focus itself as it opens: the
-// link to the user's page, User, its only control, from the username that
-// the screen shows, and whose name is the display name, the username, and
-// the labels (docs/screen-map.md, Areas and Screens); a border line 12 px
-// below it; and the roles. The link holds the avatar at the large size and,
-// 12 px after it, three lines centered on it: the display name in text-16,
-// weight 600, in fg, or fg-muted for an inactive user, underlined under the
-// pointer and on focus; @ and the username in text-14, fg-muted; and the
-// labels. The name and the username wrap, so that the popover shows them
-// whole. It holds no email, no other link, and no action.
+// named by the display name, which takes the focus itself as it opens: the link
+// to the user's page, User, its only control, from the username that the screen
+// shows, and whose name is the display name, the username, and the labels
+// (docs/screen-map.md, Areas and Screens); a border line 12 px below it; and
+// the roles. The link holds the avatar at the large size and, 12 px after it,
+// two or three lines centered on it: the display name in text-16, weight 600,
+// in fg, or fg-muted for an inactive user, underlined under the pointer and on
+// focus; @ and the username in text-14, fg-muted; and the labels. The name and
+// the username wrap, so that the popover shows them whole. It holds no email,
+// no other link, and no action.
 function UserPopover({ user }: UserPopoverProps) {
   const name = displayName(user);
   const labelled = !user.active || user.bot;
@@ -125,6 +133,10 @@ interface UserButtonProps {
   size?: AvatarSize;
   // Whether the username follows the display name, as in the full form.
   withUsername?: boolean;
+  // Called when the button takes the focus, for a screen that moves the
+  // focus to the same control of the next item when a read removes the item
+  // that holds it, such as the access grants of a Ticket.
+  onFocus?: (() => void) | undefined;
 }
 
 // A user in the full form that opens the popover of the user: the whole
@@ -134,15 +146,22 @@ interface UserButtonProps {
 // underline of a name that opens a popover (src/components/user.tsx). Its
 // accessible name is the display name, followed by the username where it
 // shows and by the labels. The popover opens below it and aligned to its
-// start.
+// start. When a read removes it while it holds the focus, the focus moves to
+// the screen's heading, or within a dialog to the dialog itself, unless the
+// screen has moved it already (useFocusHeadingOnRemoval).
 export function UserButton({
   user,
   size = "small",
   withUsername = false,
+  onFocus,
 }: UserButtonProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useFocusHeadingOnRemoval(ref);
   return (
     <DialogTrigger>
       <AriaButton
+        ref={ref}
+        onFocus={onFocus}
         aria-label={fullName(user, withUsername)}
         className={`group inline-flex max-w-full min-w-0 cursor-default rounded text-start align-baseline ${FOCUS_RING}`}
       >
@@ -166,13 +185,17 @@ interface UserAvatarButtonProps {
 // A user in the compact form that opens the popover of the user: the avatar
 // alone is the button, with the focus ring following its shape, named in the
 // compact form, which its tooltip shows on hover and on keyboard focus
-// (docs/behaviors.md, Representation of a User, Compact form).
+// (docs/behaviors.md, Representation of a User, Compact form). When a read
+// removes it while it holds the focus, the focus moves as from UserButton.
 export function UserAvatarButton({ user, size }: UserAvatarButtonProps) {
   const name = compactName(user);
+  const ref = useRef<HTMLButtonElement>(null);
+  useFocusHeadingOnRemoval(ref);
   return (
     <DialogTrigger>
       <Tooltip text={name} placement="top">
         <AriaButton
+          ref={ref}
           aria-label={name}
           className={`flex cursor-default ${user.bot ? "rounded-[20%]" : "rounded-full"} ${FOCUS_RING}`}
         >

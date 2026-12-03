@@ -299,16 +299,21 @@ function GrantAccessForm({
   );
 }
 
+// The controls of the line of a grant: its user, who opens the popover of
+// the user, and Revoke access.
+type GrantControl = "user" | "revoke";
+
 interface GrantItemProps {
   ticketId: string;
   grant: TicketAccessGrantResponse;
+  // Tells that a control of the line takes the focus: its user, or Revoke
+  // access.
+  onFocus: (control: GrantControl) => void;
   // Revoke access, for a user who holds manage_confidentiality, or
   // undefined.
   revoke:
     | {
         readAgain: () => void;
-        // Tells that Revoke access takes the focus.
-        onFocus: () => void;
         // Records the outcome of a revocation that Sentinel confirmed, which
         // the dialog shows once the read of the grants after it arrives
         // (useOutcomeAfterRead).
@@ -333,7 +338,7 @@ interface GrantItemProps {
 // screen then reads again what it affects, and the outcome of a revocation
 // that ends after the user left the tab shows in the message area
 // (useChangeOutcome).
-function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
+function GrantItem({ ticketId, grant, onFocus, revoke }: GrantItemProps) {
   const name = displayName(grant.user);
   const revokedText = `Access of ${name} revoked.`;
   const mutation = useRevokeTicketAccess({
@@ -382,7 +387,14 @@ function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
     <li className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2">
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex min-w-0">
-          <UserButton user={grant.user} size="medium" withUsername />
+          <UserButton
+            user={grant.user}
+            size="medium"
+            withUsername
+            onFocus={() => {
+              onFocus("user");
+            }}
+          />
         </div>
         <p className="mt-0.5 text-13 text-fg-muted">
           Granted by <User user={grant.granted_by} withAvatar={false} /> on{" "}
@@ -394,7 +406,9 @@ function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
           <Button
             size="large"
             aria-label={`Revoke access of ${userOptionText(grant.user)}`}
-            onFocus={revoke.onFocus}
+            onFocus={() => {
+              onFocus("revoke");
+            }}
             onPress={() => {
               setError(undefined);
               setConfirming(true);
@@ -423,10 +437,12 @@ function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
   );
 }
 
-// The grant whose line last held the focus, with its place in the list.
+// The grant whose line last held the focus, with its place in the list and
+// the control that held it.
 interface FocusedGrant {
   id: string;
   index: number;
+  control: GrantControl;
 }
 
 interface AccessGrantsDialogProps {
@@ -465,11 +481,12 @@ interface AccessGrantsDialogProps {
 // shows at the top of the dialog instead, until the dialog closes, and once
 // the dialog has closed, in the message area.
 // When a grant whose line holds the focus leaves the list, as after its
-// Revoke access, the focus moves to the Revoke access of the grant that
-// followed it, or to the user field when none follows (docs/behaviors.md,
-// Accessibility, Focus after an action). A Ticket that is no longer
-// confidential keeps the dialog open, which then says so in place of its
-// form and its grants, and takes the focus.
+// Revoke access, the focus moves to the same control of the grant that
+// followed it, its user or its Revoke access, or to the user field when none
+// follows, and otherwise to the dialog itself (docs/behaviors.md,
+// Accessibility, Focus after an action; src/components/user-popover.tsx).
+// A Ticket that is no longer confidential keeps the dialog open, which then
+// says so in place of its form and its grants, and takes the focus.
 export function AccessGrantsDialog({
   ticketId,
   read,
@@ -536,12 +553,15 @@ export function AccessGrantsDialog({
       return;
     }
     focused.current = undefined;
-    // Revoke access, the one button of the line outside its user, who opens
-    // the popover of the user.
+    // The same control of the line that followed: its user, the first button
+    // of the line, or Revoke access, the one button of the line outside its
+    // user.
     const next = list.current
       ?.querySelectorAll(":scope > li")
       .item(line.index)
-      ?.querySelector<HTMLElement>(":scope > button");
+      ?.querySelector<HTMLElement>(
+        line.control === "user" ? "button" : ":scope > button",
+      );
     (next ?? field.current)?.focus();
   }, [grants]);
   // A Ticket found no longer confidential while the dialog is open: the
@@ -635,16 +655,17 @@ export function AccessGrantsDialog({
                           key={grant.user.id}
                           ticketId={ticketId}
                           grant={grant}
+                          onFocus={(control) => {
+                            focused.current = {
+                              id: grant.user.id,
+                              index,
+                              control,
+                            };
+                          }}
                           revoke={
                             manages
                               ? {
                                   readAgain,
-                                  onFocus: () => {
-                                    focused.current = {
-                                      id: grant.user.id,
-                                      index,
-                                    };
-                                  },
                                   after: outcome.after,
                                 }
                               : undefined

@@ -2027,8 +2027,8 @@ the popover of a user, and the roles of a user.
   the line, as the dot of a severity is (Severity); elsewhere, the name and
   the labels are centered on the avatar, except in the account menu and the
   heading of the page of a user, whose two lines are, and in the popover of a
-  user, whose three lines are (Account Menu; Heading of the page of a user;
-  Popover of a user).
+  user, whose two lines, or three with the labels, are (Account Menu; Heading
+  of the page of a user; Popover of a user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
   where it follows the name, or, in the popover of a user, stands on the line
   below the username (Popover of a user). An inactive user's name is in
@@ -2075,20 +2075,20 @@ the popover of a user, and the roles of a user.
   the name and the username wrapping instead of ending with an ellipsis. The
   user is neither a link nor a button there (`docs/behaviors.md`,
   Representation of a User, Link to the user).
-- **Popover of a user:** the popover of a name that opens a popover, with
-  its width, padding, type, and placement (Menus, Popovers, and Tooltips),
-  that holds, in place of its title and what follows it, the link to the
-  user's page: the avatar at the large size and, 12 px after it, the display
-  name in `text-16`, weight 600, in `fg`, or in `fg-muted` for an inactive
-  user, underlined under the pointer and on focus, the username below it as
-  `@` and the username in `text-14`, `fg-muted`, and the labels below that,
-  the name and the username wrapping instead of ending with an ellipsis, so
-  that the popover shows them whole; the link has the focus ring around
-  them, with a 6 px radius. Then a `border` line 12 px below, and 12 px
-  below the line the roles (Roles). While the directory entry loads, the
-  loading indicator (Loading) takes the place of the roles, and its failure
-  line, in `fg-muted`, does when the read fails. It has no email and no action, so that it stays short
-  (`docs/behaviors.md`, Representation of a User).
+- **Popover of a user:** the popover of a name that opens a popover, with its
+  width, padding, type, and placement (Menus, Popovers, and Tooltips), that
+  holds, in place of its title and what follows it, the link to the user's
+  page: the avatar at the large size and, 12 px after it, the display name in
+  `text-16`, weight 600, in `fg`, or in `fg-muted` for an inactive user,
+  underlined under the pointer and on focus, the username below it as `@` and
+  the username in `text-14`, `fg-muted`, and the labels below that, the name
+  and the username wrapping instead of ending with an ellipsis, so that the
+  popover shows them whole; the link has the focus ring around them, with a
+  6 px radius. Then a `border` line 12 px below, and 12 px below the line the
+  roles (Roles). While the directory entry loads, the loading indicator
+  (Loading) takes the place of the roles, and its failure line, in `fg-muted`,
+  does when the read fails. It has no email and no action, so that it stays
+  short (`docs/behaviors.md`, Representation of a User).
 - **Roles:** separated by commas, in the style of the text around them, and
   "No roles" in `fg-muted` (`docs/behaviors.md`, Representation of a User,
   Roles). They are text, not labels, so that they read as values rather than
