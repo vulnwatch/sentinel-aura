@@ -125,11 +125,11 @@ Coexistence):
 
 ### Every User
 
-Every user sees their own profile, manages their own API keys, and reviews
-the identity events of their own account. Every user also finds the other
-users in the directory and sees, for each of them, their entry in the
-directory, the Tickets assigned to them, and the Tickets of the packages that
-they maintain, such as to follow the work of a colleague.
+Every user sees their own profile, reviews their own actions on Tickets,
+manages their own API keys, and reviews the identity events of their own
+account, on their own page. Every user also sees the profile of another user
+whom a screen shows, such as the assignee of a Ticket or a maintainer of one
+of its packages, to learn who they are and which roles they hold.
 
 ## Areas and Screens
 
@@ -143,12 +143,11 @@ under the path of the screen, and its screen document records it.
 | Tickets | Ticket list | `/tickets` | The Tickets, in the views of Ticket List Views; the landing (Landing) |
 | Tickets | Ticket | `/tickets/{ticket_id}` | One Ticket: its title and description; its CVE, with the CVE's CVSS assessments, sources, and affected versions; its package tree, references, IBS requests, and audit log; the tracks that wait for the signed-in user's submission, when they maintain one of its packages; and, for a confidential Ticket, its access grants, which a user with `manage_confidentiality` grants and revokes (Sentinel `docs/features/tickets/tickets.md`, Access Grant Management) |
 | My packages | My packages | `/my-packages` | The signed-in user's maintainer workbench: pending, in-progress, and completed work |
-| Users | Users | `/users` | The user directory, and, with `manage_users`, the complete profile of each user and the creation of a local user |
-| Users | User | `/users/{user_id}` | One user: their directory entry, the Tickets assigned to them, and the Tickets of the packages that they maintain; with `manage_users`, also the complete profile, its administration, and the user's API keys and identity events |
+| Users | User | `/users/{username}` | One user, in four tabs with a path each: Overview at `/users/{username}`, the user's directory entry, and, with `manage_users`, their complete profile and its administration; Activity at `/users/{username}/activity`, the user's own actions on Tickets; API keys at `/users/{username}/api-keys`, the user's API keys; and Identity audit log at `/users/{username}/identity-audit-log`, the identity events of the user's account |
 | Fetchers | Fetchers | `/fetchers` | The fetchers, with their state and latest runs, and the status of the IBS consumer |
 | Fetchers | Fetcher | `/fetchers/{fetcher_name}` | One fetcher: its runs, as a history and over time, and, with `manage_fetchers`, its configuration and audit log |
 | Fetchers | Fetcher run | `/fetchers/{fetcher_name}/runs/{run_id}` | One run of a fetcher |
-| Account | Account | `/account` | The signed-in user's own account, in three tabs with a path each: Profile at `/account`, API keys at `/account/api-keys`, and Identity audit log at `/account/identity-audit-log`, the identity events of the account |
+| Administration | Users | `/admin/users` | The user directory, and the creation of a local user (Sentinel `docs/features/identity/user-management.md`, List Users (Admin); Create User (Admin)) |
 | Administration | API keys | `/admin/api-keys` | The API keys of every user |
 | Administration | Identity audit log | `/admin/identity-audit-log` | The identity events of every user |
 
@@ -175,18 +174,42 @@ under the path of the screen, and its screen document records it.
   signed-in user (Sentinel `docs/features/packages/maintainer.md`, API
   Endpoints), and a user who maintains no package with work sees its lists
   empty.
-- Users is open to every user, as Sentinel's user directory is, while the
-  complete profile of a user, its administration, and the API keys and
-  identity events of every user need `manage_users` (Sentinel
+- The page of a user, User, shows Overview to every user, as Sentinel's
+  directory entry of a user is open to every user, while the complete
+  profile of a user, its administration, and the API keys and identity
+  events of another user need `manage_users` (Sentinel
   `docs/features/identity/user-management.md`, Access Level Requirements;
   Sentinel `docs/features/identity/api-key-management.md`, List All API Keys;
   Sentinel `docs/features/identity/identity-audit-log.md`, List Identity Audit
-  Events). User administration is therefore part of Users rather than of
-  Administration: the same screens show a user to every user and the complete
-  profile and the actions to the users who can take them. The directory also
-  serves the pickers and filters of other screens, such as the assignee of a
-  Ticket, which offers only the users who can be its assignee (Roles,
-  Principles), and its access grants.
+  Events). User administration is therefore part of the page of the user
+  rather than of Administration: the same page shows a user to every user and
+  the complete profile, the actions, and the other tabs to the users who can
+  take them. Activity shows to the user alone, also to a user who holds
+  `manage_users`: Sentinel lists the actions of a user on Tickets only to that
+  user (Sentinel `docs/features/tickets/ticket-audit-log.md`, List My Ticket
+  Events). An administrator lists and revokes the API keys of another user
+  but creates none, since Sentinel creates an API key only for the user who
+  requests it (Sentinel `docs/features/identity/api-key-management.md`,
+  Create API Key).
+- The signed-in user's own page is their account, to which the account menu
+  leads (Sidebar): a user changes nothing of their own profile or password,
+  which Sentinel leaves to an administrator (Sentinel
+  `docs/features/identity/user-management.md`, Update User (Admin); Sentinel
+  `docs/features/identity/local-authentication.md`, Setting a password), so
+  the UI has no screen of the account besides the page.
+- The page of a user shows neither their work as a maintainer, which My
+  packages shows to the signed-in user, nor the Tickets assigned to them,
+  which the filters of the Ticket list find: few users can be the assignee of
+  a Ticket (Roles, Principles).
+- No screen lists every user to every user. Every employee with an account
+  can sign in (Readers), so such a list would hold mostly users who never had
+  a Ticket; a user reaches the page of another user from a screen that shows
+  them (Links Between Areas). Users of Administration lists every user to a
+  user who holds `manage_users`, who needs to find any user, such as a new
+  bot account or a locked one, and to create local users. The pickers and
+  filters of other screens read their users from Sentinel, such as the
+  assignee of a Ticket, which offers only the users who can be its assignee
+  (Roles, Principles), and its access grants.
 - Fetchers is open to every user, as Sentinel's fetcher monitoring is, while
   operating a fetcher, reading the details of the error of a run, and reading
   its configuration and audit log need `manage_fetchers` (Sentinel
@@ -206,12 +229,13 @@ holds, from top to bottom:
 
 - the product name, which leads to the landing (`/`);
 - the search (Search);
-- the global navigation: Tickets, My packages, Users, Fetchers, and
-  Administration, in this order. Administration appears only to a user who
-  holds `manage_users` (Roles); every other entry appears to every user;
+- the global navigation: Tickets, My packages, Fetchers, and Administration,
+  in this order. Administration appears only to a user who holds
+  `manage_users` (Roles); every other entry appears to every user;
 - the button that collapses or expands the sidebar; and
-- the account menu, which shows the signed-in user, leads to Account and to
-  its API keys (Areas and Screens), offers the choice of theme
+- the account menu, which shows the signed-in user, leads with Account to the
+  user's own page, User, and with API keys to its API keys (Areas and
+  Screens), offers the choice of theme
   (`docs/behaviors.md`, Preferences), leads to Guides and opens About
   Sentinel (below), and offers Sign out.
 
@@ -313,12 +337,12 @@ Once it closes, in any of these ways, only the expand button opens it again.
 
 An entry is marked as current while the path of the URL is the path under
 which every screen of its area lies (Areas and Screens), `/tickets`,
-`/my-packages`, `/users`, `/fetchers`, or `/admin`, or a path under it, such
-as Tickets at `/tickets/SNTL-42`. The screen of Account and the address of a
-CVE (Contract URLs) belong to no entry. The Tickets entry opens the Ticket
-list in its New view for a user who holds `triage_ticket` (Roles), and in its
-All view for every other user. The Administration entry opens API keys, and
-Identity audit log is one step away from it.
+`/my-packages`, `/fetchers`, or `/admin`, or a path under it, such as Tickets
+at `/tickets/SNTL-42`. The pages of the users and the address of a CVE
+(Contract URLs) belong to no entry. The Tickets entry opens the Ticket list
+in its New view for a user who holds `triage_ticket` (Roles), and in its All
+view for every other user. The Administration entry opens Users, and API keys
+and Identity audit log are one step away from it.
 
 ### Links Between Areas
 
@@ -326,10 +350,11 @@ A screen links each record that it shows to the screen of that record:
 
 - a duplicate Ticket links to the Ticket that it duplicates;
 - an item of My packages links to its Ticket;
-- a user links to their screen, User (`docs/behaviors.md`, Representation of
-  a User), which links to the Ticket list refined to the Tickets assigned to
-  the user and to the Tickets of the packages that they maintain (Sentinel
-  `docs/features/tickets/tickets.md`, List Tickets);
+- a user whom a screen shows as a detail of another record, such as the
+  assignee of a Ticket, opens the popover of the user, which links to their
+  page, User, and a user who is the record of a row of Users of
+  Administration links to it directly (`docs/behaviors.md`, Representation of
+  a User);
 - Fetchers links to each fetcher, and a fetcher to each of its runs.
 
 A CVE has no screen (Areas and Screens), so a CVE ID that a screen shows next
@@ -348,10 +373,12 @@ same Ticket.
   screen from which the user signed out; the saved URL or the landing in place
   of Sign in; the landing in place of `/`; the landing of another user who
   signed in; the Ticket of a CVE in place of the address of the CVE (Contract
-  URLs); and a screen's default in place of a search parameter that it
-  does not accept or that names that default, or its own form of a value in
-  place of another form (`docs/behaviors.md`, Session; Invalid Search
-  Parameters).
+  URLs); the page of the signed-in user in place of `/users/me`, and the
+  address of a user in lower case in place of one with upper-case letters
+  (Contract URLs); and a screen's default in place of a search parameter
+  that it does not accept or that names that default, or its own form of a
+  value in place of another form (`docs/behaviors.md`, Session; Invalid
+  Search Parameters).
 
 ### Search
 
@@ -369,8 +396,8 @@ The search takes one term:
   `docs/features/tickets/tickets.md`, Search).
 
 The search finds Tickets only: a reader looks for SUSE's status of a CVE,
-which its Ticket holds (Users and Frequent Tasks), and Users has a search of
-its own.
+which its Ticket holds (Users and Frequent Tasks), and no screen lists every
+user to every user (Areas and Screens).
 
 ## Landing
 
@@ -498,9 +525,10 @@ rather than of Tickets (below).
 
 ## Contract URLs
 
-The paths of Areas and Screens, `/auth/callback`, and the address of a CVE,
-`/cves/{cve_id}`, are part of the contract: users bookmark and share them, and
-changing one changes this document first.
+The paths of Areas and Screens, `/auth/callback`, the address of a CVE,
+`/cves/{cve_id}`, and the address of the signed-in user's page, `/users/me`,
+are part of the contract: users bookmark and share them, and changing one
+changes this document first.
 
 - `/auth/callback` is fixed by Sentinel, which registers it as the address to
   which the identity provider returns the browser (`docs/architecture.md`, Same
@@ -526,10 +554,27 @@ changing one changes this document first.
   that of the read of a screen (`docs/behaviors.md`, Where Errors Appear).
 - A Ticket is addressed by its `SNTL-{n}` identifier and a CVE by its CVE ID,
   in the canonical forms that the API uses (Sentinel `docs/api-spec.md`, Ticket
-  Identifier Resolution; CVE Identifier Resolution). A user is addressed by
-  their `id`, because a username is a display value that can change (Sentinel
-  `docs/api-spec.md`, User References in Responses). A fetcher is addressed by
+  Identifier Resolution; CVE Identifier Resolution). A fetcher is addressed by
   its name and a run by its `id`, as the API addresses them.
+- A user is addressed by their username, which a person can read and type,
+  as the API addresses a user by it too (Sentinel `docs/api-spec.md`, User
+  Identifier Resolution). A username can change, such as when the identity
+  provider of an external user changes it (Sentinel
+  `docs/features/identity/identity-provisioning.md`, Provider Data
+  Requirements; Sentinel `docs/api-spec.md`, User References in Responses):
+  an address saved before then no longer leads to the user, and can lead to
+  another user who later takes the username. The page shows whom it is
+  about, and the UI builds every address of a user from the user's current
+  username, so only an address that a person saved or shared is affected.
+- A username is stored in lower case (Sentinel `docs/conventions.md`,
+  Username Format), so the address of a user whose username has upper-case
+  letters leads to the same address in lower case, in place of itself in the
+  browser history (Browser History).
+- `/users/me`, and each path of a tab under it, leads to the same path of the
+  signed-in user's page, in place of itself in the browser history: Sentinel
+  never assigns the username `me` (same section), so the address names no
+  other user, and a guide can lead a user to their own page, such as to its
+  API keys, without knowing the username.
 - No path of the UI is `/api` or under `/api/`, which the host routes to the
   API (`docs/architecture.md`, Same Origin).
 - The search parameters of a screen, such as its view, filters, sorting, and
@@ -639,7 +684,7 @@ below only summarizes them.
 | Package maintainer | Not a role: a user associated with the packages of Tickets (Sentinel `docs/features/packages/maintainer.md`, User Identification and Ownership) | Their work in My packages, the tracks that wait for them on the screen of each Ticket of their packages, and the confidential Tickets of their packages. Their actions come from their roles alone |
 | Vulnerability analyst | The `vulnerability_analyst` role: the capabilities of Ticket work, confidentiality included, and scope `all`. A person who holds it can be the assignee of every Ticket (Sentinel `docs/features/identity/rbac.md`, Business Rule 10) | The queue of new Tickets as landing, the Embargo view and the Embargo expired count, the Bugzilla needinfo count, and the actions of its capabilities on Tickets and CVEs; for a person, also the Assigned to me view |
 | Restricted analyst | The `restricted_analyst` role: the capabilities of Ticket work without confidentiality, and scope `non_confidential`. A person who holds it can be the assignee of every non-confidential Ticket, a bot account of none (same rule) | The queue of new Tickets as landing, the Bugzilla needinfo count, and the actions of its capabilities on the Tickets that the user sees; for a person, also the Assigned to me view. A bot account uses the UI for its API keys |
-| Administrator | The `admin` role: the capabilities of user, settings, and fetcher administration and of setting any track to Fixed, without those of Ticket work, and scope `all` | Administration, the user administration of Users, the fetcher management of Fetchers, and the actions of its other capabilities; Ticket work needs an analyst role too. Lands on the All view of the Ticket list unless the user also holds an analyst role |
+| Administrator | The `admin` role: the capabilities of user, settings, and fetcher administration and of setting any track to Fixed, without those of Ticket work, and scope `all` | Administration, the administration of each user on their page, the fetcher management of Fetchers, and the actions of its other capabilities; Ticket work needs an analyst role too. Lands on the All view of the Ticket list unless the user also holds an analyst role |
 
 ### Capabilities of the Signed-in User
 
@@ -656,10 +701,10 @@ which would copy those definitions and that rule (Sentinel
 `docs/features/identity/rbac.md`, Assignment Eligibility Wire Format). The
 UI reads the signed-in user again during a session as `docs/behaviors.md`
 (The Signed-in User) defines, so that a change of the user's roles or bot
-marker reaches an open tab. Users, which reads the complete profiles with
-`manage_users` and the directory otherwise (Areas and Screens), reads again
-when a read of the signed-in user changes `manage_users` (`docs/behaviors.md`,
-Loading).
+marker reaches an open tab. The page of a user, which reads the complete
+profile with `manage_users` and the directory entry otherwise (Areas and
+Screens), reads again when a read of the signed-in user changes
+`manage_users` (`docs/behaviors.md`, Loading).
 
 The capabilities and the assignment eligibility only guide what the UI shows
 (Principles). They grant nothing, and a value read earlier can be out of

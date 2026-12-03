@@ -140,8 +140,8 @@ Access Grants).
 - The rows of the Ticket list lead to it, and so do the original and the
   duplicates in its details. Its CVE ID is not a link: the address of the CVE
   would lead to this screen (`docs/screen-map.md`, Links Between Areas). Users
-  show without a link to their screen and without a card while the UI does
-  not have it (`docs/behaviors.md`, Open Decisions).
+  show without the popover of a user while the UI does not have it
+  (`docs/behaviors.md`, Open Decisions).
 
 ## Content
 
@@ -356,7 +356,7 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   maintainer in the full form at the medium size with the username, or
   "Sentinel knows no maintainer of this package." (Sentinel
   `docs/features/packages/package-maintainership.md`, Maintainers in the
-  Package Tree). Users show without a link (Navigation). For a user who
+  Package Tree). Users show without a popover (Navigation). For a user who
   holds `manage_packages`, the band ends with the menu of the actions of the
   package (Actions).
 - Its tracks are a list below the band, 12 px apart, indented by 12 px on
@@ -2271,8 +2271,9 @@ document, Manual-Zone Exception):
   `404`, which removes them; while it is sent again, the marks that stay shown
   are marked as being updated (`docs/behaviors.md`, Where Errors Appear;
   Loading). When Get CNA fails, whatever its status, the popover of the CNA
-  says "Other details aren't available." in place of its details, as a user
-  card does (`docs/design-system.md`, Menus, Popovers, and Tooltips), and
+  says "Other details aren't available." in place of its details, as the
+  details that a popover reads as it opens do (`docs/design-system.md`,
+  Menus, Popovers, and Tooltips), and
   announces it, since the popover holds the focus (`docs/behaviors.md`,
   Accessibility, Announcements). When List Submission Requests or List Release
   Requests fails, whatever its status, the place of its request in Phases or in
