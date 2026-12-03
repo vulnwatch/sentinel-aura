@@ -1625,7 +1625,9 @@ states it, such as that of a Ticket; the other audit logs are tables
 - A combobox of users, such as the user field of a grant, searches the
   directory, List Users, with the filters that its screen document states,
   such as active users only (Sentinel
-  `docs/features/identity/user-management.md`, List Users). Once the user has
+  `docs/features/identity/user-management.md`, List Users), or another read
+  of users with the search of the directory that its screen document names,
+  such as the assignees of the Tickets. Once the user has
   typed at least 2 characters, without their surrounding whitespace, the
   shortest term that List Users searches, and has paused for 250 ms, it reads
   the first 20 users that match, by username, and opens them, each in the
