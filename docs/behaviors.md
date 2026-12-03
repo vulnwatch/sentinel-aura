@@ -477,11 +477,12 @@ returns, whatever Sentinel guarantees for its field:
   Try again or when the tab returns to the foreground, so that a lasting
   failure does not show and announce its message again at every interval.
 - A screen whose read itself depends on a capability of the signed-in user,
-  such as Users, which reads the complete profiles with `manage_users` and the
-  directory otherwise (`docs/screen-map.md`, Areas and Screens), also reads its
-  data again when a read of the signed-in user changes that capability (The
-  Signed-in User), and the new read replaces the error of the earlier one,
-  such as the `403` of a read that needed the capability that the user lost.
+  such as the page of a user, which reads the complete profile with
+  `manage_users` and the directory entry otherwise (`docs/screen-map.md`,
+  Areas and Screens), also reads its data again when a read of the signed-in
+  user changes that capability (The Signed-in User), and the new read
+  replaces the error of the earlier one, such as the `403` of a read that
+  needed the capability that the user lost.
 - A change in progress marks the control that started it as busy, and that
   control cannot start the change again until it ends; the rest of the screen
   stays usable, and a form keeps its input. A dialog cannot be closed while
@@ -903,13 +904,14 @@ also meets these requirements, which they cannot check:
   keeps things as they are, Cancel or Keep editing; a dialog without a field or
   a button, such as the explanation of a priority (`docs/design-system.md`,
   Priority), takes the focus itself, and so do a popover that shows the details
-  of a record before its actions (`docs/design-system.md`, Menus, Popovers, and
-  Tooltips) and a dialog that shows records or values without a field, whose
-  only button closes it, such as the access grants of a Ticket for a user who
-  cannot change them or About Sentinel (`docs/screen-map.md`, Sidebar), so that
-  they are read first. Escape closes it, and the focus then returns to the
-  element that opened it, or follows Focus after an action when that element is
-  gone.
+  of a record, before its actions (`docs/design-system.md`, Menus, Popovers,
+  and Tooltips) or as the popover of a user does (Representation of a User),
+  and a dialog that shows records or values without a field, whose only
+  button closes it, such as the access grants of a Ticket for a user who
+  cannot change them or About Sentinel (`docs/screen-map.md`, Sidebar), so
+  that they are read first. Escape closes it, and the focus then returns to
+  the element that opened it, or follows Focus after an action when that
+  element is gone.
 - **Announcements.** A message that appears without a navigation, such as the
   outcome of a change or the error of an action, is announced without moving
   the focus, and so is the end of an operation that a screen follows, once a
@@ -995,7 +997,7 @@ also meets these requirements, which they cannot check:
   where the screen offers it for several objects, its object, such as "Revoke
   API key"; never "OK", "Yes", or "Submit". One that opens a screen, a page,
   or a set of choices, or that selects a choice, names what it opens or
-  selects, such as Profile, Next, Filters, or Dark.
+  selects, such as Overview, Next, Filters, or Dark.
 - A menu entry whose action waits for a dialog, which asks for its input or
   its confirmation, ends with an ellipsis, "…", such as "Ignore…" or "Make
   non-confidential…", so that the menus of a screen tell such entries from
@@ -1046,20 +1048,21 @@ complete profile and its manager, and the signed-in user alike: `id`,
 - **Full form.** The avatar followed by the display name. The avatar is
   hidden from assistive technologies, because the name identifies the user.
   Where users must be told apart exactly, such as in a user picker, the
-  access grants of a Ticket, or the screens of Users and Administration, the
-  username follows the display name, as `@` and the username, such as
-  `@jdoe`, before the labels; the account menu shows it on a line of its own,
-  below the name and its labels (`docs/design-system.md`, Account Menu). In
-  these places it shows also when it is the display name, so that it is
-  always found in the same place and never taken for a name.
+  access grants of a Ticket, the page of a user, or the screens of
+  Administration, the username follows the display name, as `@` and the
+  username, such as `@jdoe`, before the labels; the account menu shows it on
+  a line of its own, below the name and its labels
+  (`docs/design-system.md`, Account Menu). In these places it shows also
+  when it is the display name, so that it is always found in the same place
+  and never taken for a name.
 - **Compact form.** The avatar alone, in a link, a button, or another
   interactive element without room for the name. The display name is its
-  accessible name and shows in a tooltip on hover and on keyboard focus, or in
-  the user card where the avatar links to the user (User card). A group of
-  users, such as the participants of a Ticket, shows its users in the compact
-  form too, every user shown, so that many fit in a narrow place
-  (`docs/design-system.md`, Representation of a User). Every other place shows
-  the full form, or the name form where it applies.
+  accessible name and shows in a tooltip on hover and on keyboard focus, also
+  where the avatar opens the popover of the user (Popover of a user). A group
+  of users, such as the participants of a Ticket, shows its users in the
+  compact form too, every user shown, so that many fit in a narrow place
+  (`docs/design-system.md`, Representation of a User). Every other place
+  shows the full form, or the name form where it applies.
 - **Name form.** The full form without the avatar and the username: the
   display name and the labels. It shows a user who is a detail of another
   value, such as who set a priority override in the explanation of the
@@ -1068,35 +1071,47 @@ complete profile and its manager, and the signed-in user alike: `id`,
   the username, also where the user of the value shows it. The avatar is
   hidden from
   assistive technologies in the full form, so the name form reads the same,
-  and its labels still show the state of the user (Accessibility).
-- **Link to the user.** A user, in the full, the compact, or the name form, is
-  a link to their screen, User (`docs/screen-map.md`, Areas and Screens), so
-  that a name leads to the user's profile and work wherever it shows. The
-  representation as a whole is the link, the avatar where it shows, the name,
-  the username, and the labels together, so that its accessible name is the
-  display name followed by the username where it shows and by the labels. A
-  user is not a link where the representation is the content of another
-  control, such as an option of a user picker, the account button, or the
-  account menu, nor in the heading of the user's own screen.
-- **User card.** While the pointer rests on the link to a user, or the link
-  has the keyboard focus, and after a long press on a touch screen, which
-  opens it in place of the browser's own menu of the link, a card shows the
-  user's details: the display name, the username, the labels, and, from the
+  and its labels still show the state of the user (Accessibility). A user in
+  the name form neither opens a popover nor is a link: it is a detail of a
+  value, often within the popover that explains the value, such as the
+  explanation of a priority, which holds no control.
+- **Popover of a user.** A user whom a screen shows as a detail of another
+  record, in the full or the compact form, such as the assignee of a Ticket,
+  the actor of a recorded action, a maintainer of a package, or a
+  participant or an access grant of a Ticket, is a button that opens a
+  popover of the user with a click, a tap, Enter, or Space, so that a reader
+  learns who the user is without leaving the screen. The representation as a
+  whole is the button, the avatar where it shows, the name, the username, and
+  the labels together, so that its accessible name is the display name
+  followed by the username where it shows and by the labels. The popover
+  shows the avatar, the display name, the username, the labels, and, from the
   user's directory entry, their roles, named as Domain Terms names them, or
-  "No roles", and their email (Sentinel
-  `docs/features/identity/user-management.md`, Get User). As it opens, the
-  card shows what the representation holds, and the roles and the email once
-  the read of the entry, sent when the card first opens, arrives; when that
-  read fails, the card says "Other details aren't available." in their place,
-  and its next opening sends the read again. The card holds no control: the
-  focus stays on the link, whose name already states the user with the
-  labels, and assistive technologies read the card as the link's description
-  while it shows; the user's screen shows everything that the card adds. A
-  long press moves the focus into the card instead, so that the screen reader
-  of a touch screen reads it; a tap elsewhere closes it, and Escape closes it
-  and returns the focus to the link. A tap follows the link.
-  `docs/design-system.md` (Representation of a User) defines how the card
-  looks, when it shows, and when it hides.
+  "No roles" (Sentinel `docs/features/identity/user-management.md`, Get User).
+  Its avatar, display name, username, and labels are together one link to
+  the user's page, User (`docs/screen-map.md`, Areas and Screens), its only
+  control, whose accessible name is the display name followed by the
+  username and the labels: it holds no other link and no action, and the
+  page shows the rest. As it opens, it shows what the representation holds,
+  and the roles once the read of the entry, sent as it opens, arrives; when
+  that read fails, it says "The roles aren't available." in their place and
+  announces it, since the popover holds the focus (Accessibility,
+  Announcements), and its next opening sends the read again. It takes the
+  focus itself as it opens (Accessibility, Dialogs), and Tab reaches the
+  link; Escape or a click or tap outside it closes it and returns the focus
+  to the button. A user within a popover or a dialog, such as the
+  maintainers of a package or the access grants of a Ticket, opens the
+  popover of the user over it, and Escape closes the popover of the user
+  alone, as it closes the calendar of a date field in Filters
+  (`docs/design-system.md`, Lists). `docs/design-system.md` (Representation
+  of a User) defines how the button and the popover look.
+- **Link to the user.** A user who is the record of a row, as in Users of
+  Administration (`docs/screen-map.md`, Areas and Screens), is a link to
+  their page instead, without a popover, as the identifier of a record that
+  has a screen of its own is. A user neither opens a popover nor is a link
+  where the representation is part of another control, such as an option of
+  a user picker, the value of a filter, the account button, or the account
+  menu, nor in the heading of their page, nor in the popover of the user
+  itself.
 - **Inactive user** (`active` is `false`). The label "Inactive" follows the
   name, and the avatar is the generated one, in gray, never a profile
   picture, which Sentinel does not keep for an inactive user (Sentinel
@@ -1116,7 +1131,7 @@ complete profile and its manager, and the signed-in user alike: `id`,
   of a system task or of an external provisioning sync (Sentinel
   `docs/features/identity/rbac.md`, Actor Identities), shows "System" with the
   Sentinel mark instead of an avatar, so that it differs from a person and
-  from a bot account. It is not a link and has no card.
+  from a bot account. It is not a link and opens no popover.
   Only the actor of a recorded action is "System": another field without a
   user, such as the assignee of an unassigned Ticket or the user who set a
   priority override, which no system task sets (Sentinel
@@ -1133,11 +1148,12 @@ design that depends on it waits for it; so is a behavior of this document that
 does not take effect yet, with what it waits for and how the screens show
 meanwhile.
 
-- **The link to a user.** A user links to their screen, User
-  (`docs/screen-map.md`, Areas and Screens; Links Between Areas), which the UI
-  does not have yet. Until it has it, the link to the user and the user card
-  (Representation of a User) do not take effect: a user shows in the full,
-  the compact, or the name form without a link and without a card, and the
-  compact form names the user in its tooltip (`docs/design-system.md`,
-  Representation of a User). The change that builds User adds the link and
-  the card wherever a user shows, and this entry is then removed.
+- **The popover of a user.** A user whom a screen shows as a detail of
+  another record opens the popover of the user, which links to their page,
+  User (Representation of a User; `docs/screen-map.md`, Areas and Screens;
+  Links Between Areas), and the UI has neither yet. Until it has the
+  popover, it does not take effect: a user shows in the full, the compact, or
+  the name form without a popover, and the compact form names the user in its
+  tooltip (`docs/design-system.md`, Representation of a User). The change
+  that builds the popover adds it wherever a user shows, and this entry is
+  then removed.

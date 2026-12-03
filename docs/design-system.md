@@ -450,7 +450,7 @@ that the code imports ship.
 | Need | Lucide icon |
 |---|---|
 | Product name | The Sentinel mark, which is not a Lucide icon (Sentinel Mark) |
-| Tickets, My packages, Users, Fetchers, Administration | `ticket`, `package-check`, `users`, `cloud-download`, `settings` |
+| Tickets, My packages, Fetchers, Administration | `ticket`, `package-check`, `cloud-download`, `settings` |
 | Search | `search` |
 | Collapse and expand the sidebar | `panel-left-close`, `panel-left-open` |
 | The account button | `chevrons-up-down` |
@@ -1134,7 +1134,8 @@ screen, the heading row follows the lock with the label Confidential
 - A disabled button shows at 60 % opacity. A busy button shows
   `loader-circle` in place of its icon, or before its label, keeps its label,
   and cannot be pressed (`docs/behaviors.md`, Loading).
-- A link is in `link`, except a link to a user (Representation of a User).
+- A link is in `link`, except the link to a user's page in the popover of
+  the user (Representation of a User).
   In running text it is underlined; in a table or a list, where it is an
   identifier, a name, or an address, it is underlined under the pointer and
   on focus.
@@ -1939,11 +1940,11 @@ states it, such as that of a Ticket; the other audit logs are tables
   many more values a "+N" has than its tooltip lists is in `muted-on-fg`
   (Tables). It shows after 300 ms of hover and at once on keyboard focus,
   stays while the pointer is over it, and Escape hides it (WCAG 2.2, 1.4.13
-  Content on Hover or Focus). It names an icon alone or a compact avatar that
-  does not link to the user (one that does shows the user card instead;
-  Representation of a User), states what the mark before a link shows, such
-  as the state of a request (Other Values), or lists the values of a "+N"
-  (Tables); it never holds the only means to act.
+  Content on Hover or Focus). It names an icon alone or a compact avatar,
+  also one that opens the popover of its user (Representation of a User),
+  states what the mark before a link shows, such as the state of a request
+  (Other Values), or lists the values of a "+N" (Tables); it never holds the
+  only means to act.
 - A name that opens a popover with the details of its record, and with the
   record's actions for a user who can take them, such as a Product of a
   package tree or the CNA of a CVE, is a button in the style of the text
@@ -1966,10 +1967,10 @@ states it, such as that of a Ticket; the other audit logs are tables
   Show more (Main Content). The name of a user in the details wraps instead
   of ending with an ellipsis, since nothing else in the popover shows it
   whole (Representation of a User). Details that the popover reads as it
-  opens, such as those of a CNA, load and fail as those of the user card do
-  (`docs/behaviors.md`, Representation of a User, User card), with the
-  loading indicator (Loading) or the line of the failure in `fg-muted` in
-  their place. The popover takes the focus itself as it opens
+  opens, such as those of a CNA, load and fail as the roles of the popover of
+  a user do (`docs/behaviors.md`, Representation of a User, Popover of a
+  user), with the loading indicator (Loading) or the line of the failure in
+  `fg-muted` in their place. The popover takes the focus itself as it opens
   (`docs/behaviors.md`, Accessibility, Dialogs); Tab reaches its actions,
   and the rest of the page is out of reach while it is open. Escape or a
   click outside closes it and returns the focus to the name, except while
@@ -2003,13 +2004,13 @@ states it, such as that of a Ticket; the other audit logs are tables
 
 `docs/behaviors.md` (Representation of a User) defines what shows for a user.
 This section defines the dimensions of its three sizes, where each is used,
-where the labels show, a group of users, and the user card.
+where the labels show, a group of users, and the popover of a user.
 
 | Size | Avatar | Use |
 |---|---|---|
 | Small | 24 px | Text, table rows, and the options of a field |
 | Medium | 32 px | Other lists of users, such as the access grants of a Ticket, a group of users, the account button, and the account menu |
-| Large | 64 px | The heading of a user's screen, and the user card |
+| Large | 64 px | The heading of the page of a user, and the popover of a user |
 
 - **Full form:** the avatar, 6 px of space, and the display name in the
   surrounding text's style; where the username follows, as `@` and the
@@ -2026,52 +2027,52 @@ where the labels show, a group of users, and the user card.
   where it follows the name. An inactive user's name is in `fg-muted`, and
   its avatar is the generated one, in gray (Avatar). Where the place is too
   narrow, only the name, with the username that follows it, ends with an
-  ellipsis, unless a table, the account menu, the user card, the explanation
-  of a priority, or the description list of a popover wraps it (Tables;
-  Account Menu; User card; Priority, Explanation; Menus, Popovers, and
-  Tooltips); the labels always show.
+  ellipsis, unless a table, the account menu, the popover of a user, the
+  explanation of a priority, or the description list of a popover wraps it
+  (Tables; Account Menu; Popover of a user; Priority, Explanation; Menus,
+  Popovers, and Tooltips); the labels always show. A name that ends with an
+  ellipsis shows whole in the popover of its user where it opens one, such as
+  at a zoom of 400 %, and in the account menu for the account button.
 - **Compact form:** the avatar alone in its control, with the tooltip of its
-  name, or the user card where it links to the user.
+  name, also where it opens the popover of its user (below).
 - **Group of users:** the users of a group, such as the participants of a
   Ticket, in the compact form at the medium size, 6 px apart, in rows that
   wrap, every user shown. The group is named by its heading and is one stop
   of the Tab key, within which the arrow keys move from user to user; each
-  user takes the focus and shows its tooltip, or the user card where it links
-  to the user (`docs/behaviors.md`, Representation of a User).
+  user takes the focus and shows its tooltip, and opens the popover of the
+  user with Enter or Space (`docs/behaviors.md`, Representation of a User).
 - **Name form:** the full form without the avatar and the 6 px of space after
   it, and without the username (`docs/behaviors.md`, Representation of a
   User); it has no size, since the sizes are those of the avatar.
-- **Link:** a user that links to their screen (`docs/behaviors.md`,
-  Representation of a User) keeps the colors of the full form, unlike the
-  other links (Buttons and Links): its name is in the surrounding text's
-  color, or in `fg-muted` for an inactive user, and is underlined under the
-  pointer and on focus, and always in running text, as every link there is.
-  A list or a table shows many users, whose names in `link` would compete
-  with the identifiers that lead to the records, and the color of an inactive
-  user's name is part of its state. A user who is the record of a row, as in
-  the list of Users, is the identifier of the row instead, and follows Tables:
-  the name is in `link` at weight 500, also for an inactive user, whose label
-  and gray avatar show the state.
-- **User card:** a popover (Menus, Popovers, and Tooltips), 288 px wide with
-  16 px of padding, below the link and aligned to its start, or above it
-  where the window has no room below, and moved toward the start where it
-  would pass the end of the window. It holds the avatar at the large size
-  and, 12 px after it, the display name in `text-16`, weight 600, the username
-  below it as `@` and the username in `text-14`, `fg-muted`, and the labels
-  below that, the name and the username wrapping instead of ending with an
-  ellipsis, so that the card shows them whole; then a `border` line 12 px
-  below, and 12 px below the line the roles, separated by commas, and below
-  them the email, in `text-14`, the roles in `fg` and the email in
-  `fg-muted`. While the directory entry loads, the loading indicator
-  (Loading) takes the place of the roles and the email, and its failure line,
-  in `fg-muted`, does when the read fails. The card shows after 300 ms of
-  hover or of keyboard focus on the link, so that a pointer or a focus that
-  passes over many users opens none, and at once after a long press, which
-  moves the focus into it (`docs/behaviors.md`, Representation of a User). It
-  stays while the pointer is over the link or the card or the focus is in
-  either, hides 300 ms after the pointer and the focus have left both, such as
-  on a tap elsewhere, and hides at once on Escape (WCAG 2.2, 1.4.13 Content on
-  Hover or Focus).
+- **A user that opens the popover** (`docs/behaviors.md`, Representation of
+  a User) has the style of a name that opens a popover (Menus, Popovers, and
+  Tooltips), in a table, a list, or running text alike, and keeps the colors
+  of the full form, so an inactive user's name stays in `fg-muted`, and its
+  name ends with an ellipsis or wraps as the full form states (Inactive and
+  Bot). The dotted underline is under the name alone, not under the username
+  and the labels, and the target is the whole representation. In the
+  compact form, the avatar alone is the button, with the focus ring
+  following its shape (Focus and Motion). It opens the popover of a user
+  (below), not that of a name.
+- **A user that links to their page**, as the record of a row of Users of
+  Administration, is the identifier of the row, and follows Tables: the name
+  is in `link` at weight 500, also for an inactive user, whose label and gray
+  avatar show the state.
+- **Popover of a user:** the popover of a name that opens a popover, with
+  its width, padding, type, and placement (Menus, Popovers, and Tooltips),
+  that holds, in place of its title and what follows it, the link to the
+  user's page: the avatar at the large size and, 12 px after it, the display
+  name in `text-16`, weight 600, in `fg`, or in `fg-muted` for an inactive
+  user, underlined under the pointer and on focus, the username below it as
+  `@` and the username in `text-14`, `fg-muted`, and the labels below that,
+  the name and the username wrapping instead of ending with an ellipsis, so
+  that the popover shows them whole; the link has the focus ring around
+  them, with a 6 px radius. Then a `border` line 12 px below, and 12 px
+  below the line the roles, separated by commas, in `fg`. While the
+  directory entry loads, the loading indicator (Loading) takes the place of
+  the roles, and its failure line, in `fg-muted`, does when the read fails.
+  It has no email and no action, so that it stays short
+  (`docs/behaviors.md`, Representation of a User).
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the
