@@ -168,6 +168,43 @@ describe("the assignee", () => {
     await expect.element(assigneeValue(screen)).toHaveTextContent("Bob Wilson");
   });
 
+  test("opens the popover of the user, from Get User by the assignee's id, which returns the focus to the assignee on Escape", async () => {
+    const spy = stubTicket({
+      ticket: () => assignedTo(BOB),
+      directoryUser: (user) =>
+        user === BOB.id
+          ? jsonResponse(200, { data: BOB_ENTRY })
+          : errorResponse(404, "USER_NOT_FOUND"),
+    });
+    const { screen } = await renderDetails();
+    const assignee = assigneeValue(screen).getByRole("button", {
+      name: "Bob Wilson",
+      exact: true,
+    });
+
+    await assignee.click();
+
+    const popover = screen.getByRole("dialog", {
+      name: "Bob Wilson",
+      exact: true,
+    });
+    await expect.element(popover).toHaveFocus();
+    await expect
+      .element(
+        popover.getByRole("link", { name: "Bob Wilson @bwilson", exact: true }),
+      )
+      .toHaveAttribute("href", "/users/bwilson");
+    await expect
+      .element(popover.getByText("Vulnerability analyst", { exact: true }))
+      .toBeVisible();
+    expect(requestsTo(spy, `${USERS}/${BOB.id}`)).toBe(1);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(popover).not.toBeInTheDocument();
+    await expect.element(assignee).toHaveFocus();
+  });
+
   test.each(["new", "analysis", "analyzed", "resolved"] as const)(
     "has a pencil on a Ticket in %s",
     async (status) => {

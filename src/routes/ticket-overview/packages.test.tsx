@@ -1636,9 +1636,11 @@ describe("a Product", () => {
     const style = getComputedStyle(line.element());
     expect([style.fontSize, style.color]).toEqual(["13px", FG_MUTED]);
     // The name form, without the avatar, in the color of the line, on its
-    // baseline.
+    // baseline, which opens no popover of the user and is no link.
     const name = line.getByText("Alice Smith", { exact: true }).element();
     expect(line.element().querySelectorAll("svg")).toHaveLength(0);
+    expect(line.getByRole("button").elements()).toHaveLength(0);
+    expect(line.getByRole("link").elements()).toHaveLength(0);
     expect(colorOf(name)).toBe(FG_MUTED);
     const setBy = document.createRange();
     setBy.selectNodeContents(line.element().firstChild!);

@@ -6,6 +6,7 @@ import "../styles.css";
 import { formatDate } from "../components/date-time";
 import {
   actorsResponse,
+  directoryUserResponse,
   errorResponse,
   eventPage,
   FICTIONAL_ACTORS,
@@ -577,6 +578,56 @@ describe("the events", () => {
       "Fictional Bot Bot changed the status from Analysis to Analyzed",
       "Robert Lee Inactive changed the status from Analysis to Analyzed",
     ]);
+  });
+
+  test("start with an actor who opens the popover of the user, from Get User by the actor's id, while System and a user named by the username alone open none", async () => {
+    const { stub, spy } = showing(
+      { event_type: "assignment", old_value: null, new_value: "bwilson" },
+      { actor: null },
+    );
+    stub.directoryUser = (user) =>
+      user === ALICE.id
+        ? directoryUserResponse({
+            ...ALICE,
+            email: "alice.smith@example.com",
+            roles: ["vulnerability_analyst"],
+          })
+        : errorResponse(404, "USER_NOT_FOUND");
+    const { screen } = await renderEvents();
+    const [person, system] = panelOf(screen).getByRole("listitem").all();
+
+    // The actor alone, not @bwilson, whom the event names by the username.
+    expect(
+      person!
+        .getByRole("button")
+        .elements()
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Alice Smith"]);
+    expect(system!.getByRole("button").elements()).toHaveLength(0);
+
+    await person!.getByRole("button", { name: "Alice Smith" }).click();
+
+    const popover = screen.getByRole("dialog", {
+      name: "Alice Smith",
+      exact: true,
+    });
+    await expect.element(popover).toHaveFocus();
+    await expect
+      .element(
+        popover.getByRole("link", { name: "Alice Smith @asmith", exact: true }),
+      )
+      .toHaveAttribute("href", "/users/asmith");
+    await expect
+      .element(popover.getByText("Vulnerability analyst", { exact: true }))
+      .toBeVisible();
+    expect(requestsTo(spy, `/api/v1/users/${ALICE.id}`)).toBe(1);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(popover).not.toBeInTheDocument();
+    await expect
+      .element(person!.getByRole("button", { name: "Alice Smith" }))
+      .toHaveFocus();
   });
 
   test("show the loading indicator in place of the events until they arrive", async () => {

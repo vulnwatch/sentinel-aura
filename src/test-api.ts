@@ -31,6 +31,7 @@ import type {
   TrackDetail,
   UserDirectoryData,
   UserDirectoryListResponse,
+  UserDirectoryResponse,
   UserReference,
   ValidationErrorResponse,
 } from "./api/generated/model";
@@ -761,6 +762,15 @@ export function fictionalDirectoryUser(
     assignment_eligibility: "all",
     ...fields,
   };
+}
+
+// Get User's response: the directory entry of fictionalDirectoryUser, Ana
+// Garcia, with the fields that a test sets.
+export function directoryUserResponse(
+  fields: Partial<UserDirectoryData> = {},
+): Response {
+  const body: UserDirectoryResponse = { data: fictionalDirectoryUser(fields) };
+  return jsonResponse(200, body);
 }
 
 // A page of List Users: the users, of a directory of total users.

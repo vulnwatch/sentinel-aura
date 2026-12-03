@@ -7,6 +7,9 @@ import {
   Actor,
   compactName,
   displayName,
+  fullName,
+  Roles,
+  roleName,
   StackedUser,
   User,
   type UserFields,
@@ -46,8 +49,8 @@ describe("display name", () => {
     ["null", null],
     ["empty", ""],
     ["blank", "  "],
-  ])("is the username when the full name is %s", (_, fullName) => {
-    expect(displayName({ ...ALICE, full_name: fullName })).toBe("asmith");
+  ])("is the username when the full name is %s", (_, storedName) => {
+    expect(displayName({ ...ALICE, full_name: storedName })).toBe("asmith");
   });
 });
 
@@ -63,6 +66,87 @@ test.each([
   ["a user without a full name", "asmith", { ...ALICE, full_name: null }],
 ])("the compact name of %s is %j", (_, name, user) => {
   expect(compactName(user)).toBe(name);
+});
+
+describe("full name", () => {
+  test.each([
+    ["a person", ALICE, "Alice Smith", "Alice Smith @asmith"],
+    [
+      "an inactive person",
+      { ...ALICE, active: false },
+      "Alice Smith Inactive",
+      "Alice Smith @asmith Inactive",
+    ],
+    [
+      "a bot account",
+      SCANNER,
+      "Security Scanner Bot",
+      "Security Scanner @security-scanner Bot",
+    ],
+    [
+      "an inactive bot account",
+      { ...SCANNER, active: false },
+      "Security Scanner Bot Inactive",
+      "Security Scanner @security-scanner Bot Inactive",
+    ],
+    [
+      "a user without a full name",
+      { ...ALICE, full_name: null },
+      "asmith",
+      "asmith @asmith",
+    ],
+  ])(
+    "of %s is the display name, then the username where it shows, then the labels",
+    (_, user, withoutUsername, withUsername) => {
+      expect(fullName(user, false)).toBe(withoutUsername);
+      expect(fullName(user, true)).toBe(withUsername);
+    },
+  );
+});
+
+describe("roles", () => {
+  test.each([
+    ["admin", "Admin"],
+    ["vulnerability_analyst", "Vulnerability analyst"],
+    ["restricted_analyst", "Restricted analyst"],
+    ["fictional_role", "fictional_role"],
+  ])("name the role %s %j", (role, name) => {
+    expect(roleName(role)).toBe(name);
+  });
+
+  test("show the names of the roles in the order received, separated by commas, in the color of the text around them, a role that the pinned contract does not list as received", async () => {
+    const screen = await render(
+      <p className="text-fg">
+        <Roles
+          roles={[
+            "restricted_analyst",
+            "fictional_role",
+            "admin",
+            "vulnerability_analyst",
+          ]}
+        />
+      </p>,
+    );
+    const roles = screen.getByText(
+      "Restricted analyst, fictional_role, Admin, Vulnerability analyst",
+      { exact: true },
+    );
+
+    await expect.element(roles).toBeVisible();
+    expect(getComputedStyle(roles.element()).color).toBe(FG);
+  });
+
+  test("say No roles in fg-muted without any", async () => {
+    const screen = await render(
+      <p className="text-fg">
+        <Roles roles={[]} />
+      </p>,
+    );
+    const absence = screen.getByText("No roles", { exact: true });
+
+    await expect.element(absence).toBeVisible();
+    expect(getComputedStyle(absence.element()).color).toBe(FG_MUTED);
+  });
 });
 
 test("shows the display name in the style of the surrounding text, and hides the avatar", async () => {

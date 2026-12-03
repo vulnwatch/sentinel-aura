@@ -452,6 +452,10 @@ test("states who set an override, in the name form, and when, as a date and time
       (element) => getComputedStyle(element).color,
     ),
   ).toEqual([FG_MUTED, FG_MUTED, FG, FG]);
+  // The name form opens no popover of the user and is no link: the
+  // explanation holds no control.
+  expect(dialog.getByRole("button").elements()).toHaveLength(0);
+  expect(dialog.getByRole("link").elements()).toHaveLength(0);
 });
 
 test.each([

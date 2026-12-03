@@ -6,6 +6,7 @@ import type { CurrentUserResponse } from "../../api/generated/model";
 import { formatDateTime } from "../../components/date-time";
 import { getRevokeTicketAccessMutationKey } from "../../api/generated/tickets";
 import {
+  directoryUserResponse,
   errorResponse,
   FICTIONAL_ACTORS,
   FICTIONAL_USER,
@@ -178,6 +179,98 @@ describe("the access grants", () => {
       .element(dialog.getByRole("button", { name: /^Revoke access/ }))
       .not.toBeInTheDocument();
     await expect.element(dialog.getByRole("combobox")).not.toBeInTheDocument();
+    // The user of each grant opens the popover of the user, while the user
+    // who granted it, in the name form, opens none.
+    const list = dialog.getByRole("list", { name: "Access grants" });
+    expect(
+      list
+        .getByRole("button")
+        .elements()
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      "Carol White @cwhite",
+      "Emma Green @egreen",
+      "Fictional Bot @fictional-bot Bot",
+    ]);
+  });
+
+  test("open the popover of the user of a grant over the dialog, which Escape closes alone, the focus returning to the user", async () => {
+    stubTicket({
+      user: FICTIONAL_USER,
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse([CAROL]),
+      directoryUser: (user) =>
+        user === CAROL.user.id
+          ? directoryUserResponse({
+              ...CAROL.user,
+              email: "carol.white@example.com",
+              roles: [],
+            })
+          : errorResponse(404, "USER_NOT_FOUND"),
+    });
+    const { screen } = await renderParticipants();
+    await openAccessGrants(screen);
+    const dialog = accessGrantsDialog(screen);
+    const user = dialog.getByRole("button", {
+      name: "Carol White @cwhite",
+      exact: true,
+    });
+
+    await user.click();
+
+    const popover = screen.getByRole("dialog", {
+      name: "Carol White",
+      exact: true,
+    });
+    await expect.element(popover).toHaveFocus();
+    await expect
+      .element(
+        popover.getByRole("link", { name: "Carol White @cwhite", exact: true }),
+      )
+      .toHaveAttribute("href", "/users/cwhite");
+    await expect
+      .element(popover.getByText("No roles", { exact: true }))
+      .toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(popover).not.toBeInTheDocument();
+    await expect.element(user).toHaveFocus();
+    await expect.element(dialog).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(accessGrantsButton(screen)).toHaveFocus();
+  });
+
+  test("close the popover of the user of a grant alone with a click outside it within the dialog, the focus returning to the user", async () => {
+    stubTicket({
+      user: FICTIONAL_USER,
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse([CAROL]),
+    });
+    const { screen } = await renderParticipants();
+    await openAccessGrants(screen);
+    const dialog = accessGrantsDialog(screen);
+    const user = dialog.getByRole("button", {
+      name: "Carol White @cwhite",
+      exact: true,
+    });
+    await user.click();
+    const popover = screen.getByRole("dialog", {
+      name: "Carol White",
+      exact: true,
+    });
+    await expect.element(popover).toHaveFocus();
+
+    await dialog
+      .getByText("An access grant lets a user see", { exact: false })
+      .click({ force: true });
+
+    await expect.element(popover).not.toBeInTheDocument();
+    await expect.element(user).toHaveFocus();
+    await expect.element(dialog).toBeVisible();
   });
 
   test("close with Close, which returns the focus to the button that opened them", async () => {
@@ -1551,9 +1644,12 @@ test("show Revoke access below its user where the dialog is narrow, at 320 CSS p
   const { screen } = await renderParticipants();
   await openAccessGrants(screen);
 
-  const name = accessGrantsDialog(screen)
-    .getByText("Carol White", { exact: false })
-    .first();
+  // The name with its username, which end with an ellipsis together where
+  // they are cut.
+  const name = accessGrantsDialog(screen).getByText("Carol White @cwhite", {
+    exact: true,
+  });
+  await expect.element(name).toBeVisible();
   const revoke = boxOf(revokeOf(screen, "Carol White @cwhite"));
   expect(revoke.top).toBeGreaterThanOrEqual(boxOf(name).bottom);
   expect(name.element().scrollWidth).toBeLessThanOrEqual(

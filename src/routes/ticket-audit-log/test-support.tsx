@@ -35,6 +35,8 @@ import {
 
 export const ME = "/api/v1/users/me";
 const TICKETS = "/api/v1/tickets";
+// The paths of Get User, below this one.
+const USERS = "/api/v1/users/";
 
 export const EVENTS = "/api/v1/tickets/SNTL-12/audit-log";
 export const ACTORS = "/api/v1/tickets/SNTL-12/actors";
@@ -136,12 +138,15 @@ interface Stub {
   first: () => Response | Promise<Response>;
   // The response to List Ticket Actors.
   actors: () => Response | Promise<Response>;
+  // The response to Get User, which the popover of a user sends, given the
+  // user of its path.
+  directoryUser: (user: string) => Response | Promise<Response>;
 }
 
 // Answers the read of the signed-in user, Alice Smith, an analyst, Get
-// Ticket, List Ticket Events, List Ticket Actors, and the reads of Overview,
-// as the test sets them, and returns the stub, which a test can change, and
-// the spy, whose calls name the requests.
+// Ticket, List Ticket Events, List Ticket Actors, the reads of Overview, and
+// Get User, by default with a 404, as the test sets them, and returns the
+// stub, which a test can change, and the spy, whose calls name the requests.
 export function stubLog(fields: Partial<Stub> = {}) {
   const stub: Stub = {
     user: OTHER_USER,
@@ -152,11 +157,15 @@ export function stubLog(fields: Partial<Stub> = {}) {
     events: () => eventPage(eventsOf({})),
     first: () => firstEventResponse(),
     actors: () => actorsResponse(),
+    directoryUser: () => errorResponse(404, "USER_NOT_FOUND"),
     ...fields,
   };
   const spy = stubApi((request) => {
     if (request.path === ME) {
       return jsonResponse(200, stub.user);
+    }
+    if (request.path.startsWith(USERS)) {
+      return stub.directoryUser(request.path.slice(USERS.length));
     }
     if (request.path === EVENTS && isFirstEventRead(request.query)) {
       return stub.first();
