@@ -280,12 +280,15 @@ describe("the signed-in user's own page", () => {
     },
   );
 
-  test("shows Not found under /users/me at a path that is no tab", async () => {
-    stubUser();
+  test("shows Not found under /users/me at a path that is no tab, without leading anywhere", async () => {
+    const spy = stubUser();
 
-    const { screen } = await renderApp("/users/me/fictional");
+    const { router, screen } = await renderApp("/users/me/fictional");
 
     await expect.element(heading(screen, "Not found")).toBeVisible();
+    // Not found of the path itself, not of a user read at another address.
+    expect(router.state.location.href).toBe("/users/me/fictional");
+    expect(requestsOf(spy)).toEqual([]);
   });
 });
 
@@ -440,12 +443,17 @@ describe("Overview", () => {
     expect(valueOf(screen, "Roles").textContent).toBe("Admin, fictional_role");
   });
 
-  test("names the absence of roles", async () => {
+  test("names the absence of roles in fg-muted, as the username", async () => {
     showing(fictionalDirectoryUser({ roles: [] }));
 
     const { screen } = await renderUser();
 
     expect(valueOf(screen, "Roles").textContent).toBe("No roles");
+    const absence = screen.getByText("No roles", { exact: true }).element();
+    const username = screen.getByText("@agarcia", { exact: true }).element();
+    expect(getComputedStyle(absence).color).toBe(
+      getComputedStyle(username).color,
+    );
   });
 
   test("breaks a long email where it must, without scrolling sideways at 320 CSS pixels", async () => {
