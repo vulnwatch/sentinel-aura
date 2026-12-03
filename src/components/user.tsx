@@ -36,7 +36,7 @@ interface LabelsProps {
 }
 
 // The labels of a user after the name: Bot, then Inactive.
-function Labels({ user }: LabelsProps) {
+export function UserLabels({ user }: LabelsProps) {
   return (
     <>
       {user.bot && <Label>Bot</Label>}
@@ -100,7 +100,7 @@ export function User({
           <span className="font-normal text-fg-muted"> @{user.username}</span>
         )}
       </span>
-      <Labels user={user} />
+      <UserLabels user={user} />
     </span>
   );
 }
@@ -127,7 +127,7 @@ export function StackedUser({ user, size }: StackedUserProps) {
           >
             {displayName(user)}
           </span>
-          <Labels user={user} />
+          <UserLabels user={user} />
         </span>
         <span className="text-13 font-normal wrap-anywhere text-fg-muted">
           @{user.username}

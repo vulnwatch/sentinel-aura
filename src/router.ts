@@ -3,6 +3,7 @@ import { NotFound } from "./components/not-found";
 import { UiFailurePage } from "./components/ui-failure";
 import { authCallbackRoute } from "./routes/auth-callback";
 import { landingRoute } from "./routes/landing";
+import { ownPageRoutes } from "./routes/own-page";
 import { rootRoute } from "./routes/root";
 import { signInRoute } from "./routes/sign-in";
 import { ticketRoute } from "./routes/ticket";
@@ -12,6 +13,8 @@ import { ticketOverviewRoute } from "./routes/ticket-overview";
 import { ticketReferencesRoute } from "./routes/ticket-references";
 import { ticketListRoute } from "./routes/tickets";
 import { unbuiltScreenRoutes } from "./routes/unbuilt";
+import { userRoute } from "./routes/user";
+import { userOverviewRoute } from "./routes/user-overview";
 import { parseSearch, stringifySearch } from "./search-params";
 
 const routeTree = rootRoute.addChildren([
@@ -25,6 +28,8 @@ const routeTree = rootRoute.addChildren([
     ticketAffectedVersionsRoute,
     ticketAuditLogRoute,
   ]),
+  userRoute.addChildren([userOverviewRoute]),
+  ...ownPageRoutes,
   ...unbuiltScreenRoutes,
 ]);
 

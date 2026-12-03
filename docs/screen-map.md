@@ -584,7 +584,10 @@ changes this document first.
   place of itself in the browser history: Sentinel never assigns the
   username `me` (same section), so the address names no other user, and a
   guide can lead a user to their own page, such as to its API keys, without
-  knowing the username.
+  knowing the username. It does so in any letter case, such as `/users/ME`:
+  the UI never reads a user named `me`, whose read, in lower case, would be
+  that of the signed-in user (Sentinel `docs/api-spec.md`, User Identifier
+  Resolution).
 - No path of the UI is `/api` or under `/api/`, which the host routes to the
   API (`docs/architecture.md`, Same Origin).
 - The search parameters of a screen, such as its view, filters, sorting, and

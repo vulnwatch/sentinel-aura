@@ -21,7 +21,6 @@ import {
 const ENTRIES = [
   ["Tickets", "/tickets"],
   ["My packages", "/my-packages"],
-  ["Users", "/users"],
   ["Fetchers", "/fetchers"],
 ] as const;
 
@@ -102,7 +101,7 @@ async function expectTicketListShown(page: Page) {
 }
 
 test.describe("the sidebar", () => {
-  test("shows Administration to an administrator, after the entries of every user, and opens API keys from it", async ({
+  test("shows Administration to an administrator, after the entries of every user, and opens Users from it", async ({
     page,
   }) => {
     // jdoe holds the admin role, with manage_users, without triage_ticket.
@@ -116,14 +115,14 @@ test.describe("the sidebar", () => {
     for (const [index, [, path]] of ENTRIES.entries()) {
       await expect(links.nth(index)).toHaveAttribute("href", path);
     }
-    await expect(links.last()).toHaveAttribute("href", "/admin/api-keys");
+    await expect(links.last()).toHaveAttribute("href", "/admin/users");
     await expect(
       sidebar(page).getByRole("link", { name: "Tickets", exact: true }),
     ).toHaveAttribute("aria-current", "page");
 
     await links.last().click();
 
-    await expect(page).toHaveURL("/admin/api-keys");
+    await expect(page).toHaveURL("/admin/users");
     await expect(
       page.getByRole("heading", { level: 1, name: "Not found" }),
     ).toBeFocused();
@@ -252,10 +251,10 @@ test.describe("the account menu", () => {
     ]);
     await expect(
       menu.getByRole("menuitem", { name: "Account" }),
-    ).toHaveAttribute("href", "/account");
+    ).toHaveAttribute("href", "/users/jdoe");
     await expect(
       menu.getByRole("menuitem", { name: "API keys" }),
-    ).toHaveAttribute("href", "/account/api-keys");
+    ).toHaveAttribute("href", "/users/jdoe/api-keys");
     await expectAccessible(page);
     await expectScreenshot(page, "ticket-list-account-menu.png");
   });
