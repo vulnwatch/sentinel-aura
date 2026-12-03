@@ -35,7 +35,7 @@ import { screenshot } from "../test-screenshot";
 import { Button } from "./button";
 import { InfoPopover, PopoverTitle } from "./info-popover";
 import { RouterLinks } from "./router-links";
-import type { UserFields } from "./user";
+import { User, type UserFields } from "./user";
 import { UserAvatarButton, UserButton } from "./user-popover";
 
 // The popover of a user and the buttons that open it, a user in the full form
@@ -291,13 +291,19 @@ describe("a user in the full form", () => {
     ["an active user's name in the color of the text around it", ANA, FG],
     ["an inactive user's name in fg-muted", ROBERT, FG_MUTED],
   ])(
-    "shows %s, in its type, on a target at least 24 px high",
+    "shows %s, in its type, on a target at least 24 px high, without changing the height of its line",
     async (_, user, color) => {
       stubUsers();
       const { screen } = await renderScreen(
-        <p className="text-13 font-medium text-fg">
-          <UserButton user={user} />
-        </p>,
+        <>
+          <section aria-label="Opener" className="text-13 font-medium text-fg">
+            <UserButton user={user} />
+          </section>
+          {/* The same user in a line of the same text, opening nothing. */}
+          <section aria-label="Plain" className="text-13 font-medium text-fg">
+            <User user={user} />
+          </section>
+        </>,
       );
       const button = screen.getByRole("button", {
         name: user.active ? "Ana Garcia" : "Robert Lee Inactive",
@@ -313,6 +319,9 @@ describe("a user in the full form", () => {
         color,
       ]);
       expect(boxOf(button).height).toBeGreaterThanOrEqual(24);
+      expect(boxOf(screen.getByRole("region", { name: "Opener" })).height).toBe(
+        boxOf(screen.getByRole("region", { name: "Plain" })).height,
+      );
     },
   );
 
@@ -509,9 +518,23 @@ describe("the popover of a user", () => {
     expect(boxOf(bot).top).toBeGreaterThanOrEqual(boxOf(username).bottom);
     expect(boxOf(inactive).top).toBe(boxOf(bot).top);
     expect(boxOf(inactive).left).toBeGreaterThan(boxOf(bot).right);
-    // Centered on the avatar, which the link centers.
+    // Centered on the avatar, which a screenshot of the link shows, 64 px
+    // high, as the pixels of its middle column that differ from the surface:
+    // the three lines, taller than the avatar, set the height of the link,
+    // whose middle is theirs wherever the avatar is.
+    const picture = await screenshot(popover.getByRole("link"));
+    const covered = Array.from(
+      { length: Math.round(picture.height) },
+      (_, y) => y,
+    ).filter((y) => picture.at(32, y) !== SURFACE);
+    const avatarTop = covered[0]!;
+    const avatarBottom = covered.at(-1)! + 1;
+    expect(avatarBottom - avatarTop).toBe(64);
     expect(
-      Math.abs((boxOf(name).top + boxOf(bot).bottom) / 2 - middleOf(link)),
+      Math.abs(
+        (boxOf(name).top + boxOf(bot).bottom) / 2 -
+          (link.top + (avatarTop + avatarBottom) / 2),
+      ),
     ).toBeLessThanOrEqual(1);
     const nameStyle = getComputedStyle(name.element());
     expect([nameStyle.fontSize, nameStyle.fontWeight, nameStyle.color]).toEqual(

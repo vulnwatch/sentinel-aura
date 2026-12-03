@@ -119,9 +119,12 @@ test("shows every user at the medium size, 6 px apart, a person round and a bot 
   const second = bot!.getBoundingClientRect();
   expect([first.width, first.height]).toEqual([32, 32]);
   expect(second.left - first.right).toBe(6);
-  expect(getComputedStyle(person!).borderRadius).not.toBe(
-    getComputedStyle(bot!).borderRadius,
-  );
+  // Round, a radius of at least half its size, and square with rounded
+  // corners, 20 % of its size.
+  expect(getComputedStyle(bot!).borderTopLeftRadius).toBe("20%");
+  expect(
+    Number.parseFloat(getComputedStyle(person!).borderTopLeftRadius),
+  ).toBeGreaterThanOrEqual(16);
 });
 
 test("shows a person's profile picture as the avatar of the user, named in the compact form", async () => {
