@@ -4691,7 +4691,7 @@ test.describe("the actions of a Ticket", () => {
     await expect(await headingValue(page, "Status")).toHaveText("Analyzed");
     await expect(actionsButton(page, "SNTL-12")).toHaveCount(0);
 
-    // SNTL-17, which bwilson ignored as not shipped (Tickets).
+    // SNTL-17, which eblack ignored as not shipped (Tickets).
     await page.goto("/tickets/SNTL-17");
 
     await expect(heading(page, "SNTL-17")).toBeVisible();
@@ -4724,8 +4724,12 @@ test.describe("the actions of a Ticket", () => {
       await expect(await detail(page, "Ignore reason")).toHaveText(ignoredAs);
     }
 
-    // SNTL-17, the last, assigned to bwilson.
-    await expect(await detail(page, "Assignee")).toHaveText("Bob Wilson");
+    // SNTL-17, the last, whose assignee is eblack, who ignored it before
+    // being deactivated (Users; Tickets): the name follows with the label
+    // Inactive (docs/behaviors.md, Representation of a User).
+    await expect(await detail(page, "Assignee")).toHaveText(
+      /^Eve Black\s*Inactive$/,
+    );
     await expectScreenshot(page, "ticket-ignored.png");
   });
 

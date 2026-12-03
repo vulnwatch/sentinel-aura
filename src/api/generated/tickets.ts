@@ -20,10 +20,12 @@ import type {
 
 import type {
   ErrorResponse,
+  ListTicketAssigneesParams,
   ListTicketsParams,
   TicketAccessGrantDataResponse,
   TicketAccessGrantListResponse,
   TicketAccessGrantRequest,
+  TicketAssigneeListResponse,
   TicketAssigneeUpdateRequest,
   TicketAssociateCVERequest,
   TicketCVEConflictErrorResponse,
@@ -388,6 +390,209 @@ export const useCreateTicket = <
 > => {
   return useMutation(getCreateTicketMutationOptions(options), queryClient);
 };
+export const getListTicketAssigneesUrl = (
+  params?: ListTicketAssigneesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/tickets/assignees?${stringifiedParams}`
+    : `/api/v1/tickets/assignees`;
+};
+
+/**
+ * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
+ * @summary List Ticket assignees
+ */
+export const listTicketAssignees = async (
+  params?: ListTicketAssigneesParams,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<TicketAssigneeListResponse> => {
+  return apiRequest<TicketAssigneeListResponse>(
+    getListTicketAssigneesUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTicketAssigneesQueryKey = (
+  params?: ListTicketAssigneesParams,
+) => {
+  return [`/api/v1/tickets/assignees`, ...(params ? [params] : [])] as const;
+};
+
+export const getListTicketAssigneesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTicketAssignees>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListTicketAssigneesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTicketAssignees>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListTicketAssigneesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTicketAssignees>>
+  > = ({ signal }) =>
+    listTicketAssignees(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTicketAssignees>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListTicketAssigneesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTicketAssignees>>
+>;
+export type ListTicketAssigneesQueryError = ErrorType<
+  ErrorResponse | ValidationErrorResponse
+>;
+
+/**
+ * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
+ * @summary List Ticket assignees
+ * @route GET /api/v1/tickets/assignees
+ */
+export function useListTicketAssignees<
+  TData = Awaited<ReturnType<typeof listTicketAssignees>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params: undefined | ListTicketAssigneesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTicketAssignees>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTicketAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listTicketAssignees>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
+ * @summary List Ticket assignees
+ * @route GET /api/v1/tickets/assignees
+ */
+export function useListTicketAssignees<
+  TData = Awaited<ReturnType<typeof listTicketAssignees>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListTicketAssigneesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTicketAssignees>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTicketAssignees>>,
+          TError,
+          Awaited<ReturnType<typeof listTicketAssignees>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
+ * @summary List Ticket assignees
+ * @route GET /api/v1/tickets/assignees
+ */
+export function useListTicketAssignees<
+  TData = Awaited<ReturnType<typeof listTicketAssignees>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListTicketAssigneesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTicketAssignees>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
+ * @summary List Ticket assignees
+ * @route GET /api/v1/tickets/assignees
+ */
+export function useListTicketAssignees<
+  TData = Awaited<ReturnType<typeof listTicketAssignees>>,
+  TError = ErrorType<ErrorResponse | ValidationErrorResponse>,
+>(
+  params?: ListTicketAssigneesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTicketAssignees>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiRequest>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListTicketAssigneesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetTicketUrl = (ticketId: string) => {
   return `/api/v1/tickets/${encodeURIComponent(String(ticketId))}`;
 };
