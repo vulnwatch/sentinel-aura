@@ -11,6 +11,15 @@ import {
 } from "react";
 import { FOCUS_RING } from "./focus-ring";
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    // Whether the navigation to the entry keeps the screen that shows, as
+    // one that replaces the address of a record with its own form, so that
+    // the focus stays where it is (FocusAfterNavigation).
+    keepsScreen?: boolean;
+  }
+}
+
 // The title of the entry document, which names the product, and the end of
 // the title of every screen (docs/behaviors.md, Accessibility, Page title).
 const PRODUCT_NAME = "Sentinel";
@@ -47,7 +56,11 @@ interface FocusAfterNavigationProps {
 // browser starts the focus at the top of the page, also when the UI leads at
 // once from the URL that the page loaded to Sign in. A tab of a detail
 // screen that opens its path keeps the focus, as the screen keeps its
-// heading (docs/design-system.md, Detail Screens).
+// heading (docs/design-system.md, Detail Screens), and so does a navigation
+// that keeps the screen while it replaces its address with the record's own
+// form, such as the address of a user with their username
+// (docs/screen-map.md, Contract URLs), which marks itself so in the browser
+// history (keepsScreen).
 export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
   const router = useRouter();
   // The paths at which a screen has shown its heading since the router last
@@ -69,8 +82,9 @@ export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
     const active = document.activeElement;
     if (
       screenShown &&
-      active instanceof HTMLElement &&
-      active.getAttribute("role") === "tab"
+      (router.state.resolvedLocation?.state.keepsScreen === true ||
+        (active instanceof HTMLElement &&
+          active.getAttribute("role") === "tab"))
     ) {
       shownPaths.current = new Set([path]);
       return;
@@ -82,7 +96,7 @@ export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
     const heading = document.querySelector<HTMLElement>("h1");
     awaitsHeading.current = heading === null;
     heading?.focus();
-  }, [path]);
+  }, [path, router]);
   const focus = useMemo<NavigationFocus>(
     () => ({
       // The router shows the screen of a path before it records that it has

@@ -22,6 +22,7 @@ import {
   FICTIONAL_PICTURE,
   FICTIONAL_PICTURE_COLOR,
   FICTIONAL_USER,
+  fictionalDirectoryUser,
   jsonResponse,
   requestsTo,
   stubApi,
@@ -376,7 +377,14 @@ describe("the account menu", () => {
       }
       if (request.path === "/api/v1/users/jdoe") {
         return jsonResponse(200, {
-          data: { ...FICTIONAL_USER.data, capabilities: undefined },
+          data: fictionalDirectoryUser({
+            id: FICTIONAL_USER.data.id,
+            username: "jdoe",
+            email: FICTIONAL_USER.data.email,
+            full_name: "John Doe",
+            roles: [],
+            assignment_eligibility: "none",
+          }),
         });
       }
       return jsonResponse(200, { data: [] });

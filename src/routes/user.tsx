@@ -160,7 +160,9 @@ interface UserReadProps {
 // address, such as for an address in upper case or with the user's id, the
 // address with the username, with the same search parameters and anchor,
 // takes its place in the browser history (docs/screen-map.md, Contract URLs;
-// Browser History).
+// Browser History), and the page keeps the focus where it is, since the
+// screen stays the same (docs/behaviors.md, Accessibility, Focus after a
+// navigation; src/components/screen-heading.tsx).
 function UserRead({ address, identifier }: UserReadProps) {
   const read = useGetUser(identifier);
   const navigate = useNavigate();
@@ -173,6 +175,7 @@ function UserRead({ address, identifier }: UserReadProps) {
         search: true,
         hash: true,
         replace: true,
+        state: { keepsScreen: true },
       });
     }
   }, [username, address, navigate]);

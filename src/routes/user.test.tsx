@@ -119,6 +119,18 @@ function later() {
   return { promise, resolve };
 }
 
+// Waits until the browser has rendered two more frames, in which React has
+// rendered what a navigation set and run the effects of that render.
+async function nextFrames() {
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
+}
+
+// The vertical middle of a rectangle.
+function middle(box: DOMRect): number {
+  return (box.top + box.bottom) / 2;
+}
+
 function boxOf(locator: Locator): DOMRect {
   return locator.element().getBoundingClientRect();
 }
@@ -208,6 +220,24 @@ describe("the address", () => {
         .poll(() => router.state.location.href)
         .toBe("/users/agarcia#roles");
       expect(router.history.length).toBe(1);
+    },
+  );
+
+  test.each([
+    ["in upper case", "/users/AGARCIA"],
+    ["with the user's id", `/users/${ANA_ID}`],
+  ])(
+    "leaves the focus where the browser starts it as the page loads at an address %s and leads to the address with the username",
+    async (_, path) => {
+      stubUser();
+
+      const { router } = await renderUser(path);
+
+      await expect
+        .poll(() => router.state.location.href)
+        .toBe("/users/agarcia");
+      await nextFrames();
+      expect(document.activeElement).toBe(document.body);
     },
   );
 
@@ -358,10 +388,24 @@ describe("the heading row", () => {
 
     const { screen } = await renderUser();
 
-    const row = heading(screen, "Ana Garcia").element().parentElement;
+    // Each label on the line of the name, after it and after the label
+    // before it.
+    const name = boxOf(heading(screen, "Ana Garcia"));
+    let end = name.right;
+    for (const label of labels) {
+      const box = boxOf(
+        screen.getByRole("main").getByText(label, { exact: true }),
+      );
+      expect(box.left).toBeGreaterThan(end);
+      expect(Math.abs(middle(box) - middle(name))).toBeLessThan(4);
+      end = box.right;
+    }
     expect(
-      [...(row?.children ?? [])].map((element) => element.textContent),
-    ).toEqual(["Ana Garcia", ...labels]);
+      screen
+        .getByRole("main")
+        .getByText(/^(Bot|Inactive)$/)
+        .elements(),
+    ).toHaveLength(labels.length);
   });
 
   test("shows an inactive user's name in fg-muted, as the username", async () => {

@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import { expect, expectScreenshot, signIn, test } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  expectScreenshot,
+  signIn,
+  test,
+} from "./fixtures";
 
 // The page of a user, User, and its tab Overview (docs/screens/user.md),
 // against a backend loaded with Sentinel's example dataset, whose users
@@ -10,12 +16,16 @@ function heading(page: Page, name: string) {
   return page.getByRole("heading", { level: 1, name, exact: true });
 }
 
+// The terms of Overview, in their order, and their values, each in the
+// order of its term.
+const TERMS = ["Email", "Roles"];
+
 // The value of a field of Overview, by its term.
 function valueOf(page: Page, term: string) {
   return page
     .getByRole("tabpanel", { name: "Overview" })
-    .locator("dt", { hasText: term })
-    .locator("+ dd");
+    .getByRole("definition")
+    .nth(TERMS.indexOf(term));
 }
 
 test("leads from Account in the account menu to the signed-in user's own page", async ({
@@ -54,6 +64,9 @@ test("shows the page of a person, with the avatar, the name, the username, the e
     "aria-selected",
     "true",
   );
+  await expect(
+    page.getByRole("tabpanel", { name: "Overview" }).getByRole("term"),
+  ).toHaveText(TERMS);
   await expect(valueOf(page, "Email")).toHaveText("alice.smith@example.com");
   await expect(valueOf(page, "Roles")).toHaveText("Vulnerability analyst");
   await expectScreenshot(page, "user.png");
@@ -80,6 +93,7 @@ test("leads from /users/me and its tabs to the signed-in user's own page", async
   await expect(page).toHaveURL("/users/dbrown");
   await expect(heading(page, "Dave Brown")).toBeVisible();
   await expect(valueOf(page, "Roles")).toHaveText("No roles");
+  await expectAccessible(page);
 
   await page.goto("/users/ME/api-keys");
 

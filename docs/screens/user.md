@@ -41,9 +41,12 @@ every user, the user themselves included.
 - When the user read has another username than the address, such as for an
   address in upper case or with the user's id, the address with the
   username, with the same anchor, takes its place in the browser history
-  (`docs/screen-map.md`, Contract URLs; Browser History). The page then shows
-  again at that address, and the focus moves to its heading, as after a
-  navigation (`docs/behaviors.md`, Accessibility, Focus after a navigation).
+  (`docs/screen-map.md`, Contract URLs; Browser History). The page stays the
+  same screen, so the focus stays where it is, as the Ticket screen keeps it
+  after the address of a CVE (`docs/behaviors.md`, Accessibility, Focus
+  after a navigation). After an address with the id, the page reads the
+  user again with the username, so it names the kind of screen, User, until
+  that read arrives.
 - `/users/me`, in any letter case, and `/users/me/activity`,
   `/users/me/api-keys`, and `/users/me/identity-audit-log` lead to the same
   path of the signed-in user's page, with the same search parameters and
