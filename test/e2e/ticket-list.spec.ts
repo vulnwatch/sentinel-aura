@@ -996,7 +996,7 @@ test.describe("refined by an analyst", () => {
       "Alice Smith @asmithYou",
       "Bob Wilson @bwilson",
       "Carol White @cwhite",
-      "Eve Black @eblackInactive",
+      "Eve Black @eblack Inactive",
     ]);
     await expect(
       page.getByRole("searchbox", { name: "Search users" }),
