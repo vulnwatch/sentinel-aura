@@ -127,9 +127,9 @@ Coexistence):
 
 Every user sees their own profile, reviews their own actions on Tickets,
 manages their own API keys, and reviews the identity events of their own
-account, on their own page. Every user also sees the profile of another user
-whom a screen shows, such as the assignee of a Ticket or a maintainer of one
-of its packages, to learn who they are and which roles they hold.
+account, on their own page. Every user also learns who another user whom a
+screen shows is, such as the assignee of a Ticket or a maintainer of one of
+its packages, and which roles they hold.
 
 ## Areas and Screens
 
@@ -147,7 +147,7 @@ under the path of the screen, and its screen document records it.
 | Fetchers | Fetchers | `/fetchers` | The fetchers, with their state and latest runs, and the status of the IBS consumer |
 | Fetchers | Fetcher | `/fetchers/{fetcher_name}` | One fetcher: its runs, as a history and over time, and, with `manage_fetchers`, its configuration and audit log |
 | Fetchers | Fetcher run | `/fetchers/{fetcher_name}/runs/{run_id}` | One run of a fetcher |
-| Administration | Users | `/admin/users` | The user directory, and the creation of a local user (Sentinel `docs/features/identity/user-management.md`, List Users (Admin); Create User (Admin)) |
+| Administration | Users | `/admin/users` | Every user, with their complete profile, and the creation of a local user (Sentinel `docs/features/identity/user-management.md`, List Users (Admin); Create User (Admin)) |
 | Administration | API keys | `/admin/api-keys` | The API keys of every user |
 | Administration | Identity audit log | `/admin/identity-audit-log` | The identity events of every user |
 
@@ -181,7 +181,7 @@ under the path of the screen, and its screen document records it.
   `docs/features/identity/user-management.md`, Access Level Requirements;
   Sentinel `docs/features/identity/api-key-management.md`, List All API Keys;
   Sentinel `docs/features/identity/identity-audit-log.md`, List Identity Audit
-  Events). User administration is therefore part of the page of the user
+  Events). The administration of a user is therefore part of their page
   rather than of Administration: the same page shows a user to every user and
   the complete profile, the actions, and the other tabs to the users who can
   take them. Activity shows to the user alone, also to a user who holds
@@ -190,7 +190,12 @@ under the path of the screen, and its screen document records it.
   Events). An administrator lists and revokes the API keys of another user
   but creates none, since Sentinel creates an API key only for the user who
   requests it (Sentinel `docs/features/identity/api-key-management.md`,
-  Create API Key).
+  Create API Key). The path of a tab that the user is not shown, such as
+  Activity of another user, leads to Overview of the same user, in place of
+  itself in the browser history (Browser History), as a view of the Ticket
+  list that the user is not shown leads to its All view (Ticket List Views):
+  no read would show it, since List My Ticket Events returns the signed-in
+  user's own actions whatever the page.
 - The signed-in user's own page is their account, to which the account menu
   leads (Sidebar): a user changes nothing of their own profile or password,
   which Sentinel leaves to an administrator (Sentinel
@@ -235,9 +240,8 @@ holds, from top to bottom:
 - the button that collapses or expands the sidebar; and
 - the account menu, which shows the signed-in user, leads with Account to the
   user's own page, User, and with API keys to its API keys (Areas and
-  Screens), offers the choice of theme
-  (`docs/behaviors.md`, Preferences), leads to Guides and opens About
-  Sentinel (below), and offers Sign out.
+  Screens), offers the choice of theme (`docs/behaviors.md`, Preferences),
+  leads to Guides and opens About Sentinel (below), and offers Sign out.
 
 The My packages entry shows the number of the signed-in user's pending work,
 the tracks that wait for the user's submission (Sentinel
@@ -373,9 +377,11 @@ same Ticket.
   screen from which the user signed out; the saved URL or the landing in place
   of Sign in; the landing in place of `/`; the landing of another user who
   signed in; the Ticket of a CVE in place of the address of the CVE (Contract
-  URLs); the page of the signed-in user in place of `/users/me`, and the
-  address of a user in lower case in place of one with upper-case letters
-  (Contract URLs); and a screen's default in place of a search parameter
+  URLs); the page of the signed-in user in place of `/users/me`, the address
+  of a user with their username in place of another that leads to them, and
+  Overview in place of a tab of the page of a user that the user is not shown
+  (Areas and Screens; Contract URLs); and a screen's default in place of a
+  search parameter
   that it does not accept or that names that default, or its own form of a
   value in place of another form (`docs/behaviors.md`, Session; Invalid
   Search Parameters).
@@ -565,11 +571,15 @@ changes this document first.
   an address saved before then no longer leads to the user, and can lead to
   another user who later takes the username. The page shows whom it is
   about, and the UI builds every address of a user from the user's current
-  username, so only an address that a person saved or shared is affected.
+  username, so only an address that a person saved or shared, or a page that
+  is open while the username changes, is affected.
 - A username is stored in lower case (Sentinel `docs/conventions.md`,
-  Username Format), so the address of a user whose username has upper-case
-  letters leads to the same address in lower case, in place of itself in the
-  browser history (Browser History).
+  Username Format), so the UI reads the user of an address with its username
+  in lower case. When the user that it reads has another username than the
+  address, such as for an address in upper case or with the user's `id`,
+  which Sentinel resolves too (Sentinel `docs/api-spec.md`, User Identifier
+  Resolution), the address of the same tab with the user's username takes
+  its place in the browser history (Browser History).
 - `/users/me`, and each path of a tab under it, leads to the same path of the
   signed-in user's page, in place of itself in the browser history: Sentinel
   never assigns the username `me` (same section), so the address names no

@@ -904,14 +904,14 @@ also meets these requirements, which they cannot check:
   keeps things as they are, Cancel or Keep editing; a dialog without a field or
   a button, such as the explanation of a priority (`docs/design-system.md`,
   Priority), takes the focus itself, and so do a popover that shows the details
-  of a record before its actions (`docs/design-system.md`, Menus, Popovers, and
-  Tooltips), the popover of a user, which shows the user before the link to
-  their page (Representation of a User), and a dialog that shows records or
-  values without a field, whose only button closes it, such as the access
-  grants of a Ticket for a user who cannot change them or About Sentinel
-  (`docs/screen-map.md`, Sidebar), so that they are read first. Escape closes it, and the focus then returns to the
-  element that opened it, or follows Focus after an action when that element is
-  gone.
+  of a record, before its actions (`docs/design-system.md`, Menus, Popovers,
+  and Tooltips) or as the popover of a user does (Representation of a User),
+  and a dialog that shows records or values without a field, whose only
+  button closes it, such as the access grants of a Ticket for a user who
+  cannot change them or About Sentinel (`docs/screen-map.md`, Sidebar), so
+  that they are read first. Escape closes it, and the focus then returns to
+  the element that opened it, or follows Focus after an action when that
+  element is gone.
 - **Announcements.** A message that appears without a navigation, such as the
   outcome of a change or the error of an action, is announced without moving
   the focus, and so is the end of an operation that a screen follows, once a
@@ -1090,20 +1090,24 @@ complete profile and its manager, and the signed-in user alike: `id`,
   username and the labels: it holds no other link and no action, and the
   page shows the rest. As it opens, it shows what the representation holds,
   and the roles once the read of the entry, sent as it opens, arrives; when
-  that read fails, it says "The roles aren't available." in their place, and
-  its next opening sends the read again. It takes the focus itself as it
-  opens (Accessibility, Dialogs), and Tab reaches the link; Escape or a click
-  or tap outside it closes it and returns the focus to the button.
-  `docs/design-system.md` (Representation of a User) defines how the button
-  and the popover look.
+  that read fails, it says "The roles aren't available." in their place and
+  announces it, since the popover holds the focus (Accessibility,
+  Announcements), and its next opening sends the read again. It takes the
+  focus itself as it opens (Accessibility, Dialogs), and Tab reaches the
+  link; Escape or a click or tap outside it closes it and returns the focus
+  to the button. `docs/design-system.md` (Representation of a User) defines
+  how the button and the popover look.
 - **Link to the user.** A user who is the record of a row, as in Users of
   Administration (`docs/screen-map.md`, Areas and Screens), is a link to
   their page instead, without a popover, as the identifier of a record that
   has a screen of its own is. A user neither opens a popover nor is a link
   where the representation is part of another control, such as an option of
   a user picker, the value of a filter, the account button, or the account
-  menu, nor in the heading of the user's own page, nor in the popover of the
-  user itself.
+  menu; inside another popover, such as who set a priority override in the
+  explanation of the priority, so that one popover never opens over another;
+  in the heading of their page; and in the popover of the user itself. Inside
+  a dialog, such as the access grants of a Ticket, a user opens the popover
+  over the dialog, and Escape closes the popover alone.
 - **Inactive user** (`active` is `false`). The label "Inactive" follows the
   name, and the avatar is the generated one, in gray, never a profile
   picture, which Sentinel does not keep for an inactive user (Sentinel

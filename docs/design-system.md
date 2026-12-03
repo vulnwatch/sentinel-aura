@@ -1942,9 +1942,9 @@ states it, such as that of a Ticket; the other audit logs are tables
   stays while the pointer is over it, and Escape hides it (WCAG 2.2, 1.4.13
   Content on Hover or Focus). It names an icon alone or a compact avatar,
   also one that opens the popover of its user (Representation of a User),
-  states what the mark before a link shows, such
-  as the state of a request (Other Values), or lists the values of a "+N"
-  (Tables); it never holds the only means to act.
+  states what the mark before a link shows, such as the state of a request
+  (Other Values), or lists the values of a "+N" (Tables); it never holds the
+  only means to act.
 - A name that opens a popover with the details of its record, and with the
   record's actions for a user who can take them, such as a Product of a
   package tree or the CNA of a CVE, is a button in the style of the text
@@ -2045,37 +2045,33 @@ where the labels show, a group of users, and the popover of a user.
   it, and without the username (`docs/behaviors.md`, Representation of a
   User); it has no size, since the sizes are those of the avatar.
 - **A user that opens the popover** (`docs/behaviors.md`, Representation of
-  a User) is a name that opens a popover (Menus, Popovers, and Tooltips) and
-  keeps the colors of the full form: its name is in the surrounding text's
-  color, or in `fg-muted` for an inactive user, whose color is part of its
-  state, with the dotted underline in `border-strong` 3 px below it, in `fg`
-  under the pointer, so that it reads as every name that opens a popover
-  does, in a table, a list, or running text alike. The underline is under
-  the name alone, not under the username and the labels, and the target,
-  the whole representation, is at least 24 px high. In the compact form,
+  a User) has the style of a name that opens a popover (Menus, Popovers, and
+  Tooltips), in a table, a list, or running text alike, and keeps the colors
+  of the full form, so an inactive user's name stays in `fg-muted`. The
+  dotted underline is under the name alone, not under the username and the
+  labels, and the target is the whole representation. In the compact form,
   the avatar alone is the button, with the focus ring following its shape
-  (Focus and Motion).
+  (Focus and Motion). It opens the popover of a user (below), not that of a
+  name.
 - **A user that links to their page**, as the record of a row of Users of
   Administration, is the identifier of the row, and follows Tables: the name
   is in `link` at weight 500, also for an inactive user, whose label and gray
   avatar show the state.
-- **Popover of a user:** a popover (Menus, Popovers, and Tooltips), 288 px
-  wide with 16 px of padding, in `text-14`, below the user and aligned to its
-  start, or above it where the window has no room below, and moved toward
-  the start where it would pass the end of the window. It holds the link to
-  the user's page: the avatar at the large size and, 12 px after it, the
-  display name in `text-16`, weight 600, in `fg`, or in `fg-muted` for an
-  inactive user, underlined under the pointer and on focus, the username
-  below it as `@` and the username in `text-14`, `fg-muted`, and the labels
-  below that, the name and the username wrapping instead of ending with an
-  ellipsis, so that the popover shows them whole; the link has the focus
-  ring around them, with a 6 px radius. Then a `border` line 12 px below,
-  and 12 px below the line the roles, separated by commas, in `fg`. While
-  the directory entry loads, the loading indicator (Loading) takes the place
-  of the roles, and its failure line, in `fg-muted`, does when the read
-  fails. It has no title of its own, no email, and no action, so that it
-  stays short: the link names the user (`docs/behaviors.md`, Representation
-  of a User).
+- **Popover of a user:** the popover of a name that opens a popover, with
+  its width, padding, type, and placement (Menus, Popovers, and Tooltips),
+  that holds, in place of its title and what follows it, the link to the
+  user's page: the avatar at the large size and, 12 px after it, the display
+  name in `text-16`, weight 600, in `fg`, or in `fg-muted` for an inactive
+  user, underlined under the pointer and on focus, the username below it as
+  `@` and the username in `text-14`, `fg-muted`, and the labels below that,
+  the name and the username wrapping instead of ending with an ellipsis, so
+  that the popover shows them whole; the link has the focus ring around
+  them, with a 6 px radius. Then a `border` line 12 px below, and 12 px
+  below the line the roles, separated by commas, in `fg`. While the
+  directory entry loads, the loading indicator (Loading) takes the place of
+  the roles, and its failure line, in `fg-muted`, does when the read fails.
+  It has no email and no action, so that it stays short
+  (`docs/behaviors.md`, Representation of a User).
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the
