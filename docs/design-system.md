@@ -2013,12 +2013,13 @@ and the popover of a user.
 | Medium | 32 px | Other lists of users, such as the access grants of a Ticket, a group of users, the account button, and the account menu |
 | Large | 64 px | The heading of the page of a user, and the popover of a user |
 
-- **Full form:** the avatar, 6 px of space, and the display name in the
-  surrounding text's style; where the username follows, as `@` and the
-  username (`docs/behaviors.md`, Representation of a User), it comes after a
-  space, in `fg-muted` at weight 400, or, in the account menu and the
-  heading of the page of a user, on a line of its own below the name and its
-  labels (Account Menu; Heading of the page of a user, below). The `@` sets it
+- **Full form:** the avatar, 6 px of space, or 12 px in the heading of the
+  page of a user (below), and the display name in the surrounding text's
+  style; where the username follows, as `@` and the username
+  (`docs/behaviors.md`, Representation of a User), it comes after a space,
+  in `fg-muted` at weight 400, or, in the account menu and the heading of the
+  page of a user, on a line of its own below the name and its labels
+  (Account Menu; Heading of the page of a user). The `@` sets it
   apart from the name without relying on color, also for an inactive user,
   whose name is in `fg-muted` too. In running text, such as the sentence of
   an event (Timelines), the name stands on the baseline of the text around

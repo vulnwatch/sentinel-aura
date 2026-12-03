@@ -241,6 +241,24 @@ describe("the address", () => {
     },
   );
 
+  test("moves the focus to the heading when back returns to the address with the username from another screen", async () => {
+    stubUser();
+    const { router, screen } = await renderUser("/users/AGARCIA");
+    await expect.poll(() => router.state.location.href).toBe("/users/agarcia");
+    router.history.push("/fictional/path");
+    await expect.element(heading(screen, "Not found")).toHaveFocus();
+    // The focus in the sidebar, which stays on the page.
+    const product = screen
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Sentinel", exact: true });
+    product.element().focus();
+    await expect.element(product).toHaveFocus();
+
+    router.history.back();
+
+    await expect.element(heading(screen, "Ana Garcia")).toHaveFocus();
+  });
+
   test("shows Not found for a user who does not exist, without the tabs", async () => {
     stubUser();
 

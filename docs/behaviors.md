@@ -1053,9 +1053,8 @@ complete profile and its manager, and the signed-in user alike: `id`,
   username, such as `@jdoe`, before the labels; the account menu and the
   heading of the page of a user show it on a line of its own, below the name
   and its labels (`docs/design-system.md`, Account Menu; Representation of a
-  User). In these places it shows also
-  when it is the display name, so that it is always found in the same place
-  and never taken for a name.
+  User). In these places it shows also when it is the display name, so that
+  it is always found in the same place and never taken for a name.
 - **Compact form.** The avatar alone, in a link, a button, or another
   interactive element without room for the name. The display name is its
   accessible name and shows in a tooltip on hover and on keyboard focus, also
@@ -1155,8 +1154,7 @@ meanwhile.
   Links Between Areas), and the UI does not have the popover yet. Until it
   has it, it does not take effect: a user shows in the full, the compact, or
   the name form without a popover, and the compact form names the user in its
-  tooltip (`docs/design-system.md`, Representation of a User), so no screen
-  leads to the page of a user other than the signed-in user's own, to which
-  the account menu leads (`docs/screen-map.md`, Sidebar). The change that
-  builds the popover adds it wherever a user shows, and this entry is then
-  removed.
+  tooltip (`docs/design-system.md`, Representation of a User), so a user
+  whom a screen shows as a detail of another record leads to no page. The
+  change that builds the popover adds it wherever a user shows, and this
+  entry is then removed.

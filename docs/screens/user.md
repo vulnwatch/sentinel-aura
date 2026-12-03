@@ -24,7 +24,12 @@ Every signed-in user opens the page of every user; reading it needs no
 capability, as Sentinel's directory entry of a user is open to every user
 (Sentinel `docs/features/identity/user-management.md`, Access Level
 Requirements; Get User). The page offers no action, so it is the same for
-every user, the user themselves included.
+every user, the user themselves included. What `manage_users` adds to the
+page, the complete profile of the user and its administration on Overview,
+with the read again when a read of the signed-in user changes that
+capability (`docs/screen-map.md`, Areas and Screens; Capabilities of the
+Signed-in User), is not built yet: a user who holds it sees the page as
+every user does.
 
 ## Navigation
 
@@ -38,21 +43,19 @@ every user, the user themselves included.
   address, such as one that starts with a digit or holds a slash, shows Not
   found without a request (`docs/behaviors.md`, Missing and Inaccessible
   Records).
-- When the user read has another username than the address, such as for an
-  address in upper case or with the user's id, the address with the
-  username, with the same anchor, takes its place in the browser history
-  (`docs/screen-map.md`, Contract URLs; Browser History). The page stays the
-  same screen, so the focus stays where it is, as the Ticket screen keeps it
-  after the address of a CVE (`docs/behaviors.md`, Accessibility, Focus
-  after a navigation). After an address with the id, the page reads the
-  user again with the username, so it names the kind of screen, User, until
-  that read arrives.
-- `/users/me`, in any letter case, and `/users/me/activity`,
-  `/users/me/api-keys`, and `/users/me/identity-audit-log` lead to the same
-  path of the signed-in user's page, with the same search parameters and
-  anchor, in place of themselves in the browser history, without a read of
-  their own (`docs/screen-map.md`, Contract URLs). Any other path under
-  `/users/me` shows Not found.
+- An address with another form that leads to the user, such as in upper case
+  or with the user's id, leads to the address with the username, as
+  `docs/screen-map.md` (Contract URLs) states. The page stays the same
+  screen, so the focus stays where it is, as the Ticket screen keeps it after
+  the address of a CVE (`docs/behaviors.md`, Accessibility, Focus after a
+  navigation); back or forward to that entry later moves it as any change of
+  screen does. After an address with the id, the read of the user with the
+  username is the first read of the page at its new address: the page names
+  the kind of screen, User, until it arrives, and its failure replaces the
+  page (States).
+- `/users/me` and the paths of the tabs under it lead to the signed-in
+  user's page, as `docs/screen-map.md` (Contract URLs) states, without a
+  read of their own. Any other path under `/users/me` shows Not found.
 - Overview accepts no search parameter: it removes every one from its URL,
   in place of the URL in the browser history, and keeps its anchor
   (`docs/behaviors.md`, Invalid Search Parameters).
@@ -62,10 +65,10 @@ every user, the user themselves included.
   show Not found, as a screen that is not built yet does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
-  current username (`docs/screen-map.md`, Sidebar). No other screen links to
-  the page yet: a user that a screen shows opens no popover
-  (`docs/behaviors.md`, Open Decisions). The page belongs to no entry of the
-  sidebar.
+  current username (`docs/screen-map.md`, Sidebar). A user whom a screen
+  shows as a detail of another record opens no popover yet, so it leads to
+  no page (`docs/behaviors.md`, Open Decisions). The page belongs to no entry
+  of the sidebar.
 
 ## Content
 
@@ -76,18 +79,11 @@ then the heading is the user's display name and the page title, such as
 "Alice Smith – Sentinel", without moving the focus (`docs/behaviors.md`,
 Accessibility, Focus after a navigation).
 
-**Heading row**, at least 64 px high, so that the tabs keep their place as
-the user arrives:
-
-- The avatar at the large size, 64 px (`docs/design-system.md`,
-  Representation of a User), hidden from assistive technologies.
-- 12 px after it, on two lines: the display name, the level-one heading, in
-  `text-20`, weight 600, in `fg-muted` for an inactive user, followed by the
-  labels Bot and Inactive (`docs/design-system.md`, Labels); and below it
-  `@` and the username in `text-14`, `fg-muted`, also when the username is
-  the display name.
-- The name and the username wrap where the row is too narrow, instead of
-  ending with an ellipsis, so that the page shows them whole.
+**Heading row**: the user as the heading of the page of a user
+(`docs/design-system.md`, Representation of a User), the display name as
+the level-one heading. Until the user arrives, the row shows the heading
+"User" alone, without the avatar or its place, and keeps its height, so
+that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
 row: Overview.
@@ -105,20 +101,11 @@ in the heading row. The assignment eligibility of the entry does not show.
 
 ## States
 
-- Loading: the heading row, named "User", and the tabs show at once; the
-  panel of Overview shows the loading indicator (`docs/behaviors.md`,
-  Loading).
-- The read of the user is the read of the page: when it fails before the
-  user shows, its error replaces the page, its heading and tabs included
-  (`docs/behaviors.md`, Where Errors Appear). A user who does not exist shows
-  Not found.
-- A new read of the user, such as when the tab returns to the foreground,
-  that fails shows its warning above Overview, and a `403` or `404` replaces
-  the page (`docs/behaviors.md`, Where Errors Appear).
-
-| Request | Response | Shows |
-|---|---|---|
-| Get User | `404 USER_NOT_FOUND` | Not found, as every `404` of the read of a screen (`docs/behaviors.md`, Missing and Inaccessible Records) |
+The read of the user is the read of the page, without which it shows
+nothing, and Overview waits for it (`docs/behaviors.md`, Where Errors Appear;
+Loading): a user who does not exist shows Not found, as every `404` of the
+read of a screen does (`docs/behaviors.md`, Missing and Inaccessible
+Records).
 
 ## Cross-references
 

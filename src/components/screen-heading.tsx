@@ -11,15 +11,6 @@ import {
 } from "react";
 import { FOCUS_RING } from "./focus-ring";
 
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    // Whether the navigation to the entry keeps the screen that shows, as
-    // one that replaces the address of a record with its own form, so that
-    // the focus stays where it is (FocusAfterNavigation).
-    keepsScreen?: boolean;
-  }
-}
-
 // The title of the entry document, which names the product, and the end of
 // the title of every screen (docs/behaviors.md, Accessibility, Page title).
 const PRODUCT_NAME = "Sentinel";
@@ -40,6 +31,9 @@ interface NavigationFocus {
   // changed while it showed no heading yet. Only the first heading that asks
   // takes it.
   takesFocus: () => boolean;
+  // Tells that the next navigation, to the path, keeps the screen that
+  // shows, as one that replaces the address of a record with its own form.
+  keepScreen: (path: string) => void;
 }
 
 const NavigationFocusContext = createContext<NavigationFocus | null>(null);
@@ -59,14 +53,19 @@ interface FocusAfterNavigationProps {
 // heading (docs/design-system.md, Detail Screens), and so does a navigation
 // that keeps the screen while it replaces its address with the record's own
 // form, such as the address of a user with their username
-// (docs/screen-map.md, Contract URLs), which marks itself so in the browser
-// history (keepsScreen).
+// (docs/screen-map.md, Contract URLs), which the screen tells just before it
+// navigates (useKeepScreen). That tells only this navigation, not the entry
+// of the browser history, so that back or forward to the entry later moves
+// the focus as any change of screen does.
 export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
   const router = useRouter();
   // The paths at which a screen has shown its heading since the router last
   // showed a path, the one that it shows included.
   const shownPaths = useRef(new Set<string>());
   const awaitsHeading = useRef(false);
+  // The path of the navigation that keeps the screen, until the router shows
+  // a path.
+  const keptPath = useRef<string | undefined>(undefined);
   const path = useRouterState({
     select: (state) => state.resolvedLocation?.pathname,
   });
@@ -77,12 +76,14 @@ export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
       return;
     }
     previousPath.current = path;
+    const keepsScreen = keptPath.current === path;
+    keptPath.current = undefined;
     const screenShown =
       previous !== undefined && shownPaths.current.has(previous);
     const active = document.activeElement;
     if (
       screenShown &&
-      (router.state.resolvedLocation?.state.keepsScreen === true ||
+      (keepsScreen ||
         (active instanceof HTMLElement &&
           active.getAttribute("role") === "tab"))
     ) {
@@ -96,7 +97,7 @@ export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
     const heading = document.querySelector<HTMLElement>("h1");
     awaitsHeading.current = heading === null;
     heading?.focus();
-  }, [path, router]);
+  }, [path]);
   const focus = useMemo<NavigationFocus>(
     () => ({
       // The router shows the screen of a path before it records that it has
@@ -109,12 +110,26 @@ export function FocusAfterNavigation({ children }: FocusAfterNavigationProps) {
         awaitsHeading.current = false;
         return takes;
       },
+      keepScreen: (kept) => {
+        keptPath.current = kept;
+      },
     }),
     [router],
   );
   return (
     <NavigationFocusContext value={focus}>{children}</NavigationFocusContext>
   );
+}
+
+// Tells, just before a navigation to the path, that it keeps the screen that
+// shows, so that the focus stays where it is (FocusAfterNavigation).
+export function useKeepScreen(): (path: string) => void {
+  const focus = use(NavigationFocusContext);
+  return focus?.keepScreen ?? ignorePath;
+}
+
+function ignorePath() {
+  // Outside the root of the screens, no navigation moves the focus.
 }
 
 // When the element leaves the page while it holds the focus, such as Try

@@ -2,7 +2,7 @@ import {
   createRoute,
   linkOptions,
   Outlet,
-  useNavigate,
+  useRouter,
 } from "@tanstack/react-router";
 import { createContext, use, useEffect, type ReactNode } from "react";
 import type { UserDirectoryData } from "../api/generated/model";
@@ -16,7 +16,7 @@ import {
 } from "../components/detail-tabs";
 import { NotFound } from "../components/not-found";
 import { PartRead, ScreenRead } from "../components/read-view";
-import { ScreenHeading } from "../components/screen-heading";
+import { ScreenHeading, useKeepScreen } from "../components/screen-heading";
 import { displayName, UserLabels } from "../components/user";
 import { rootRoute } from "./root";
 
@@ -165,20 +165,24 @@ interface UserReadProps {
 // navigation; src/components/screen-heading.tsx).
 function UserRead({ address, identifier }: UserReadProps) {
   const read = useGetUser(identifier);
-  const navigate = useNavigate();
+  const router = useRouter();
+  const keepScreen = useKeepScreen();
   const username = read.data?.data.username;
   useEffect(() => {
     if (username !== undefined && username !== address) {
-      void navigate({
+      const destination = linkOptions({
         to: "/users/$username",
         params: { username },
+      });
+      keepScreen(router.buildLocation(destination).pathname);
+      void router.navigate({
+        ...destination,
         search: true,
         hash: true,
         replace: true,
-        state: { keepsScreen: true },
       });
     }
-  }, [username, address, navigate]);
+  }, [username, address, router, keepScreen]);
   return (
     <ScreenRead
       read={read}
