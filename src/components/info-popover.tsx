@@ -1,4 +1,10 @@
-import { useId, useLayoutEffect, type ReactNode, type RefObject } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Dialog, Heading, Popover } from "react-aria-components";
 import { FOCUS_RING } from "./focus-ring";
 import { focusScreenHeading } from "./screen-heading";
@@ -40,7 +46,10 @@ interface InfoPopoverProps {
 // it, a click without acting on what it hits, and the focus returns to the
 // trigger. When its trigger leaves the page while the popover holds the
 // focus, such as a record that a read removes, the focus moves to the
-// screen's heading (docs/behaviors.md, Accessibility, Focus after an action).
+// screen's heading, or, for a popover opened from within a dialog or another
+// popover, such as the popover of a user over the access grants of a Ticket,
+// to that dialog while it stays (docs/behaviors.md, Accessibility, Focus
+// after an action).
 export function InfoPopover({
   width,
   label,
@@ -48,16 +57,28 @@ export function InfoPopover({
   children,
 }: InfoPopoverProps) {
   const dialogId = useId();
+  // The dialog that holds the element with the focus as the popover renders
+  // first, before the popover takes it: the trigger that opened it.
+  const [openerHolder] = useState(
+    () =>
+      document.activeElement?.closest<HTMLElement>('[role="dialog"]') ?? null,
+  );
   // The popover shows outside the content around its trigger, which hands
   // off only the focus that it holds itself (FocusHandOff). Closing the
   // popover leaves the trigger, to which the focus returns.
   useLayoutEffect(
     () => () => {
       if (document.getElementById(dialogId)?.contains(document.activeElement)) {
-        queueMicrotask(focusScreenHeading);
+        queueMicrotask(() => {
+          if (openerHolder?.isConnected === true) {
+            openerHolder.focus({ preventScroll: true });
+          } else {
+            focusScreenHeading();
+          }
+        });
       }
     },
-    [dialogId],
+    [dialogId, openerHolder],
   );
   return (
     <Popover

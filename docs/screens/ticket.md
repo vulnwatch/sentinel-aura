@@ -650,8 +650,8 @@ Dialogs):
 - the grants, as a list named "Access grants", in the order of the API, by
   the time of the grant, between `border` lines: each its user in the full
   form at the medium size with the username and the labels, whose popover
-  opens over the dialog and closes alone with a click or a tap outside it,
-  as with Escape, and below it, in
+  opens over the dialog and closes alone with a click or a tap outside it, as
+  with Escape, and below it, in
   `text-13`, `fg-muted`, "Granted by", the user who granted it in the name
   form, "on", and the date and time of the grant, such
   as "Granted by Alice Smith on 8 Nov 2026, 13:05"; and, for a user who holds
@@ -2119,11 +2119,12 @@ Access; Revoke Access):
   Sentinel confirms it, the confirmation closes, and once a read of the
   grants after it arrives, the dialog announces it, such as "Access of Carol
   White revoked.".
-- When the grant whose Revoke access has the focus leaves the list, after its
-  Revoke access or because a read no longer returns it, the focus moves to
-  the Revoke access of the grant that followed it, or to the user field when
-  none follows, in the dialog that holds it (`docs/behaviors.md`,
-  Accessibility, Focus after an action).
+- When the grant whose user or Revoke access has the focus leaves the list,
+  after its Revoke access or because a read no longer returns it, the focus
+  moves to the same control of the grant that followed it, or to the user
+  field when none follows, and otherwise to the dialog, also from the
+  popover of the user of the grant (`docs/behaviors.md`, Accessibility,
+  Focus after an action).
 - The outcome of each is announced while the dialog is open
   (`docs/behaviors.md`, Accessibility, Announcements). When the read of the
   grants after it fails, the outcomes that this read releases show together
