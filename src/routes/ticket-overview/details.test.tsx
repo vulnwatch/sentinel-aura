@@ -38,8 +38,8 @@ prepareEachTest();
 
 // The element that cuts a text with an ellipsis: the element of the text, or
 // the nearest one around it whose text ends with one, such as the place of
-// the name of a user, which holds the name of a user who opens a popover in
-// an element of its own, for its underline.
+// the name of a user, which holds the name of a user who links to their page
+// in an element of its own, for its underline.
 function cutterOf(element: Element): Element {
   for (
     let current: Element | null = element;

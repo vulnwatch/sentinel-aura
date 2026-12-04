@@ -236,8 +236,8 @@ interface DetailsProps {
 // docs/features/tickets/tickets.md, Coordinated Release Date); the deadlines;
 // the original of a duplicate, which is only an identifier, or the duplicates
 // of any other Ticket; the creation; and the last change, as "Last modified",
-// as the Ticket list names it. The assignee opens the popover of the user
-// (src/components/user-popover.tsx).
+// as the Ticket list names it. The assignee links to the user's page with the
+// preview of the user (src/components/user-preview.tsx).
 export function Details({
   ticket,
   now,

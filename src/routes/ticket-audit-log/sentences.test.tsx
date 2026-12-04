@@ -1089,6 +1089,7 @@ describe("the sentences", () => {
 
     const { screen } = await renderEvents();
 
+    // Then the actor of the second event, who links to the user's page.
     const links = panelOf(screen).getByRole("link");
     expect(
       links
@@ -1098,6 +1099,7 @@ describe("the sentences", () => {
       ["SNTL-22", "/tickets/SNTL-22"],
       ["SNTL-21", "/tickets/SNTL-21"],
       ["SNTL-22", "/tickets/SNTL-22"],
+      ["Alice Smith", "/users/asmith"],
     ]);
     expect(sentencesOf(screen)[1]).toBe(
       "Alice Smith marked the Ticket as a duplicate of SNTL-0021",
@@ -1125,7 +1127,14 @@ describe("the sentences", () => {
       exact: true,
     });
     await expect.element(link).toHaveAttribute("href", REFERENCE);
-    expect(panelOf(screen).getByRole("link").elements()).toHaveLength(1);
+    // The address alone, besides the actor of each event, who links to the
+    // user's page.
+    expect(
+      panelOf(screen)
+        .getByRole("link")
+        .elements()
+        .map((element) => element.getAttribute("href")),
+    ).toEqual(["/users/asmith", REFERENCE, "/users/asmith"]);
     expect(sentencesOf(screen)).toEqual([
       `Alice Smith added the reference ${READ_REFERENCE}`,
       "Alice Smith added the reference pkg:rpm/suse/fictional-openssl",

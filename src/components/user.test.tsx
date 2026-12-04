@@ -148,7 +148,7 @@ describe("roles", () => {
     }
   });
 
-  test("name the list of the roles where asked, as in the popover of a user", async () => {
+  test("name the list of the roles where asked, as in the preview of a user", async () => {
     const screen = await render(
       <Roles roles={["admin", "vulnerability_analyst"]} label="Roles" />,
     );

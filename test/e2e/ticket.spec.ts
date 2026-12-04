@@ -226,9 +226,23 @@ async function userIdOf(page: Page, username: string): Promise<string> {
   return id;
 }
 
-// The popover of a user, which the display name names.
-function userPopover(page: Page, name: string) {
+// The preview of a user, which the display name names
+// (src/components/user-preview.tsx).
+function userPreview(page: Page, name: string) {
   return page.getByRole("dialog", { name, exact: true });
+}
+
+// The roles of a user in the preview of the user, as a list named Roles.
+function previewRoles(preview: Locator) {
+  return preview.getByRole("list", { name: "Roles" }).getByRole("listitem");
+}
+
+// Moves the pointer away from every user of the screen, to the empty part of
+// the sidebar, before it rests on a user, so that it enters the link anew,
+// while the move tells React Aria that the user works with a pointer, without
+// which it shows no preview on hover (src/components/user-preview.tsx).
+async function pointerAway(page: Page) {
+  await page.mouse.move(100, 500);
 }
 
 // The value of a field of the heading row, by its term: the definition of
@@ -417,7 +431,7 @@ test.describe("for an analyst", () => {
     ).toBeFocused();
   });
 
-  test("opens the popover of the assignee from the details, which says that the roles aren't available when their read fails, and reads them again as it opens again", async ({
+  test("shows the preview of the assignee of the details once the pointer rests on it, which says that the roles aren't available when their read fails, and reads them again as it shows again", async ({
     page,
   }) => {
     // SNTL-12 is assigned to asmith, a vulnerability analyst (Users;
@@ -426,12 +440,16 @@ test.describe("for an analyst", () => {
     const id = await userIdOf(page, "asmith");
     await page.goto("/tickets/SNTL-12");
     await expectOverviewShown(page);
-    const assignee = (await detail(page, "Assignee")).getByRole("button", {
+    const assignee = (await detail(page, "Assignee")).getByRole("link", {
       name: "Alice Smith",
       exact: true,
     });
-    const popover = userPopover(page, "Alice Smith");
-    // Get User of the assignee, which the popover sends as it opens, fails.
+    await expect(assignee).toHaveAttribute("href", "/users/asmith");
+    const preview = userPreview(page, "Alice Smith");
+    const failure = preview.getByText("The roles aren't available.", {
+      exact: true,
+    });
+    // Get User of the assignee, which the preview sends as it shows, fails.
     const entry = (url: URL) => url.pathname === `/api/v1/users/${id}`;
     await page.route(entry, (route) =>
       route.fulfill({
@@ -439,35 +457,33 @@ test.describe("for an analyst", () => {
         json: { code: "INTERNAL_ERROR", detail: "Internal server error" },
       }),
     );
+    await pointerAway(page);
 
-    await assignee.click();
+    await assignee.hover();
 
-    await expect(popover).toBeFocused();
-    await expect(
-      popover.getByRole("link", { name: "Alice Smith @asmith", exact: true }),
-    ).toHaveAttribute("href", "/users/asmith");
+    await expect(preview.getByText("@asmith", { exact: true })).toBeVisible();
     // Once the read has been sent again twice, 1 s and then 2 s later, its
-    // failure shows in place of the roles, in the status region of the
-    // popover (docs/behaviors.md, Retries and Unconfirmed Changes).
-    await expect(popover.getByRole("status")).toHaveText(
-      "The roles aren't available.",
-      { timeout: 10_000 },
+    // failure shows in place of the roles, which nothing announces
+    // (docs/behaviors.md, Retries and Unconfirmed Changes; Representation of
+    // a User, Preview of a user).
+    await expect(failure).toBeVisible({ timeout: 10_000 });
+    await expect(preview.getByText("Vulnerability analyst")).toHaveCount(0);
+    await expect(preview.getByRole("status")).toHaveCount(0);
+    await expect(announcement(page, "The roles aren't available.")).toHaveCount(
+      0,
     );
-    await expect(popover.getByText("Vulnerability analyst")).toHaveCount(0);
     await expectAccessible(page);
+    // Escape closes it, while the pointer stays on the assignee.
     await page.keyboard.press("Escape");
-    await expect(popover).toHaveCount(0);
-    await expect(assignee).toBeFocused();
+    await expect(preview).toHaveCount(0);
 
-    // The next opening, with Enter, sends the read again.
+    // The next showing, once the pointer comes back, sends the read again.
     await page.unroute(entry);
-    await page.keyboard.press("Enter");
+    await pointerAway(page);
+    await assignee.hover();
 
-    await expect(popover).toBeFocused();
-    await expect(
-      popover.getByText("Vulnerability analyst", { exact: true }),
-    ).toBeVisible();
-    await expect(popover.getByRole("status")).toHaveText("");
+    await expect(previewRoles(preview)).toHaveText(["Vulnerability analyst"]);
+    await expect(failure).toHaveCount(0);
   });
 
   test("shows a confidential Ticket with its own title and description, which the title of the page leaves out, and its Coordinated Release Date", async ({
@@ -518,7 +534,7 @@ test.describe("for an analyst", () => {
     await expectScreenshot(page, "ticket-confidential.png");
   });
 
-  test("shows the participants of a confidential Ticket, and its access grants with Grant access and Revoke access, whose user opens the popover of the user over the dialog", async ({
+  test("shows the participants of a confidential Ticket, each a link to the user's page that shows the preview of the user as the arrow keys reach it, and its access grants with Grant access and Revoke access, whose user shows the preview of the user over the dialog", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -529,20 +545,44 @@ test.describe("for an analyst", () => {
     // Tracks, and Maintainers).
     await page.goto("/tickets/SNTL-18");
 
-    // Each participant is the button of the popover of the user.
+    // Each participant is a link to the user's page, named in the compact
+    // form.
     const participants = part(page, "Participants");
     const group = participants.getByRole("toolbar", { name: "Participants" });
-    await expect(group.getByRole("button")).toHaveCount(3);
+    const links = group.getByRole("link");
+    await expect(links).toHaveCount(3);
     expect(
-      await group
-        .getByRole("button")
-        .evaluateAll((buttons) =>
-          buttons.map((button) => button.getAttribute("aria-label")),
-        ),
-    ).toEqual(["Alice Smith", "Carol White", "Dave Brown"]);
+      await links.evaluateAll((elements) =>
+        elements.map((link) => [
+          link.getAttribute("aria-label"),
+          link.getAttribute("href"),
+        ]),
+      ),
+    ).toEqual([
+      ["Alice Smith", "/users/asmith"],
+      ["Carol White", "/users/cwhite"],
+      ["Dave Brown", "/users/dbrown"],
+    ]);
     await expectOverviewShown(page);
     await participants.scrollIntoViewIfNeeded();
     await expectScreenshot(page, "ticket-participants.png");
+
+    // The arrow keys move from user to user, and the user who takes the
+    // keyboard focus shows the preview of the user after the delay, which
+    // leaves the focus on the user; Escape closes it.
+    const carol = group.getByRole("link", { name: "Carol White", exact: true });
+    const participant = userPreview(page, "Carol White");
+    await links.first().focus();
+
+    await page.keyboard.press("ArrowRight");
+
+    await expect(carol).toBeFocused();
+    await expect(previewRoles(participant)).toHaveText(["Restricted analyst"]);
+    await expect(carol).toBeFocused();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await expect(participant).toHaveCount(0);
+    await expect(carol).toBeFocused();
 
     await participants.getByRole("button", { name: "Access grants" }).click();
 
@@ -564,46 +604,37 @@ test.describe("for an analyst", () => {
     await expectScreenshot(page, "ticket-access-grants.png");
     await expectAccessible(page);
 
-    // The user of a grant opens the popover of the user over the dialog,
-    // while who granted it shows in the name form, which opens none. The
-    // popover takes its place below the user as it opens, so it opens while
+    // The user of a grant is a link to the user's page, whose preview shows
+    // over the dialog once the pointer rests on it, while who granted it
+    // shows in the name form, which neither links nor shows a preview. The
+    // preview takes its place below the user as it shows, so it shows while
     // the date of the grant has its fixed width.
-    await expect(
-      grants.getByRole("button", { name: /Alice Smith/ }),
-    ).toHaveCount(0);
-    const grantee = grants.getByRole("button", {
+    await expect(grants.getByRole("link", { name: /Alice Smith/ })).toHaveCount(
+      0,
+    );
+    const grantee = grants.getByRole("link", {
       name: "Carol White @cwhite",
       exact: true,
     });
-    const user = userPopover(page, "Carol White");
+    await expect(grantee).toHaveAttribute("href", "/users/cwhite");
+    const user = userPreview(page, "Carol White");
+    await pointerAway(page);
     await withFixedDates(page, async () => {
-      await grantee.click();
-      await expect(
-        user.getByText("Restricted analyst", { exact: true }),
-      ).toBeVisible();
-      await expectScreenshot(page, "ticket-access-grants-user.png");
+      await grantee.hover();
+      await expect(previewRoles(user)).toHaveText(["Restricted analyst"]);
+      await expectScreenshot(page, "ticket-access-grants-user-preview.png");
     });
-    await expect(user).toBeFocused();
-    await expect(
-      user.getByRole("link", { name: "Carol White @cwhite", exact: true }),
-    ).toHaveAttribute("href", "/users/cwhite");
+    await expect(user.getByText("@cwhite", { exact: true })).toBeVisible();
+    // The field keeps the focus.
+    await expect(field).toBeFocused();
     await expectAccessible(page);
 
-    // A press elsewhere in the dialog, outside the popover, closes the
-    // popover alone, and the focus returns to the user.
-    const title = await dialog
-      .getByRole("heading", { name: "Access grants", exact: true })
-      .boundingBox();
-    if (title === null) {
-      throw new Error("the title of Access grants is not shown");
-    }
-    await page.mouse.click(
-      title.x + title.width / 2,
-      title.y + title.height / 2,
-    );
+    // Escape closes the preview alone, which the field, which keeps the
+    // focus, does not receive, and the dialog stays.
+    await page.keyboard.press("Escape");
     await expect(user).toHaveCount(0);
     await expect(dialog).toBeVisible();
-    await expect(grantee).toBeFocused();
+    await expect(field).toBeFocused();
 
     // Grant access without a user, which sends nothing.
     await dialog.getByRole("button", { name: "Grant access" }).click();
@@ -657,39 +688,41 @@ test.describe("for an analyst", () => {
     await expect(grants.getByRole("listitem")).toHaveCount(1);
   });
 
-  test("opens the popover of a participant with the keyboard, an inactive user with the label Inactive", async ({
+  test("shows the preview of a participant that takes the keyboard focus, after the delay, an inactive user with the label Inactive", async ({
     page,
   }) => {
-    // The inactive eblack ignored SNTL-17 and remains its assignee (Users;
-    // Tickets).
+    // The inactive eblack ignored SNTL-17 and remains its assignee, its one
+    // participant (Users; Tickets).
     await signIn(page, "asmith");
     await page.goto("/tickets/SNTL-17");
     await expectOverviewShown(page);
-    const participant = part(page, "Participants")
-      .getByRole("toolbar", { name: "Participants" })
-      .getByRole("button", { name: "Eve Black (inactive)", exact: true });
-    await participant.focus();
-
-    await page.keyboard.press("Enter");
-
-    const popover = userPopover(page, "Eve Black");
-    await expect(popover).toBeFocused();
-    const user = popover.getByRole("link", {
-      name: "Eve Black @eblack Inactive",
+    const group = part(page, "Participants").getByRole("toolbar", {
+      name: "Participants",
+    });
+    const participant = group.getByRole("link", {
+      name: "Eve Black (inactive)",
       exact: true,
     });
-    await expect(user).toHaveAttribute("href", "/users/eblack");
-    await expect(user.getByText("Inactive", { exact: true })).toBeVisible();
-    await expect(
-      popover.getByText("Vulnerability analyst", { exact: true }),
-    ).toBeVisible();
-    await expectAccessible(page);
-    // Tab reaches the link, its only control; Escape closes it from there,
-    // and the focus returns to the participant.
+    await expect(group.getByRole("link")).toHaveCount(1);
+    await expect(participant).toHaveAttribute("href", "/users/eblack");
+    const preview = userPreview(page, "Eve Black");
+    // The group is one stop of the Tab key, which the participant takes from
+    // the element before it.
+    await participant.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(participant).not.toBeFocused();
+
     await page.keyboard.press("Tab");
-    await expect(user).toBeFocused();
+
+    await expect(participant).toBeFocused();
+    await expect(preview.getByText("@eblack", { exact: true })).toBeVisible();
+    await expect(preview.getByText("Inactive", { exact: true })).toBeVisible();
+    await expect(previewRoles(preview)).toHaveText(["Vulnerability analyst"]);
+    await expect(participant).toBeFocused();
+    await expectAccessible(page);
+    // Escape closes it, and the focus stays on the participant.
     await page.keyboard.press("Escape");
-    await expect(popover).toHaveCount(0);
+    await expect(preview).toHaveCount(0);
     await expect(participant).toBeFocused();
   });
 
@@ -889,7 +922,7 @@ test.describe("for an analyst", () => {
     expect(await scrollsHorizontally(page)).toBe(false);
   });
 
-  test("shows the package tree of a Ticket, its maintainers, each opening the popover of the user, phases, and Products", async ({
+  test("shows the package tree of a Ticket, its maintainers, each showing the preview of the user, phases, and Products", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -986,15 +1019,16 @@ test.describe("for an analyst", () => {
     const maintainers = page.getByRole("dialog", {
       name: "Maintainers of fictional-openssl",
     });
-    // A maintainer opens the popover of the user over the popover of the
-    // maintainers: ghill holds no role (Users). The popovers take their
-    // places below their buttons as they open, so they open while the dates
-    // of the page have their fixed widths.
-    const maintainer = maintainers.getByRole("button", {
+    // A maintainer is a link to the user's page, whose preview shows over the
+    // popover of the maintainers once the pointer rests on it: ghill holds no
+    // role (Users). The popover and the preview take their places below their
+    // button and their link as they show, so they show while the dates of the
+    // page have their fixed widths.
+    const maintainer = maintainers.getByRole("link", {
       name: "Grace Hill @ghill",
       exact: true,
     });
-    const user = userPopover(page, "Grace Hill");
+    const user = userPreview(page, "Grace Hill");
     await withFixedDates(page, async () => {
       await packages
         .getByRole("button", { name: "2 maintainers of fictional-openssl" })
@@ -1003,24 +1037,23 @@ test.describe("for an analyst", () => {
         "Dave Brown @dbrown",
         "Grace Hill @ghill",
       ]);
+      await pointerAway(page);
 
-      await maintainer.click();
+      await maintainer.hover();
 
       await expect(user.getByText("No roles", { exact: true })).toBeVisible();
-      await expectScreenshot(page, "ticket-maintainers-user.png");
+      await expectScreenshot(page, "ticket-maintainers-user-preview.png");
     });
-    await expect(user).toBeFocused();
-    await expect(
-      user.getByRole("link", { name: "Grace Hill @ghill", exact: true }),
-    ).toHaveAttribute("href", "/users/ghill");
+    await expect(maintainer).toHaveAttribute("href", "/users/ghill");
+    await expect(user.getByText("@ghill", { exact: true })).toBeVisible();
+    // The popover of the maintainers keeps the focus.
+    await expect(maintainers).toBeFocused();
     await expectAccessible(page);
-    // Escape closes the popover of the user alone, and the focus returns to
-    // the maintainer.
+    // Escape closes the preview alone, and the popover of the maintainers
+    // stays with the focus; a second Escape closes it.
     await page.keyboard.press("Escape");
     await expect(user).toHaveCount(0);
-    await expect(maintainers).toBeVisible();
-    await expect(maintainer).toBeFocused();
-    await expectAccessible(page);
+    await expect(maintainers).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(maintainers).toHaveCount(0);
 
@@ -3178,24 +3211,25 @@ test.describe("the audit log", () => {
         name: "https://lists.example.com/fictional-openssl/2099-0012 (another site)",
       }),
     ).toBeVisible();
-    // The actor of an event is the button of the popover of the user; System,
-    // and a user whom a sentence names by the username, open none.
-    await expect(
-      event(page, "Bob Wilson assigned the Ticket to @asmith").getByRole(
-        "button",
-      ),
-    ).toHaveAccessibleName("Bob Wilson");
+    // The actor of an event is a link to the user's page; System, and a user
+    // whom a sentence names by the username, are not links.
+    const actor = event(
+      page,
+      "Bob Wilson assigned the Ticket to @asmith",
+    ).getByRole("link");
+    await expect(actor).toHaveAccessibleName("Bob Wilson");
+    await expect(actor).toHaveAttribute("href", "/users/bwilson");
     await expect(
       event(
         page,
         "System added the maintainer @dbrown to fictional-openssl",
-      ).getByRole("button"),
+      ).getByRole("link"),
     ).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
     await expectScreenshot(page, "ticket-audit-log.png");
   });
 
-  test("opens the popover of the actor of an event, a bot account with the label Bot and its role, which a press outside closes", async ({
+  test("shows the preview of the actor of an event once the pointer rests on it, a bot account with the label Bot and its role, and the actor leads to the user's page", async ({
     page,
   }) => {
     // security-scanner, a bot account and a restricted analyst, adds the
@@ -3206,41 +3240,31 @@ test.describe("the audit log", () => {
     const actor = event(
       page,
       "Bot added the reference https://scanner.example.com/findings/CVE-2099-0010",
-    ).getByRole("button", { name: "Security Scanner Bot", exact: true });
+    ).getByRole("link", { name: "Security Scanner Bot", exact: true });
+    await expect(actor).toHaveAttribute("href", "/users/security-scanner");
     await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
-    const popover = userPopover(page, "Security Scanner");
+    const preview = userPreview(page, "Security Scanner");
+    await pointerAway(page);
 
-    // The popover takes its place below the actor as it opens, so it opens
+    // The preview takes its place below the actor as it shows, so it shows
     // while the times of the events have their fixed widths.
     await withFixedDates(page, async () => {
-      await actor.click();
-      await expect(
-        popover.getByText("Restricted analyst", { exact: true }),
-      ).toBeVisible();
-      await expectScreenshot(page, "ticket-audit-log-user.png");
+      await actor.hover();
+      await expect(previewRoles(preview)).toHaveText(["Restricted analyst"]);
+      await expectScreenshot(page, "ticket-audit-log-user-preview.png");
     });
 
-    await expect(popover).toBeFocused();
-    const user = popover.getByRole("link", {
-      name: "Security Scanner @security-scanner Bot",
-      exact: true,
-    });
-    await expect(user).toHaveAttribute("href", "/users/security-scanner");
-    await expect(user.getByText("Bot", { exact: true })).toBeVisible();
+    await expect(
+      preview.getByText("@security-scanner", { exact: true }),
+    ).toBeVisible();
+    await expect(preview.getByText("Bot", { exact: true })).toBeVisible();
+    await expect(preview).not.toBeFocused();
     await expectAccessible(page);
 
-    // A press outside it, on the heading of the screen, closes it, and the
-    // focus returns to the actor.
-    const title = await heading(page, "SNTL-10").boundingBox();
-    if (title === null) {
-      throw new Error("the heading of the screen is not shown");
-    }
-    await page.mouse.click(
-      title.x + title.width / 2,
-      title.y + title.height / 2,
-    );
-    await expect(popover).toHaveCount(0);
-    await expect(actor).toBeFocused();
+    await actor.click();
+
+    await expect(page).toHaveURL("/users/security-scanner");
+    await expect(heading(page, "Security Scanner")).toBeFocused();
   });
 
   test("filters the events by actor and kind, with the signed-in user first as You", async ({
@@ -5887,7 +5911,7 @@ test.describe("the actions of a Ticket", () => {
       const actions = actionsButton(page, ticketId);
       const avatar = part(page, "Participants")
         .getByRole("toolbar", { name: "Participants" })
-        .getByRole("button", { name: "Alice Smith", exact: true });
+        .getByRole("link", { name: "Alice Smith", exact: true });
       const area = messageArea(page);
       const text =
         "This can't be done in the current state, which may have changed. Check it and try again.";

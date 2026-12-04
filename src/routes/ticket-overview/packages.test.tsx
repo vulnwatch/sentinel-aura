@@ -386,7 +386,7 @@ describe("the part", () => {
 });
 
 describe("a package", () => {
-  test("shows its maintainers in its band, and opens them in the order of the API", async () => {
+  test("shows its maintainers in its band, and opens them in the order of the API, each a link to the user's page", async () => {
     showing([
       fictionalPackage({
         maintainers: [
@@ -1636,7 +1636,7 @@ describe("a Product", () => {
     const style = getComputedStyle(line.element());
     expect([style.fontSize, style.color]).toEqual(["13px", FG_MUTED]);
     // The name form, without the avatar, in the color of the line, on its
-    // baseline, which opens no popover of the user and is no link.
+    // baseline, which is no link and shows no preview of the user.
     const name = line.getByText("Alice Smith", { exact: true }).element();
     expect(line.element().querySelectorAll("svg")).toHaveLength(0);
     expect(line.getByRole("button").elements()).toHaveLength(0);

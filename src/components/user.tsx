@@ -32,10 +32,10 @@ export function compactName(user: UserFields): string {
 }
 
 // The name of a user in the full form, where the representation as a whole
-// is a control, such as the button of the popover of the user or its link to
-// the user's page: the display name, followed by @ and the username where it
-// shows, and by the labels, Bot, then Inactive (docs/behaviors.md,
-// Representation of a User, Popover of a user).
+// is a control, such as its link to the user's page: the display name,
+// followed by @ and the username where it shows, and by the labels, Bot,
+// then Inactive (docs/behaviors.md, Representation of a User, Preview of a
+// user).
 export function fullName(user: UserFields, withUsername: boolean): string {
   const username = withUsername ? ` @${user.username}` : "";
   const bot = user.bot ? " Bot" : "";
@@ -88,18 +88,18 @@ interface UserProps {
   // narrow, instead of ending with an ellipsis, where nothing else shows it
   // whole, such as the explanation of a priority.
   wrap?: boolean;
-  // Whether the user is the button that opens the popover of the user
-  // (src/components/user-popover.tsx), which then holds the class group: the
-  // name alone, not the username and the labels, has the dotted underline of
-  // a name that opens a popover, in border-strong 3 px below it, in fg under
-  // the pointer (docs/design-system.md, Representation of a User).
-  opensPopover?: boolean;
+  // Whether the user is the link to the user's page
+  // (src/components/user-preview.tsx), which then holds the class group: the
+  // name alone, not the username and the labels, is underlined under the
+  // pointer and on keyboard focus of the link (docs/design-system.md,
+  // Representation of a User).
+  isLink?: boolean;
 }
 
-// The dotted underline of the name of a user that opens the popover of the
-// user, under the pointer on its button.
-const OPENER_NAME =
-  "underline decoration-border-strong decoration-dotted underline-offset-3 group-data-hovered:decoration-fg";
+// The underline of the name of a user that links to the user's page, under
+// the pointer and on keyboard focus of its link.
+const LINK_NAME =
+  "group-data-focus-visible:underline group-data-hovered:underline";
 
 // The height of the line of the name beside an avatar of each size, the
 // height of the avatar, so that the name keeps the middle of the avatar's
@@ -124,7 +124,7 @@ export function User({
   withAvatar = true,
   withUsername = false,
   wrap = false,
-  opensPopover = false,
+  isLink = false,
 }: UserProps) {
   const name = displayName(user);
   return (
@@ -133,7 +133,7 @@ export function User({
       <span
         className={`min-w-0 self-baseline ${withAvatar ? NAME_LINES[size] : ""} ${wrap ? "wrap-anywhere" : "truncate"} ${user.active ? "" : "text-fg-muted"}`}
       >
-        {opensPopover ? <span className={OPENER_NAME}>{name}</span> : name}
+        {isLink ? <span className={LINK_NAME}>{name}</span> : name}
         {withUsername && (
           <span className="font-normal text-fg-muted"> @{user.username}</span>
         )}
@@ -221,7 +221,7 @@ export function roleName(role: string): string {
 interface RolesProps {
   roles: readonly string[];
   // The accessible name of the list of the roles, where no term names it,
-  // such as in the popover of a user.
+  // such as in the preview of a user.
   label?: string | undefined;
 }
 

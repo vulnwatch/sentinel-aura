@@ -169,7 +169,10 @@ function explanation(page: Page, name: string) {
 }
 
 // Moves the pointer away from the rows, which it would mark, to the empty
-// part of the sidebar, before a reference screenshot.
+// part of the sidebar, before a reference screenshot; and away from the users
+// of the rows before it rests on one, so that it enters the link anew, while
+// the move tells React Aria that the user works with a pointer, without which
+// it shows no preview on hover (src/components/user-preview.tsx).
 async function pointerAway(page: Page) {
   await page.mouse.move(100, 500);
 }
@@ -455,9 +458,10 @@ test.describe("for an analyst", () => {
       "datetime",
       setAt,
     );
-    // Who set the override shows in the name form, which opens no popover of
-    // the user: the explanation holds no control.
+    // Who set the override shows in the name form, which neither links to the
+    // user's page nor shows a preview: the explanation holds no control.
     await expect(dialog.getByRole("button")).toHaveCount(0);
+    await expect(dialog.getByRole("link")).toHaveCount(0);
     await expectAccessible(page);
     await expectAttentionCounts(page, true);
     await pointerAway(page);
@@ -584,46 +588,46 @@ test.describe("for an analyst", () => {
     });
   }
 
-  test("opens the popover of the assignee of a row, with the roles of the user, whose link leads to the user's page", async ({
+  test("shows the preview of the assignee of a row once the pointer rests on it, with the roles of the user, and the assignee leads to the user's page", async ({
     page,
   }) => {
     await signIn(page, "asmith");
     await expectViewCounts(page);
     // In Analysis, whose columns hold no date, so that the masks of the
-    // reference beneath the popover cover only the avatars.
+    // reference beneath the preview cover only the avatars.
     await views(page).filter({ hasText: "Analysis" }).first().click();
     await expect(page).toHaveURL("/tickets?view=analysis");
-    // SNTL-20, assigned to cwhite, a restricted analyst (Users; Tickets).
+    // SNTL-20, assigned to cwhite, a restricted analyst (Users; Tickets): the
+    // assignee is a link to the user's page.
     const assignee = table(page)
       .getByRole("row", { name: /SNTL-20\b/ })
-      .getByRole("button", { name: "Carol White", exact: true });
-    // Once the counts of the summary, which move the table, have arrived.
-    await expectAttentionCounts(page, true);
-
-    await assignee.click();
-
-    const popover = page.getByRole("dialog", {
+      .getByRole("link", { name: "Carol White", exact: true });
+    await expect(assignee).toHaveAttribute("href", "/users/cwhite");
+    const preview = page.getByRole("dialog", {
       name: "Carol White",
       exact: true,
     });
-    await expect(popover).toBeFocused();
-    // The avatar, the name, and the username are one link to the user's
-    // page; the roles, which Get User returns, follow below the line.
-    const user = popover.getByRole("link", {
-      name: "Carol White @cwhite",
-      exact: true,
-    });
-    await expect(user).toHaveAttribute("href", "/users/cwhite");
-    await expect(user.getByText("@cwhite", { exact: true })).toBeVisible();
-    await expect(
-      popover.getByText("Restricted analyst", { exact: true }),
-    ).toBeVisible();
-    await expectAccessible(page);
+    // Once the counts of the summary, which move the table, have arrived.
+    await expectAttentionCounts(page, true);
     await pointerAway(page);
 
-    await expectScreenshot(page, "ticket-list-user.png");
+    await assignee.hover();
 
-    await user.click();
+    // The avatar, the name, the username, and, below the line, the roles,
+    // once Get User arrives; the preview holds no link and leaves the focus
+    // where it was.
+    await expect(
+      preview.getByRole("list", { name: "Roles" }).getByRole("listitem"),
+    ).toHaveText(["Restricted analyst"]);
+    await expect(preview.getByText("@cwhite", { exact: true })).toBeVisible();
+    await expect(preview.getByRole("link")).toHaveCount(0);
+    await expect(preview).not.toBeFocused();
+    await expectAccessible(page);
+
+    // With the pointer at rest on the assignee, which keeps the preview.
+    await expectScreenshot(page, "ticket-list-user-preview.png");
+
+    await assignee.click();
 
     await expect(page).toHaveURL("/users/cwhite");
     await expect(

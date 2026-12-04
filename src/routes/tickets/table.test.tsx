@@ -1,8 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
 import type { TicketSummary } from "../../api/generated/model";
 import { formatDateTime } from "../../components/date-time";
+import { PREVIEW_DELAY_MS } from "../../components/user-preview";
 import {
   directoryUserResponse,
   errorResponse,
@@ -208,7 +209,7 @@ describe("the table", () => {
     ).toHaveLength(1);
   });
 
-  test("shows the values of a Ticket in its row, with the CVE ID as text and one link, to the Ticket", async () => {
+  test("shows the values of a Ticket in its row, with the CVE ID as text, and links to the Ticket and to its assignee alone", async () => {
     const updated = new Date(2026, 9, 9, 14, 5, 9);
     const ticket: TicketSummary = fictionalTicket({
       ticket_id: "SNTL-18",
@@ -263,8 +264,11 @@ describe("the table", () => {
       .toBeVisible();
     // A CVE has no screen of its own, and its address leads to the Ticket
     // to which the row already links (docs/screen-map.md, Links Between
-    // Areas).
-    expect(row.getByRole("link").all()).toHaveLength(1);
+    // Areas); the assignee links to the user's page.
+    expect(row.getByRole("link").elements()).toEqual([
+      row.getByRole("link", { name: "SNTL-18" }).element(),
+      row.getByRole("link", { name: "Alice Smith", exact: true }).element(),
+    ]);
     const cve = row.getByText("CVE-2099-0018", { exact: true });
     await expect.element(cve).toBeVisible();
     // At the weight of the text of a row, as an identifier that is not a
@@ -377,7 +381,7 @@ describe("the table", () => {
     await expect.element(priority).toHaveFocus();
   });
 
-  test("opens the popover of the assignee of a row, from Get User by the assignee's id, opened from the keyboard in the table too", async () => {
+  test("makes the assignee of a row a link to the user's page with the preview of the user, from Get User by the assignee's id, which the keyboard focus in the table shows too", async () => {
     const { spy } = stubTickets({
       list: () =>
         ticketPage([
@@ -398,40 +402,47 @@ describe("the table", () => {
     });
     const { screen } = await renderApp("/tickets");
     const row = tableOf(screen).getByRole("row").nth(1);
-    const assignee = row.getByRole("button", {
+    const assignee = row.getByRole("link", {
       name: "Alice Smith",
       exact: true,
     });
-    await expect.element(assignee).toBeVisible();
+    await expect.element(assignee).toHaveAttribute("href", "/users/asmith");
+    // React Aria shows a preview on hover only once the user works with a
+    // pointer, as a click shows, here on the cell of the last modification,
+    // after the assignee.
+    const last = row.getByRole("gridcell").last();
+    await last.click();
+    // The delay of the preview passes on a fake clock that the test moves,
+    // and the read of the preview on the clock of the page.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await assignee.hover();
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    vi.useRealTimers();
 
-    await assignee.click();
-
-    const popover = page.getByRole("dialog", {
+    const preview = page.getByRole("dialog", {
       name: "Alice Smith",
       exact: true,
     });
-    await expect.element(popover).toHaveFocus();
     await expect
-      .element(
-        popover.getByRole("link", { name: "Alice Smith @asmith", exact: true }),
-      )
-      .toHaveAttribute("href", "/users/asmith");
-    await expect
-      .element(popover.getByText("Admin", { exact: true }))
+      .element(preview.getByText("Admin", { exact: true }))
       .toBeVisible();
     expect(requestsTo(spy, `/api/v1/users/${OVERRIDE_BY.id}`)).toBe(1);
     await userEvent.keyboard("{Escape}");
-    await expect.element(popover).not.toBeInTheDocument();
-    await expect.element(assignee).toHaveFocus();
+    await expect.element(preview).not.toBeInTheDocument();
 
     // From the cell of the last modification, after it, as the arrow keys
     // move in the table.
-    await row.getByRole("gridcell").last().click();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await last.click();
     await userEvent.keyboard("{ArrowLeft}");
     await expect.element(assignee).toHaveFocus();
-    await userEvent.keyboard("{Enter}");
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    vi.useRealTimers();
 
-    await expect.element(popover).toHaveFocus();
+    await expect
+      .element(preview.getByText("Admin", { exact: true }))
+      .toBeVisible();
+    expect(requestsTo(spy, `/api/v1/users/${OVERRIDE_BY.id}`)).toBe(2);
   });
 
   test("moves the focus to the heading when a read removes the row whose explanation holds it", async () => {

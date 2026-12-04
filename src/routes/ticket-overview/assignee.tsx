@@ -32,7 +32,7 @@ import {
   type DialogError,
 } from "../../components/modal-dialog";
 import { displayName, type UserFields } from "../../components/user";
-import { UserButton } from "../../components/user-popover";
+import { UserLink } from "../../components/user-preview";
 import { UserPicker } from "../../components/user-picker";
 import { useSignedInUser } from "../../session-gate";
 import { ticketRecord } from "../ticket";
@@ -329,7 +329,7 @@ export function AssigneeField({ ticket, assignee }: AssigneeFieldProps) {
     ticket.assignee === null ? (
       <AbsentValue name="Unassigned" />
     ) : (
-      <UserButton user={ticket.assignee} />
+      <UserLink user={ticket.assignee} />
     );
   if (!assignee.offered) {
     return value;

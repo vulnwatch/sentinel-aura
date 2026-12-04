@@ -1,9 +1,10 @@
 import { getLocalTimeZone, today } from "@internationalized/date";
 import { focusManager } from "@tanstack/react-query";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import "../styles.css";
 import { formatDate } from "../components/date-time";
+import { PREVIEW_DELAY_MS } from "../components/user-preview";
 import {
   actorsResponse,
   directoryUserResponse,
@@ -580,7 +581,7 @@ describe("the events", () => {
     ]);
   });
 
-  test("start with an actor who opens the popover of the user, from Get User by the actor's id, while System and a user named by the username alone open none", async () => {
+  test("start with an actor who links to the user's page with the preview of the user, from Get User by the actor's id, while System and a user named by the username alone are no link", async () => {
     const { stub, spy } = showing(
       { event_type: "assignment", old_value: null, new_value: "bwilson" },
       { actor: null },
@@ -595,39 +596,36 @@ describe("the events", () => {
         : errorResponse(404, "USER_NOT_FOUND");
     const { screen } = await renderEvents();
     const [person, system] = panelOf(screen).getByRole("listitem").all();
+    const actor = person!.getByRole("link", { name: "Alice Smith" });
 
     // The actor alone, not @bwilson, whom the event names by the username.
-    expect(
-      person!
-        .getByRole("button")
-        .elements()
-        .map((button) => button.getAttribute("aria-label")),
-    ).toEqual(["Alice Smith"]);
+    expect(person!.getByRole("link").elements()).toEqual([actor.element()]);
+    await expect.element(actor).toHaveAttribute("href", "/users/asmith");
+    expect(system!.getByRole("link").elements()).toHaveLength(0);
     expect(system!.getByRole("button").elements()).toHaveLength(0);
+    // React Aria shows a preview on hover only once the user works with a
+    // pointer, as a click shows.
+    await system!.getByRole("paragraph").click();
+    // The delay of the preview passes on a fake clock that the test moves,
+    // and the read of the preview on the clock of the page.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-    await person!.getByRole("button", { name: "Alice Smith" }).click();
+    await actor.hover();
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    vi.useRealTimers();
 
-    const popover = screen.getByRole("dialog", {
+    const preview = screen.getByRole("dialog", {
       name: "Alice Smith",
       exact: true,
     });
-    await expect.element(popover).toHaveFocus();
     await expect
-      .element(
-        popover.getByRole("link", { name: "Alice Smith @asmith", exact: true }),
-      )
-      .toHaveAttribute("href", "/users/asmith");
-    await expect
-      .element(popover.getByText("Vulnerability analyst", { exact: true }))
+      .element(preview.getByText("Vulnerability analyst", { exact: true }))
       .toBeVisible();
     expect(requestsTo(spy, `/api/v1/users/${ALICE.id}`)).toBe(1);
 
     await userEvent.keyboard("{Escape}");
 
-    await expect.element(popover).not.toBeInTheDocument();
-    await expect
-      .element(person!.getByRole("button", { name: "Alice Smith" }))
-      .toHaveFocus();
+    await expect.element(preview).not.toBeInTheDocument();
   });
 
   test("show the loading indicator in place of the events until they arrive", async () => {

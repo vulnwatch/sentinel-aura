@@ -1,14 +1,29 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { UserRound, UserRoundX, UsersRound } from "lucide-react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
 import { createQueryClient } from "../query-client";
-import { directoryUserResponse, errorResponse, stubApi } from "../test-api";
+import {
+  directoryUserResponse,
+  errorResponse,
+  requestsTo,
+  stubApi,
+} from "../test-api";
 import { screenshot, type Screenshot } from "../test-screenshot";
 import { Maintainers } from "./maintainers";
+import { RouterLinks } from "./router-links";
 import type { UserFields } from "./user";
+import { PREVIEW_DELAY_MS } from "./user-preview";
 
 // The maintainers of a package (Sentinel
 // docs/features/packages/package-maintainership.md, Maintainers in the
@@ -23,7 +38,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  // Before the responses go, so that the popover of a user reads nothing
+  // The clock of the page, after a test that failed on a fake clock.
+  vi.useRealTimers();
+  // Before the responses go, so that the preview of a user reads nothing
   // more.
   await cleanup();
   client.clear();
@@ -53,43 +70,83 @@ const GHILL: UserFields = {
   avatar_url: null,
 };
 
-// Renders the maintainers of fictional-openssl, and answers Get User, which
-// the popover of a maintainer sends, with Dave Brown's entry.
+// Renders the maintainers of fictional-openssl, with the router of the links
+// to the pages of the users, waits until they show, and answers Get User,
+// which the preview of a maintainer sends, with Dave Brown's entry; returns
+// the spy, whose calls name the requests.
 async function renderMaintainers(users: UserFields[], scale = 1) {
   document.documentElement.style.fontSize = `${16 * scale}px`;
-  stubApi(({ path }) =>
+  const spy = stubApi(({ path }) =>
     path === `/api/v1/users/${DBROWN.id}`
       ? directoryUserResponse({ ...DBROWN, email: "dbrown@example.com" })
       : errorResponse(404, "RESOURCE_NOT_FOUND"),
   );
-  return render(
-    <QueryClientProvider client={client}>
+  const root = createRootRoute({
+    component: () => (
+      <RouterLinks>
+        <Outlet />
+      </RouterLinks>
+    ),
+  });
+  const start = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => (
       <div className="p-8">
         <Maintainers users={users} packageName="fictional-openssl" />
       </div>
+    ),
+  });
+  const userPage = createRoute({
+    getParentRoute: () => root,
+    path: "/users/$username",
+    component: () => <h1>Page of a user</h1>,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([start, userPage]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  await expect.element(screen.getByRole("button")).toBeVisible();
+  return { screen, spy };
 }
 
-// Opens the maintainers, then the popover of Dave Brown over them.
-async function openMaintainer() {
-  const screen = await renderMaintainers([DBROWN, GHILL]);
+// Opens the maintainers with a click, which also lets React Aria show a
+// preview on hover, as it does only once the user works with a pointer.
+async function openMaintainers() {
+  const { screen, spy } = await renderMaintainers([DBROWN, GHILL]);
   await screen.getByRole("button").click();
   const maintainers = screen.getByRole("dialog", {
     name: "Maintainers of fictional-openssl",
   });
   await expect.element(maintainers).toHaveFocus();
-  const maintainer = maintainers.getByRole("button", {
+  return { screen, spy, maintainers };
+}
+
+// Shows the preview of Dave Brown over the maintainers, with the pointer at
+// rest on the maintainer for the delay of the preview, on a fake clock that
+// the test moves, then returns to the clock of the page, which the read of
+// the preview needs.
+async function showPreview() {
+  const { screen, spy, maintainers } = await openMaintainers();
+  const maintainer = maintainers.getByRole("link", {
     name: "Dave Brown @dbrown",
     exact: true,
   });
-  await maintainer.click();
-  const popover = screen.getByRole("dialog", {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await maintainer.hover();
+  vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+  vi.useRealTimers();
+  const preview = screen.getByRole("dialog", {
     name: "Dave Brown",
     exact: true,
   });
-  await expect.element(popover).toHaveFocus();
-  return { screen, maintainers, maintainer, popover };
+  await expect.element(preview).toBeVisible();
+  return { screen, spy, maintainers, preview };
 }
 
 test.each([
@@ -99,7 +156,7 @@ test.each([
 ])(
   "is a button named by the number of the maintainers and the package, which shows the number: %#",
   async (users, name, number) => {
-    const screen = await renderMaintainers(users);
+    const { screen } = await renderMaintainers(users);
 
     const button = screen.getByRole("button", { name, exact: true });
     await expect.element(button).toBeVisible();
@@ -135,7 +192,7 @@ const ICONS = {
 // the three icons as Lucide draws them in the same color: the names of the
 // icons that it is closest to.
 async function iconOf(users: UserFields[]): Promise<string[]> {
-  const screen = await renderMaintainers(users, 3);
+  const { screen } = await renderMaintainers(users, 3);
   const references = await render(
     <div className="flex gap-2 text-fg-muted">
       {Object.entries(ICONS).map(([name, Icon]) => (
@@ -177,7 +234,7 @@ test.each([
 });
 
 test("shows its name in a tooltip on keyboard focus, and is on surface-hover under the pointer", async () => {
-  const screen = await renderMaintainers([DBROWN]);
+  const { screen } = await renderMaintainers([DBROWN]);
   const button = screen.getByRole("button");
 
   await userEvent.keyboard("{Tab}");
@@ -193,7 +250,7 @@ test("shows its name in a tooltip on keyboard focus, and is on surface-hover und
 });
 
 test("opens the maintainers in a popover that takes the focus, each in the full form with the username, and returns the focus on Escape", async () => {
-  const screen = await renderMaintainers([DBROWN, GHILL]);
+  const { screen } = await renderMaintainers([DBROWN, GHILL]);
   const button = screen.getByRole("button");
 
   await button.click();
@@ -223,31 +280,29 @@ test("opens the maintainers in a popover that takes the focus, each in the full 
   await expect.element(button).toHaveFocus();
 });
 
-test("opens the popover of a maintainer over the maintainers, which Escape closes alone, the focus returning to the maintainer", async () => {
-  const { screen, maintainers, maintainer, popover } = await openMaintainer();
+test("makes each maintainer a link to the user's page with the preview of the user over the maintainers, from Get User by the user's id, which Escape closes alone, a second Escape closing the maintainers", async () => {
+  const { screen, spy, maintainers, preview } = await showPreview();
 
+  expect(
+    maintainers
+      .getByRole("link")
+      .elements()
+      .map((link) => [
+        link.getAttribute("aria-label"),
+        link.getAttribute("href"),
+      ]),
+  ).toEqual([
+    ["Dave Brown @dbrown", "/users/dbrown"],
+    ["Grace Hill @ghill Inactive", "/users/ghill"],
+  ]);
   await expect
-    .element(
-      popover.getByRole("link", { name: "Dave Brown @dbrown", exact: true }),
-    )
+    .element(preview.getByText("Vulnerability analyst", { exact: true }))
     .toBeVisible();
-  await expect
-    .element(popover.getByText("Vulnerability analyst", { exact: true }))
-    .toBeVisible();
-  // Each maintainer opens the popover of the user.
-  await expect
-    .element(
-      maintainers.getByRole("button", {
-        name: "Grace Hill @ghill Inactive",
-        exact: true,
-      }),
-    )
-    .toBeVisible();
+  expect(requestsTo(spy, `/api/v1/users/${DBROWN.id}`)).toBe(1);
 
   await userEvent.keyboard("{Escape}");
 
-  await expect.element(popover).not.toBeInTheDocument();
-  await expect.element(maintainer).toHaveFocus();
+  await expect.element(preview).not.toBeInTheDocument();
   await expect.element(maintainers).toBeVisible();
 
   await userEvent.keyboard("{Escape}");
@@ -263,20 +318,30 @@ test("opens the popover of a maintainer over the maintainers, which Escape close
     .toHaveFocus();
 });
 
-test("closes the popover of a maintainer alone with a click outside it within the maintainers, the focus returning to the maintainer", async () => {
-  const { maintainers, maintainer, popover } = await openMaintainer();
+test("closes the preview of a maintainer alone with a press of the pointer outside it within the maintainers", async () => {
+  const { maintainers, preview } = await showPreview();
+  // On a fake clock, which the press moves only for as long as it runs, so
+  // that the delay to close that the pointer starts as it leaves the
+  // maintainer does not pass: the press alone closes the preview, at once.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
   await maintainers
     .getByRole("heading", { name: "Maintainers" })
     .click({ force: true });
 
-  await expect.element(popover).not.toBeInTheDocument();
-  await expect.element(maintainer).toHaveFocus();
+  // Once React has rendered what the press set, in the next two frames,
+  // checked once, without the retries of expect.element, which move the
+  // fake clock as they wait.
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
+  expect(preview.query()).toBeNull();
+  vi.runAllTimers();
+  vi.useRealTimers();
   await expect.element(maintainers).toBeVisible();
 });
 
 test("says in its popover that Sentinel knows no maintainer of a package without any", async () => {
-  const screen = await renderMaintainers([]);
+  const { screen } = await renderMaintainers([]);
 
   await screen.getByRole("button").click();
 

@@ -48,8 +48,7 @@ interface FictionalScreenProps {
 }
 
 // A fictional screen with its heading and a popover of holders, as
-// Maintainers is, that holds a record which opens a popover of its own, as a
-// maintainer opens the popover of the user.
+// Maintainers is, that holds a record which opens a popover of its own.
 function FictionalScreen({ holders = true, record }: FictionalScreenProps) {
   return (
     <main className="p-8">
@@ -103,7 +102,7 @@ async function openRecord(recordAsItOpens: boolean) {
 
 test.each([
   ["once that popover holds the focus", false],
-  ["as that popover opens, as a maintainer in Maintainers", true],
+  ["as that popover opens", true],
 ])(
   "moves the focus to the popover that holds its trigger when the trigger, shown %s, leaves the page while it holds the focus",
   async (_, recordAsItOpens) => {

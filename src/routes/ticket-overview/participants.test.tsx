@@ -1,6 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../styles.css";
+import { PREVIEW_DELAY_MS } from "../../components/user-preview";
 import { participantsOf } from "./participants";
 import {
   actorsResponse,
@@ -91,7 +92,7 @@ describe("the participants", () => {
       .toBeVisible();
   });
 
-  test("open the popover of the participant with the focus with Enter, from Get User by the participant's id, which returns the focus to the participant on Escape", async () => {
+  test("show each participant as a link to the user's page, and, after the delay, the preview of the participant to whom the arrow keys move the focus, from Get User by the participant's id, which Escape closes", async () => {
     const ana = FICTIONAL_ACTORS[0]!;
     const spy = stubTicket({
       ticket: () => confidentialTicket(),
@@ -103,37 +104,36 @@ describe("the participants", () => {
     });
     const { screen } = await renderParticipants();
     const group = participantsGroup(screen);
-    const participant = group.getByRole("button", {
+    const participant = group.getByRole("link", {
       name: "Ana Garcia",
       exact: true,
     });
+    await expect.element(participant).toHaveAttribute("href", "/users/agarcia");
     group
-      .getByRole("button", { name: "Alice Smith", exact: true })
+      .getByRole("link", { name: "Alice Smith", exact: true })
       .element()
       .focus();
+    // The delay of the preview passes on a fake clock that the test moves,
+    // and the read of the preview on the clock of the page.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await userEvent.keyboard("{ArrowRight}");
     await expect.element(participant).toHaveFocus();
+    vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+    vi.useRealTimers();
 
-    await userEvent.keyboard("{Enter}");
-
-    const popover = screen.getByRole("dialog", {
+    const preview = screen.getByRole("dialog", {
       name: "Ana Garcia",
       exact: true,
     });
-    await expect.element(popover).toHaveFocus();
     await expect
-      .element(
-        popover.getByRole("link", { name: "Ana Garcia @agarcia", exact: true }),
-      )
-      .toHaveAttribute("href", "/users/agarcia");
-    await expect
-      .element(popover.getByText("Restricted analyst", { exact: true }))
+      .element(preview.getByText("Restricted analyst", { exact: true }))
       .toBeVisible();
     expect(requestsTo(spy, `/api/v1/users/${ana.id}`)).toBe(1);
+    await expect.element(participant).toHaveFocus();
 
     await userEvent.keyboard("{Escape}");
 
-    await expect.element(popover).not.toBeInTheDocument();
+    await expect.element(preview).not.toBeInTheDocument();
     await expect.element(participant).toHaveFocus();
   });
 
@@ -144,7 +144,7 @@ describe("the participants", () => {
       grants: () => grantsResponse(grants),
     });
     const { screen } = await renderParticipants();
-    const carol = participantsGroup(screen).getByRole("button", {
+    const carol = participantsGroup(screen).getByRole("link", {
       name: "Carol White",
       exact: true,
     });

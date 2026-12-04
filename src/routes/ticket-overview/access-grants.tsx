@@ -54,7 +54,7 @@ import { Message } from "../../components/message";
 import { userOptionText } from "../../components/options";
 import { dataShown, PartRead } from "../../components/read-view";
 import { displayName, User } from "../../components/user";
-import { UserButton } from "../../components/user-popover";
+import { UserLink } from "../../components/user-preview";
 import { UserComboBox } from "../../components/user-combobox";
 import { ticketRecord } from "../ticket";
 
@@ -299,8 +299,8 @@ function GrantAccessForm({
   );
 }
 
-// The controls of the line of a grant: its user, who opens the popover of
-// the user, and Revoke access.
+// The controls of the line of a grant: its user, a link to the user's page,
+// and Revoke access.
 type GrantControl = "user" | "revoke";
 
 interface GrantItemProps {
@@ -387,7 +387,7 @@ function GrantItem({ ticketId, grant, onFocus, revoke }: GrantItemProps) {
     <li className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2">
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex min-w-0">
-          <UserButton
+          <UserLink
             user={grant.user}
             size="medium"
             withUsername
@@ -484,7 +484,7 @@ interface AccessGrantsDialogProps {
 // Revoke access, the focus moves to the same control of the grant that
 // followed it, its user or its Revoke access, or to the user field when none
 // follows, and otherwise to the dialog itself (docs/behaviors.md,
-// Accessibility, Focus after an action; src/components/user-popover.tsx).
+// Accessibility, Focus after an action).
 // A Ticket that is no longer confidential keeps the dialog open, which then
 // says so in place of its form and its grants, and takes the focus.
 export function AccessGrantsDialog({
@@ -553,28 +553,13 @@ export function AccessGrantsDialog({
       return;
     }
     focused.current = undefined;
-    // The same control of the line that followed: its user, the first button
-    // of the line, or Revoke access, the one button of the line outside its
-    // user.
+    // The same control of the line that followed: its user, the link of the
+    // line, or Revoke access, its button.
     const next = list.current
       ?.querySelectorAll(":scope > li")
       .item(line.index)
-      ?.querySelector<HTMLElement>(
-        line.control === "user" ? "button" : ":scope > button",
-      );
-    const target = next ?? field.current;
-    target?.focus();
-    // From the popover of the user of the grant, which kept the rest of the
-    // dialog out of reach until it left in this commit, the element takes
-    // the focus once the commit ends, after the popover handed it to the
-    // dialog (src/components/info-popover.tsx).
-    if (target !== null && document.activeElement !== target) {
-      queueMicrotask(() => {
-        if (target.isConnected) {
-          target.focus();
-        }
-      });
-    }
+      ?.querySelector<HTMLElement>(line.control === "user" ? "a" : "button");
+    (next ?? field.current)?.focus();
   }, [grants]);
   // A Ticket found no longer confidential while the dialog is open: the
   // dialog takes the focus, which its form or its grants may have held, and
