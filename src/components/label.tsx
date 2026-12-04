@@ -31,9 +31,9 @@ interface LabelListProps {
 export function LabelList({ labels, label }: LabelListProps) {
   return (
     <ul aria-label={label} className="flex flex-wrap gap-x-1.5 gap-y-1">
-      {labels.map((label) => (
-        <li key={label} className={`max-w-full wrap-break-word ${LABEL}`}>
-          {label}
+      {labels.map((text) => (
+        <li key={text} className={`max-w-full wrap-break-word ${LABEL}`}>
+          {text}
         </li>
       ))}
     </ul>
