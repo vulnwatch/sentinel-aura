@@ -20,7 +20,7 @@ interface LabelListProps {
   // The texts of the labels, in their order, each once.
   labels: readonly string[];
   // The accessible name of the list, where nothing around it names it, such
-  // as the roles in the popover of a user.
+  // as the roles in the preview of a user.
   label?: string | undefined;
 }
 

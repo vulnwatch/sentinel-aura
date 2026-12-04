@@ -250,6 +250,9 @@ export function prepareEachTest() {
     await cleanup();
     client.clear();
     vi.restoreAllMocks();
+    // The clock of the page, after a test that failed on a fake clock, such
+    // as one that shows the preview of a user.
+    vi.useRealTimers();
     focusManager.setFocused(undefined);
     document.title = "Sentinel";
     await page.viewport(414, 896);

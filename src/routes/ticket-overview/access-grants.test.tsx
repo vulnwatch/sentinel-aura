@@ -2,10 +2,7 @@ import { MutationObserver as ChangeObserver } from "@tanstack/react-query";
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
-import type {
-  CurrentUserResponse,
-  TicketAccessGrantResponse,
-} from "../../api/generated/model";
+import type { CurrentUserResponse } from "../../api/generated/model";
 import { formatDateTime } from "../../components/date-time";
 import { getRevokeTicketAccessMutationKey } from "../../api/generated/tickets";
 import {
@@ -39,6 +36,7 @@ import {
   expectGoesOnItsOwn,
   fakeMessageClock,
   grantLines,
+  hoverPreview,
   later,
   layoutWidth,
   leaveForTickets,
@@ -134,66 +132,6 @@ async function revokeCarol(screen: Screen) {
     .click();
 }
 
-// React Aria focuses a dialog again 500 ms after it opens when the focus is
-// then on the dialog or on the page (useDialog), which would hide where the
-// focus goes after an event that follows the opening at once, unlike a read
-// later in the life of the dialog. A test lets that time pass on a reference
-// that waits as long, started once the dialog has opened, and shows once it
-// has passed (docs/conventions.md, Tests).
-const DIALOG_REFOCUS_MS = 500;
-
-function dialogRefocusPassed(): Promise<void> {
-  return new Promise((done) => {
-    setTimeout(done, DIALOG_REFOCUS_MS);
-  });
-}
-
-// Shows the grants, before, Carol White's, and the others, to the user,
-// opens the popover of Carol White's user over the dialog, and makes the next
-// read of the grants return the others alone, as when another analyst
-// revoked hers meanwhile, once the tab returns to the foreground.
-async function removeWithPopoverOpen(
-  user: CurrentUserResponse,
-  others: TicketAccessGrantResponse[],
-  before: TicketAccessGrantResponse[],
-) {
-  let grants = [...before, CAROL, ...others];
-  stubTicket({
-    user,
-    ticket: () => confidentialTicket(),
-    grants: () => grantsResponse(grants),
-  });
-  const { screen } = await renderParticipants();
-  await openAccessGrants(screen);
-  const refocusPassed = dialogRefocusPassed();
-  await accessGrantsDialog(screen)
-    .getByRole("button", { name: "Carol White @cwhite", exact: true })
-    .click();
-  const popover = screen.getByRole("dialog", {
-    name: "Carol White",
-    exact: true,
-  });
-  await expect.element(popover).toHaveFocus();
-  // While the popover holds the focus, as a read later than the opening of
-  // the dialog finds it.
-  await refocusPassed;
-  await expect.element(popover).toHaveFocus();
-  grants = [...before, ...others];
-
-  await returnToForeground();
-
-  await expect.element(popover).not.toBeInTheDocument();
-  await expect
-    .element(
-      accessGrantsDialog(screen).getByRole("button", {
-        name: "Carol White @cwhite",
-        exact: true,
-      }),
-    )
-    .not.toBeInTheDocument();
-  return screen;
-}
-
 // The room of the scrollbar that a page with the message area keeps also
 // while it does not scroll (layoutWidth), as an element keeps it with the
 // same rule (src/styles.css): that of a classic scrollbar in Chromium, also
@@ -242,23 +180,26 @@ describe("the access grants", () => {
       .element(dialog.getByRole("button", { name: /^Revoke access/ }))
       .not.toBeInTheDocument();
     await expect.element(dialog.getByRole("combobox")).not.toBeInTheDocument();
-    // The user of each grant opens the popover of the user, while the user
-    // who granted it, in the name form, opens none.
+    // The user of each grant is a link to the user's page, while the user
+    // who granted it, in the name form, is none.
     const list = dialog.getByRole("list", { name: "Access grants" });
     expect(
       list
-        .getByRole("button")
+        .getByRole("link")
         .elements()
-        .map((button) => button.getAttribute("aria-label")),
+        .map((link) => [
+          link.getAttribute("aria-label"),
+          link.getAttribute("href"),
+        ]),
     ).toEqual([
-      "Carol White @cwhite",
-      "Emma Green @egreen",
-      "Fictional Bot @fictional-bot Bot",
+      ["Carol White @cwhite", "/users/cwhite"],
+      ["Emma Green @egreen", "/users/egreen"],
+      ["Fictional Bot @fictional-bot Bot", "/users/fictional-bot"],
     ]);
   });
 
-  test("open the popover of the user of a grant over the dialog, which Escape closes alone, the focus returning to the user", async () => {
-    stubTicket({
+  test("show the preview of the user of a grant over the dialog, from Get User by the user's id, which Escape closes alone, a second Escape closing the dialog", async () => {
+    const spy = stubTicket({
       user: FICTIONAL_USER,
       ticket: () => confidentialTicket(),
       grants: () => grantsResponse([CAROL]),
@@ -274,31 +215,21 @@ describe("the access grants", () => {
     const { screen } = await renderParticipants();
     await openAccessGrants(screen);
     const dialog = accessGrantsDialog(screen);
-    const user = dialog.getByRole("button", {
+    const user = dialog.getByRole("link", {
       name: "Carol White @cwhite",
       exact: true,
     });
 
-    await user.click();
+    const preview = await hoverPreview(user, "Carol White");
 
-    const popover = screen.getByRole("dialog", {
-      name: "Carol White",
-      exact: true,
-    });
-    await expect.element(popover).toHaveFocus();
     await expect
-      .element(
-        popover.getByRole("link", { name: "Carol White @cwhite", exact: true }),
-      )
-      .toHaveAttribute("href", "/users/cwhite");
-    await expect
-      .element(popover.getByText("No roles", { exact: true }))
+      .element(preview.getByText("No roles", { exact: true }))
       .toBeVisible();
+    expect(requestsTo(spy, `/api/v1/users/${CAROL.user.id}`)).toBe(1);
 
     await userEvent.keyboard("{Escape}");
 
-    await expect.element(popover).not.toBeInTheDocument();
-    await expect.element(user).toHaveFocus();
+    await expect.element(preview).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
 
     await userEvent.keyboard("{Escape}");
@@ -307,7 +238,7 @@ describe("the access grants", () => {
     await expect.element(accessGrantsButton(screen)).toHaveFocus();
   });
 
-  test("close the popover of the user of a grant alone with a click outside it within the dialog, the focus returning to the user", async () => {
+  test("close the preview of the user of a grant alone with a press of the pointer outside it within the dialog", async () => {
     stubTicket({
       user: FICTIONAL_USER,
       ticket: () => confidentialTicket(),
@@ -316,23 +247,17 @@ describe("the access grants", () => {
     const { screen } = await renderParticipants();
     await openAccessGrants(screen);
     const dialog = accessGrantsDialog(screen);
-    const user = dialog.getByRole("button", {
-      name: "Carol White @cwhite",
-      exact: true,
-    });
-    await user.click();
-    const popover = screen.getByRole("dialog", {
-      name: "Carol White",
-      exact: true,
-    });
-    await expect.element(popover).toHaveFocus();
+    const preview = await hoverPreview(
+      dialog.getByRole("link", { name: "Carol White @cwhite", exact: true }),
+      "Carol White",
+    );
 
     await dialog
       .getByText("An access grant lets a user see", { exact: false })
       .click({ force: true });
 
-    await expect.element(popover).not.toBeInTheDocument();
-    await expect.element(user).toHaveFocus();
+    await expect.element(preview).not.toBeInTheDocument();
+    await nextFrames();
     await expect.element(dialog).toBeVisible();
   });
 
@@ -1155,7 +1080,7 @@ describe("the access grants", () => {
       });
       const { screen } = await renderParticipants();
       await openAccessGrants(screen);
-      const carol = accessGrantsDialog(screen).getByRole("button", {
+      const carol = accessGrantsDialog(screen).getByRole("link", {
         name: "Carol White @cwhite",
         exact: true,
       });
@@ -1168,7 +1093,7 @@ describe("the access grants", () => {
       await expect.element(carol).not.toBeInTheDocument();
       await expect
         .element(
-          accessGrantsDialog(screen).getByRole("button", {
+          accessGrantsDialog(screen).getByRole("link", {
             name: "Emma Green @egreen",
             exact: true,
           }),
@@ -1186,7 +1111,7 @@ describe("the access grants", () => {
     });
     const { screen } = await renderParticipants();
     await openAccessGrants(screen);
-    const carol = accessGrantsDialog(screen).getByRole("button", {
+    const carol = accessGrantsDialog(screen).getByRole("link", {
       name: "Carol White @cwhite",
       exact: true,
     });
@@ -1198,50 +1123,6 @@ describe("the access grants", () => {
 
     await expect.element(carol).not.toBeInTheDocument();
     await expect.element(accessGrantsDialog(screen)).toHaveFocus();
-  });
-
-  describe("from the popover of the user of a grant that a read removes", () => {
-    test.each([
-      ["who manages them", MANAGER],
-      ["who cannot change them", FICTIONAL_USER],
-    ])(
-      "move the focus to the user of the grant that followed, for a user %s",
-      async (_, user) => {
-        const screen = await removeWithPopoverOpen(user, [EMMA], []);
-
-        await expect
-          .element(
-            accessGrantsDialog(screen).getByRole("button", {
-              name: "Emma Green @egreen",
-              exact: true,
-            }),
-          )
-          .toHaveFocus();
-      },
-    );
-
-    test("move the focus to the user field when no grant followed, for a user who manages them", async () => {
-      const screen = await removeWithPopoverOpen(MANAGER, [], [EMMA]);
-
-      await expect.element(userField(screen)).toHaveFocus();
-    });
-
-    test("move the focus to the dialog itself, which stays open, when no grant followed, for a user who cannot change them", async () => {
-      const screen = await removeWithPopoverOpen(FICTIONAL_USER, [], [EMMA]);
-
-      await expect.element(accessGrantsDialog(screen)).toHaveFocus();
-      await expect
-        .element(
-          accessGrantsDialog(screen).getByRole("button", {
-            name: "Emma Green @egreen",
-            exact: true,
-          }),
-        )
-        .toBeVisible();
-      // Not for a moment the screen's heading behind it, or the page.
-      await nextFrames();
-      await expect.element(accessGrantsDialog(screen)).toHaveFocus();
-    });
   });
 
   test("keep the grant after Cancel", async () => {

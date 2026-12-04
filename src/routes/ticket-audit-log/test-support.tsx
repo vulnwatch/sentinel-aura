@@ -118,6 +118,9 @@ export function prepareEachTest() {
     await cleanup();
     client.clear();
     vi.restoreAllMocks();
+    // The clock of the page, after a test that failed on a fake clock, such
+    // as one that shows the preview of a user.
+    vi.useRealTimers();
     focusManager.setFocused(undefined);
     document.title = "Sentinel";
     window.scrollTo(0, 0);
@@ -138,7 +141,7 @@ interface Stub {
   first: () => Response | Promise<Response>;
   // The response to List Ticket Actors.
   actors: () => Response | Promise<Response>;
-  // The response to Get User, which the popover of a user sends, given the
+  // The response to Get User, which the preview of a user sends, given the
   // user of its path.
   directoryUser: (user: string) => Response | Promise<Response>;
 }

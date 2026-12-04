@@ -29,6 +29,7 @@ import type {
   TrackStatusTrack,
 } from "../../api/generated/model";
 import { MESSAGE_TIMEOUT_MS } from "../../components/message-area";
+import { PREVIEW_DELAY_MS } from "../../components/user-preview";
 import { createQueryClient } from "../../query-client";
 import { createAppRouter } from "../../router";
 import { RETURN_URL_KEY, SESSION_RECORD_KEY } from "../../session";
@@ -235,7 +236,7 @@ export interface Stub {
   ticketChange: (action: string, body: unknown) => Response | Promise<Response>;
   // The response to Update Ticket, given its body.
   update: (body: unknown) => Response | Promise<Response>;
-  // The response to Get User, which the popover of a user sends, given the
+  // The response to Get User, which the preview of a user sends, given the
   // user of its path.
   directoryUser: (user: string) => Response | Promise<Response>;
 }
@@ -608,6 +609,26 @@ export function later() {
     resolve = done;
   });
   return { promise, resolve };
+}
+
+// Shows the preview of a user who links to their page, with the pointer at
+// rest on the link for the delay of the preview, on a fake clock that the
+// test moves, then returns to the clock of the page, which the read of the
+// preview needs, and waits until the preview, named by the display name,
+// shows. React Aria shows a preview on hover only once the user works with a
+// pointer, as a click shows, which the test does first
+// (src/components/user-preview.test.tsx).
+export async function hoverPreview(
+  link: Locator,
+  name: string,
+): Promise<Locator> {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await link.hover();
+  vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+  vi.useRealTimers();
+  const preview = page.getByRole("dialog", { name, exact: true });
+  await expect.element(preview).toBeVisible();
+  return preview;
 }
 
 // The milestones of a track whose every phase is not applicable, such as a
@@ -1301,11 +1322,11 @@ export function participantsGroup(screen: Screen) {
   });
 }
 
-// The names of the participants, in their order: each participant is the
-// button of the popover of the user, named in the compact form.
+// The names of the participants, in their order: each participant is a link
+// to the user's page, named in the compact form.
 export function participantNames(screen: Screen): (string | null)[] {
   return participantsGroup(screen)
-    .getByRole("button")
+    .getByRole("link")
     .elements()
     .map((element) => element.getAttribute("aria-label"));
 }

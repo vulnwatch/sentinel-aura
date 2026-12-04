@@ -169,7 +169,7 @@ test("starts the sentence with the actor in the full form at weight 500, then sa
   expect([row.paddingTop, row.paddingBottom]).toEqual(["8px", "8px"]);
 });
 
-test("makes the actor of an event, in the full form, the button of the popover of the user, and System no control", async () => {
+test("makes the actor of an event, in the full form, the link to the user's page, and System no control", async () => {
   const screen = await render(
     <Timeline
       events={[
@@ -186,7 +186,10 @@ test("makes the actor of an event, in the full form, the button of the popover o
   const actor = page
     .elementLocator(person)
     .getByRole("paragraph")
-    .getByRole("button", { name: "Alice Smith Bot", exact: true });
+    .getByRole("link", { name: "Alice Smith Bot", exact: true });
+  // Its address and its preview are those of the user who links to their
+  // page (src/components/user-preview.test.tsx), which the audit log of a
+  // Ticket shows with the router (src/routes/ticket-audit-log.test.tsx).
   await expect.element(actor).toBeVisible();
   // The actor alone, not the rest of the sentence.
   expect(actor.element().textContent).toBe("Alice Smith Bot");
