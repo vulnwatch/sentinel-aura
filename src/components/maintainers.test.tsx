@@ -320,12 +320,23 @@ test("makes each maintainer a link to the user's page with the preview of the us
 
 test("closes the preview of a maintainer alone with a press of the pointer outside it within the maintainers", async () => {
   const { maintainers, preview } = await showPreview();
+  // On a fake clock, which the press moves only for as long as it runs, so
+  // that the delay to close that the pointer starts as it leaves the
+  // maintainer does not pass: the press alone closes the preview, at once.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
   await maintainers
     .getByRole("heading", { name: "Maintainers" })
     .click({ force: true });
 
-  await expect.element(preview).not.toBeInTheDocument();
+  // Once React has rendered what the press set, in the next two frames,
+  // checked once, without the retries of expect.element, which move the
+  // fake clock as they wait.
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
+  expect(preview.query()).toBeNull();
+  vi.runAllTimers();
+  vi.useRealTimers();
   await expect.element(maintainers).toBeVisible();
 });
 

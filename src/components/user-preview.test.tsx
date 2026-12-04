@@ -833,8 +833,9 @@ describe("a user who links to their page in the compact form", () => {
       await nextFrames();
 
       expect(page.getByRole("tooltip").query()).toBeNull();
-      vi.advanceTimersByTime(PREVIEW_DELAY_MS - TOOLTIP_DELAY_MS);
       const preview = previewOf("Fictional Bot");
+      expect(preview.query()).toBeNull();
+      vi.advanceTimersByTime(PREVIEW_DELAY_MS - TOOLTIP_DELAY_MS);
       await expect
         .element(preview.getByText("Fictional Bot", { exact: true }))
         .toBeVisible();
@@ -954,7 +955,13 @@ describe("the preview of a user", () => {
 
   test("shows below the link and aligned to its start, 320 px wide, named by the display name, and leaves the focus and the rest of the page as they are", async () => {
     stubUsers();
-    const { screen } = await renderUserLink(ANA, true);
+    // With room above the link too, so that the preview shows below it by
+    // its placement, not for want of room above.
+    const { screen } = await renderScreen(
+      <p className="mt-80 w-96 text-14 text-fg">
+        <UserLink user={ANA} withUsername />
+      </p>,
+    );
     const link = linkOf(screen, "Ana Garcia @agarcia");
     const before = screen.getByRole("button", { name: "Before" });
     await expect.element(before).toHaveFocus();
@@ -1132,10 +1139,14 @@ describe("the preview of a user", () => {
     );
     const next = previewOf("Robert Lee");
 
-    // The fake clock does not move, which the Tab key leaves as it is: the
-    // next preview needs no delay.
+    // The Tab key moves the fake clock only for as long as it runs, well
+    // short of the delay: the next preview needs no delay.
     await userEvent.tab();
 
+    // Checked once, without the retries of expect.element, which move the
+    // fake clock as they wait.
+    await nextFrames();
+    expect(next.query()).not.toBeNull();
     await expect.element(linkOf(screen, "Robert Lee Inactive")).toHaveFocus();
     await expect.element(next).toBeVisible();
     await expect.element(first).not.toBeInTheDocument();
@@ -1157,9 +1168,14 @@ describe("the preview of a user", () => {
     await userEvent.tab();
     await expect.element(tooltip).toBeVisible();
 
-    // The fake clock does not move, which the Tab key leaves as it is.
+    // The Tab key moves the fake clock only for as long as it runs, well
+    // short of the delay.
     await userEvent.tab();
 
+    // Checked once, without the retries of expect.element, which move the
+    // fake clock as they wait.
+    await nextFrames();
+    expect(previewOf("Ana Garcia").query()).not.toBeNull();
     await expect.element(linkOf(screen, "Ana Garcia")).toHaveFocus();
     await expect.element(previewOf("Ana Garcia")).toBeVisible();
     await expect.element(tooltip).not.toBeInTheDocument();
