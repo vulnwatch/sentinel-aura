@@ -2095,15 +2095,15 @@ the preview of a user, and the roles of a user.
   when the read fails (`docs/behaviors.md`, Representation of a User,
   Preview of a user). It shows once the pointer has rested on the link for
   600 ms, or the keyboard focus has stayed on it as long, so that a pointer
-  that crosses a table or a list of users shows nothing, except right after
-  another preview or a tooltip has shown, when it shows at once, so that a
-  group of users is quick to scan. One preview or tooltip shows at a time:
-  one that shows closes the other. It stays while the pointer is over the
-  link, over the preview, or between them, or while the keyboard focus is on
-  the link, and closes 200 ms after the pointer and the focus have left
-  them, so that the pointer can move from the link to the preview, and at
-  once on Escape (WCAG 2.2, 1.4.13 Content on Hover or Focus). It appears
-  and closes at once (Focus and Motion).
+  that crosses a table or a list of users shows nothing, except while
+  another preview or a tooltip shows or right after it closed, when it shows
+  at once, so that a group of users is quick to scan. One preview or tooltip
+  shows at a time: one that shows closes the other. It stays while the pointer
+  is over the link, over the preview, or between them, or while the keyboard
+  focus is on the link, and closes 200 ms after the pointer and the focus have
+  left them, so that the pointer can move from the link to the preview, and at
+  once on Escape (WCAG 2.2, 1.4.13 Content on Hover or Focus). It appears and
+  closes at once (Focus and Motion).
 - **Roles:** a value made of labels alone (Labels), each role a label, also a
   role that the pinned contract does not list, as received
   (`docs/behaviors.md`, Unknown Values), and "No roles" in `fg-muted`

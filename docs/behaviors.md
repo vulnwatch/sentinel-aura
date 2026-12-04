@@ -1111,10 +1111,11 @@ complete profile and its manager, and the signed-in user alike: `id`,
   focus, except from the preview back to the link, and closes no popover or
   dialog that holds the link, such as the maintainers of a package or the
   access grants of a Ticket, and no field reacts to it. A click or a tap
-  outside it while it shows closes it alone too. Once closed, it shows again
-  only when the pointer or the focus comes back to the link (WCAG 2.2,
-  1.4.13 Content on Hover or Focus). `docs/design-system.md`
-  (Representation of a User) defines how the link and the preview look.
+  outside it while it shows closes it too, but no popover or dialog that
+  holds the link. Once closed, it shows again only when the pointer or the
+  focus comes back to the link (WCAG 2.2, 1.4.13 Content on Hover or Focus).
+  `docs/design-system.md` (Representation of a User) defines how the link
+  and the preview look.
 - **Roles.** A place that shows the roles of a user, such as the preview of
   a user or the page of a user, shows them in the order in which Sentinel
   returns them, by their values (Sentinel `docs/features/identity/rbac.md`,
