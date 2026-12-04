@@ -462,9 +462,9 @@ returns, whatever Sentinel guarantees for its field:
   shows in place of content, because it failed before it showed any data, is
   not read again when the tab returns: its error stays until Try again, where
   the error offers it, or until the screen opens again (Where Errors Appear).
-  What a popover reads as it opens, such as the details of a CNA, or the
-  preview of a user as it shows (Representation of a User), is not read
-  again while it stays open, even when the tab returns to the foreground
+  What a popover reads as it opens, such as the details of a CNA, or what
+  the preview of a user reads as it shows (Representation of a User), is not
+  read again while it stays open, even when the tab returns to the foreground
   meanwhile (`docs/design-system.md`, Menus, Popovers, and Tooltips), except
   after a change of the popover of a field that fails at its field, such as for
   a user who can no longer be chosen, which shows that the read is out of date
@@ -905,14 +905,14 @@ also meets these requirements, which they cannot check:
   (`docs/design-system.md`, Forms), or in a confirmation the button that
   keeps things as they are, Cancel or Keep editing; a dialog without a field or
   a button, such as the explanation of a priority (`docs/design-system.md`,
-  Priority), takes the focus itself, and so do a popover that shows the details
-  of a record, before its actions (`docs/design-system.md`, Menus, Popovers,
-  and Tooltips), and a dialog that shows records or values without a field,
-  whose only button closes it, such as the access grants of a Ticket for a
-  user who cannot change them or About Sentinel (`docs/screen-map.md`,
-  Sidebar), so that they are read first. Escape closes it, and the focus
-  then returns to the element that opened it, or follows Focus after an
-  action when that element is gone.
+  Priority), takes the focus itself, and so do the popover that a name opens
+  with the details of its record, before its actions (`docs/design-system.md`,
+  Menus, Popovers, and Tooltips), and a dialog that shows records or values
+  without a field, whose only button closes it, such as the access grants of
+  a Ticket for a user who cannot change them or About Sentinel
+  (`docs/screen-map.md`, Sidebar), so that they are read first. Escape
+  closes it, and the focus then returns to the element that opened it, or
+  follows Focus after an action when that element is gone.
 - **Announcements.** A message that appears without a navigation, such as the
   outcome of a change or the error of an action, is announced without moving
   the focus, and so is the end of an operation that a screen follows, once a
@@ -920,7 +920,8 @@ also meets these requirements, which they cannot check:
   appears outside an open dialog, popover, or menu, which keeps the rest of
   the page out of reach while it is open, such as a message, the failure of
   a read of a part, or what a list shows after a change of a filter; each is
-  announced once, not again by the overlay. After a form is
+  announced once, not again by the overlay. Nothing that the preview of a
+  user shows is announced (Representation of a User). After a form is
   submitted with errors, or a change of the popover of a field fails
   (`docs/design-system.md`, Detail Screens), the focus moves to the message at
   the top of the form or of the popover, or, when only fields have errors, to
@@ -1060,10 +1061,10 @@ complete profile and its manager, and the signed-in user alike: `id`,
 - **Compact form.** The avatar alone, in a link, a button, or another
   interactive element without room for the name. The display name is its
   accessible name and shows in a tooltip on hover and on keyboard focus, or,
-  where the avatar links to the user's page, in the preview of the user, which
-  takes the place of the tooltip (Preview of a user). A group
-  of users, such as the participants of a Ticket, shows its users in the
-  compact form too, every user shown, so that many fit in a narrow place
+  where the avatar links to the user's page, in the preview of the user,
+  which takes the place of the tooltip (Preview of a user). A group of users,
+  such as the participants of a Ticket, shows its users in the compact form
+  too, every user shown, so that many fit in a narrow place
   (`docs/design-system.md`, Representation of a User). Every other place
   shows the full form, or the name form where it applies.
 - **Name form.** The full form without the avatar and the username: the
@@ -1094,25 +1095,26 @@ complete profile and its manager, and the signed-in user alike: `id`,
   avatar, the display name, the username, the labels, and, from the user's
   directory entry, their roles (Roles; Sentinel
   `docs/features/identity/user-management.md`, Get User). It holds no
-  control, no email, and no action: the page shows the rest. A pointer that
-  passes over users without resting on them shows no preview, so that a
-  table or a list of many users stays quiet, and the read of a preview is
-  sent only as it shows (`docs/design-system.md`, Representation of a User,
-  for its delays). As it shows, it shows what the representation holds, and
-  the roles once the read of the entry arrives; when that read fails, it
-  says "The roles aren't available." in their place, and its next showing
-  sends the read again. The preview keeps the rest of the page in reach and
-  takes the focus only after a long press, so that assistive technologies on
-  a touch screen read it; nothing in it is announced, since assistive
-  technologies read it as the description of the link, and the user's page
-  holds all that it shows. It stays while the pointer is over the link or
-  the preview, so that the pointer can reach it, and Escape closes it,
-  wherever the focus is, without moving the focus, except from the preview
-  back to the link, and without closing a popover or a dialog that holds
-  the link, such as the maintainers of a package or the access grants of a
-  Ticket (WCAG 2.2, 1.4.13 Content on Hover or Focus).
-  `docs/design-system.md` (Representation of a User) defines how the link
-  and the preview look.
+  control, no email, and no action: the page shows the rest. On a touch
+  screen, assistive technologies read with the link, as its description,
+  "Long press to open preview". The preview sends its read only as it
+  shows, never while the pointer merely passes over the link
+  (`docs/design-system.md`, Representation of a User, for when it shows and
+  closes). As it shows, it shows what the representation holds, and the
+  roles once the read of the entry arrives; when that read fails, it says
+  "The roles aren't available." in their place, and its next showing sends
+  the read again. The preview keeps the rest of the page in reach and takes
+  the focus only after a long press, so that assistive technologies on a
+  touch screen read it; nothing in it is announced, since it adds nothing
+  that the name of the link and the user's page do not offer. Escape
+  closes it, wherever the focus is, and does nothing else: it moves no
+  focus, except from the preview back to the link, and closes no popover or
+  dialog that holds the link, such as the maintainers of a package or the
+  access grants of a Ticket, and no field reacts to it. A click or a tap
+  outside it while it shows closes it alone too. Once closed, it shows again
+  only when the pointer or the focus comes back to the link (WCAG 2.2,
+  1.4.13 Content on Hover or Focus). `docs/design-system.md`
+  (Representation of a User) defines how the link and the preview look.
 - **Roles.** A place that shows the roles of a user, such as the preview of
   a user or the page of a user, shows them in the order in which Sentinel
   returns them, by their values (Sentinel `docs/features/identity/rbac.md`,

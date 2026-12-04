@@ -1135,11 +1135,11 @@ screen, the heading row follows the lock with the label Confidential
 - A disabled button shows at 60 % opacity. A busy button shows
   `loader-circle` in place of its icon, or before its label, keeps its label,
   and cannot be pressed (`docs/behaviors.md`, Loading).
-- A link is in `link`, except a user who links to their page as a detail of
-  another record, whose look Representation of a User states. In running
-  text it is underlined; in a table or a list, where it is an
-  identifier, a name, or an address, it is underlined under the pointer and
-  on focus.
+- A link is in `link`. In running text it is underlined; in a table or a
+  list, where it is an identifier, a name, or an address, it is underlined
+  under the pointer and on focus. A user who links to their page as a detail
+  of another record follows Representation of a User instead, for its color
+  and its underline.
 - A link to another site (`docs/behaviors.md`, Links to Other Sites) ends
   with `external-link`, 4 px after its text, in `link`, at the size of an
   icon beside that text (Icon Set), such as 14 px in a table, unless a pattern
@@ -1942,11 +1942,10 @@ states it, such as that of a Ticket; the other audit logs are tables
   (Tables). It shows after 300 ms of hover and at once on keyboard focus,
   stays while the pointer is over it, and Escape hides it (WCAG 2.2, 1.4.13
   Content on Hover or Focus). It names an icon alone or a compact avatar,
-  except one that links to the user's page, which shows the preview of its
-  user instead (Representation of a User), states what the mark before a
-  link shows, such as the state of a request
+  states what the mark before a link shows, such as the state of a request
   (Other Values), or lists the values of a "+N" (Tables); it never holds the
-  only means to act.
+  only means to act. A compact avatar that links to the user's page shows
+  the preview of its user instead (Representation of a User).
 - A name that opens a popover with the details of its record, and with the
   record's actions for a user who can take them, such as a Product of a
   package tree or the CNA of a CVE, is a button in the style of the text
@@ -2080,30 +2079,31 @@ the preview of a user, and the roles of a user.
   Content), in `fg-muted` for an inactive user, followed by its labels, and
   below them `@` and the username in `text-14`, `fg-muted`, at weight 400,
   the name and the username wrapping instead of ending with an ellipsis. The
-  user is neither a link nor a button there (`docs/behaviors.md`,
+  user neither is a link nor shows a preview there (`docs/behaviors.md`,
   Representation of a User, Link to the user).
 - **Preview of a user:** a popover with the width, padding, type, and
   placement of the popover of a name (Menus, Popovers, and Tooltips),
-  without its title: the avatar at the large size and, 12 px after it, the
-  display name in `text-16`, weight 600, in `fg`, or in `fg-muted` for an
-  inactive user, the username below it as `@` and the username in `text-14`,
-  `fg-muted`, and the labels below that, the name and the username wrapping
-  instead of ending with an ellipsis, so that the preview shows them whole.
+  without its title, and named by the display name: the avatar at the large
+  size and, 12 px after it, the display name in `text-16`, weight 600, in
+  `fg`, or in `fg-muted` for an inactive user, the username below it as `@`
+  and the username in `text-14`, `fg-muted`, and the labels below that, the
+  name and the username wrapping instead of ending with an ellipsis, so that
+  the preview shows them whole.
   Then a `border` line 12 px below, and 12 px below the line the roles
   (Roles). While the directory entry loads, the loading indicator (Loading)
   takes the place of the roles, and its failure line, in `fg-muted`, does
-  when the read fails. It has no email, no control, and no action, so that
-  it stays short (`docs/behaviors.md`, Representation of a User). It shows
-  once the pointer has rested on the link for 600 ms, or the keyboard focus
-  has stayed on it as long, twice the delay of a tooltip, so that a pointer
-  that crosses a table shows nothing; and at once when it shows within
-  500 ms after another preview or a tooltip closed, so that a group of users
-  is quick to scan. It stays while the pointer is over the link, over the
-  preview, or between them, or while the keyboard focus is on the link, and
-  closes 200 ms after the pointer and the focus have left them, so that the
-  pointer can move from the link to the preview, and at once on Escape
-  (`docs/behaviors.md`, Representation of a User, Preview of a user). It
-  appears and closes at once (Focus and Motion).
+  when the read fails (`docs/behaviors.md`, Representation of a User,
+  Preview of a user). It shows once the pointer has rested on the link for
+  600 ms, or the keyboard focus has stayed on it as long, so that a pointer
+  that crosses a table or a list of users shows nothing, except right after
+  another preview or a tooltip has shown, when it shows at once, so that a
+  group of users is quick to scan. One preview or tooltip shows at a time:
+  one that shows closes the other. It stays while the pointer is over the
+  link, over the preview, or between them, or while the keyboard focus is on
+  the link, and closes 200 ms after the pointer and the focus have left
+  them, so that the pointer can move from the link to the preview, and at
+  once on Escape (WCAG 2.2, 1.4.13 Content on Hover or Focus). It appears
+  and closes at once (Focus and Motion).
 - **Roles:** a value made of labels alone (Labels), each role a label, also a
   role that the pinned contract does not list, as received
   (`docs/behaviors.md`, Unknown Values), and "No roles" in `fg-muted`

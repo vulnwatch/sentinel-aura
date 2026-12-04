@@ -185,7 +185,7 @@ participants below the package tree. The sources and the participants keep
 their place in the order of the page in both layouts, so they stay, with the
 focus, a refetch in progress, and an open dialog of the access grants, when
 the layout changes. The details move: an open popover of Edit assignee, or
-of the user of the assignee, closes, and Edit assignee stays busy in the new
+the preview of the assignee, closes, and Edit assignee stays busy in the new
 place while its assignment is in progress; while the dialog of the
 Coordinated Release Date is open, the layout waits until it closes, and then
 the details move (`docs/design-system.md`, Detail Screens).
@@ -358,11 +358,8 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   maintainer in the full form at the medium size with the username, or
   "Sentinel knows no maintainer of this package." (Sentinel
   `docs/features/packages/package-maintainership.md`, Maintainers in the
-  Package Tree). Each maintainer links to their page, and the preview of the
-  user shows over the popover (`docs/behaviors.md`, Representation of a
-  User, Preview of a user). For a user who
-  holds `manage_packages`, the band ends with the menu of the actions of the
-  package (Actions).
+  Package Tree). For a user who holds `manage_packages`, the band ends with
+  the menu of the actions of the package (Actions).
 - Its tracks are a list below the band, 12 px apart, indented by 12 px on
   both sides, so that the menu of the actions of a track ends where that of
   its package does, each with a border line at its left, on one line that
@@ -629,10 +626,9 @@ Bot accounts are not participants, whatever the source; System is not a user
 and is never one; an inactive user is. The participants show as a group of
 users named "Participants" (`docs/design-system.md`, Representation of a
 User): the assignee first, then the others by display name, and by username
-between equal names. Each links to the user's page, named in the compact
-form, such as "Robert Lee (inactive)", and shows the preview of the user when
-it takes the focus or the pointer rests on it (`docs/behaviors.md`,
-Representation of a User). A Ticket without any says "No participants.".
+between equal names. Each is named in the compact form, such as "Robert Lee
+(inactive)" (`docs/behaviors.md`, Representation of a User). A Ticket without
+any says "No participants.".
 
 On a confidential Ticket, Access grants, a quiet button 32 px high with
 `user-round-key` at the end of the heading (`docs/design-system.md`, Buttons
@@ -649,8 +645,7 @@ Dialogs):
   access (Actions);
 - the grants, as a list named "Access grants", in the order of the API, by
   the time of the grant, between `border` lines: each its user in the full
-  form at the medium size with the username and the labels, which links to
-  their page and whose preview shows over the dialog, and below it, in
+  form at the medium size with the username and the labels, and below it, in
   `text-13`, `fg-muted`, "Granted by", the user who granted it in the name
   form, "on", and the date and time of the grant, such
   as "Granted by Alice Smith on 8 Nov 2026, 13:05"; and, for a user who holds
