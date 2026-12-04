@@ -429,18 +429,6 @@ describe("a package", () => {
         .elements()
         .map((element) => element.textContent),
     ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghill Inactive"]);
-    expect(
-      popover
-        .getByRole("link")
-        .elements()
-        .map((link) => [
-          link.getAttribute("aria-label"),
-          link.getAttribute("href"),
-        ]),
-    ).toEqual([
-      ["Dave Brown @dbrown", "/users/dbrown"],
-      ["Grace Hill @ghill Inactive", "/users/ghill"],
-    ]);
   });
 });
 

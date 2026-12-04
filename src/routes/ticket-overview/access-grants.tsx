@@ -299,8 +299,8 @@ function GrantAccessForm({
   );
 }
 
-// The controls of the line of a grant: its user, who opens the popover of
-// the user, and Revoke access.
+// The controls of the line of a grant: its user, a link to the user's page,
+// and Revoke access.
 type GrantControl = "user" | "revoke";
 
 interface GrantItemProps {

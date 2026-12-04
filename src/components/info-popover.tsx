@@ -55,8 +55,8 @@ interface InfoPopoverProps {
 // trigger. When its trigger leaves the page while the popover holds the
 // focus, such as a record that a read removes, the focus moves to the
 // screen's heading, or, for a popover opened from within a dialog or another
-// popover, to that dialog while it stays (docs/behaviors.md, Accessibility, Focus
-// after an action).
+// popover, to that dialog while it stays (docs/behaviors.md, Accessibility,
+// Focus after an action).
 export function InfoPopover({
   width,
   label,

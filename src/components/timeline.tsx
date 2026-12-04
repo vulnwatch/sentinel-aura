@@ -60,9 +60,9 @@ function lineOf(system: boolean, first: boolean, last: boolean): string {
 // round box of 24 px with the icon of its kind, hidden from assistive
 // technologies, which read the sentence; 12 px later its sentence, which starts
 // with its actor, a user who links to the user's page with the preview of the
-// user (src/components/user-preview.tsx), or System, and wraps, also within a value
-// without a place to break, such as an address, and ends with its comment after
-// " · ", in fg-muted. An event without an actor is in text-13 and fg-muted,
+// user (src/components/user-preview.tsx), or System, and wraps, also within a
+// value without a place to break, such as an address, and ends with its comment
+// after " · ", in fg-muted. An event without an actor is in text-13 and fg-muted,
 // with its marker in border and fg-muted, and 4 px of space above and below it
 // rather than 8 px, so that the actions of people stand out from their
 // automatic consequences.

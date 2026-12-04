@@ -17,7 +17,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
-import { useGetUser, useListUsers } from "../api/generated/users";
+import {
+  getGetUserQueryKey,
+  useGetUser,
+  useListUsers,
+} from "../api/generated/users";
 import { createQueryClient } from "../query-client";
 import {
   directoryUserResponse,
@@ -216,10 +220,13 @@ interface OtherEntryReadProps {
 
 // Another read of the directory entry of a user on the screen, Get User by
 // the user's id with the defaults of a read, as the assignee filter of the
-// Ticket list reads its user, which holds the entry in the cache of the
-// query client.
+// Ticket list reads its user, which holds the entry, or its failure, in the
+// cache of the query client.
 function OtherEntryRead({ id }: OtherEntryReadProps) {
   const read = useGetUser(id);
+  if (read.status === "error") {
+    return <p>Entry failed</p>;
+  }
   return <p>{read.data === undefined ? "Reading the entry" : "Entry read"}</p>;
 }
 
@@ -1750,6 +1757,56 @@ describe("the roles in the preview of a user", () => {
       0,
     );
     expect(requestsTo(spy, entryPath(ANA))).toBe(2);
+
+    own.resolve(
+      directoryUserResponse({ ...ANA, roles: ["restricted_analyst"] }),
+    );
+
+    await expect
+      .element(preview.getByText("Restricted analyst", { exact: true }))
+      .toBeVisible();
+    expect(preview.getByRole("progressbar").elements()).toHaveLength(0);
+  });
+
+  test("show the loading indicator, not the failure of an earlier read that the screen holds, until the read that this showing sent arrives", async () => {
+    const own = later();
+    let reads = 0;
+    const spy = stubUsers((id) => {
+      reads += 1;
+      if (reads === 1) {
+        return directoryUserResponse({ ...ANA, id, roles: ["admin"] });
+      }
+      // A 404, which the query client does not send again.
+      return reads === 2 ? errorResponse(404, "USER_NOT_FOUND") : own.promise;
+    });
+    const { screen } = await renderScreen(
+      <>
+        <OtherEntryRead id={ANA.id} />
+        <UserLink user={ANA} />
+      </>,
+    );
+    await expect
+      .element(screen.getByText("Entry read", { exact: true }))
+      .toBeVisible();
+    // The other read of the screen reads the entry again, which fails: the
+    // cache holds the entry with the failure of its latest read.
+    void client.refetchQueries({ queryKey: getGetUserQueryKey(ANA.id) });
+    await expect
+      .element(screen.getByText("Entry failed", { exact: true }))
+      .toBeVisible();
+
+    const preview = await focusPreview(
+      linkOf(screen, "Ana Garcia"),
+      "Ana Garcia",
+    );
+
+    await expect
+      .element(preview.getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    expect(
+      preview.getByText("The roles aren't available.").elements(),
+    ).toHaveLength(0);
+    expect(requestsTo(spy, entryPath(ANA))).toBe(3);
 
     own.resolve(
       directoryUserResponse({ ...ANA, roles: ["restricted_analyst"] }),
