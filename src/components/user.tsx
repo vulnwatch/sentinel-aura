@@ -1,6 +1,6 @@
 import type { RoleValue, UserReference } from "../api/generated/model";
 import { Avatar, NoActorPicture, type AvatarSize } from "./avatar";
-import { Label } from "./label";
+import { Label, LabelList } from "./label";
 
 // The representation of a user (docs/behaviors.md, Representation of a User;
 // docs/design-system.md, Representation of a User).
@@ -220,17 +220,20 @@ export function roleName(role: string): string {
 
 interface RolesProps {
   roles: readonly string[];
+  // The accessible name of the list of the roles, where no term names it,
+  // such as in the popover of a user.
+  label?: string | undefined;
 }
 
 // The roles of a user (docs/behaviors.md, Representation of a User, Roles):
 // in the order of Sentinel (Sentinel docs/features/identity/rbac.md, Role
-// Wire Format), separated by commas, in the color of the text around them,
-// or "No roles" in fg-muted, which names the absence precisely
-// (docs/behaviors.md, Absent Values; docs/design-system.md, Representation of
-// a User).
-export function Roles({ roles }: RolesProps) {
+// Wire Format), as a list of labels, as the types of a CNA show
+// (docs/design-system.md, Labels), or "No roles" in fg-muted, which names the
+// absence precisely (docs/behaviors.md, Absent Values; docs/design-system.md,
+// Representation of a User).
+export function Roles({ roles, label }: RolesProps) {
   if (roles.length === 0) {
     return <span className="text-fg-muted">No roles</span>;
   }
-  return <>{roles.map(roleName).join(", ")}</>;
+  return <LabelList labels={roles.map(roleName)} label={label} />;
 }

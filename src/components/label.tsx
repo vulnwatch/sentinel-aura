@@ -19,15 +19,18 @@ export function Label({ children }: LabelProps) {
 interface LabelListProps {
   // The texts of the labels, in their order, each once.
   labels: readonly string[];
+  // The accessible name of the list, where nothing around it names it, such
+  // as the roles in the popover of a user.
+  label?: string | undefined;
 }
 
 // A value made of labels alone, such as the types of a CNA, as a list, so
 // that assistive technologies tell one label from the next: the labels 6 px
 // apart, wrapping to the next line, 4 px below, and a label wider than the
 // value wrapping its text within its boundary.
-export function LabelList({ labels }: LabelListProps) {
+export function LabelList({ labels, label }: LabelListProps) {
   return (
-    <ul className="flex flex-wrap gap-x-1.5 gap-y-1">
+    <ul aria-label={label} className="flex flex-wrap gap-x-1.5 gap-y-1">
       {labels.map((label) => (
         <li key={label} className={`max-w-full wrap-break-word ${LABEL}`}>
           {label}

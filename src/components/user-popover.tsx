@@ -42,8 +42,8 @@ interface UserRolesProps {
   id: string;
 }
 
-// The roles of the user, below the line of the popover, once the read of the
-// entry that this opening sent arrives, never those of an earlier read that
+// The roles of the user, below the line of the popover, as a list of labels
+// named Roles, once the read of the entry that this opening sent arrives, never those of an earlier read that
 // the screen holds; the loading indicator meanwhile; and, when that read
 // fails, "The roles aren't available." in fg-muted, which a status region
 // announces, since the popover holds the focus (docs/behaviors.md,
@@ -66,9 +66,9 @@ function UserRoles({ id }: UserRolesProps) {
       {entry === undefined ? (
         !failed && <Loading inValue />
       ) : (
-        <p>
-          <Roles roles={entry.roles} />
-        </p>
+        <div>
+          <Roles roles={entry.roles} label="Roles" />
+        </div>
       )}
     </>
   );

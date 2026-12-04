@@ -114,9 +114,9 @@ describe("roles", () => {
     expect(roleName(role)).toBe(name);
   });
 
-  test("show the names of the roles in the order received, separated by commas, in the color of the text around them, a role that the pinned contract does not list as received", async () => {
+  test("show the names of the roles in the order received, each a label of a list, a role that the pinned contract does not list as received", async () => {
     const screen = await render(
-      <p className="text-fg">
+      <div className="text-fg">
         <Roles
           roles={[
             "restricted_analyst",
@@ -125,15 +125,37 @@ describe("roles", () => {
             "vulnerability_analyst",
           ]}
         />
-      </p>,
+      </div>,
     );
-    const roles = screen.getByText(
-      "Restricted analyst, fictional_role, Admin, Vulnerability analyst",
-      { exact: true },
+    const list = screen.getByRole("list");
+
+    await expect.element(list).toBeVisible();
+    const items = list.getByRole("listitem").elements();
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Restricted analyst",
+      "fictional_role",
+      "Admin",
+      "Vulnerability analyst",
+    ]);
+    // Each in the look of a label: text-12, fg-muted, within a boundary.
+    for (const item of items) {
+      const style = getComputedStyle(item);
+      expect([style.fontSize, style.color, style.borderTopWidth]).toEqual([
+        "12px",
+        FG_MUTED,
+        "1px",
+      ]);
+    }
+  });
+
+  test("name the list of the roles where asked, as in the popover of a user", async () => {
+    const screen = await render(
+      <Roles roles={["admin", "vulnerability_analyst"]} label="Roles" />,
     );
 
-    await expect.element(roles).toBeVisible();
-    expect(getComputedStyle(roles.element()).color).toBe(FG);
+    await expect
+      .element(screen.getByRole("list", { name: "Roles" }))
+      .toBeVisible();
   });
 
   test("say No roles in fg-muted without any", async () => {

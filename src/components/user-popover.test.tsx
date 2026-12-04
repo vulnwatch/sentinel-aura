@@ -711,7 +711,7 @@ describe("the popover of a user", () => {
 });
 
 describe("the roles in the popover of a user", () => {
-  test("are read from Get User by the user's id as the popover opens, in the order of Sentinel, named as Sentinel names them, 12 px below a border line 12 px below the link, without the email", async () => {
+  test("are read from Get User by the user's id as the popover opens, in the order of Sentinel, named as Sentinel names them, as a list of labels named Roles, 12 px below a border line 12 px below the link, without the email", async () => {
     const spy = stubUsers((id) =>
       directoryUserResponse({
         ...ANA,
@@ -731,12 +731,23 @@ describe("the roles in the popover of a user", () => {
 
     const popover = await openPopover(screen, "Ana Garcia", "Ana Garcia");
 
-    const roles = popover.getByText(
-      "Vulnerability analyst, Admin, Restricted analyst",
-      { exact: true },
-    );
+    const roles = popover.getByRole("list", { name: "Roles" });
     await expect.element(roles).toBeVisible();
-    expect(getComputedStyle(roles.element()).color).toBe(FG);
+    const items = roles.getByRole("listitem").elements();
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Vulnerability analyst",
+      "Admin",
+      "Restricted analyst",
+    ]);
+    // Each in the look of a label (docs/design-system.md, Labels).
+    for (const item of items) {
+      const style = getComputedStyle(item);
+      expect([style.fontSize, style.color, style.borderTopWidth]).toEqual([
+        "12px",
+        FG_MUTED,
+        "1px",
+      ]);
+    }
     expect(requestsTo(spy, entryPath(ANA))).toBe(1);
     expect(requestsTo(spy, `${USERS}/agarcia`)).toBe(0);
     const line = popover.getByRole("separator");
@@ -763,9 +774,14 @@ describe("the roles in the popover of a user", () => {
 
     const popover = await openPopover(screen, "Ana Garcia", "Ana Garcia");
 
-    await expect
-      .element(popover.getByText("Admin, fictional_role", { exact: true }))
-      .toBeVisible();
+    const roles = popover.getByRole("list", { name: "Roles" });
+    await expect.element(roles).toBeVisible();
+    expect(
+      roles
+        .getByRole("listitem")
+        .elements()
+        .map((item) => item.textContent),
+    ).toEqual(["Admin", "fictional_role"]);
   });
 
   test("say No roles in fg-muted for a user without roles", async () => {

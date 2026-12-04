@@ -1027,16 +1027,16 @@ screen, the heading row follows the lock with the label Confidential
 - A label names a short state or kind beside a value or a name: Inactive and
   Bot after the name of a user (Representation of a User), Confidential after
   the lock of a confidential Ticket in the heading row of its detail screen
-  (Confidential Tickets), and, as a screen document states them, such as
-  Excluded, EOL, Disabled, Not eligible, or a type of a CNA. It is in
-  `text-12`, weight 500, `fg-muted`, with a 1 px `border-strong` boundary, a
-  4 px radius, and 4 px of side padding, 6 px after what it follows, or at
-  the end of the first line of a source of a CVE (Other Values); a second
-  label follows the first, 6 px later. A value made of labels alone, such as
-  the types of a CNA, is a list of them, whose labels wrap to the next line,
-  4 px below, and a label wider than the value wraps its text within its
-  boundary. Its text carries its meaning, and assistive technologies read it
-  as text.
+  (Confidential Tickets), a role of a user (Representation of a User, Roles),
+  and, as a screen document states them, such as Excluded, EOL, Disabled, Not
+  eligible, or a type of a CNA. It is in `text-12`, weight 500, `fg-muted`,
+  with a 1 px `border-strong` boundary, a 4 px radius, and 4 px of side
+  padding, 6 px after what it follows, or at the end of the first line of a
+  source of a CVE (Other Values); a second label follows the first, 6 px
+  later. A value made of labels alone, such as the roles of a user or the
+  types of a CNA, is a list of them, whose labels wrap to the next line, 4 px
+  below, and a label wider than the value wraps its text within its boundary.
+  Its text carries its meaning, and assistive technologies read it as text.
 - A label that tells the signed-in user that a record waits for them, such as
   the label of a track of a package tree that waits for their submission
   (`docs/screen-map.md`, Areas and Screens), is 20 px high, in `text-12`,
@@ -2089,10 +2089,11 @@ the popover of a user, and the roles of a user.
   (Loading) takes the place of the roles, and its failure line, in `fg-muted`,
   does when the read fails. It has no email and no action, so that it stays
   short (`docs/behaviors.md`, Representation of a User).
-- **Roles:** separated by commas, in the style of the text around them, and
+- **Roles:** a value made of labels alone (Labels), each role a label, and
   "No roles" in `fg-muted` (`docs/behaviors.md`, Representation of a User,
-  Roles). They are text, not labels, so that they read as values rather than
-  as states of the user.
+  Roles). Where no term names them, as in the popover of a user, assistive
+  technologies read their list as "Roles". They show below the name of the
+  user, never beside it, so that they are not taken for Inactive and Bot.
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the

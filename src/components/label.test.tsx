@@ -53,6 +53,16 @@ test("shows a value made of labels as a list, so that assistive technologies tel
   expect(rectOf(items[1]!).top).toBe(rectOf(items[0]!).top);
 });
 
+test("names the list of the labels where asked", async () => {
+  const screen = await render(
+    <LabelList labels={["Admin", "Vulnerability analyst"]} label="Roles" />,
+  );
+
+  await expect
+    .element(screen.getByRole("list", { name: "Roles" }))
+    .toBeVisible();
+});
+
 test("wraps the labels to the next line, 4 px below, and the text of a label wider than the value within its boundary", async () => {
   const long =
     "Fictional Researcher (Fictional Pilot of the Example Numbering Authorities)";
