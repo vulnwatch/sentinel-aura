@@ -36,6 +36,23 @@ import {
 
 prepareEachTest();
 
+// The element that cuts a text with an ellipsis: the element of the text, or
+// the nearest one around it whose text ends with one, such as the place of
+// the name of a user, which holds the name of a user who opens a popover in
+// an element of its own, for its underline.
+function cutterOf(element: Element): Element {
+  for (
+    let current: Element | null = element;
+    current;
+    current = current.parentElement
+  ) {
+    if (getComputedStyle(current).textOverflow === "ellipsis") {
+      return current;
+    }
+  }
+  throw new Error("No element cuts the text with an ellipsis");
+}
+
 // A date and time of the API that lies the duration from now.
 function fromNow(duration: number): string {
   return new Date(Date.now() + duration).toISOString();
@@ -83,12 +100,11 @@ describe("the details", () => {
       "Alexandra Konstantina Papadopoulou-Fictional",
     );
     await expect.element(name).toBeVisible();
-    expect(name.element().scrollWidth).toBeGreaterThan(
-      name.element().clientWidth,
-    );
+    const cut = cutterOf(name.element());
+    expect(cut.scrollWidth).toBeGreaterThan(cut.clientWidth);
     // One line, as high as the line of the name beside its avatar.
-    expect(boxOf(name).height).toBe(
-      Number.parseFloat(getComputedStyle(name.element()).lineHeight),
+    expect(cut.getBoundingClientRect().height).toBe(
+      Number.parseFloat(getComputedStyle(cut).lineHeight),
     );
     const label = region(screen, "Details").getByText("Inactive", {
       exact: true,
@@ -98,7 +114,7 @@ describe("the details", () => {
       boxOf(region(screen, "Details")).right,
     );
     expect(valueOf(screen, "Assignee").textContent).toBe(
-      "Alexandra Konstantina Papadopoulou-FictionalInactive",
+      "Alexandra Konstantina Papadopoulou-Fictional Inactive",
     );
   });
 

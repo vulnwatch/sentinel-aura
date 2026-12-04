@@ -455,6 +455,9 @@ test.describe("for an analyst", () => {
       "datetime",
       setAt,
     );
+    // Who set the override shows in the name form, which opens no popover of
+    // the user: the explanation holds no control.
+    await expect(dialog.getByRole("button")).toHaveCount(0);
     await expectAccessible(page);
     await expectAttentionCounts(page, true);
     await pointerAway(page);
@@ -580,6 +583,53 @@ test.describe("for an analyst", () => {
       await expect(dialog.getByRole("listitem")).toHaveText(evidence);
     });
   }
+
+  test("opens the popover of the assignee of a row, with the roles of the user, whose link leads to the user's page", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+    await expectViewCounts(page);
+    // In Analysis, whose columns hold no date, so that the masks of the
+    // reference beneath the popover cover only the avatars.
+    await views(page).filter({ hasText: "Analysis" }).first().click();
+    await expect(page).toHaveURL("/tickets?view=analysis");
+    // SNTL-20, assigned to cwhite, a restricted analyst (Users; Tickets).
+    const assignee = table(page)
+      .getByRole("row", { name: /SNTL-20\b/ })
+      .getByRole("button", { name: "Carol White", exact: true });
+    // Once the counts of the summary, which move the table, have arrived.
+    await expectAttentionCounts(page, true);
+
+    await assignee.click();
+
+    const popover = page.getByRole("dialog", {
+      name: "Carol White",
+      exact: true,
+    });
+    await expect(popover).toBeFocused();
+    // The avatar, the name, and the username are one link to the user's
+    // page; the roles, which Get User returns, follow below the line.
+    const user = popover.getByRole("link", {
+      name: "Carol White @cwhite",
+      exact: true,
+    });
+    await expect(user).toHaveAttribute("href", "/users/cwhite");
+    await expect(user.getByText("@cwhite", { exact: true })).toBeVisible();
+    await expect(
+      popover.getByText("Restricted analyst", { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(page);
+    await pointerAway(page);
+
+    await expectScreenshot(page, "ticket-list-user.png");
+
+    await user.click();
+
+    await expect(page).toHaveURL("/users/cwhite");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Carol White", exact: true }),
+    ).toBeFocused();
+  });
 
   test("pages the All view, sorted by last modification", async ({ page }) => {
     await signIn(page, "asmith");
@@ -946,7 +996,7 @@ test.describe("refined by an analyst", () => {
       "Alice Smith @asmithYou",
       "Bob Wilson @bwilson",
       "Carol White @cwhite",
-      "Eve Black @eblackInactive",
+      "Eve Black @eblack Inactive",
     ]);
     await expect(
       page.getByRole("searchbox", { name: "Search users" }),

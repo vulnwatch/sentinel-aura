@@ -139,9 +139,11 @@ Access Grants).
   Content).
 - The rows of the Ticket list lead to it, and so do the original and the
   duplicates in its details. Its CVE ID is not a link: the address of the CVE
-  would lead to this screen (`docs/screen-map.md`, Links Between Areas). Users
-  show without the popover of a user while the UI does not have it
-  (`docs/behaviors.md`, Open Decisions).
+  would lead to this screen (`docs/screen-map.md`, Links Between Areas). A
+  user in the full or the compact form, the assignee, a maintainer, a
+  participant, an access grant, or the actor of an event, opens the popover
+  of the user, whose link leads to their page (`docs/behaviors.md`,
+  Representation of a User).
 
 ## Content
 
@@ -182,11 +184,11 @@ title and the description, and the sources and the
 participants below the package tree. The sources and the participants keep
 their place in the order of the page in both layouts, so they stay, with the
 focus, a refetch in progress, and an open dialog of the access grants, when
-the layout changes. The details move: an open popover of the assignee
-closes, and Edit assignee stays busy in the new place while its assignment
-is in progress; while the dialog of the Coordinated Release Date is open,
-the layout waits until it closes, and then the details move
-(`docs/design-system.md`, Detail Screens).
+the layout changes. The details move: an open popover of Edit assignee, or
+of the user of the assignee, closes, and Edit assignee stays busy in the new
+place while its assignment is in progress; while the dialog of the
+Coordinated Release Date is open, the layout waits until it closes, and then
+the details move (`docs/design-system.md`, Detail Screens).
 
 **Title and description**, the first part of the main column: the one title
 and the one description that represent the Ticket, its own `title` and
@@ -356,7 +358,9 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   maintainer in the full form at the medium size with the username, or
   "Sentinel knows no maintainer of this package." (Sentinel
   `docs/features/packages/package-maintainership.md`, Maintainers in the
-  Package Tree). Users show without a popover (Navigation). For a user who
+  Package Tree). Each maintainer opens the popover of the user over it, and
+  a click or a tap outside the popover of the user closes it alone, as
+  Escape does, with the focus back on the maintainer. For a user who
   holds `manage_packages`, the band ends with the menu of the actions of the
   package (Actions).
 - Its tracks are a list below the band, 12 px apart, indented by 12 px on
@@ -645,7 +649,9 @@ Dialogs):
   access (Actions);
 - the grants, as a list named "Access grants", in the order of the API, by
   the time of the grant, between `border` lines: each its user in the full
-  form at the medium size with the username and the labels, and below it, in
+  form at the medium size with the username and the labels, whose popover
+  opens over the dialog and closes alone with a click or a tap outside it, as
+  with Escape, and below it, in
   `text-13`, `fg-muted`, "Granted by", the user who granted it in the name
   form, "on", and the date and time of the grant, such
   as "Granted by Alice Smith on 8 Nov 2026, 13:05"; and, for a user who holds
@@ -953,9 +959,12 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
   starts with its actor, or System without one (`docs/behaviors.md`,
   Representation of a User). A user whom an event names only by the username
   that it recorded, such as the assignee of an `assignment`, shows as `@`
-  and that username, at weight 500, without an avatar or labels. A value of
-  the pinned contract shows by the name that the screen gives it elsewhere,
-  as `docs/behaviors.md` (Domain Terms) names it: a Ticket status, a
+  and that username, at weight 500, without an avatar or labels, and opens
+  no popover: Sentinel records the username of the time of the event, which
+  can now belong to another user or to none (Sentinel
+  `docs/features/tickets/ticket-audit-log.md`, Event Type Contract). A value
+  of the pinned contract shows by the name that the screen gives it
+  elsewhere, as `docs/behaviors.md` (Domain Terms) names it: a Ticket status, a
   severity, a priority, a track status, such as `WONT_FIX` as Won't fix, an
   ignore reason, such as `not_shipped` as Not shipped, and a reference type;
   any other value, and a value that the pinned contract does not list, shows
@@ -2110,11 +2119,12 @@ Access; Revoke Access):
   Sentinel confirms it, the confirmation closes, and once a read of the
   grants after it arrives, the dialog announces it, such as "Access of Carol
   White revoked.".
-- When the grant whose Revoke access has the focus leaves the list, after its
-  Revoke access or because a read no longer returns it, the focus moves to
-  the Revoke access of the grant that followed it, or to the user field when
-  none follows, in the dialog that holds it (`docs/behaviors.md`,
-  Accessibility, Focus after an action).
+- When the grant whose user or Revoke access has the focus leaves the list,
+  after its Revoke access or because a read no longer returns it, the focus
+  moves to the same control of the grant that followed it, or to the user
+  field when none follows, and otherwise to the dialog, also from the
+  popover of the user of the grant (`docs/behaviors.md`, Accessibility,
+  Focus after an action).
 - The outcome of each is announced while the dialog is open
   (`docs/behaviors.md`, Accessibility, Announcements). When the read of the
   grants after it fails, the outcomes that this read releases show together
@@ -2235,7 +2245,7 @@ document, Manual-Zone Exception):
   dialog shows the loading indicator in place of the grants until they arrive.
   The dialog of Add SUSE assessment and Edit shows the loading indicator in the
   place of the score until the first outcome of its vector is known (Actions).
-  The popover of the assignee shows its field, Unassign yourself, and the
+  The popover of Edit assignee shows its field, Unassign yourself, and the
   signed-in user at once, from the read of the signed-in user, and the loading
   indicator below them until its other users arrive, and again while the users
   of a new term are read, which the failure of their read replaces with the

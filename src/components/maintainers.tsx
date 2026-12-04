@@ -4,7 +4,8 @@ import { COUNT, counted } from "./count";
 import { FOCUS_RING } from "./focus-ring";
 import { InfoPopover, PopoverLine, PopoverTitle } from "./info-popover";
 import { Tooltip } from "./tooltip";
-import { User, type UserFields } from "./user";
+import type { UserFields } from "./user";
+import { UserButton } from "./user-popover";
 
 // The maintainers of a package, the users that Sentinel associated with it
 // (Sentinel docs/features/packages/package-maintainership.md, Maintainers in
@@ -35,8 +36,9 @@ interface MaintainersProps {
 // package, which its tooltip shows. It opens a popover, 288 px wide
 // (InfoPopover), with the title "Maintainers" and the package below it, a
 // border line, and the maintainers, 8 px apart, each in the full form at the
-// medium size with the username (docs/behaviors.md, Representation of a
-// User), or a line that says that Sentinel knows none.
+// medium size with the username, which opens the popover of the user over it
+// (docs/behaviors.md, Representation of a User; src/components/user-popover.tsx),
+// or a line that says that Sentinel knows none.
 export function Maintainers({ users, packageName }: MaintainersProps) {
   const count = users.length;
   let Icon = UsersRound;
@@ -73,7 +75,7 @@ export function Maintainers({ users, packageName }: MaintainersProps) {
           <ul className="flex flex-col gap-2">
             {users.map((user) => (
               <li key={user.id} className="flex min-w-0">
-                <User user={user} size="medium" withUsername />
+                <UserButton user={user} size="medium" withUsername />
               </li>
             ))}
           </ul>

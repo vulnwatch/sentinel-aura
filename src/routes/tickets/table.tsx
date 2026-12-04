@@ -27,7 +27,7 @@ import { Severity } from "../../components/severity";
 import { SeveralValues } from "../../components/several-values";
 import { ticketTitle } from "../../components/ticket-text";
 import { TicketStatus } from "../../components/ticket-status";
-import { User } from "../../components/user";
+import { UserButton } from "../../components/user-popover";
 import {
   ALL_VIEW,
   pageHref,
@@ -143,7 +143,7 @@ function columnsOf(
         row.assignee === null ? (
           <AbsentValue name="Unassigned" />
         ) : (
-          <User user={row.assignee} />
+          <UserButton user={row.assignee} />
         ),
     },
     "last-modified": {

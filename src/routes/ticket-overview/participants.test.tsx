@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 import "../../styles.css";
 import { participantsOf } from "./participants";
 import {
   actorsResponse,
+  directoryUserResponse,
   errorResponse,
   FICTIONAL_ACTORS,
   fictionalGrant,
@@ -87,6 +89,79 @@ describe("the participants", () => {
     await expect
       .element(participantsGroup(screen).getByRole("list"))
       .toBeVisible();
+  });
+
+  test("open the popover of the participant with the focus with Enter, from Get User by the participant's id, which returns the focus to the participant on Escape", async () => {
+    const ana = FICTIONAL_ACTORS[0]!;
+    const spy = stubTicket({
+      ticket: () => confidentialTicket(),
+      actors: () => actorsResponse(),
+      directoryUser: (user) =>
+        user === ana.id
+          ? directoryUserResponse({ roles: ["restricted_analyst"] })
+          : errorResponse(404, "USER_NOT_FOUND"),
+    });
+    const { screen } = await renderParticipants();
+    const group = participantsGroup(screen);
+    const participant = group.getByRole("button", {
+      name: "Ana Garcia",
+      exact: true,
+    });
+    group
+      .getByRole("button", { name: "Alice Smith", exact: true })
+      .element()
+      .focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(participant).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+
+    const popover = screen.getByRole("dialog", {
+      name: "Ana Garcia",
+      exact: true,
+    });
+    await expect.element(popover).toHaveFocus();
+    await expect
+      .element(
+        popover.getByRole("link", { name: "Ana Garcia @agarcia", exact: true }),
+      )
+      .toHaveAttribute("href", "/users/agarcia");
+    await expect
+      .element(popover.getByText("Restricted analyst", { exact: true }))
+      .toBeVisible();
+    expect(requestsTo(spy, `/api/v1/users/${ana.id}`)).toBe(1);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(popover).not.toBeInTheDocument();
+    await expect.element(participant).toHaveFocus();
+  });
+
+  test("move the focus to the screen's heading when a read removes the participant who has it", async () => {
+    let grants = [CAROL];
+    stubTicket({
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse(grants),
+    });
+    const { screen } = await renderParticipants();
+    const carol = participantsGroup(screen).getByRole("button", {
+      name: "Carol White",
+      exact: true,
+    });
+    await expect.element(carol).toBeVisible();
+    carol.element().focus();
+    // Meanwhile another analyst revoked the grant of Carol White.
+    grants = [];
+
+    await returnToForeground();
+
+    await expect.element(carol).not.toBeInTheDocument();
+    expect(participantNames(screen)).toEqual(["Alice Smith"]);
+    await expect
+      .element(
+        screen.getByRole("heading", { level: 1, name: "SNTL-12", exact: true }),
+      )
+      .toHaveFocus();
   });
 
   test("order users of the same display name by username", () => {

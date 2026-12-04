@@ -1,5 +1,19 @@
-import { useId, useLayoutEffect, type ReactNode, type RefObject } from "react";
-import { Dialog, Heading, Popover } from "react-aria-components";
+import {
+  use,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import {
+  Dialog,
+  Heading,
+  OverlayTriggerStateContext,
+  Popover,
+  PopoverContext,
+  useSlottedContext,
+} from "react-aria-components";
 import { FOCUS_RING } from "./focus-ring";
 import { focusScreenHeading } from "./screen-heading";
 
@@ -40,7 +54,10 @@ interface InfoPopoverProps {
 // it, a click without acting on what it hits, and the focus returns to the
 // trigger. When its trigger leaves the page while the popover holds the
 // focus, such as a record that a read removes, the focus moves to the
-// screen's heading (docs/behaviors.md, Accessibility, Focus after an action).
+// screen's heading, or, for a popover opened from within a dialog or another
+// popover, such as the popover of a user over the access grants of a Ticket,
+// to that dialog while it stays (docs/behaviors.md, Accessibility, Focus
+// after an action).
 export function InfoPopover({
   width,
   label,
@@ -48,13 +65,34 @@ export function InfoPopover({
   children,
 }: InfoPopoverProps) {
   const dialogId = useId();
+  // The dialog or the popover that holds the trigger, found while the popover
+  // is open and its trigger on the page. The component renders also while
+  // the popover is closed, so it follows whether it is open, from its
+  // DialogTrigger, whose trigger it reads too.
+  const isOpen = use(OverlayTriggerStateContext)?.isOpen === true;
+  const trigger = useSlottedContext(PopoverContext)?.triggerRef;
+  const openerHolder = useRef<HTMLElement | null>(null);
+  // After every render, as the trigger can move between renders.
+  useLayoutEffect(() => {
+    const element = (triggerRef ?? trigger)?.current;
+    if (isOpen && element?.isConnected === true) {
+      openerHolder.current = element.closest<HTMLElement>('[role="dialog"]');
+    }
+  });
   // The popover shows outside the content around its trigger, which hands
   // off only the focus that it holds itself (FocusHandOff). Closing the
   // popover leaves the trigger, to which the focus returns.
   useLayoutEffect(
     () => () => {
       if (document.getElementById(dialogId)?.contains(document.activeElement)) {
-        queueMicrotask(focusScreenHeading);
+        const holder = openerHolder.current;
+        queueMicrotask(() => {
+          if (holder?.isConnected === true) {
+            holder.focus({ preventScroll: true });
+          } else {
+            focusScreenHeading();
+          }
+        });
       }
     },
     [dialogId],

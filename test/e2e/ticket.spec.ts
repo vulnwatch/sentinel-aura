@@ -212,6 +212,25 @@ async function trackIdsOf(
   return { packageId, trackId };
 }
 
+// The id of a user of the dataset, which the dataset does not fix (Sentinel
+// docs/features/platform/example-dataset.md, Users), from Get User by the
+// username, as the signed-in user of the page.
+async function userIdOf(page: Page, username: string): Promise<string> {
+  const response = await page.request.get(`/api/v1/users/${username}`);
+  expect(response.ok()).toBe(true);
+  const body: unknown = await response.json();
+  const id = isObject(body) && isObject(body.data) ? body.data.id : undefined;
+  if (typeof id !== "string") {
+    throw new Error(`Get User returned no id of ${username}`);
+  }
+  return id;
+}
+
+// The popover of a user, which the display name names.
+function userPopover(page: Page, name: string) {
+  return page.getByRole("dialog", { name, exact: true });
+}
+
 // The value of a field of the heading row, by its term: the definition of
 // the same rank as the term, as the heading row comes first in the main
 // content and each of its terms has one.
@@ -398,6 +417,59 @@ test.describe("for an analyst", () => {
     ).toBeFocused();
   });
 
+  test("opens the popover of the assignee from the details, which says that the roles aren't available when their read fails, and reads them again as it opens again", async ({
+    page,
+  }) => {
+    // SNTL-12 is assigned to asmith, a vulnerability analyst (Users;
+    // Tickets).
+    await signIn(page, "asmith");
+    const id = await userIdOf(page, "asmith");
+    await page.goto("/tickets/SNTL-12");
+    await expectOverviewShown(page);
+    const assignee = (await detail(page, "Assignee")).getByRole("button", {
+      name: "Alice Smith",
+      exact: true,
+    });
+    const popover = userPopover(page, "Alice Smith");
+    // Get User of the assignee, which the popover sends as it opens, fails.
+    const entry = (url: URL) => url.pathname === `/api/v1/users/${id}`;
+    await page.route(entry, (route) =>
+      route.fulfill({
+        status: 500,
+        json: { code: "INTERNAL_ERROR", detail: "Internal server error" },
+      }),
+    );
+
+    await assignee.click();
+
+    await expect(popover).toBeFocused();
+    await expect(
+      popover.getByRole("link", { name: "Alice Smith @asmith", exact: true }),
+    ).toHaveAttribute("href", "/users/asmith");
+    // Once the read has been sent again twice, 1 s and then 2 s later, its
+    // failure shows in place of the roles, in the status region of the
+    // popover (docs/behaviors.md, Retries and Unconfirmed Changes).
+    await expect(popover.getByRole("status")).toHaveText(
+      "The roles aren't available.",
+      { timeout: 10_000 },
+    );
+    await expect(popover.getByText("Vulnerability analyst")).toHaveCount(0);
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(assignee).toBeFocused();
+
+    // The next opening, with Enter, sends the read again.
+    await page.unroute(entry);
+    await page.keyboard.press("Enter");
+
+    await expect(popover).toBeFocused();
+    await expect(
+      popover.getByText("Vulnerability analyst", { exact: true }),
+    ).toBeVisible();
+    await expect(popover.getByRole("status")).toHaveText("");
+  });
+
   test("shows a confidential Ticket with its own title and description, which the title of the page leaves out, and its Coordinated Release Date", async ({
     page,
   }) => {
@@ -446,7 +518,7 @@ test.describe("for an analyst", () => {
     await expectScreenshot(page, "ticket-confidential.png");
   });
 
-  test("shows the participants of a confidential Ticket, and its access grants with Grant access and Revoke access", async ({
+  test("shows the participants of a confidential Ticket, and its access grants with Grant access and Revoke access, whose user opens the popover of the user over the dialog", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -457,14 +529,15 @@ test.describe("for an analyst", () => {
     // Tracks, and Maintainers).
     await page.goto("/tickets/SNTL-18");
 
+    // Each participant is the button of the popover of the user.
     const participants = part(page, "Participants");
     const group = participants.getByRole("toolbar", { name: "Participants" });
-    await expect(group.getByRole("img")).toHaveCount(3);
+    await expect(group.getByRole("button")).toHaveCount(3);
     expect(
       await group
-        .getByRole("img")
-        .evaluateAll((images) =>
-          images.map((image) => image.getAttribute("aria-label")),
+        .getByRole("button")
+        .evaluateAll((buttons) =>
+          buttons.map((button) => button.getAttribute("aria-label")),
         ),
     ).toEqual(["Alice Smith", "Carol White", "Dave Brown"]);
     await expectOverviewShown(page);
@@ -490,6 +563,47 @@ test.describe("for an analyst", () => {
     await expect(field).toBeFocused();
     await expectScreenshot(page, "ticket-access-grants.png");
     await expectAccessible(page);
+
+    // The user of a grant opens the popover of the user over the dialog,
+    // while who granted it shows in the name form, which opens none. The
+    // popover takes its place below the user as it opens, so it opens while
+    // the date of the grant has its fixed width.
+    await expect(
+      grants.getByRole("button", { name: /Alice Smith/ }),
+    ).toHaveCount(0);
+    const grantee = grants.getByRole("button", {
+      name: "Carol White @cwhite",
+      exact: true,
+    });
+    const user = userPopover(page, "Carol White");
+    await withFixedDates(page, async () => {
+      await grantee.click();
+      await expect(
+        user.getByText("Restricted analyst", { exact: true }),
+      ).toBeVisible();
+      await expectScreenshot(page, "ticket-access-grants-user.png");
+    });
+    await expect(user).toBeFocused();
+    await expect(
+      user.getByRole("link", { name: "Carol White @cwhite", exact: true }),
+    ).toHaveAttribute("href", "/users/cwhite");
+    await expectAccessible(page);
+
+    // A press elsewhere in the dialog, outside the popover, closes the
+    // popover alone, and the focus returns to the user.
+    const title = await dialog
+      .getByRole("heading", { name: "Access grants", exact: true })
+      .boundingBox();
+    if (title === null) {
+      throw new Error("the title of Access grants is not shown");
+    }
+    await page.mouse.click(
+      title.x + title.width / 2,
+      title.y + title.height / 2,
+    );
+    await expect(user).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await expect(grantee).toBeFocused();
 
     // Grant access without a user, which sends nothing.
     await dialog.getByRole("button", { name: "Grant access" }).click();
@@ -541,6 +655,42 @@ test.describe("for an analyst", () => {
     await confirmation.getByRole("button", { name: "Cancel" }).click();
     await expect(confirmation).toHaveCount(0);
     await expect(grants.getByRole("listitem")).toHaveCount(1);
+  });
+
+  test("opens the popover of a participant with the keyboard, an inactive user with the label Inactive", async ({
+    page,
+  }) => {
+    // The inactive eblack ignored SNTL-17 and remains its assignee (Users;
+    // Tickets).
+    await signIn(page, "asmith");
+    await page.goto("/tickets/SNTL-17");
+    await expectOverviewShown(page);
+    const participant = part(page, "Participants")
+      .getByRole("toolbar", { name: "Participants" })
+      .getByRole("button", { name: "Eve Black (inactive)", exact: true });
+    await participant.focus();
+
+    await page.keyboard.press("Enter");
+
+    const popover = userPopover(page, "Eve Black");
+    await expect(popover).toBeFocused();
+    const user = popover.getByRole("link", {
+      name: "Eve Black @eblack Inactive",
+      exact: true,
+    });
+    await expect(user).toHaveAttribute("href", "/users/eblack");
+    await expect(user.getByText("Inactive", { exact: true })).toBeVisible();
+    await expect(
+      popover.getByText("Vulnerability analyst", { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(page);
+    // Tab reaches the link, its only control; Escape closes it from there,
+    // and the focus returns to the participant.
+    await page.keyboard.press("Tab");
+    await expect(user).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
+    await expect(participant).toBeFocused();
   });
 
   test("shows a Ticket without a CVE and its duplicate, each with its own text and linked to the other", async ({
@@ -739,7 +889,7 @@ test.describe("for an analyst", () => {
     expect(await scrollsHorizontally(page)).toBe(false);
   });
 
-  test("shows the package tree of a Ticket, its maintainers, phases, and Products", async ({
+  test("shows the package tree of a Ticket, its maintainers, each opening the popover of the user, phases, and Products", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -833,19 +983,46 @@ test.describe("for an analyst", () => {
     await page.keyboard.press("Escape");
     await expect(pipeline).toBeFocused();
 
-    await packages
-      .getByRole("button", { name: "2 maintainers of fictional-openssl" })
-      .click();
-
     const maintainers = page.getByRole("dialog", {
       name: "Maintainers of fictional-openssl",
     });
-    await expect(maintainers.getByRole("listitem")).toHaveText([
-      "Dave Brown @dbrown",
-      "Grace Hill @ghill",
-    ]);
+    // A maintainer opens the popover of the user over the popover of the
+    // maintainers: ghill holds no role (Users). The popovers take their
+    // places below their buttons as they open, so they open while the dates
+    // of the page have their fixed widths.
+    const maintainer = maintainers.getByRole("button", {
+      name: "Grace Hill @ghill",
+      exact: true,
+    });
+    const user = userPopover(page, "Grace Hill");
+    await withFixedDates(page, async () => {
+      await packages
+        .getByRole("button", { name: "2 maintainers of fictional-openssl" })
+        .click();
+      await expect(maintainers.getByRole("listitem")).toHaveText([
+        "Dave Brown @dbrown",
+        "Grace Hill @ghill",
+      ]);
+
+      await maintainer.click();
+
+      await expect(user.getByText("No roles", { exact: true })).toBeVisible();
+      await expectScreenshot(page, "ticket-maintainers-user.png");
+    });
+    await expect(user).toBeFocused();
+    await expect(
+      user.getByRole("link", { name: "Grace Hill @ghill", exact: true }),
+    ).toHaveAttribute("href", "/users/ghill");
+    await expectAccessible(page);
+    // Escape closes the popover of the user alone, and the focus returns to
+    // the maintainer.
+    await page.keyboard.press("Escape");
+    await expect(user).toHaveCount(0);
+    await expect(maintainers).toBeVisible();
+    await expect(maintainer).toBeFocused();
     await expectAccessible(page);
     await page.keyboard.press("Escape");
+    await expect(maintainers).toHaveCount(0);
 
     await packages
       .getByRole("button", { name: "Fictional Linux Enterprise Micro 6.2" })
@@ -3001,8 +3178,69 @@ test.describe("the audit log", () => {
         name: "https://lists.example.com/fictional-openssl/2099-0012 (another site)",
       }),
     ).toBeVisible();
+    // The actor of an event is the button of the popover of the user; System,
+    // and a user whom a sentence names by the username, open none.
+    await expect(
+      event(page, "Bob Wilson assigned the Ticket to @asmith").getByRole(
+        "button",
+      ),
+    ).toHaveAccessibleName("Bob Wilson");
+    await expect(
+      event(
+        page,
+        "System added the maintainer @dbrown to fictional-openssl",
+      ).getByRole("button"),
+    ).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
     await expectScreenshot(page, "ticket-audit-log.png");
+  });
+
+  test("opens the popover of the actor of an event, a bot account with the label Bot and its role, which a press outside closes", async ({
+    page,
+  }) => {
+    // security-scanner, a bot account and a restricted analyst, adds the
+    // reference of SNTL-10 (Users; References).
+    await signIn(page);
+    await page.goto("/tickets/SNTL-10/audit-log");
+    await expect(heading(page, "SNTL-10")).toBeVisible();
+    const actor = event(
+      page,
+      "Bot added the reference https://scanner.example.com/findings/CVE-2099-0010",
+    ).getByRole("button", { name: "Security Scanner Bot", exact: true });
+    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+    const popover = userPopover(page, "Security Scanner");
+
+    // The popover takes its place below the actor as it opens, so it opens
+    // while the times of the events have their fixed widths.
+    await withFixedDates(page, async () => {
+      await actor.click();
+      await expect(
+        popover.getByText("Restricted analyst", { exact: true }),
+      ).toBeVisible();
+      await expectScreenshot(page, "ticket-audit-log-user.png");
+    });
+
+    await expect(popover).toBeFocused();
+    const user = popover.getByRole("link", {
+      name: "Security Scanner @security-scanner Bot",
+      exact: true,
+    });
+    await expect(user).toHaveAttribute("href", "/users/security-scanner");
+    await expect(user.getByText("Bot", { exact: true })).toBeVisible();
+    await expectAccessible(page);
+
+    // A press outside it, on the heading of the screen, closes it, and the
+    // focus returns to the actor.
+    const title = await heading(page, "SNTL-10").boundingBox();
+    if (title === null) {
+      throw new Error("the heading of the screen is not shown");
+    }
+    await page.mouse.click(
+      title.x + title.width / 2,
+      title.y + title.height / 2,
+    );
+    await expect(popover).toHaveCount(0);
+    await expect(actor).toBeFocused();
   });
 
   test("filters the events by actor and kind, with the signed-in user first as You", async ({
@@ -5649,7 +5887,7 @@ test.describe("the actions of a Ticket", () => {
       const actions = actionsButton(page, ticketId);
       const avatar = part(page, "Participants")
         .getByRole("toolbar", { name: "Participants" })
-        .getByRole("img", { name: "Alice Smith", exact: true });
+        .getByRole("button", { name: "Alice Smith", exact: true });
       const area = messageArea(page);
       const text =
         "This can't be done in the current state, which may have changed. Check it and try again.";

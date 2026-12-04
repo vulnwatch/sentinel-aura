@@ -194,8 +194,9 @@ interface CnaDetailsProps {
 // text that can run to many lines, last, below its term, cut to four lines
 // with Show more (Sentinel docs/features/tickets/cna.md, Response Schemas;
 // Flag; Security). While they load, the loading indicator takes their place,
-// and when their read fails, the line of the failure of a user card, which a
-// status region announces, since the popover holds the focus
+// and when their read fails, a line that says that other details aren't
+// available, as the roles of the popover of a user do, which a status region
+// announces, since the popover holds the focus
 // (docs/design-system.md, Menus, Popovers, and Tooltips; docs/behaviors.md,
 // Accessibility, Announcements).
 function CnaDetails({ orgId }: CnaDetailsProps) {

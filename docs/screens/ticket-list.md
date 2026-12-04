@@ -351,9 +351,10 @@ Landing; Ticket List Views; Attention Summary).
   `docs/features/tickets/ticket-deadlines.md`, Deadline Window; Coordinated
   Release Window; Null Due Dates), so the Deadline column shows how the
   remediation keeps to the embargo.
-- **Assignee**: the user in the full form at the small size
-  (`docs/behaviors.md`, Representation of a User), or "Unassigned", the
-  precise name of the absence (`docs/behaviors.md`, Absent Values).
+- **Assignee**: the user in the full form at the small size, which opens the
+  popover of the user (`docs/behaviors.md`, Representation of a User), or
+  "Unassigned", the precise name of the absence (`docs/behaviors.md`, Absent
+  Values).
 - **Last modified**: `updated_at`, as a date and time (`docs/behaviors.md`,
   Display). It is the last change of the Ticket record, whose columns include
   its status and its automatic priority (Sentinel `docs/data-model.md`,

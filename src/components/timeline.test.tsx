@@ -169,6 +169,35 @@ test("starts the sentence with the actor in the full form at weight 500, then sa
   expect([row.paddingTop, row.paddingBottom]).toEqual(["8px", "8px"]);
 });
 
+test("makes the actor of an event, in the full form, the button of the popover of the user, and System no control", async () => {
+  const screen = await render(
+    <Timeline
+      events={[
+        event({ id: "e1", actor: { ...ALICE, bot: true } }),
+        event({ id: "e2", actor: null }),
+      ]}
+    />,
+  );
+  const [person, system] = screen.getByRole("listitem").elements();
+  if (person === undefined || system === undefined) {
+    throw new Error("The timeline has no two events");
+  }
+
+  const actor = page
+    .elementLocator(person)
+    .getByRole("paragraph")
+    .getByRole("button", { name: "Alice Smith Bot", exact: true });
+  await expect.element(actor).toBeVisible();
+  // The actor alone, not the rest of the sentence.
+  expect(actor.element().textContent).toBe("Alice Smith Bot");
+  expect(
+    page.elementLocator(system).getByRole("button").elements(),
+  ).toHaveLength(0);
+  expect(page.elementLocator(system).getByRole("link").elements()).toHaveLength(
+    0,
+  );
+});
+
 test("ends the sentence with its comment after a middle dot, in fg-muted, as received", async () => {
   const screen = await render(
     <Timeline

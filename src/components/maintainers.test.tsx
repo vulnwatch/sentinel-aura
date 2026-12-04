@@ -1,8 +1,11 @@
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { UserRound, UserRoundX, UsersRound } from "lucide-react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
+import { createQueryClient } from "../query-client";
+import { directoryUserResponse, errorResponse, stubApi } from "../test-api";
 import { screenshot, type Screenshot } from "../test-screenshot";
 import { Maintainers } from "./maintainers";
 import type { UserFields } from "./user";
@@ -12,11 +15,19 @@ import type { UserFields } from "./user";
 // Package Tree; docs/design-system.md, Icons by Need), at a wide window, in
 // the light theme.
 
+let client: QueryClient;
+
 beforeEach(async () => {
+  client = createQueryClient();
   await page.viewport(1280, 800);
 });
 
 afterEach(async () => {
+  // Before the responses go, so that the popover of a user reads nothing
+  // more.
+  await cleanup();
+  client.clear();
+  vi.restoreAllMocks();
   document.documentElement.style.removeProperty("font-size");
   await page.viewport(414, 896);
 });
@@ -42,13 +53,43 @@ const GHILL: UserFields = {
   avatar_url: null,
 };
 
+// Renders the maintainers of fictional-openssl, and answers Get User, which
+// the popover of a maintainer sends, with Dave Brown's entry.
 async function renderMaintainers(users: UserFields[], scale = 1) {
   document.documentElement.style.fontSize = `${16 * scale}px`;
-  return render(
-    <div className="p-8">
-      <Maintainers users={users} packageName="fictional-openssl" />
-    </div>,
+  stubApi(({ path }) =>
+    path === `/api/v1/users/${DBROWN.id}`
+      ? directoryUserResponse({ ...DBROWN, email: "dbrown@example.com" })
+      : errorResponse(404, "RESOURCE_NOT_FOUND"),
   );
+  return render(
+    <QueryClientProvider client={client}>
+      <div className="p-8">
+        <Maintainers users={users} packageName="fictional-openssl" />
+      </div>
+    </QueryClientProvider>,
+  );
+}
+
+// Opens the maintainers, then the popover of Dave Brown over them.
+async function openMaintainer() {
+  const screen = await renderMaintainers([DBROWN, GHILL]);
+  await screen.getByRole("button").click();
+  const maintainers = screen.getByRole("dialog", {
+    name: "Maintainers of fictional-openssl",
+  });
+  await expect.element(maintainers).toHaveFocus();
+  const maintainer = maintainers.getByRole("button", {
+    name: "Dave Brown @dbrown",
+    exact: true,
+  });
+  await maintainer.click();
+  const popover = screen.getByRole("dialog", {
+    name: "Dave Brown",
+    exact: true,
+  });
+  await expect.element(popover).toHaveFocus();
+  return { screen, maintainers, maintainer, popover };
 }
 
 test.each([
@@ -175,11 +216,63 @@ test("opens the maintainers in a popover that takes the focus, each in the full 
       .getByRole("listitem")
       .elements()
       .map((element) => element.textContent),
-  ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghillInactive"]);
+  ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghill Inactive"]);
 
   await userEvent.keyboard("{Escape}");
 
   await expect.element(button).toHaveFocus();
+});
+
+test("opens the popover of a maintainer over the maintainers, which Escape closes alone, the focus returning to the maintainer", async () => {
+  const { screen, maintainers, maintainer, popover } = await openMaintainer();
+
+  await expect
+    .element(
+      popover.getByRole("link", { name: "Dave Brown @dbrown", exact: true }),
+    )
+    .toBeVisible();
+  await expect
+    .element(popover.getByText("Vulnerability analyst", { exact: true }))
+    .toBeVisible();
+  // Each maintainer opens the popover of the user.
+  await expect
+    .element(
+      maintainers.getByRole("button", {
+        name: "Grace Hill @ghill Inactive",
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+
+  await userEvent.keyboard("{Escape}");
+
+  await expect.element(popover).not.toBeInTheDocument();
+  await expect.element(maintainer).toHaveFocus();
+  await expect.element(maintainers).toBeVisible();
+
+  await userEvent.keyboard("{Escape}");
+
+  await expect.element(maintainers).not.toBeInTheDocument();
+  await expect
+    .element(
+      screen.getByRole("button", {
+        name: "2 maintainers of fictional-openssl",
+        exact: true,
+      }),
+    )
+    .toHaveFocus();
+});
+
+test("closes the popover of a maintainer alone with a click outside it within the maintainers, the focus returning to the maintainer", async () => {
+  const { maintainers, maintainer, popover } = await openMaintainer();
+
+  await maintainers
+    .getByRole("heading", { name: "Maintainers" })
+    .click({ force: true });
+
+  await expect.element(popover).not.toBeInTheDocument();
+  await expect.element(maintainer).toHaveFocus();
+  await expect.element(maintainers).toBeVisible();
 });
 
 test("says in its popover that Sentinel knows no maintainer of a package without any", async () => {

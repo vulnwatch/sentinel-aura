@@ -428,7 +428,7 @@ describe("a package", () => {
         .getByRole("listitem")
         .elements()
         .map((element) => element.textContent),
-    ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghillInactive"]);
+    ).toEqual(["Dave Brown @dbrown", "Grace Hill @ghill Inactive"]);
   });
 });
 
@@ -1636,9 +1636,11 @@ describe("a Product", () => {
     const style = getComputedStyle(line.element());
     expect([style.fontSize, style.color]).toEqual(["13px", FG_MUTED]);
     // The name form, without the avatar, in the color of the line, on its
-    // baseline.
+    // baseline, which opens no popover of the user and is no link.
     const name = line.getByText("Alice Smith", { exact: true }).element();
     expect(line.element().querySelectorAll("svg")).toHaveLength(0);
+    expect(line.getByRole("button").elements()).toHaveLength(0);
+    expect(line.getByRole("link").elements()).toHaveLength(0);
     expect(colorOf(name)).toBe(FG_MUTED);
     const setBy = document.createRange();
     setBy.selectNodeContents(line.element().firstChild!);
@@ -1662,12 +1664,12 @@ describe("a Product", () => {
     [
       "an inactive user with the label Inactive",
       { ...SETTER, active: false },
-      "Alice SmithInactive",
+      "Alice Smith Inactive",
     ],
     [
       "a bot account with the label Bot",
       { ...SETTER, bot: true },
-      "Alice SmithBot",
+      "Alice Smith Bot",
     ],
     [
       "a user without a full name by the username",

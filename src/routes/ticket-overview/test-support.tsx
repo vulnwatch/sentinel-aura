@@ -235,6 +235,9 @@ export interface Stub {
   ticketChange: (action: string, body: unknown) => Response | Promise<Response>;
   // The response to Update Ticket, given its body.
   update: (body: unknown) => Response | Promise<Response>;
+  // The response to Get User, which the popover of a user sends, given the
+  // user of its path.
+  directoryUser: (user: string) => Response | Promise<Response>;
 }
 
 // Answers the read of the signed-in user, an analyst who maintains no
@@ -248,8 +251,9 @@ export interface Stub {
 // Ticket, Add Package to Ticket, by default an addition of
 // fictional-openssl, the search of the maintained packages, by default
 // without any, the changes of Actions (ticketChangeResponse), Update Ticket,
-// by default with SNTL-12 as Get Ticket returns it by default, and the reads
-// of Audit log, and returns the spy, whose calls name the requests.
+// by default with SNTL-12 as Get Ticket returns it by default, the reads of
+// Audit log, and Get User, by default with a 404, and returns the spy, whose
+// calls name the requests.
 export function stubTicket(fields: Partial<Stub> = {}) {
   const stub: Stub = {
     user: OTHER_USER,
@@ -276,12 +280,16 @@ export function stubTicket(fields: Partial<Stub> = {}) {
     maintainedPackages: () => maintainedPackagesPage([]),
     ticketChange: ticketChangeResponse,
     update: () => ticketResponse(fictionalTicketDetail()),
+    directoryUser: () => errorResponse(404, "USER_NOT_FOUND"),
     ...fields,
   };
   return stubApi((request) => {
     if (request.path === ME) {
       const user = typeof stub.user === "function" ? stub.user() : stub.user;
       return user instanceof Response ? user : jsonResponse(200, user);
+    }
+    if (request.path.startsWith(`${USERS}/`)) {
+      return stub.directoryUser(request.path.slice(USERS.length + 1));
     }
     if (request.path === TICKETS) {
       return stub.duplicates(request.query);
@@ -1293,10 +1301,11 @@ export function participantsGroup(screen: Screen) {
   });
 }
 
-// The names of the participants, in their order.
+// The names of the participants, in their order: each participant is the
+// button of the popover of the user, named in the compact form.
 export function participantNames(screen: Screen): (string | null)[] {
   return participantsGroup(screen)
-    .getByRole("img")
+    .getByRole("button")
     .elements()
     .map((element) => element.getAttribute("aria-label"));
 }

@@ -1027,16 +1027,16 @@ screen, the heading row follows the lock with the label Confidential
 - A label names a short state or kind beside a value or a name: Inactive and
   Bot after the name of a user (Representation of a User), Confidential after
   the lock of a confidential Ticket in the heading row of its detail screen
-  (Confidential Tickets), and, as a screen document states them, such as
-  Excluded, EOL, Disabled, Not eligible, or a type of a CNA. It is in
-  `text-12`, weight 500, `fg-muted`, with a 1 px `border-strong` boundary, a
-  4 px radius, and 4 px of side padding, 6 px after what it follows, or at
-  the end of the first line of a source of a CVE (Other Values); a second
-  label follows the first, 6 px later. A value made of labels alone, such as
-  the types of a CNA, is a list of them, whose labels wrap to the next line,
-  4 px below, and a label wider than the value wraps its text within its
-  boundary. Its text carries its meaning, and assistive technologies read it
-  as text.
+  (Confidential Tickets), a role of a user (Representation of a User, Roles),
+  and, as a screen document states them, such as Excluded, EOL, Disabled, Not
+  eligible, or a type of a CNA. It is in `text-12`, weight 500, `fg-muted`,
+  with a 1 px `border-strong` boundary, a 4 px radius, and 4 px of side
+  padding, 6 px after what it follows, or at the end of the first line of a
+  source of a CVE (Other Values); a second label follows the first, 6 px
+  later. A value made of labels alone, such as the roles of a user or the
+  types of a CNA, is a list of them, whose labels wrap to the next line, 4 px
+  below, and a label wider than the value wraps its text within its boundary.
+  Its text carries its meaning, and assistive technologies read it as text.
 - A label that tells the signed-in user that a record waits for them, such as
   the label of a track of a package tree that waits for their submission
   (`docs/screen-map.md`, Areas and Screens), is 20 px high, in `text-12`,
@@ -1047,7 +1047,8 @@ screen, the heading row follows the lock with the label Confidential
 ### Other Values
 
 - Every other value of a response enum shows as its name, in `fg`, without a
-  mark (`docs/behaviors.md`, Domain Terms).
+  mark (`docs/behaviors.md`, Domain Terms), or as a label where this document
+  states it, such as a role of a user (Representation of a User, Roles).
 - A screen document that marks the values of another enum, such as the status
   of a fetcher run, gives each value the tone of its meaning (Tones) and shows
   it as Severity does: a dot of 8 px in its `{tone}-icon` followed by its
@@ -2005,7 +2006,7 @@ states it, such as that of a Ticket; the other audit logs are tables
 `docs/behaviors.md` (Representation of a User) defines what shows for a user.
 This section defines the dimensions of its three sizes, where each is used,
 where the labels show, a group of users, the heading of the page of a user,
-and the popover of a user.
+the popover of a user, and the roles of a user.
 
 | Size | Avatar | Use |
 |---|---|---|
@@ -2018,26 +2019,29 @@ and the popover of a user.
   follows, as `@` and the username (`docs/behaviors.md`, Representation of a
   User), it comes after a space, in `fg-muted` at weight 400, or, in the
   account menu and the heading of the page of a user, on a line of its own
-  below the name and its labels (Account Menu; Heading of the page of a
-  user). The `@` sets it apart from the name without relying on color, also
-  for an inactive user, whose name is in `fg-muted` too. In running text,
-  such as the sentence of an event (Timelines), the name stands on the
-  baseline of the text around it, and the avatar is centered on the line, as
-  the dot of a severity is (Severity); elsewhere, the name and the labels are
-  centered on the avatar, except in the account menu and the heading of the
-  page of a user, whose two lines are (Account Menu; Heading of the page of
-  a user).
+  below the name and its labels (Account Menu; Heading of the page of a user),
+  and in the popover of a user on a line of its own between the name and the
+  labels (Popover of a user). The `@` sets it apart from the name without
+  relying on color, also for an inactive user, whose name is in `fg-muted`
+  too. In running text, such as the sentence of an event (Timelines), the name
+  stands on the baseline of the text around it, and the avatar is centered on
+  the line, as the dot of a severity is (Severity); elsewhere, the name and
+  the labels are centered on the avatar, except in the account menu and the
+  heading of the page of a user, whose two lines are, and in the popover of a
+  user, whose two lines, or three with the labels, are (Account Menu; Heading
+  of the page of a user; Popover of a user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
-  where it follows the name. An inactive user's name is in `fg-muted`, and
-  its avatar is the generated one, in gray (Avatar). Where the place is too
-  narrow, only the name, with the username that follows it, ends with an
-  ellipsis, unless a table, the account menu, the heading of the page of a
-  user, the popover of a user, the explanation of a priority, or the
-  description list of a popover wraps it (Tables; Account Menu; Heading of
-  the page of a user; Popover of a user; Priority, Explanation; Menus,
-  Popovers, and Tooltips); the labels always show. A name that ends with an
-  ellipsis shows whole in the popover of its user where it opens one, such as
-  at a zoom of 400 %, and in the account menu for the account button.
+  where it follows the name, or, in the popover of a user, stands on the line
+  below the username (Popover of a user). An inactive user's name is in
+  `fg-muted`, and its avatar is the generated one, in gray (Avatar). Where the
+  place is too narrow, only the name, with the username that follows it, ends
+  with an ellipsis, unless a table, the account menu, the heading of the page
+  of a user, the popover of a user, the explanation of a priority, or the
+  description list of a popover wraps it (Tables; Account Menu; Heading of the
+  page of a user; Popover of a user; Priority, Explanation; Menus, Popovers,
+  and Tooltips); the labels always show. A name that ends with an ellipsis
+  shows whole in the popover of its user where it opens one, such as at a zoom
+  of 400 %, and in the account menu for the account button.
 - **Compact form:** the avatar alone in its control, with the tooltip of its
   name, also where it opens the popover of its user (below).
 - **Group of users:** the users of a group, such as the participants of a
@@ -2072,21 +2076,27 @@ and the popover of a user.
   the name and the username wrapping instead of ending with an ellipsis. The
   user is neither a link nor a button there (`docs/behaviors.md`,
   Representation of a User, Link to the user).
-- **Popover of a user:** the popover of a name that opens a popover, with
-  its width, padding, type, and placement (Menus, Popovers, and Tooltips),
-  that holds, in place of its title and what follows it, the link to the
-  user's page: the avatar at the large size and, 12 px after it, the display
-  name in `text-16`, weight 600, in `fg`, or in `fg-muted` for an inactive
-  user, underlined under the pointer and on focus, the username below it as
-  `@` and the username in `text-14`, `fg-muted`, and the labels below that,
-  the name and the username wrapping instead of ending with an ellipsis, so
-  that the popover shows them whole; the link has the focus ring around
-  them, with a 6 px radius. Then a `border` line 12 px below, and 12 px
-  below the line the roles, separated by commas, in `fg`. While the
-  directory entry loads, the loading indicator (Loading) takes the place of
-  the roles, and its failure line, in `fg-muted`, does when the read fails.
-  It has no email and no action, so that it stays short
-  (`docs/behaviors.md`, Representation of a User).
+- **Popover of a user:** the popover of a name that opens a popover, with its
+  width, padding, type, and placement (Menus, Popovers, and Tooltips), that
+  holds, in place of its title and what follows it, the link to the user's
+  page: the avatar at the large size and, 12 px after it, the display name in
+  `text-16`, weight 600, in `fg`, or in `fg-muted` for an inactive user,
+  underlined under the pointer and on focus, the username below it as `@` and
+  the username in `text-14`, `fg-muted`, and the labels below that, the name
+  and the username wrapping instead of ending with an ellipsis, so that the
+  popover shows them whole; the link has the focus ring around them, with a
+  6 px radius. Then a `border` line 12 px below, and 12 px below the line the
+  roles (Roles). While the directory entry loads, the loading indicator
+  (Loading) takes the place of the roles, and its failure line, in `fg-muted`,
+  does when the read fails. It has no email and no action, so that it stays
+  short (`docs/behaviors.md`, Representation of a User).
+- **Roles:** a value made of labels alone (Labels), each role a label, also a
+  role that the pinned contract does not list, as received
+  (`docs/behaviors.md`, Unknown Values), and "No roles" in `fg-muted`
+  (`docs/behaviors.md`, Representation of a User, Roles). Where no term names
+  them, as in the popover of a user, assistive technologies read their list as
+  "Roles". They show below the name of the user, never beside it, so that they
+  are not taken for Inactive and Bot.
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the

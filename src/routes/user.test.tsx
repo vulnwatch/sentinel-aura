@@ -148,6 +148,15 @@ function valueOf(screen: Screen, term: string): HTMLElement {
   return element;
 }
 
+// The roles of Overview, each a label of the list of the value Roles.
+function rolesOf(screen: Screen): (string | null)[] {
+  return page
+    .elementLocator(valueOf(screen, "Roles"))
+    .getByRole("listitem")
+    .elements()
+    .map((item) => item.textContent);
+}
+
 describe("the address", () => {
   test.each([
     ["a username", "agarcia", "agarcia"],
@@ -487,9 +496,11 @@ describe("Overview", () => {
     await expect
       .element(screen.getByRole("link", { name: "ana.garcia@example.com" }))
       .not.toBeInTheDocument();
-    expect(valueOf(screen, "Roles").textContent).toBe(
-      "Admin, Restricted analyst, Vulnerability analyst",
-    );
+    expect(rolesOf(screen)).toEqual([
+      "Admin",
+      "Restricted analyst",
+      "Vulnerability analyst",
+    ]);
   });
 
   test("shows a role that the pinned contract does not list as received", async () => {
@@ -504,7 +515,7 @@ describe("Overview", () => {
 
     const { screen } = await renderUser();
 
-    expect(valueOf(screen, "Roles").textContent).toBe("Admin, fictional_role");
+    expect(rolesOf(screen)).toEqual(["Admin", "fictional_role"]);
   });
 
   test("names the absence of roles in fg-muted, as the username", async () => {

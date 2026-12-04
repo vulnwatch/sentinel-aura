@@ -3,7 +3,13 @@ import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
 import type { TicketSummary } from "../../api/generated/model";
 import { formatDateTime } from "../../components/date-time";
-import { fictionalTicket, ticketPage } from "../../test-api";
+import {
+  directoryUserResponse,
+  errorResponse,
+  fictionalTicket,
+  requestsTo,
+  ticketPage,
+} from "../../test-api";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ANALYST,
@@ -369,6 +375,63 @@ describe("the table", () => {
       .toHaveAttribute("datetime", OVERRIDE_AT);
     await userEvent.keyboard("{Escape}");
     await expect.element(priority).toHaveFocus();
+  });
+
+  test("opens the popover of the assignee of a row, from Get User by the assignee's id, opened from the keyboard in the table too", async () => {
+    const { spy } = stubTickets({
+      list: () =>
+        ticketPage([
+          fictionalTicket({
+            ticket_id: "SNTL-18",
+            status: "analysis",
+            assignee: OVERRIDE_BY,
+          }),
+        ]),
+      directoryUser: (user) =>
+        user === OVERRIDE_BY.id
+          ? directoryUserResponse({
+              ...OVERRIDE_BY,
+              email: "alice.smith@example.com",
+              roles: ["admin"],
+            })
+          : errorResponse(404, "USER_NOT_FOUND"),
+    });
+    const { screen } = await renderApp("/tickets");
+    const row = tableOf(screen).getByRole("row").nth(1);
+    const assignee = row.getByRole("button", {
+      name: "Alice Smith",
+      exact: true,
+    });
+    await expect.element(assignee).toBeVisible();
+
+    await assignee.click();
+
+    const popover = page.getByRole("dialog", {
+      name: "Alice Smith",
+      exact: true,
+    });
+    await expect.element(popover).toHaveFocus();
+    await expect
+      .element(
+        popover.getByRole("link", { name: "Alice Smith @asmith", exact: true }),
+      )
+      .toHaveAttribute("href", "/users/asmith");
+    await expect
+      .element(popover.getByText("Admin", { exact: true }))
+      .toBeVisible();
+    expect(requestsTo(spy, `/api/v1/users/${OVERRIDE_BY.id}`)).toBe(1);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(popover).not.toBeInTheDocument();
+    await expect.element(assignee).toHaveFocus();
+
+    // From the cell of the last modification, after it, as the arrow keys
+    // move in the table.
+    await row.getByRole("gridcell").last().click();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(assignee).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(popover).toHaveFocus();
   });
 
   test("moves the focus to the heading when a read removes the row whose explanation holds it", async () => {

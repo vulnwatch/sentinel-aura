@@ -7,6 +7,9 @@ import {
   Actor,
   compactName,
   displayName,
+  fullName,
+  Roles,
+  roleName,
   StackedUser,
   User,
   type UserFields,
@@ -46,8 +49,8 @@ describe("display name", () => {
     ["null", null],
     ["empty", ""],
     ["blank", "  "],
-  ])("is the username when the full name is %s", (_, fullName) => {
-    expect(displayName({ ...ALICE, full_name: fullName })).toBe("asmith");
+  ])("is the username when the full name is %s", (_, storedName) => {
+    expect(displayName({ ...ALICE, full_name: storedName })).toBe("asmith");
   });
 });
 
@@ -63,6 +66,109 @@ test.each([
   ["a user without a full name", "asmith", { ...ALICE, full_name: null }],
 ])("the compact name of %s is %j", (_, name, user) => {
   expect(compactName(user)).toBe(name);
+});
+
+describe("full name", () => {
+  test.each([
+    ["a person", ALICE, "Alice Smith", "Alice Smith @asmith"],
+    [
+      "an inactive person",
+      { ...ALICE, active: false },
+      "Alice Smith Inactive",
+      "Alice Smith @asmith Inactive",
+    ],
+    [
+      "a bot account",
+      SCANNER,
+      "Security Scanner Bot",
+      "Security Scanner @security-scanner Bot",
+    ],
+    [
+      "an inactive bot account",
+      { ...SCANNER, active: false },
+      "Security Scanner Bot Inactive",
+      "Security Scanner @security-scanner Bot Inactive",
+    ],
+    [
+      "a user without a full name",
+      { ...ALICE, full_name: null },
+      "asmith",
+      "asmith @asmith",
+    ],
+  ])(
+    "of %s is the display name, then the username where it shows, then the labels",
+    (_, user, withoutUsername, withUsername) => {
+      expect(fullName(user, false)).toBe(withoutUsername);
+      expect(fullName(user, true)).toBe(withUsername);
+    },
+  );
+});
+
+describe("roles", () => {
+  test.each([
+    ["admin", "Admin"],
+    ["vulnerability_analyst", "Vulnerability analyst"],
+    ["restricted_analyst", "Restricted analyst"],
+    ["fictional_role", "fictional_role"],
+  ])("name the role %s %j", (role, name) => {
+    expect(roleName(role)).toBe(name);
+  });
+
+  test("show the names of the roles in the order received, each a label of a list, a role that the pinned contract does not list as received", async () => {
+    const screen = await render(
+      <div className="text-fg">
+        <Roles
+          roles={[
+            "restricted_analyst",
+            "fictional_role",
+            "admin",
+            "vulnerability_analyst",
+          ]}
+        />
+      </div>,
+    );
+    const list = screen.getByRole("list");
+
+    await expect.element(list).toBeVisible();
+    const items = list.getByRole("listitem").elements();
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Restricted analyst",
+      "fictional_role",
+      "Admin",
+      "Vulnerability analyst",
+    ]);
+    // Each in the look of a label: text-12, fg-muted, within a boundary.
+    for (const item of items) {
+      const style = getComputedStyle(item);
+      expect([style.fontSize, style.color, style.borderTopWidth]).toEqual([
+        "12px",
+        FG_MUTED,
+        "1px",
+      ]);
+    }
+  });
+
+  test("name the list of the roles where asked, as in the popover of a user", async () => {
+    const screen = await render(
+      <Roles roles={["admin", "vulnerability_analyst"]} label="Roles" />,
+    );
+
+    await expect
+      .element(screen.getByRole("list", { name: "Roles" }))
+      .toBeVisible();
+  });
+
+  test("say No roles in fg-muted without any", async () => {
+    const screen = await render(
+      <p className="text-fg">
+        <Roles roles={[]} />
+      </p>,
+    );
+    const absence = screen.getByText("No roles", { exact: true });
+
+    await expect.element(absence).toBeVisible();
+    expect(getComputedStyle(absence.element()).color).toBe(FG_MUTED);
+  });
 });
 
 test("shows the display name in the style of the surrounding text, and hides the avatar", async () => {
@@ -207,7 +313,7 @@ test("shows the name form without the avatar: the name at the start of its place
 
   await expect.element(screen.getByText("Inactive")).toBeVisible();
   expect(screen.getByRole("region").element().textContent).toBe(
-    "Security ScannerBotInactive",
+    "Security Scanner Bot Inactive",
   );
   expect(name.getBoundingClientRect().left).toBe(row.left);
   // The line of text-14, 20 px, below the 24 px of the small avatar.

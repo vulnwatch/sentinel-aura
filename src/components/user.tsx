@@ -1,6 +1,6 @@
-import type { UserReference } from "../api/generated/model";
+import type { RoleValue, UserReference } from "../api/generated/model";
 import { Avatar, NoActorPicture, type AvatarSize } from "./avatar";
-import { Label } from "./label";
+import { Label, LabelList } from "./label";
 
 // The representation of a user (docs/behaviors.md, Representation of a User;
 // docs/design-system.md, Representation of a User).
@@ -31,16 +31,42 @@ export function compactName(user: UserFields): string {
   return `${displayName(user)}${bot}${inactive}`;
 }
 
+// The name of a user in the full form, where the representation as a whole
+// is a control, such as the button of the popover of the user or its link to
+// the user's page: the display name, followed by @ and the username where it
+// shows, and by the labels, Bot, then Inactive (docs/behaviors.md,
+// Representation of a User, Popover of a user).
+export function fullName(user: UserFields, withUsername: boolean): string {
+  const username = withUsername ? ` @${user.username}` : "";
+  const bot = user.bot ? " Bot" : "";
+  const inactive = user.active ? "" : " Inactive";
+  return `${displayName(user)}${username}${bot}${inactive}`;
+}
+
 interface LabelsProps {
   user: UserFields;
 }
 
-// The labels of a user after the name: Bot, then Inactive.
+// The labels of a user after the name: Bot, then Inactive. A space precedes
+// each, which the flex container around them does not show, so that the
+// text of the representation reads the label as a word of its own, as the
+// accessible name of a control that holds it does (fullName; WCAG 2.2, 2.5.3
+// Label in Name).
 export function UserLabels({ user }: LabelsProps) {
   return (
     <>
-      {user.bot && <Label>Bot</Label>}
-      {!user.active && <Label>Inactive</Label>}
+      {user.bot && (
+        <>
+          {" "}
+          <Label>Bot</Label>
+        </>
+      )}
+      {!user.active && (
+        <>
+          {" "}
+          <Label>Inactive</Label>
+        </>
+      )}
     </>
   );
 }
@@ -62,7 +88,18 @@ interface UserProps {
   // narrow, instead of ending with an ellipsis, where nothing else shows it
   // whole, such as the explanation of a priority.
   wrap?: boolean;
+  // Whether the user is the button that opens the popover of the user
+  // (src/components/user-popover.tsx), which then holds the class group: the
+  // name alone, not the username and the labels, has the dotted underline of
+  // a name that opens a popover, in border-strong 3 px below it, in fg under
+  // the pointer (docs/design-system.md, Representation of a User).
+  opensPopover?: boolean;
 }
+
+// The dotted underline of the name of a user that opens the popover of the
+// user, under the pointer on its button.
+const OPENER_NAME =
+  "underline decoration-border-strong decoration-dotted underline-offset-3 group-data-hovered:decoration-fg";
 
 // The height of the line of the name beside an avatar of each size, the
 // height of the avatar, so that the name keeps the middle of the avatar's
@@ -87,6 +124,7 @@ export function User({
   withAvatar = true,
   withUsername = false,
   wrap = false,
+  opensPopover = false,
 }: UserProps) {
   const name = displayName(user);
   return (
@@ -95,7 +133,7 @@ export function User({
       <span
         className={`min-w-0 self-baseline ${withAvatar ? NAME_LINES[size] : ""} ${wrap ? "wrap-anywhere" : "truncate"} ${user.active ? "" : "text-fg-muted"}`}
       >
-        {name}
+        {opensPopover ? <span className={OPENER_NAME}>{name}</span> : name}
         {withUsername && (
           <span className="font-normal text-fg-muted"> @{user.username}</span>
         )}
@@ -161,4 +199,41 @@ export function Actor({ actor, size = "small" }: ActorProps) {
     );
   }
   return <User user={actor} size={size} />;
+}
+
+// The names of the roles, as Sentinel's specifications name them, in
+// sentence case (docs/behaviors.md, Domain Terms; Sentinel
+// docs/features/identity/rbac.md, Predefined Roles). A map, so that a role
+// that a later Sentinel release returns is looked up only among them
+// (docs/conventions.md, Data Read from the API).
+const ROLE_NAMES: ReadonlyMap<string, string> = new Map<RoleValue, string>([
+  ["admin", "Admin"],
+  ["vulnerability_analyst", "Vulnerability analyst"],
+  ["restricted_analyst", "Restricted analyst"],
+]);
+
+// The name of a role, or the role as received when the pinned contract does
+// not list it (docs/behaviors.md, Unknown Values).
+export function roleName(role: string): string {
+  return ROLE_NAMES.get(role) ?? role;
+}
+
+interface RolesProps {
+  roles: readonly string[];
+  // The accessible name of the list of the roles, where no term names it,
+  // such as in the popover of a user.
+  label?: string | undefined;
+}
+
+// The roles of a user (docs/behaviors.md, Representation of a User, Roles):
+// in the order of Sentinel (Sentinel docs/features/identity/rbac.md, Role
+// Wire Format), as a list of labels, as the types of a CNA show
+// (docs/design-system.md, Labels), or "No roles" in fg-muted, which names the
+// absence precisely (docs/behaviors.md, Absent Values; docs/design-system.md,
+// Representation of a User).
+export function Roles({ roles, label }: RolesProps) {
+  if (roles.length === 0) {
+    return <span className="text-fg-muted">No roles</span>;
+  }
+  return <LabelList labels={roles.map(roleName)} label={label} />;
 }
