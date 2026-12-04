@@ -562,7 +562,19 @@ export function AccessGrantsDialog({
       ?.querySelector<HTMLElement>(
         line.control === "user" ? "button" : ":scope > button",
       );
-    (next ?? field.current)?.focus();
+    const target = next ?? field.current;
+    target?.focus();
+    // From the popover of the user of the grant, which kept the rest of the
+    // dialog out of reach until it left in this commit, the element takes
+    // the focus once the commit ends, after the popover handed it to the
+    // dialog (src/components/info-popover.tsx).
+    if (target !== null && document.activeElement !== target) {
+      queueMicrotask(() => {
+        if (target.isConnected) {
+          target.focus();
+        }
+      });
+    }
   }, [grants]);
   // A Ticket found no longer confidential while the dialog is open: the
   // dialog takes the focus, which its form or its grants may have held, and

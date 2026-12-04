@@ -2,7 +2,10 @@ import { MutationObserver as ChangeObserver } from "@tanstack/react-query";
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
-import type { CurrentUserResponse } from "../../api/generated/model";
+import type {
+  CurrentUserResponse,
+  TicketAccessGrantResponse,
+} from "../../api/generated/model";
 import { formatDateTime } from "../../components/date-time";
 import { getRevokeTicketAccessMutationKey } from "../../api/generated/tickets";
 import {
@@ -129,6 +132,66 @@ async function revokeCarol(screen: Screen) {
   await confirmationOf(screen, "Carol White")
     .getByRole("button", { name: "Revoke access", exact: true })
     .click();
+}
+
+// React Aria focuses a dialog again 500 ms after it opens when the focus is
+// then on the dialog or on the page (useDialog), which would hide where the
+// focus goes after an event that follows the opening at once, unlike a read
+// later in the life of the dialog. A test lets that time pass on a reference
+// that waits as long, started once the dialog has opened, and shows once it
+// has passed (docs/conventions.md, Tests).
+const DIALOG_REFOCUS_MS = 500;
+
+function dialogRefocusPassed(): Promise<void> {
+  return new Promise((done) => {
+    setTimeout(done, DIALOG_REFOCUS_MS);
+  });
+}
+
+// Shows the grants, before, Carol White's, and the others, to the user,
+// opens the popover of Carol White's user over the dialog, and makes the next
+// read of the grants return the others alone, as when another analyst
+// revoked hers meanwhile, once the tab returns to the foreground.
+async function removeWithPopoverOpen(
+  user: CurrentUserResponse,
+  others: TicketAccessGrantResponse[],
+  before: TicketAccessGrantResponse[],
+) {
+  let grants = [...before, CAROL, ...others];
+  stubTicket({
+    user,
+    ticket: () => confidentialTicket(),
+    grants: () => grantsResponse(grants),
+  });
+  const { screen } = await renderParticipants();
+  await openAccessGrants(screen);
+  const refocusPassed = dialogRefocusPassed();
+  await accessGrantsDialog(screen)
+    .getByRole("button", { name: "Carol White @cwhite", exact: true })
+    .click();
+  const popover = screen.getByRole("dialog", {
+    name: "Carol White",
+    exact: true,
+  });
+  await expect.element(popover).toHaveFocus();
+  // While the popover holds the focus, as a read later than the opening of
+  // the dialog finds it.
+  await refocusPassed;
+  await expect.element(popover).toHaveFocus();
+  grants = [...before, ...others];
+
+  await returnToForeground();
+
+  await expect.element(popover).not.toBeInTheDocument();
+  await expect
+    .element(
+      accessGrantsDialog(screen).getByRole("button", {
+        name: "Carol White @cwhite",
+        exact: true,
+      }),
+    )
+    .not.toBeInTheDocument();
+  return screen;
 }
 
 // The room of the scrollbar that a page with the message area keeps also
@@ -1135,6 +1198,50 @@ describe("the access grants", () => {
 
     await expect.element(carol).not.toBeInTheDocument();
     await expect.element(accessGrantsDialog(screen)).toHaveFocus();
+  });
+
+  describe("from the popover of the user of a grant that a read removes", () => {
+    test.each([
+      ["who manages them", MANAGER],
+      ["who cannot change them", FICTIONAL_USER],
+    ])(
+      "move the focus to the user of the grant that followed, for a user %s",
+      async (_, user) => {
+        const screen = await removeWithPopoverOpen(user, [EMMA], []);
+
+        await expect
+          .element(
+            accessGrantsDialog(screen).getByRole("button", {
+              name: "Emma Green @egreen",
+              exact: true,
+            }),
+          )
+          .toHaveFocus();
+      },
+    );
+
+    test("move the focus to the user field when no grant followed, for a user who manages them", async () => {
+      const screen = await removeWithPopoverOpen(MANAGER, [], [EMMA]);
+
+      await expect.element(userField(screen)).toHaveFocus();
+    });
+
+    test("move the focus to the dialog itself, which stays open, when no grant followed, for a user who cannot change them", async () => {
+      const screen = await removeWithPopoverOpen(FICTIONAL_USER, [], [EMMA]);
+
+      await expect.element(accessGrantsDialog(screen)).toHaveFocus();
+      await expect
+        .element(
+          accessGrantsDialog(screen).getByRole("button", {
+            name: "Emma Green @egreen",
+            exact: true,
+          }),
+        )
+        .toBeVisible();
+      // Not for a moment the screen's heading behind it, or the page.
+      await nextFrames();
+      await expect.element(accessGrantsDialog(screen)).toHaveFocus();
+    });
   });
 
   test("keep the grant after Cancel", async () => {

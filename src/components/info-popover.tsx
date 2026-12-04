@@ -1,11 +1,19 @@
 import {
+  use,
   useId,
   useLayoutEffect,
-  useState,
+  useRef,
   type ReactNode,
   type RefObject,
 } from "react";
-import { Dialog, Heading, Popover } from "react-aria-components";
+import {
+  Dialog,
+  Heading,
+  OverlayTriggerStateContext,
+  Popover,
+  PopoverContext,
+  useSlottedContext,
+} from "react-aria-components";
 import { FOCUS_RING } from "./focus-ring";
 import { focusScreenHeading } from "./screen-heading";
 
@@ -57,28 +65,37 @@ export function InfoPopover({
   children,
 }: InfoPopoverProps) {
   const dialogId = useId();
-  // The dialog that holds the element with the focus as the popover renders
-  // first, before the popover takes it: the trigger that opened it.
-  const [openerHolder] = useState(
-    () =>
-      document.activeElement?.closest<HTMLElement>('[role="dialog"]') ?? null,
-  );
+  // The dialog or the popover that holds the trigger, found while the popover
+  // is open and its trigger on the page. The component renders also while
+  // the popover is closed, so it follows whether it is open, from its
+  // DialogTrigger, whose trigger it reads too.
+  const isOpen = use(OverlayTriggerStateContext)?.isOpen === true;
+  const trigger = useSlottedContext(PopoverContext)?.triggerRef;
+  const openerHolder = useRef<HTMLElement | null>(null);
+  // After every render, as the trigger can move between renders.
+  useLayoutEffect(() => {
+    const element = (triggerRef ?? trigger)?.current;
+    if (isOpen && element?.isConnected === true) {
+      openerHolder.current = element.closest<HTMLElement>('[role="dialog"]');
+    }
+  });
   // The popover shows outside the content around its trigger, which hands
   // off only the focus that it holds itself (FocusHandOff). Closing the
   // popover leaves the trigger, to which the focus returns.
   useLayoutEffect(
     () => () => {
       if (document.getElementById(dialogId)?.contains(document.activeElement)) {
+        const holder = openerHolder.current;
         queueMicrotask(() => {
-          if (openerHolder?.isConnected === true) {
-            openerHolder.focus({ preventScroll: true });
+          if (holder?.isConnected === true) {
+            holder.focus({ preventScroll: true });
           } else {
             focusScreenHeading();
           }
         });
       }
     },
-    [dialogId, openerHolder],
+    [dialogId],
   );
   return (
     <Popover
