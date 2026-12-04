@@ -153,6 +153,9 @@ const LOOKS = {
 
 export interface DateFieldProps {
   label: string;
+  // Whether a field of a form may stay empty, which its label states as a
+  // field of a form does (docs/design-system.md, Forms).
+  optional?: boolean;
   look: keyof typeof LOOKS;
   // A date, or a date and a time to the minute.
   granularity: "day" | "minute";
@@ -202,6 +205,7 @@ export function firstPart(
 // 00:05, in every browser.
 export function DateField({
   label,
+  optional = false,
   look,
   granularity,
   initial,
@@ -233,7 +237,12 @@ export function DateField({
         onOpenChange={setOpen}
         className={`flex flex-col ${LOOKS[look].field}`}
       >
-        <Label className={LOOKS[look].label}>{label}</Label>
+        <Label className={LOOKS[look].label}>
+          {label}
+          {optional && (
+            <span className="font-normal text-fg-muted"> (optional)</span>
+          )}
+        </Label>
         <Group
           ref={groupRef}
           // In the capture phase, as a part of the date stops the click.

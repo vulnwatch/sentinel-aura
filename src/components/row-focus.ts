@@ -48,6 +48,42 @@ function rowOf(
 // How many frames the focus waits at most for the table to take a row away.
 const REMOVAL_FRAMES = 10;
 
+// The focus of a row that stays after an action that took away its control,
+// such as Revoke of an API key, which a revoked key no longer shows: once the
+// control has left the row, while the focus is on the body, or on the
+// screen's heading, where a dialog that closed returns it when the control
+// that opened it has left, the control of the row takes it, or the row
+// itself without one. A focus that the user moved elsewhere stays.
+function stayFocused(
+  element: HTMLElement,
+  attribute: string,
+  id: string,
+  control: (row: HTMLElement) => HTMLElement | null,
+) {
+  let frames = 0;
+  const move = () => {
+    const row = element.isConnected ? rowOf(element, attribute, id) : null;
+    if (row === null) {
+      return;
+    }
+    const active = document.activeElement;
+    if (active === null || active === document.body || active.matches("h1")) {
+      (control(row) ?? row).focus();
+      return;
+    }
+    // The row holds it once its control has left; until then the control,
+    // or the dialog that it opened as it closes, can still hold it.
+    if (row.contains(active) && control(row) === null) {
+      return;
+    }
+    if (frames < REMOVAL_FRAMES) {
+      frames += 1;
+      requestAnimationFrame(move);
+    }
+  };
+  requestAnimationFrame(move);
+}
+
 interface RowFocusOptions<TRow> {
   // The element around the table.
   container: RefObject<HTMLElement | null>;
@@ -69,7 +105,9 @@ interface RowFocusOptions<TRow> {
 // Where the focus moves when the row that holds it leaves the table: after
 // Delete, which deleted tells once Sentinel has confirmed it, to the control
 // of the row that takes its place, or to that row without one, or to the
-// fallback when no row follows; otherwise, as when a read removes the row or
+// fallback when no row follows, or, when the first read after it still shows
+// the row without the control, as it shows an API key that Revoke revoked, to
+// the row (stayFocused); otherwise, as when a read removes the row or
 // a change takes it out of the rows that the table shows, to the screen's
 // heading. A row that a read moves keeps it. added tells that a change that
 // Sentinel confirmed added a row, which takes the focus at its control once
@@ -139,6 +177,12 @@ export function useRowFocusAfterRemoval<TRow>({
 
   const readAt = read.dataUpdatedAt;
   const failedAt = read.errorUpdatedAt;
+  // The instant of the data of the rows that the table shows, for the effect
+  // that follows them.
+  const rowsAt = useRef(readAt);
+  useLayoutEffect(() => {
+    rowsAt.current = readAt;
+  }, [readAt]);
   // A Delete whose first read after it fails moves the focus no more
   // (Removed).
   useLayoutEffect(() => {
@@ -204,6 +248,18 @@ export function useRowFocusAfterRemoval<TRow>({
     }
     const gone = removed.current;
     const holder = focused.current;
+    if (
+      gone !== undefined &&
+      rowsAt.current >= gone.at &&
+      rows.some((row) => rowId(row) === gone.id)
+    ) {
+      // The first read after the action still shows the row, as it shows a
+      // revoked API key, without the control that the action took away: the
+      // row takes the focus in place of that control.
+      removed.current = undefined;
+      stayFocused(element, attribute, gone.id, control);
+      return;
+    }
     let goneId: string;
     let moveFocus: () => void;
     if (gone !== undefined && !rows.some((row) => rowId(row) === gone.id)) {

@@ -16,25 +16,43 @@ The page of a user shows who a user is: their avatar, name, username,
 labels, email, and roles. Every user opens it for any user, and the
 signed-in user's own page is their account, to which the account menu leads
 (`docs/screen-map.md`, Users and Frequent Tasks, Every User; Areas and
-Screens).
+Screens). On their own page, a user also manages their API keys, with which
+their scripts and the operators of a bot account use Sentinel's API; an
+administrator reviews and revokes the API keys of every user on their pages
+(`docs/screen-map.md`, Users and Frequent Tasks).
 
 ## Access
 
-Every signed-in user opens the page of every user; reading it needs no
+Every signed-in user opens the page of every user; reading Overview needs no
 capability, as Sentinel's directory entry of a user is open to every user
 (Sentinel `docs/features/identity/user-management.md`, Access Level
-Requirements; Get User). The page offers no action, so it is the same for
-every user, the user themselves included. What `manage_users` adds to the
-page, the complete profile of the user and its administration on Overview,
-with the read again when a read of the signed-in user changes that
-capability (`docs/screen-map.md`, Areas and Screens; Capabilities of the
-Signed-in User), is not built yet: a user who holds it sees the page as
-every user does.
+Requirements; Get User). What `manage_users` adds to Overview, the complete
+profile of the user and its administration, with the read again when a read
+of the signed-in user changes that capability (`docs/screen-map.md`, Areas
+and Screens; Capabilities of the Signed-in User), is not built yet: a user
+who holds it sees Overview as every user does.
+
+The tab API keys shows on the signed-in user's own page, who lists, creates,
+and revokes their keys, and on every page to a user who holds `manage_users`,
+who lists and revokes the keys of that user but creates none, since Sentinel
+creates a key only for the user who requests it (Sentinel
+`docs/features/identity/api-key-management.md`, Lifecycle and Retention;
+List All API Keys; Revoke API Key). An administrator's own page is their own
+account, whose keys they manage as every user does. Elsewhere the tab is
+hidden (`docs/screen-map.md`, Roles, Principles), except at its own path,
+where the tab shows as the selected tab, so that the row of tabs shows where
+the user is, and its panel shows the API's refusal (States).
+
+| Profile | Overview | API keys of their own | API keys of another user |
+|---|---|---|---|
+| Every user | Read | Listed, created, and revoked | Hidden; its path shows the refusal |
+| With `manage_users` | Read | Listed, created, and revoked | Listed and revoked |
 
 ## Navigation
 
 - Path: `/users/{username}` (`docs/screen-map.md`, Areas and Screens).
-  Overview is at the path of the user.
+  Overview is at the path of the user, and API keys at
+  `/users/{username}/api-keys`.
 - The page reads the user of the address with the address in lower case,
   when it is a username in Sentinel's format, 1 to 64 characters, starting
   with a letter, of letters, digits, dots, hyphens, and underscores (Sentinel
@@ -59,9 +77,23 @@ every user does.
 - Overview accepts no search parameter: it removes every one from its URL,
   in place of the URL in the browser history, and keeps its anchor
   (`docs/behaviors.md`, Invalid Search Parameters).
-- The page shows the tab Overview only. The paths of Activity, API keys, and
-  Identity audit log, `/users/{username}/activity`,
-  `/users/{username}/api-keys`, and `/users/{username}/identity-audit-log`,
+- API keys accepts these search parameters, each value as text:
+
+  | Parameter | Values | Without it |
+  |---|---|---|
+  | `status` | One of `active`, `expired`, `revoked` | Every status |
+  | `sort` | `last-used`: the column Last used | The column Created |
+  | `order` | `asc` or `desc` | `desc`, the first direction of each column |
+  | `page` | A whole number from 1 to 2147483647, the largest page that Sentinel accepts (Sentinel `docs/api-spec.md`, Pagination) | The first page |
+
+  Any other search parameter, a value that the tab does not accept, and a
+  sorting that it does not accept, with its order, are removed from the URL,
+  and a parameter that names the value of the last column, such as `page=1`,
+  `sort=created`, or `order=desc`, is left out, in place of the URL in the
+  browser history, before the tab reads anything (`docs/behaviors.md`,
+  Invalid Search Parameters).
+- The paths of Activity and Identity audit log,
+  `/users/{username}/activity` and `/users/{username}/identity-audit-log`,
   show Not found, as a screen that is not built yet does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
@@ -86,7 +118,10 @@ the level-one heading. Until the user arrives, the row shows the heading
 that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Overview.
+row: Overview, and API keys where it shows (Access). Whether API keys shows
+on the signed-in user's own page is known before the user arrives, from the
+address, which names the user by the username or the id of the signed-in
+user, so that the tabs show at once (`docs/behaviors.md`, Loading).
 
 **Overview**, as a description list (`docs/design-system.md`, Detail
 Screens):
@@ -99,28 +134,196 @@ Screens):
 The username, the display name, the active status, and the bot marker show
 in the heading row. The assignment eligibility of the entry does not show.
 
+### API keys
+
+The keys of the user, a page of 20, from List My API Keys,
+`GET /api/v1/api-keys`, on the signed-in user's own page, and from List All
+API Keys, `GET /api/v1/admin/api-keys`, with the user's `id` as `owner`, on
+the page of another user (Sentinel
+`docs/features/identity/api-key-management.md`, List My API Keys; List All
+API Keys). Both send the status filter, the sorting, and the page of the URL
+(Navigation).
+
+**Toolbar** (`docs/design-system.md`, Lists), at the top of the tab: a line
+in `text-14`, `fg-muted`, "Scripts that use one of your API keys act as you,
+with your roles." on the user's own page, and "Only the owner of an API key
+can create it." on the page of another user; then, on the user's own page,
+Create API key, a secondary button 32 px high with `plus` (Actions); then
+Filters, with Status, a select of Any status, Active, Expired, and Revoked,
+since Sentinel filters by one status (`docs/design-system.md`, Lists); and
+Clear filters while a status applies.
+
+**Table** (`docs/design-system.md`, Tables), named "API keys", 16 px below
+the toolbar, its columns:
+
+- **Name**: `name`, at weight 500, and below it `prefix`, the first 12
+  characters of the key, by which a user tells which key a script holds,
+  in monospace, `text-13`, `fg-muted` (Sentinel
+  `docs/features/identity/api-key-management.md`, Key Format and
+  Visibility). Both break where they are longer than the column, which
+  grows, since a key has no screen of its own.
+- **Status**: `status` by its name, Active, Expired, or Revoked (Sentinel
+  `docs/features/identity/api-key-management.md`, Derived Status), or as
+  received for a status that the pinned contract does not list
+  (`docs/behaviors.md`, Unknown Values).
+- **Created**: `created_at`, sortable.
+- **Last used**: `last_used_at`, sortable, or "Never" in `fg-muted`.
+- **Expires**: `expires_at`, or "Never" in `fg-muted` for a key that never
+  expires.
+- **Revoked**: `revoked_at`, and below it who revoked the key, `revoked_by`,
+  in the full form at the small size with a link to their page and the
+  preview of the user, or System when Sentinel records no user, as after a
+  revocation from the CLI or after the deactivation of the owner by the CLI
+  or an external sync (Sentinel
+  `docs/features/identity/api-key-management.md`, Lifecycle and Retention;
+  `docs/behaviors.md`, Representation of a User); an absent value for a key
+  that is not revoked.
+- **Actions**, which only assistive technologies name: Revoke (Actions), for
+  a user who can revoke the keys, on the row of a key that is active or
+  expired, since an expired key that is not revoked still holds its name
+  (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
+  Rule).
+
+The keys show newest first, by Created descending. Pressing the header of
+Last used sorts by it, descending, the most recently used first, and pressing
+the header of the column that sorts the keys reverses the direction; a key
+never used comes last in either direction (Sentinel `docs/api-spec.md`,
+Nullable Sort Field Ordering). The pagination follows the table, 16 px
+below, when the keys take more than one page (`docs/design-system.md`,
+Lists).
+
+The empty states (`docs/behaviors.md`, Empty States), inside the frame of the
+table: "No API keys.", with Create API key on the user's own page; "No API
+keys match the filters.", with Clear filters; and "There are no API keys on
+this page.", with "Go to the first page". A change of the page, the filter,
+or the sorting announces what the table shows, such as "3 API keys" or
+"21–25 of 25 API keys" (`docs/behaviors.md`, Accessibility, Focus after a
+navigation).
+
+## Actions
+
+- **Create API key**, on the signed-in user's own page: Create API Key,
+  `POST /api/v1/api-keys` (Sentinel
+  `docs/features/identity/api-key-management.md`, Create API Key), in a
+  dialog with a form (`docs/design-system.md`, Dialogs; Forms), titled
+  "Create API key":
+  - **Name**, required, which takes the focus as the dialog opens, described
+    as "Letters, digits, dots, hyphens, and underscores, such as
+    ci.production. Sentinel keeps it in lower case." Before sending, the form
+    checks the name as Sentinel checks it, once trimmed and in lower case:
+    "Enter a name." without one, and "Use 1 to 128 letters, digits, dots,
+    hyphens, and underscores." for a longer name or another character
+    (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
+    Rule). It sends the name as typed, which Sentinel normalizes.
+  - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
+    Dates and Times, Input), whose calendar enables the days from today to
+    30 Dec 9999, described as "Without one, the key never expires. In your
+    time zone, Central European Standard Time.", and, once complete, with the
+    same instant in UTC. Before sending, it needs every part of a date and
+    time, "Enter the day, the month, the year, and the time.", an instant in
+    the future, "Enter a date and time in the future.", and a day up to 30
+    Dec 9999, "Enter a date and time up to 30 Dec 9999, 23:59.". It sends the
+    instant in UTC, or `null` without one (Sentinel
+    `docs/features/identity/api-key-management.md`, Expiration).
+  - Cancel and Create API key, a primary button. With a name typed or an
+    expiration changed, Cancel, Escape, and every navigation of the UI ask
+    "Discard changes?" first, with "The API key that you entered isn't
+    created." (`docs/behaviors.md`, Confirmation).
+
+  Once Sentinel has created the key, the dialog shows it, titled "API key
+  created": "The key of ci.production. Copy it now and keep it safe:
+  Sentinel shows it only this once.", in `fg-muted`; the key, in monospace,
+  `text-14`, in a box on `surface-2` with a `border` line and a 6 px radius,
+  which the user can select and copy and which breaks where it is longer than
+  its line; Copy, a secondary button with `copy`; and Close. The dialog takes
+  the focus itself, so that its text and the key are read first
+  (`docs/behaviors.md`, Accessibility, Dialogs). Copy puts the key on the
+  clipboard and says "Copied." beside it, or, when the browser does not let
+  it, "The key couldn't be copied. Select it and copy it yourself." in the
+  style of a field error, which the dialog announces each time
+  (`docs/behaviors.md`, Wording, Actions). Close and Escape close the dialog
+  without a question: the key leaves the page with the dialog, the UI keeps
+  it nowhere else, and Sentinel never returns it again (Sentinel
+  `docs/features/identity/api-key-management.md`, Key Format and
+  Visibility). The table then shows the new key once a read of the keys
+  after the creation arrives. A creation that ends after the user left the
+  tab shows in the message area "API key ci.production created. Its key
+  can't be shown again: revoke it and create another if you need it.", with
+  a link to the user's API keys.
+- **Revoke**, on the row of a key that is not revoked, an icon button with
+  `circle-x` named such as "Revoke API key ci.production", whose tooltip
+  says "Revoke", asks for confirmation, since it cannot be undone
+  (`docs/behaviors.md`, Confirmation): "Revoke API key ci.production?",
+  "Scripts that use this key stop working at once. This can't be undone.",
+  Cancel, and Revoke API key, a danger button. It sends Revoke My API Key,
+  `POST /api/v1/api-keys/{key_id}/revoke`, on the user's own page, and
+  Revoke API Key, `POST /api/v1/admin/api-keys/{key_id}/revoke`, on the page
+  of another user (Sentinel `docs/features/identity/api-key-management.md`,
+  Revoke My API Key; Revoke API Key). Once Sentinel confirms it, the
+  confirmation closes, and once a read of the keys after it arrives, the key
+  shows as Revoked, without Revoke, and the tab announces "API key
+  ci.production revoked."; when the status filter hides a revoked key, the
+  outcome shows in the message area instead (`docs/behaviors.md`, Outcome
+  of a Change). The focus then moves to the row of the key, or, when the
+  filter hides it, to the Revoke of the row that takes its place, or to that
+  row when it has none, or to Create API key, or to the screen's heading,
+  when no row follows (`docs/behaviors.md`, Accessibility, Focus after an
+  action).
+
+After each change, whatever its outcome, the tab reads the keys again.
+
 ## States
 
 The read of the user is the read of the page, without which it shows
-nothing, and Overview waits for it (`docs/behaviors.md`, Where Errors Appear;
-Loading): a user who does not exist shows Not found, as every `404` of the
-read of a screen does (`docs/behaviors.md`, Missing and Inaccessible
-Records), and a later read of the user that fails, such as when the tab
-returns to the foreground, shows its warning at the top of the panel of the
-tab.
+nothing, and Overview and API keys wait for it (`docs/behaviors.md`, Where
+Errors Appear; Loading): a user who does not exist shows Not found, as every
+`404` of the read of a screen does (`docs/behaviors.md`, Missing and
+Inaccessible Records), and a later read of the user that fails, such as when
+the tab returns to the foreground, shows its warning at the top of the panel
+of the tab.
+
+The read of the keys is the read of a part: its loading, its failure, and
+the warning of a later read that fails show inside the frame of the table
+and above it, and the rest of the page stays usable (`docs/behaviors.md`,
+Where Errors Appear; `docs/design-system.md`, Tables). On the page of
+another user, a user without `manage_users` sees there the refusal of List
+All API Keys, "You don't have permission to do this.", and the tab reads the
+keys again when a read of the signed-in user changes `manage_users`, so that
+the new read replaces the refusal or the keys (`docs/behaviors.md`,
+Loading).
+
+Create API key handles these codes at its fields, which take the focus
+(`docs/behaviors.md`, Where Errors Appear; Accessibility, Announcements):
+
+| Status | Code | Field | Message |
+|---|---|---|---|
+| `422` | `AUTH_API_KEY_NAME_INVALID` | Name | "Use 1 to 128 letters, digits, dots, hyphens, and underscores." |
+| `409` | `AUTH_API_KEY_NAME_CONFLICT` | Name | "Another API key of yours that isn't revoked has this name, also if it has expired. Choose another name, or revoke that key first." |
+| `400` | `AUTH_API_KEY_INVALID_EXPIRY` | Expiration | "Enter a date and time in the future." |
+
+A field error of a `VALIDATION_ERROR` shows at Name or Expiration by its
+`loc`; every other failure shows at the top of the form, as a warning when
+Sentinel did not confirm the change. A failure of Revoke shows at the top of
+the confirmation, which stays open (`docs/behaviors.md`, Default
+Presentation by Status).
 
 ## Cross-references
 
 - `docs/screen-map.md` — Users and Frequent Tasks; Areas and Screens;
   Sidebar; Links Between Areas; Browser History; Contract URLs; Roles
 - `docs/behaviors.md` — Errors; Links to Other Sites; Loading and Empty
-  States; Accessibility; Wording; Representation of a User
-- `docs/design-system.md` — Labels; Detail Screens; Main Content;
-  Representation of a User; Avatar
+  States; Dates and Times; Confirmations and Outcomes; Accessibility;
+  Wording; Representation of a User
+- `docs/design-system.md` — Labels; Icons by Need; Detail Screens; Main
+  Content; Lists; Tables; Forms; Dialogs; Representation of a User; Avatar
 - Sentinel `docs/features/identity/user-management.md` — Access Level
   Requirements; Get User
 - Sentinel `docs/features/identity/authentication.md` — Get Current User
+- Sentinel `docs/features/identity/api-key-management.md` — Key Format and
+  Visibility; API Key Name Rule; Expiration; Derived Status; Lifecycle and
+  Retention; List My API Keys; Create API Key; Revoke My API Key; List All
+  API Keys; Revoke API Key
 - Sentinel `docs/api-spec.md` — User Identifier Resolution; User References
-  in Responses
+  in Responses; Pagination; Nullable Sort Field Ordering
 - Sentinel `docs/conventions.md` — Username Format
 - Sentinel `docs/features/identity/rbac.md` — Predefined Roles

@@ -479,6 +479,7 @@ that the code imports ship.
 | Change a field of a record in place, edit a row of a table | `pencil` |
 | The default CVSS version | `star` |
 | Delete a row of a table | `trash` |
+| Revoke an API key | `circle-x` |
 | The other actions of a record within a part, such as a package | `ellipsis` |
 | Exclude a record | `ban` |
 | Restore an excluded record | `undo-2` |
@@ -1240,7 +1241,10 @@ A list screen, such as the Ticket list, shows from top to bottom:
      icon of its kind at 14 px in `fg-muted`, such as a kind of event of a
      timeline (Timelines). A filter of one value among a short list that the
      screen reads, such as the actor of the events of a timeline, is a select
-     (Forms); a filter of one user among many, such as the assignee of the
+     (Forms), and so is a filter whose values the contract lists where the
+     API filters by one of them alone, such as the status of the API keys of
+     a user, its values after one that applies none, such as Any status; a
+     filter of one user among many, such as the assignee of the
      Tickets, a select whose menu holds the combobox of users that lists its
      users at once (Forms); and a range of dates two date fields 160 px wide,
      12 px apart, each named by its end, such as From and To; a select and

@@ -160,6 +160,7 @@ function useShownView(search: TicketListSearch, view: TicketView) {
   useEffect(() => {
     if (hidden) {
       void navigate({
+        from: "/tickets",
         to: "/tickets",
         search: acceptedInAllView,
         hash: true,
@@ -274,6 +275,7 @@ function TicketList({ user }: TicketListProps) {
   // the URL.
   const refine = (change: Partial<TicketListSearch>) => {
     void navigate({
+      from: "/tickets",
       to: "/tickets",
       search: (previous) => ({ ...previous, ...change, page: undefined }),
     });
@@ -282,6 +284,7 @@ function TicketList({ user }: TicketListProps) {
   // the sorting.
   const clearFilters = () => {
     void navigate({
+      from: "/tickets",
       to: "/tickets",
       search: (previous) => ({
         view: previous.view,

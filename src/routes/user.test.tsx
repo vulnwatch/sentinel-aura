@@ -334,7 +334,10 @@ describe("the signed-in user's own page", () => {
       // Never Get User with me, whose read would be that of the signed-in
       // user.
       expect(
-        requestsOf(spy).filter((request) => request !== `${USERS}jdoe`),
+        requestsOf(spy).filter(
+          (request) =>
+            request.startsWith(USERS) && request !== `${USERS}jdoe`,
+        ),
       ).toEqual([]);
     },
   );

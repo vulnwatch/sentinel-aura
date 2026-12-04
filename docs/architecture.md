@@ -920,6 +920,13 @@ assistive technologies announce changes. It gives a script no access to data
 or devices, and disabling it would silence such announcements without an
 error once a library adopts it.
 
+It also leaves enabled `clipboard-write`, which the UI uses: Copy puts a new
+API key on the clipboard (`docs/screens/user.md`, Actions). The header leaves
+the feature out, so that the browser applies its default, the UI's own
+origin, and the header keeps disabling features only; the browser also lets
+a page write to the clipboard only right after a press of the user.
+`clipboard-read` stays disabled: no script of the page reads the clipboard.
+
 `<hash>` is the hash of the one fixed stylesheet that React Aria inserts at run
 time. A production build of the stack runs under this policy without
 violations in Chromium and Firefox: it needs no inline script, no evaluated
