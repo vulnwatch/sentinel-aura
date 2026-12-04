@@ -141,8 +141,8 @@ Access Grants).
   duplicates in its details. Its CVE ID is not a link: the address of the CVE
   would lead to this screen (`docs/screen-map.md`, Links Between Areas). A
   user in the full or the compact form, the assignee, a maintainer, a
-  participant, an access grant, or the actor of an event, opens the popover
-  of the user, whose link leads to their page (`docs/behaviors.md`,
+  participant, an access grant, or the actor of an event, links to their
+  page and shows the preview of the user (`docs/behaviors.md`,
   Representation of a User).
 
 ## Content
@@ -358,9 +358,9 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   maintainer in the full form at the medium size with the username, or
   "Sentinel knows no maintainer of this package." (Sentinel
   `docs/features/packages/package-maintainership.md`, Maintainers in the
-  Package Tree). Each maintainer opens the popover of the user over it, and
-  a click or a tap outside the popover of the user closes it alone, as
-  Escape does, with the focus back on the maintainer. For a user who
+  Package Tree). Each maintainer links to their page, and the preview of the
+  user shows over the popover (`docs/behaviors.md`, Representation of a
+  User, Preview of a user). For a user who
   holds `manage_packages`, the band ends with the menu of the actions of the
   package (Actions).
 - Its tracks are a list below the band, 12 px apart, indented by 12 px on
@@ -629,10 +629,10 @@ Bot accounts are not participants, whatever the source; System is not a user
 and is never one; an inactive user is. The participants show as a group of
 users named "Participants" (`docs/design-system.md`, Representation of a
 User): the assignee first, then the others by display name, and by username
-between equal names. Each shows its name in the compact form when it takes
-the focus or the pointer rests on it, such as "Robert Lee (inactive)"
-(`docs/behaviors.md`, Representation of a User). A Ticket without any says
-"No participants.".
+between equal names. Each links to the user's page, named in the compact
+form, such as "Robert Lee (inactive)", and shows the preview of the user when
+it takes the focus or the pointer rests on it (`docs/behaviors.md`,
+Representation of a User). A Ticket without any says "No participants.".
 
 On a confidential Ticket, Access grants, a quiet button 32 px high with
 `user-round-key` at the end of the heading (`docs/design-system.md`, Buttons
@@ -649,9 +649,8 @@ Dialogs):
   access (Actions);
 - the grants, as a list named "Access grants", in the order of the API, by
   the time of the grant, between `border` lines: each its user in the full
-  form at the medium size with the username and the labels, whose popover
-  opens over the dialog and closes alone with a click or a tap outside it, as
-  with Escape, and below it, in
+  form at the medium size with the username and the labels, which links to
+  their page and whose preview shows over the dialog, and below it, in
   `text-13`, `fg-muted`, "Granted by", the user who granted it in the name
   form, "on", and the date and time of the grant, such
   as "Granted by Alice Smith on 8 Nov 2026, 13:05"; and, for a user who holds
@@ -959,9 +958,9 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
   starts with its actor, or System without one (`docs/behaviors.md`,
   Representation of a User). A user whom an event names only by the username
   that it recorded, such as the assignee of an `assignment`, shows as `@`
-  and that username, at weight 500, without an avatar or labels, and opens
-  no popover: Sentinel records the username of the time of the event, which
-  can now belong to another user or to none (Sentinel
+  and that username, at weight 500, without an avatar or labels, and neither
+  links nor shows a preview: Sentinel records the username of the time of
+  the event, which can now belong to another user or to none (Sentinel
   `docs/features/tickets/ticket-audit-log.md`, Event Type Contract). A value
   of the pinned contract shows by the name that the screen gives it
   elsewhere, as `docs/behaviors.md` (Domain Terms) names it: a Ticket status, a
@@ -2122,9 +2121,8 @@ Access; Revoke Access):
 - When the grant whose user or Revoke access has the focus leaves the list,
   after its Revoke access or because a read no longer returns it, the focus
   moves to the same control of the grant that followed it, or to the user
-  field when none follows, and otherwise to the dialog, also from the
-  popover of the user of the grant (`docs/behaviors.md`, Accessibility,
-  Focus after an action).
+  field when none follows, and otherwise to the dialog
+  (`docs/behaviors.md`, Accessibility, Focus after an action).
 - The outcome of each is announced while the dialog is open
   (`docs/behaviors.md`, Accessibility, Announcements). When the read of the
   grants after it fails, the outcomes that this read releases show together

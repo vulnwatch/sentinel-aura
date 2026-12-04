@@ -66,8 +66,8 @@ every user does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
   current username (`docs/screen-map.md`, Sidebar). A user whom a screen
-  shows as a detail of another record leads to the page through the link of
-  the popover of the user (`docs/behaviors.md`, Representation of a User).
+  shows as a detail of another record links to the page and shows the
+  preview of the user (`docs/behaviors.md`, Representation of a User).
   The page belongs to no entry of the sidebar.
 
 ## Content

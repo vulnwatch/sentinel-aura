@@ -355,10 +355,10 @@ A screen links each record that it shows to the screen of that record:
 - a duplicate Ticket links to the Ticket that it duplicates;
 - an item of My packages links to its Ticket;
 - a user whom a screen shows as a detail of another record, such as the
-  assignee of a Ticket, opens the popover of the user, which links to their
-  page, User, and a user who is the record of a row of Users of
-  Administration links to it directly (`docs/behaviors.md`, Representation of
-  a User);
+  assignee of a Ticket, links to their page, User, and shows the preview of
+  the user, and a user who is the record of a row of Users of Administration
+  links to it as the identifier of the row (`docs/behaviors.md`,
+  Representation of a User);
 - Fetchers links to each fetcher, and a fetcher to each of its runs.
 
 A CVE has no screen (Areas and Screens), so a CVE ID that a screen shows next
