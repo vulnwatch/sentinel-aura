@@ -1047,7 +1047,8 @@ screen, the heading row follows the lock with the label Confidential
 ### Other Values
 
 - Every other value of a response enum shows as its name, in `fg`, without a
-  mark (`docs/behaviors.md`, Domain Terms).
+  mark (`docs/behaviors.md`, Domain Terms), or as a label where this document
+  states it, such as a role of a user (Representation of a User, Roles).
 - A screen document that marks the values of another enum, such as the status
   of a fetcher run, gives each value the tone of its meaning (Tones) and shows
   it as Severity does: a dot of 8 px in its `{tone}-icon` followed by its
@@ -2089,11 +2090,13 @@ the popover of a user, and the roles of a user.
   (Loading) takes the place of the roles, and its failure line, in `fg-muted`,
   does when the read fails. It has no email and no action, so that it stays
   short (`docs/behaviors.md`, Representation of a User).
-- **Roles:** a value made of labels alone (Labels), each role a label, and
-  "No roles" in `fg-muted` (`docs/behaviors.md`, Representation of a User,
-  Roles). Where no term names them, as in the popover of a user, assistive
-  technologies read their list as "Roles". They show below the name of the
-  user, never beside it, so that they are not taken for Inactive and Bot.
+- **Roles:** a value made of labels alone (Labels), each role a label, also a
+  role that the pinned contract does not list, as received
+  (`docs/behaviors.md`, Unknown Values), and "No roles" in `fg-muted`
+  (`docs/behaviors.md`, Representation of a User, Roles). Where no term names
+  them, as in the popover of a user, assistive technologies read their list as
+  "Roles". They show below the name of the user, never beside it, so that they
+  are not taken for Inactive and Bot.
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the

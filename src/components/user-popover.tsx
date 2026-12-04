@@ -43,11 +43,11 @@ interface UserRolesProps {
 }
 
 // The roles of the user, below the line of the popover, as a list of labels
-// named Roles, once the read of the entry that this opening sent arrives, never those of an earlier read that
-// the screen holds; the loading indicator meanwhile; and, when that read
-// fails, "The roles aren't available." in fg-muted, which a status region
-// announces, since the popover holds the focus (docs/behaviors.md,
-// Accessibility, Announcements).
+// named Roles, once the read of the entry that this opening sent arrives, never
+// those of an earlier read that the screen holds; the loading indicator
+// meanwhile; and, when that read fails, "The roles aren't available." in
+// fg-muted, which a status region announces, since the popover holds the focus
+// (docs/behaviors.md, Accessibility, Announcements).
 function UserRoles({ id }: UserRolesProps) {
   const read = useDirectoryEntry(id);
   const arrived = read.isFetchedAfterMount;

@@ -358,12 +358,13 @@ from the API):
 
 - the value shows as received, as text, in the neutral appearance of
   `docs/design-system.md` (Values), without the label, icon, or color of a
-  known value; it is also its accessible name. The status of a source of a
-  CVE and the state of a request, which show their mark alone, are the
-  exception: an unknown status or state shows the mark of an unknown value,
-  and assistive technologies read the value as received, which, for a
-  request, the tooltip of its link also shows (`docs/design-system.md`, Other
-  Values);
+  known value; it is also its accessible name. A role of a user, which shows
+  as a label, shows as a label as received too (`docs/design-system.md`,
+  Representation of a User, Roles). The status of a source of a CVE and the
+  state of a request, which show their mark alone, are the exception: an
+  unknown status or state shows the mark of an unknown value, and assistive
+  technologies read the value as received, which, for a request, the tooltip
+  of its link also shows (`docs/design-system.md`, Other Values);
 - a record whose kind is an unknown value, such as an audit event of an
   unknown type or a CVSS assessment of an unknown version, shows its kind as
   received and the fields whose meaning does not depend on the kind, such as
