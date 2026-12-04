@@ -52,8 +52,10 @@ const REMOVAL_FRAMES = 10;
 // such as Revoke of an API key, which a revoked key no longer shows: once the
 // control has left the row, while the focus is on the body, or on the
 // screen's heading, where a dialog that closed returns it when the control
-// that opened it has left, the control of the row takes it, or the row
-// itself without one. A focus that the user moved elsewhere stays.
+// that opened it has left, or on another element of the row, to which React
+// Aria's table moves it from the control as the control leaves, the control
+// of the row takes it, or the row itself without one. A focus that the user
+// moved out of the row stays.
 function stayFocused(
   element: HTMLElement,
   attribute: string,
@@ -67,13 +69,19 @@ function stayFocused(
       return;
     }
     const active = document.activeElement;
+    const target = control(row);
     if (active === null || active === document.body || active.matches("h1")) {
-      (control(row) ?? row).focus();
+      (target ?? row).focus();
       return;
     }
-    // The row holds it once its control has left; until then the control,
-    // or the dialog that it opened as it closes, can still hold it.
-    if (row.contains(active) && control(row) === null) {
+    // Once the control has left the row, React Aria's table can move the
+    // focus that it held to another element of the row, such as a link of
+    // another cell, which the row takes instead; until then the control, or
+    // the dialog that it opened as it closes, can still hold it.
+    if (target === null && row.contains(active)) {
+      if (active !== row) {
+        row.focus();
+      }
       return;
     }
     if (frames < REMOVAL_FRAMES) {

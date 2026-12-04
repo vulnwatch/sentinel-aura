@@ -167,7 +167,10 @@ interface NameCellProps {
 // column. It carries the id of the key, by which the tab finds its row again.
 function NameCell({ apiKey }: NameCellProps) {
   return (
-    <div data-api-key-id={apiKey.id} className="flex flex-col gap-0.5">
+    <div
+      data-api-key-id={apiKey.id}
+      className="flex flex-col items-start gap-0.5"
+    >
       <span className="font-medium wrap-anywhere">{apiKey.name}</span>
       <code className="font-mono text-13 wrap-anywhere text-fg-muted">
         {apiKey.prefix}
