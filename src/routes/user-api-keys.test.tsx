@@ -730,15 +730,21 @@ describe("the URL", () => {
     ]);
   });
 
-  test("keeps the anchor of a URL that it leads from", async () => {
-    stubKeys();
+  test.each([
+    ["the first page", "?page=1#keys"],
+    ["a parameter that the tab does not accept", "?view=new#keys"],
+  ])(
+    "keeps the anchor of a URL that it leads from, with %s",
+    async (_, search) => {
+      stubKeys();
 
-    const { router } = await renderTab(`${OWN_PATH}?page=1#keys`);
+      const { router } = await renderTab(`${OWN_PATH}${search}`);
 
-    await expect
-      .poll(() => router.state.location.href)
-      .toBe(`${OWN_PATH}#keys`);
-  });
+      await expect
+        .poll(() => router.state.location.href)
+        .toBe(`${OWN_PATH}#keys`);
+    },
+  );
 });
 
 describe("the pagination", () => {
@@ -951,6 +957,31 @@ describe("the announcements", () => {
       await expect.element(tab).toHaveFocus();
     },
   );
+
+  test("say nothing while the keys after a change load, as the table still shows those before it, and then what it shows", async () => {
+    const response = later();
+    const { spy } = stubKeys({
+      mine: (query) =>
+        query.has("status") ? response.promise : keysResponse(EVERY_KEY),
+    });
+    const { router, screen } = await renderTab();
+
+    router.history.push(`${OWN_PATH}?status=active`);
+
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 1 applied" }))
+      .toBeVisible();
+    await expect
+      .poll(() => keyReads(spy, MY_KEYS).at(-1))
+      .toBe(readOf("status=active"));
+    await frames();
+    expect(namesOf(screen)).toEqual(EVERY_KEY.map(nameOf));
+    expect(announcementsOf()).toEqual([]);
+
+    response.resolve(keysResponse([PRODUCTION]));
+
+    await expect.poll(() => announcementsOf()).toEqual(["1 API key"]);
+  });
 });
 
 // Revokes ci.production among the active keys of the path, and waits
@@ -1060,6 +1091,113 @@ describe("Revoke", () => {
       .poll(() => announcementsOf())
       .toEqual(["API key ci.production revoked."]);
     expect(cellsOf(screen)[0]?.[1]).toBe("Revoked");
+    await expectFocusSettledOn(rowOf(screen, PRODUCTION));
+  });
+
+  test("moves the focus to the row of the revoked key also when the table moves it, as Revoke leaves, to another element of the row, such as the link of who revoked it", async () => {
+    const reread = later();
+    let revoked = false;
+    stubKeys({
+      mine: () => (revoked ? reread.promise : keysResponse(EVERY_KEY)),
+      revoke: () => {
+        revoked = true;
+        return revokedResponse(PRODUCTION);
+      },
+    });
+    const { screen } = await renderTab();
+    const confirmation = await revokeKey(screen, PRODUCTION);
+    await expect.element(confirmation).not.toBeInTheDocument();
+    await expect.element(revokeOf(screen, PRODUCTION)).toHaveFocus();
+    // In a browser, React Aria's table moves the focus from Revoke, as it
+    // leaves the page, to another element of its row; here, as soon as
+    // Revoke has left, to the link of who revoked the key.
+    const revoker = rowOf(screen, PRODUCTION).getByRole("link", {
+      name: "John Doe",
+      exact: true,
+    });
+    let moved = false;
+    const table = new MutationObserver(() => {
+      const link = revoker.query();
+      if (
+        revokeOf(screen, PRODUCTION).query() === null &&
+        link instanceof HTMLElement
+      ) {
+        table.disconnect();
+        link.focus();
+        moved = document.activeElement === link;
+      }
+    });
+    table.observe(tableOf(screen).element(), {
+      childList: true,
+      subtree: true,
+    });
+
+    try {
+      reread.resolve(
+        keysResponse([
+          revokedBy(PRODUCTION, FICTIONAL_USER),
+          STAGING,
+          LAPTOP,
+          SCANNER,
+        ]),
+      );
+
+      await expect.poll(() => cellsOf(screen)[0]?.[1]).toBe("Revoked");
+      expect(moved).toBe(true);
+      await expectFocusSettledOn(rowOf(screen, PRODUCTION));
+    } finally {
+      table.disconnect();
+    }
+  });
+
+  test("moves the focus to the row of the revoked key only once the read after Revoke arrives, also when keys read before it show meanwhile, as after going back to another sorting", async () => {
+    // ci.production as the sorting by Last used read it, used once.
+    const usedAt = "2099-10-12T08:00:00Z";
+    const used = { ...PRODUCTION, last_used_at: usedAt };
+    const rereads: ReturnType<typeof later>[] = [];
+    let revoked = false;
+    stubKeys({
+      mine: (query) => {
+        if (revoked) {
+          const reread = later();
+          rereads.push(reread);
+          return reread.promise;
+        }
+        return keysResponse(
+          query.get("sort_by") === "last_used_at"
+            ? [used, STAGING, LAPTOP, SCANNER]
+            : EVERY_KEY,
+        );
+      },
+      revoke: () => {
+        revoked = true;
+        return revokedResponse(PRODUCTION);
+      },
+    });
+    const { router, screen } = await renderTab(`${OWN_PATH}?sort=last-used`);
+    router.history.push(OWN_PATH);
+    await expect.poll(() => cellsOf(screen)[0]?.[3]).toBe("Never");
+    const confirmation = await revokeKey(screen, PRODUCTION);
+    await expect.element(confirmation).not.toBeInTheDocument();
+    await expect.element(revokeOf(screen, PRODUCTION)).toHaveFocus();
+    await expect.poll(() => rereads).toHaveLength(1);
+
+    // The keys of the sorting by Last used, read before Revoke, show at once
+    // while they are read again.
+    router.history.back();
+
+    await expect
+      .poll(() => cellsOf(screen)[0]?.[3])
+      .toBe(formatDateTime(usedAt));
+    await expect.poll(() => rereads).toHaveLength(2);
+    await frames();
+    expect(focused()).toBe(revokeOf(screen, PRODUCTION).element());
+
+    rereads[1]?.resolve(
+      keysResponse([revokedBy(used, FICTIONAL_USER), STAGING, LAPTOP, SCANNER]),
+    );
+
+    await expect.poll(() => cellsOf(screen)[0]?.[1]).toBe("Revoked");
     await expectFocusSettledOn(rowOf(screen, PRODUCTION));
   });
 
@@ -1198,15 +1336,21 @@ describe("Revoke", () => {
       await expectFocusSettledOn(createButton(screen));
     });
 
-    test("moves the focus to the screen's heading on the page of another user when no row follows", async () => {
-      const { screen } = await revokeAmong(
-        [PRODUCTION],
-        `${OTHER_PATH}?status=active`,
-        ADMIN,
-      );
+    test.each([
+      ["alone", [PRODUCTION]],
+      ["after the other rows", [...manyKeys(2), PRODUCTION]],
+    ])(
+      "moves the focus to the screen's heading on the page of another user when no row follows, with the key %s",
+      async (_, keys) => {
+        const { screen } = await revokeAmong(
+          keys,
+          `${OTHER_PATH}?status=active`,
+          ADMIN,
+        );
 
-      await expectFocusSettledOn(heading(screen, "Ana Garcia"));
-    });
+        await expectFocusSettledOn(heading(screen, "Ana Garcia"));
+      },
+    );
   });
 
   test("moves the focus no more once the user moved it out of the table before the read after Revoke arrives", async () => {
