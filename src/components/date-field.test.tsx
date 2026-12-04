@@ -27,6 +27,7 @@ const DESCRIPTION = "In your time zone, Fictional Standard Time.";
 const ERROR = "Enter the day, the month, the year, and the time.";
 
 interface FormFieldProps {
+  optional?: boolean;
   initial?: CalendarDateTime | null;
   description?: string;
   error?: string;
@@ -41,6 +42,7 @@ interface FormFieldProps {
 // A date and time field of a fictional form, Release, which takes the days
 // of 2099 but its last.
 function FormField({
+  optional,
   initial = null,
   description,
   error,
@@ -55,6 +57,7 @@ function FormField({
     <div className="p-8">
       <DateField
         label="Release"
+        optional={optional}
         look="form"
         granularity="minute"
         initial={initial}
@@ -195,6 +198,45 @@ test("shows its label above it in text-15, weight 500, 6 px above the field, 224
   await expect
     .element(fieldOf(screen).getByRole("button"))
     .toHaveAccessibleName("Calendar Release");
+});
+
+test("states in its label that a field of a form may stay empty, with (optional) after the label in fg-muted at weight 400, which names the field and its parts", async () => {
+  const screen = await render(<FormField optional />);
+
+  const field = screen.getByRole("group", {
+    name: "Release (optional)",
+    exact: true,
+  });
+  await expect.element(field).toBeVisible();
+  const label = screen
+    .getByText("Release (optional)", { exact: true })
+    .element();
+  const optional = screen.getByText("(optional)").element();
+  expect(optional).not.toBe(label);
+  expect(label.contains(optional)).toBe(true);
+  expect(getComputedStyle(label).fontWeight).toBe("500");
+  expect(getComputedStyle(optional).fontWeight).toBe("400");
+  expect(getComputedStyle(optional).color).toBe(FG_MUTED);
+  expect(getComputedStyle(label).color).not.toBe(FG_MUTED);
+  // On the one line of the label, after its text.
+  const box = optional.getBoundingClientRect();
+  const line = label.getBoundingClientRect();
+  expect(line.height).toBeLessThan(
+    2 * Number.parseFloat(getComputedStyle(label).lineHeight),
+  );
+  expect(box.left).toBeGreaterThan(line.left);
+  expect(box.top).toBeGreaterThanOrEqual(line.top);
+  expect(box.bottom).toBeLessThanOrEqual(line.bottom);
+  await expect
+    .element(field.getByRole("spinbutton").first())
+    .toHaveAccessibleName(/^day,? Release \(optional\)$/);
+});
+
+test("states nothing of the sort in the label of a field that the form needs", async () => {
+  const screen = await render(<FormField />);
+
+  await expect.element(fieldOf(screen)).toBeVisible();
+  expect(screen.getByText("(optional)").query()).toBeNull();
 });
 
 test("shows the placeholders of its parts without a value", async () => {

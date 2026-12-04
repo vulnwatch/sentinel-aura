@@ -1,0 +1,634 @@
+import { focusManager, type QueryClient } from "@tanstack/react-query";
+import { createMemoryHistory } from "@tanstack/react-router";
+import { afterEach, beforeEach, expect, vi } from "vitest";
+import { page, userEvent, type Locator } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-react";
+import { App } from "../../app";
+import type {
+  ApiKeyData,
+  CreatedApiKeyData,
+  CreatedApiKeyResponse,
+  CurrentUserResponse,
+  UserDirectoryData,
+  UserReference,
+} from "../../api/generated/model";
+import { createQueryClient } from "../../query-client";
+import { createAppRouter } from "../../router";
+import { announcements } from "../../test-announcements";
+import {
+  errorResponse,
+  FICTIONAL_USER,
+  fictionalDirectoryUser,
+  jsonResponse,
+  referenceOf,
+  stubApi,
+  urlOf,
+} from "../../test-api";
+
+// What the test files of the tab API keys of the page of a user
+// (src/routes/user-api-keys.tsx) and of its dialogs
+// (src/routes/user-api-keys/) share: the paths and the messages, the
+// signed-in users, the users of the pages, the keys of the tests and the
+// responses of the API, the rendering of the tab, the elements of the table
+// and of the dialogs, and the waits for its reads and its frames.
+
+const ME = "/api/v1/users/me";
+const USERS = "/api/v1/users/";
+// List My API Keys and List All API Keys, and the paths of their changes.
+export const MY_KEYS = "/api/v1/api-keys";
+export const ALL_KEYS = "/api/v1/admin/api-keys";
+
+// The tab on the signed-in user's own page, John Doe's, and on the page of
+// another user, Ana Garcia's.
+export const OWN_PATH = "/users/jdoe/api-keys";
+export const OTHER_PATH = "/users/agarcia/api-keys";
+
+export const MESSAGE_UNCONFIRMED =
+  "Sentinel didn't confirm this change. It may have taken effect: check before trying again.";
+export const MESSAGE_CONFLICT =
+  "This can't be done in the current state, which may have changed. Check it and try again.";
+export const MESSAGE_GONE =
+  "This no longer exists, or you no longer have access to it.";
+export const MESSAGE_NOT_ACCEPTED = "Sentinel didn't accept this request.";
+export const MESSAGE_FORBIDDEN = "You don't have permission to do this.";
+
+// The backgrounds of the messages of each tone in the light theme
+// (docs/design-system.md, Tones).
+export const MESSAGE_TONES = {
+  success: "rgb(218, 251, 225)",
+  warning: "rgb(255, 248, 197)",
+  danger: "rgb(255, 235, 233)",
+} as const;
+
+// John Doe, the signed-in user of FICTIONAL_USER, who holds no capability,
+// as an administrator who holds manage_users.
+export const ADMIN: CurrentUserResponse = {
+  data: {
+    ...FICTIONAL_USER.data,
+    roles: ["admin"],
+    capabilities: ["manage_users"],
+  },
+};
+
+// The directory entries of John Doe, the signed-in user, and of Ana Garcia,
+// another user, as Get User returns them.
+export const JOHN: UserDirectoryData = fictionalDirectoryUser({
+  id: FICTIONAL_USER.data.id,
+  username: FICTIONAL_USER.data.username,
+  email: FICTIONAL_USER.data.email,
+  full_name: FICTIONAL_USER.data.full_name,
+  roles: [],
+  assignment_eligibility: "none",
+});
+export const ANA: UserDirectoryData = fictionalDirectoryUser();
+
+// Ana Garcia as a user reference, such as who revoked a key.
+const ANA_REFERENCE: UserReference = {
+  id: ANA.id,
+  username: ANA.username,
+  full_name: ANA.full_name,
+  active: ANA.active,
+  bot: ANA.bot,
+  avatar_url: ANA.avatar_url,
+};
+
+// A fictional API key, as the lists return it: ci.production, active,
+// never used, without an expiration, with the fields that a test sets.
+export function fictionalKey(fields: Partial<ApiKeyData> = {}): ApiKeyData {
+  return {
+    id: "00000000-0000-7000-8000-0000000000a1",
+    prefix: "stl_ak_fict1",
+    name: "ci.production",
+    status: "active",
+    created_at: "2099-10-09T14:05:09Z",
+    last_used_at: null,
+    expires_at: null,
+    revoked_at: null,
+    revoked_by: null,
+    ...fields,
+  };
+}
+
+// The keys of the tests, newest first, as Sentinel sorts them by default: an
+// active key, never used and without an expiration; an expired key, used
+// once; a key that Ana Garcia revoked; and a key that Sentinel revoked
+// without a user, as the CLI does.
+export const PRODUCTION = fictionalKey();
+export const STAGING = fictionalKey({
+  id: "00000000-0000-7000-8000-0000000000a2",
+  prefix: "stl_ak_fict2",
+  name: "ci.staging",
+  status: "expired",
+  created_at: "2099-10-08T09:00:00Z",
+  last_used_at: "2099-10-10T08:30:00Z",
+  expires_at: "2099-10-11T00:00:00Z",
+});
+export const LAPTOP = fictionalKey({
+  id: "00000000-0000-7000-8000-0000000000a3",
+  prefix: "stl_ak_fict3",
+  name: "laptop",
+  status: "revoked",
+  created_at: "2099-10-07T07:15:00Z",
+  last_used_at: "2099-10-08T18:45:00Z",
+  revoked_at: "2099-10-12T10:00:00Z",
+  revoked_by: ANA_REFERENCE,
+});
+export const SCANNER = fictionalKey({
+  id: "00000000-0000-7000-8000-0000000000a4",
+  prefix: "stl_ak_fict4",
+  name: "scanner",
+  status: "revoked",
+  created_at: "2099-10-06T06:00:00Z",
+  revoked_at: "2099-10-12T11:00:00Z",
+});
+export const EVERY_KEY = [PRODUCTION, STAGING, LAPTOP, SCANNER] as const;
+
+// The key that Create API Key creates, ci.production, as the lists return
+// it, and with the key itself, which Sentinel returns only in the response
+// of the creation; its prefix is the first 12 characters of the key. It is
+// built, rather than written whole, so that no scanner of secrets takes the
+// fictional key for one.
+export const SECRET = `stl_ak_${"fict5".padEnd(32, "0")}`;
+export const NEW_LISTED = fictionalKey({
+  id: "00000000-0000-7000-8000-0000000000b1",
+  prefix: SECRET.slice(0, 12),
+  created_at: "2099-10-13T09:00:00Z",
+});
+const NEW_KEY: CreatedApiKeyData = { ...NEW_LISTED, key: SECRET };
+
+// A page of a list of the keys: the keys, of a list of total keys.
+export function keysResponse(
+  keys: readonly object[],
+  { total = keys.length, page: pageNumber = 1, perPage = 20 } = {},
+): Response {
+  return jsonResponse(200, {
+    data: keys,
+    meta: { total, page: pageNumber, per_page: perPage },
+  });
+}
+
+// Create API Key's response.
+export function createdResponse(
+  created: CreatedApiKeyData = NEW_KEY,
+): Response {
+  const body: CreatedApiKeyResponse = { data: created };
+  return jsonResponse(201, body);
+}
+
+// The response of Revoke My API Key or Revoke API Key: the key, revoked by
+// the signed-in user.
+export function revokedResponse(key: ApiKeyData): Response {
+  return jsonResponse(200, { data: revokedBy(key, FICTIONAL_USER) });
+}
+
+// The key as a revocation by the user leaves it.
+export function revokedBy(
+  key: ApiKeyData,
+  user: CurrentUserResponse,
+): ApiKeyData {
+  return {
+    ...key,
+    status: "revoked",
+    revoked_at: "2099-10-13T12:00:00Z",
+    revoked_by: referenceOf(user),
+  };
+}
+
+let client: QueryClient;
+
+// Gives each test of the file that calls it at its top level a query client of
+// its own and the viewport of the tests, and restores after it what the test
+// changed.
+export function prepareEachTest() {
+  beforeEach(async () => {
+    client = createQueryClient();
+    // The delay between attempts is TanStack Query's; the tests remove it.
+    client.setDefaultOptions({
+      queries: { ...client.getDefaultOptions().queries, retryDelay: 0 },
+    });
+    await page.viewport(1280, 800);
+  });
+
+  afterEach(async () => {
+    // Before the responses go, so that the screen of the test reads nothing
+    // more.
+    await cleanup();
+    client.clear();
+    vi.restoreAllMocks();
+    focusManager.setFocused(undefined);
+    document.title = "Sentinel";
+    window.scrollTo(0, 0);
+    await page.viewport(414, 896);
+  });
+}
+
+export interface Stub {
+  // The signed-in user.
+  user: CurrentUserResponse;
+  // The response to Get User, given the identifier of the address.
+  person: (identifier: string) => Response | Promise<Response>;
+  // The response to List My API Keys, given its query.
+  mine: (query: URLSearchParams) => Response | Promise<Response>;
+  // The response to List All API Keys, given its query.
+  all: (query: URLSearchParams) => Response | Promise<Response>;
+  // The response to Create API Key, given its body.
+  create: (body: unknown) => Response | Promise<Response>;
+  // The response to Revoke My API Key or to Revoke API Key, given its path.
+  revoke: (path: string) => Response | Promise<Response>;
+}
+
+// Get User's answer: John Doe and Ana Garcia by their usernames and ids, and
+// 404 USER_NOT_FOUND for every other user.
+function directoryEntry(identifier: string): Response {
+  const user = [JOHN, ANA].find(
+    (each) => each.username === identifier || each.id === identifier,
+  );
+  return user === undefined
+    ? errorResponse(404, "USER_NOT_FOUND")
+    : jsonResponse(200, { data: user });
+}
+
+// Answers the read of the signed-in user, by default John Doe without a
+// capability, Get User, the reads of the keys, by default with every key of
+// the tests, and their changes, as the test sets them, and returns the stub,
+// which a test can change, and the spy, whose calls name the requests.
+export function stubKeys(fields: Partial<Stub> = {}) {
+  const stub: Stub = {
+    user: FICTIONAL_USER,
+    person: directoryEntry,
+    mine: () => keysResponse(EVERY_KEY),
+    all: () => keysResponse(EVERY_KEY),
+    create: () => createdResponse(),
+    revoke: () => revokedResponse(PRODUCTION),
+    ...fields,
+  };
+  const spy = stubApi((request) => {
+    if (request.path === ME) {
+      return jsonResponse(200, stub.user);
+    }
+    if (request.path.startsWith(USERS)) {
+      return stub.person(decodeURIComponent(request.path.slice(USERS.length)));
+    }
+    if (request.path === MY_KEYS && request.method === "POST") {
+      return stub.create(request.body);
+    }
+    if (request.path === MY_KEYS) {
+      return stub.mine(request.query);
+    }
+    if (request.path === ALL_KEYS) {
+      return stub.all(request.query);
+    }
+    if (
+      (request.path.startsWith(`${MY_KEYS}/`) ||
+        request.path.startsWith(`${ALL_KEYS}/`)) &&
+      request.method === "POST"
+    ) {
+      return stub.revoke(request.path);
+    }
+    return errorResponse(404, "RESOURCE_NOT_FOUND");
+  });
+  return { stub, spy };
+}
+
+// Answers both reads of the keys with the keys whose status the status
+// filter of the read names, all without one, and a revocation of a key with
+// that key revoked by the signed-in user, which the reads then return so.
+export function stubKeyring(
+  keys: readonly ApiKeyData[],
+  fields: Partial<Stub> = {},
+) {
+  let current = [...keys];
+  const list = (query: URLSearchParams) => {
+    const status = query.get("status");
+    return keysResponse(
+      status === null
+        ? current
+        : current.filter((key) => key.status === status),
+    );
+  };
+  const stubbed = stubKeys({ mine: list, all: list, ...fields });
+  if (fields.revoke === undefined) {
+    stubbed.stub.revoke = (path) => {
+      const id = path.split("/").at(-2);
+      const key = current.find((each) => each.id === id);
+      if (key === undefined) {
+        return errorResponse(404, "AUTH_API_KEY_NOT_FOUND");
+      }
+      const revoked = revokedBy(key, stubbed.stub.user);
+      current = current.map((each) => (each.id === id ? revoked : each));
+      return jsonResponse(200, { data: revoked });
+    };
+  }
+  return stubbed;
+}
+
+export async function renderApp(path: string) {
+  const router = createAppRouter({
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  const screen = await render(<App router={router} queryClient={client} />);
+  return { router, screen };
+}
+
+export type Screen = Awaited<ReturnType<typeof renderApp>>["screen"];
+type Router = Awaited<ReturnType<typeof renderApp>>["router"];
+
+export function heading(screen: Screen, name: string) {
+  return screen.getByRole("heading", { level: 1, name, exact: true });
+}
+
+export function panelOf(screen: Screen) {
+  return screen.getByRole("tabpanel", { name: "API keys" });
+}
+
+export function tableOf(screen: Screen) {
+  return panelOf(screen).getByRole("grid", { name: "API keys" });
+}
+
+// The texts with which the tab ends a read of the keys without rows: its
+// empty states and the refusal of the read.
+const SETTLED_WITHOUT_ROWS =
+  /No API keys\.|No API keys match the filters\.|There are no API keys on this page\.|You don't have permission to do this\./;
+
+// Whether the tab shows the outcome of the read of the keys: rows, an empty
+// state, or the refusal.
+function settled(screen: Screen): boolean {
+  const panel = panelOf(screen).query();
+  return (
+    panel !== null &&
+    (rowsOf(screen).length > 0 ||
+      SETTLED_WITHOUT_ROWS.test(panel.textContent ?? ""))
+  );
+}
+
+// Renders the tab and waits until it shows the outcome of the read of the
+// keys.
+export async function renderTab(path = OWN_PATH) {
+  const rendered = await renderApp(path);
+  await expect.element(panelOf(rendered.screen)).toBeVisible();
+  await expect.poll(() => settled(rendered.screen)).toBe(true);
+  return rendered;
+}
+
+// The text of a node as assistive technologies read it: without what it
+// hides from them, with a space around each element that is not inline.
+function textOf(node: Node): string {
+  if (node instanceof Text) {
+    return node.data;
+  }
+  if (
+    !(node instanceof Element) ||
+    node.getAttribute("aria-hidden") === "true"
+  ) {
+    return "";
+  }
+  const text = [...node.childNodes].map(textOf).join("");
+  return getComputedStyle(node).display === "inline" ? text : ` ${text} `;
+}
+
+// The text of an element as assistive technologies read it, with its spaces
+// collapsed, as a line shows them.
+export function readText(element: Element): string {
+  return textOf(element).replace(/\s+/g, " ").trim();
+}
+
+// The rows of the table, other than its header row, in their order.
+export function rowsOf(screen: Screen): Element[] {
+  const table = tableOf(screen).query();
+  return table === null
+    ? []
+    : page.elementLocator(table).getByRole("row").elements().slice(1);
+}
+
+// The cells of each row of the table, in their order, as assistive
+// technologies read them.
+export function cellsOf(screen: Screen): string[][] {
+  return rowsOf(screen).map((row) =>
+    [...row.querySelectorAll('[role="rowheader"], [role="gridcell"]')].map(
+      readText,
+    ),
+  );
+}
+
+// The name of each row of the table: the name of its key and its prefix.
+export function namesOf(screen: Screen): string[] {
+  return cellsOf(screen).map((cells) => cells[0] ?? "");
+}
+
+// The name of the row of a key.
+export function nameOf(key: ApiKeyData): string {
+  return `${key.name} ${key.prefix}`;
+}
+
+// The row of a key, by its name.
+export function rowOf(screen: Screen, key: ApiKeyData): Locator {
+  return tableOf(screen)
+    .getByRole("row")
+    .filter({ has: page.getByText(key.name, { exact: true }) });
+}
+
+export function revokeOf(screen: Screen, key: ApiKeyData): Locator {
+  return panelOf(screen).getByRole("button", {
+    name: `Revoke API key ${key.name}`,
+    exact: true,
+  });
+}
+
+// Create API key of the toolbar.
+export function createButton(screen: Screen): Locator {
+  return panelOf(screen)
+    .getByRole("button", { name: "Create API key", exact: true })
+    .first();
+}
+
+export function confirmationOf(screen: Screen, key: ApiKeyData): Locator {
+  return screen.getByRole("dialog", {
+    name: `Revoke API key ${key.name}?`,
+    exact: true,
+  });
+}
+
+// Opens the confirmation of Revoke of a key and confirms it.
+export async function revokeKey(screen: Screen, key: ApiKeyData) {
+  await revokeOf(screen, key).click();
+  const confirmation = confirmationOf(screen, key);
+  await expect
+    .element(confirmation.getByRole("button", { name: "Cancel" }))
+    .toHaveFocus();
+  await confirmation
+    .getByRole("button", { name: "Revoke API key", exact: true })
+    .click();
+  return confirmation;
+}
+
+export function createDialog(screen: Screen): Locator {
+  return screen.getByRole("dialog", { name: "Create API key", exact: true });
+}
+
+export function nameField(dialog: Locator): Locator {
+  return dialog.getByRole("textbox", { name: "Name", exact: true });
+}
+
+// Opens Create API key from the toolbar and waits until Name has the focus.
+export async function openCreate(screen: Screen) {
+  await createButton(screen).click();
+  const dialog = createDialog(screen);
+  await expect.element(nameField(dialog)).toHaveFocus();
+  return dialog;
+}
+
+// The query strings of the reads of the keys of the path, in their order.
+export function keyReads(
+  spy: ReturnType<typeof stubApi>,
+  path: string,
+): string[] {
+  return spy.mock.calls
+    .filter(
+      ([input, init]) =>
+        urlOf(input).pathname === path && (init?.method ?? "GET") === "GET",
+    )
+    .map(([input]) => urlOf(input).search.replace(/^\?/, ""));
+}
+
+// The query of a read of the keys with the default page, size, and sorting,
+// after the parameters that come first.
+export function readOf(first = "", owner?: string): string {
+  return [
+    first,
+    "page=1&per_page=20&sort_by=created_at&sort_order=desc",
+    owner === undefined ? "" : `owner=${owner}`,
+  ]
+    .filter((part) => part !== "")
+    .join("&");
+}
+
+// The paths of the requests of the spy with the method.
+export function pathsWith(
+  spy: ReturnType<typeof stubApi>,
+  method: string,
+): string[] {
+  return spy.mock.calls
+    .filter(([, init]) => (init?.method ?? "GET") === method)
+    .map(([input]) => urlOf(input).pathname);
+}
+
+// The bodies of the requests of the spy with the method to the path.
+export function bodiesTo(
+  spy: ReturnType<typeof stubApi>,
+  method: string,
+  path: string,
+): unknown[] {
+  return spy.mock.calls
+    .filter(
+      ([input, init]) =>
+        init?.method === method && urlOf(input).pathname === path,
+    )
+    .map(([, init]) =>
+      typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+    );
+}
+
+// What the announcer of the page holds (src/test-announcements.ts).
+export function announcementsOf(): string[] {
+  return announcements();
+}
+
+// A response that the test gives when it chooses.
+export function later() {
+  let resolve!: (response: Response) => void;
+  const promise = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+// The tab returns to the foreground after being hidden, once no read is in
+// progress: a return during a read joins it rather than reading again
+// (TanStack Query's Query.onFocus), so the reads that a test expects after
+// the return do not depend on when the reads before it end.
+export async function returnToForeground() {
+  await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+}
+
+// Waits until the error at the top of a dialog holds the focus, which it
+// takes once it has shown, in a render after the response.
+export async function expectFocusOnError(error: Locator) {
+  await expect
+    .poll(() =>
+      error.element().closest("[tabindex]")?.contains(document.activeElement),
+    )
+    .toBe(true);
+}
+
+// Presses a button from the keyboard, which keeps the focus on it.
+export async function press(button: Locator) {
+  button.element().focus();
+  await userEvent.keyboard("{Enter}");
+}
+
+// The color behind an element: the background of the nearest element, itself
+// or one that contains it, that has one.
+export function backgroundBehind(element: Element): string {
+  for (
+    let current: Element | null = element;
+    current;
+    current = current.parentElement
+  ) {
+    const background = getComputedStyle(current).backgroundColor;
+    if (background !== "rgba(0, 0, 0, 0)") {
+      return background;
+    }
+  }
+  return "transparent";
+}
+
+// The element that holds the focus.
+export function focused(): Element | null {
+  return document.activeElement;
+}
+
+// Waits until the browser has rendered more frames than the tab waits at
+// most for a row to leave the table before it moves the focus, after which
+// the focus has settled.
+export async function frames() {
+  for (let frame = 0; frame < 15; frame += 1) {
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+  }
+}
+
+// Waits until the element has the focus, and checks that it keeps it once the
+// table has settled, as React Aria's table moves the focus itself.
+export async function expectFocusSettledOn(locator: Locator) {
+  await expect.element(locator).toHaveFocus();
+  await frames();
+  expect(focused()).toBe(locator.element());
+}
+
+// The main content, where the message area and the tab show what they say.
+export function mainContent(screen: Screen) {
+  return screen.getByRole("main");
+}
+
+// A message of the message area, by its words, such as "API key
+// ci.production revoked." (src/components/message-area.tsx).
+export function areaMessage(screen: Screen, words: string): Locator {
+  return screen
+    .getByRole("region", { name: "Messages", exact: true })
+    .getByRole("group", { name: words, exact: true });
+}
+
+// Leaves the tab for the Overview of the same user while a change is in
+// progress.
+export async function leaveForOverview(router: Router, screen: Screen) {
+  await router.navigate({
+    to: "/users/$username",
+    params: { username: "jdoe" },
+  });
+  await expect
+    .element(screen.getByRole("tabpanel", { name: "Overview" }))
+    .toBeVisible();
+}
