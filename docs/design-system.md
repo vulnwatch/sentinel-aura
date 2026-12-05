@@ -1387,19 +1387,17 @@ rather than on a record, such as their actions on Tickets on their own page
   starts with its verb, with a capital letter, such as "Set fictional-zlib ·
   fles-16.0 from Analysis to Affected". An event of a type that the pinned
   contract does not list shows its type alone, as received. Within a day,
-  the consecutive events of one record form a group under a heading one
-  level below the heading of the day, which names the record: its
-  identifier as a link at weight 500 in `text-14`, followed by its marks,
-  such as the lock of a confidential Ticket (Confidential Tickets), and then
-  by a value that helps to recognize it, such as the CVE ID of a Ticket, in
-  `text-13`, `fg-muted`, 8 px later. The heading stands at the start of the
-  timeline, as the heading of the day does, 4 px below the heading of the
-  day or 12 px below the events of the group before, and its events follow
-  4 px below it, the vertical line joining the markers of the group. A
-  record whose events of the day have events of other records between them
-  shows a group for each run of its events, so that the events keep their
-  order; the first group of a page shows its heading, also when the page
-  before ends with events of the same record.
+  each run of consecutive events of one record on the page forms a group,
+  so that the events keep their order, under a heading one level below the
+  heading of the day, which names the record: its identifier as a link at
+  weight 500 in `text-14`, followed by its marks, such as the lock of a
+  confidential Ticket (Confidential Tickets), and then by a value that helps
+  to recognize it, such as the CVE ID of a Ticket, in `text-13`, `fg-muted`,
+  8 px later, or by nothing where the record has none. The heading stands at
+  the start of the timeline, as the heading of the day does, 4 px below the
+  heading of the day or 12 px below the events of the group before, and its
+  events follow 4 px below it, the vertical line joining the markers of the
+  group.
 - Above the timeline, the toolbar of a list without views: the search field,
   Filters, and Clear filters, at the end of its line, as they are in a list;
   below it, the pagination of a list (Lists). The loading indicator, an
@@ -2098,19 +2096,18 @@ the preview of a user, and the roles of a user.
   is in `link` at weight 500, also for an inactive user, whose label and gray
   avatar show the state.
 - **Heading of the page of a user:** the heading row of the page
-  (`docs/screen-map.md`, Areas and Screens), at least 64 px high: the
-  avatar at the large size and, 12 px after it, three lines centered on it:
-  the display name, the level-one heading in `text-20`, weight 600 (Main
-  Content), in `fg-muted` for an inactive user, followed by its labels;
-  below them `@` and the username in `text-14`, `fg-muted`, at weight 400,
-  followed, after a middle dot that assistive technologies do not read, by
-  the email of the user in the same style, as text, not a link
-  (`docs/behaviors.md`, Links to Other Sites), which moves below the
-  username where the line is too narrow; and, 4 px below, the roles of the
-  user (Roles). The name, the username, and the email wrap instead of ending
-  with an ellipsis, the email at any character. The user neither is a link
-  nor shows a preview there (`docs/behaviors.md`, Representation of a User,
-  Link to the user).
+  (`docs/screen-map.md`, Areas and Screens), at least 72 px high, the height
+  of its three lines: the avatar at the large size and, 12 px after it, three
+  lines centered on it: the display name, the level-one heading in `text-20`,
+  weight 600 (Main Content), in `fg-muted` for an inactive user, followed by
+  its labels; below them `@` and the username in `text-14`, `fg-muted`, at
+  weight 400, followed 12 px later by the email of the user in the same style,
+  as text, not a link (`docs/behaviors.md`, Links to Other Sites), which moves
+  below the username where the line is too narrow; and, 4 px below, the roles
+  of the user (Roles). The name, the username, and the email wrap instead of
+  ending with an ellipsis, the email at any character. The user neither is a
+  link nor shows a preview there (`docs/behaviors.md`, Representation of a
+  User, Link to the user).
 - **Preview of a user:** a popover with the width, padding, type, and
   placement of the popover of a name (Menus, Popovers, and Tooltips),
   without its title, and named by the display name: the avatar at the large
@@ -2139,8 +2136,9 @@ the preview of a user, and the roles of a user.
   (`docs/behaviors.md`, Unknown Values), and "No roles" in `fg-muted`
   (`docs/behaviors.md`, Representation of a User, Roles). Where no term names
   them, as in the preview of a user and the heading of the page of a user,
-  assistive technologies read their list as "Roles". They show below the name of the user, never beside it, so that they
-  are not taken for Inactive and Bot.
+  assistive technologies read their list as "Roles". They show below the
+  name of the user, never beside it, so that they are not taken for
+  Inactive and Bot.
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the

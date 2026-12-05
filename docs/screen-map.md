@@ -125,7 +125,7 @@ Coexistence):
 
 ### Every User
 
-Every user sees their own profile, reviews their own actions on Tickets,
+Every user sees how others see them, reviews their own actions on Tickets,
 manages their own API keys, and reviews the identity events of their own
 account, on their own page. Every user also learns who another user whom a
 screen shows is, such as the assignee of a Ticket or a maintainer of one of
@@ -174,28 +174,28 @@ under the path of the screen, and its screen document records it.
   signed-in user (Sentinel `docs/features/packages/maintainer.md`, API
   Endpoints), and a user who maintains no package with work sees its lists
   empty.
-- The page of a user, User, shows every user the directory entry of the
-  user in its heading, as Sentinel's directory entry of a user is open to
-  every user, while the complete profile of a user, its administration, and
-  the API keys and identity events of another user need `manage_users`
-  (Sentinel `docs/features/identity/user-management.md`, Access Level
-  Requirements; Sentinel `docs/features/identity/api-key-management.md`, List
-  All API Keys; Sentinel `docs/features/identity/identity-audit-log.md`, List
-  Identity Audit Events). The administration of a user is therefore part of
-  their page rather than of Administration: the same page shows a user to
-  every user, and the tabs and the actions to the users who can use them.
-  The tabs show in the order of Areas and Screens, each to whom it concerns:
-  Activity to the user alone, also when another user holds `manage_users`,
-  since Sentinel lists the actions of a user on Tickets only to that user
-  (Sentinel `docs/features/tickets/ticket-audit-log.md`, List My Ticket
-  Events); Profile, with the actions of the administration of the user, to a
-  user who holds `manage_users` (Sentinel
-  `docs/features/identity/user-management.md`, Get User (Admin)); and API
-  keys and Identity audit log to the user and to a user who holds
-  `manage_users`. An administrator lists and revokes the API keys of another
-  user but creates none, since Sentinel creates an API key only for the user
-  who requests it (Sentinel `docs/features/identity/api-key-management.md`,
-  Create API Key).
+- The page of a user, User, shows every user the directory entry of the user
+  in its heading, as Sentinel's directory entry of a user is open to every
+  user, while the complete profile of a user, its administration, and the API
+  keys and identity events of another user need `manage_users` (Sentinel
+  `docs/features/identity/user-management.md`, Access Level Requirements;
+  Sentinel `docs/features/identity/api-key-management.md`, List All API Keys;
+  Sentinel `docs/features/identity/identity-audit-log.md`, List Identity Audit
+  Events). The administration of a user is therefore part of their page rather
+  than of Administration: the same page shows a user to every user, and the
+  tabs and the actions to the users who can use them. The tabs show in the
+  order of Areas and Screens, each to whom it concerns: Activity to the user
+  alone, also when another user holds `manage_users`, since Sentinel lists the
+  actions of a user on Tickets only to that user (Sentinel
+  `docs/features/tickets/ticket-audit-log.md`, List My Ticket Events); Profile
+  to a user who holds `manage_users` (Sentinel
+  `docs/features/identity/user-management.md`, Get User (Admin)), who also
+  sees the actions of the administration of the user in the heading of the
+  page; and API keys and Identity audit log to the user and to a user who
+  holds `manage_users`. An administrator lists and revokes the API keys of
+  another user but creates none, since Sentinel creates an API key only for
+  the user who requests it (Sentinel
+  `docs/features/identity/api-key-management.md`, Create API Key).
 - The path of the user, `/users/{username}`, has no content of its own: it
   leads to the first tab that the signed-in user is shown, in place of
   itself in the browser history (Browser History), so that a user lands on
@@ -203,8 +203,6 @@ under the path of the screen, and its screen document records it.
   administrator on the Profile of another user. A user who is shown no tab,
   such as a user without `manage_users` on the page of another user, sees
   the heading of the page alone, which holds what every user sees of a user.
-  A tab that is not built yet is not shown, and the path of the user leads
-  past it.
 - The path of Activity of another user leads to the path of the user, in
   place of itself in the browser history (Browser History), as a view of the
   Ticket list that the user is not shown leads to its All view (Ticket List
@@ -385,19 +383,19 @@ same Ticket.
   filter, or a page of a list, is in its URL (`docs/conventions.md`, Routes),
   so that back, reload, a bookmark, and a shared link show it again.
 - A navigation away from an address to which back must not return replaces
-  that address in the browser history instead of adding an entry, so that
-  back never leads to an address that only leads away again. These
-  navigations are Sign in in place of a screen that needs a session or of the
-  screen from which the user signed out; the saved URL or the landing in place
-  of Sign in; the landing in place of `/`; the landing of another user who
-  signed in; the Ticket of a CVE in place of the address of the CVE (Contract
-  URLs); the page of the signed-in user in place of `/users/me`, the address
-  of a user with their username in place of another that leads to them, the
-  first tab of the page of a user in place of the path of the user, and the
-  path of the user in place of Activity of another user (Areas and Screens;
-  Contract URLs); and a screen's default in place of a search parameter that it does
-  not accept or that names that default, or its own form of a value in place
-  of another form (`docs/behaviors.md`, Session; Invalid Search Parameters).
+  that address in the browser history instead of adding an entry, so that back
+  never leads to an address that only leads away again. These navigations are
+  Sign in in place of a screen that needs a session or of the screen from
+  which the user signed out; the saved URL or the landing in place of Sign in;
+  the landing in place of `/`; the landing of another user who signed in; the
+  Ticket of a CVE in place of the address of the CVE (Contract URLs); the page
+  of the signed-in user in place of `/users/me`, the address of a user with
+  their username in place of another that leads to them, the first tab of the
+  page of a user in place of the path of the user, and the path of the user in
+  place of Activity of another user (Areas and Screens; Contract URLs); and a
+  screen's default in place of a search parameter that it does not accept or
+  that names that default, or its own form of a value in place of another form
+  (`docs/behaviors.md`, Session; Invalid Search Parameters).
 
 ### Search
 
@@ -716,22 +714,22 @@ below only summarizes them.
 
 ### Capabilities of the Signed-in User
 
-The UI reads the capabilities and the assignment eligibility of the
-signed-in user from Get Current User (Sentinel
+The UI reads the capabilities and the assignment eligibility of the signed-in
+user from Get Current User (Sentinel
 `docs/features/identity/authentication.md`, Get Current User): the
-capabilities are the source of every element that depends on a capability,
-and the assignment eligibility of every element that depends on whether the
-user can be the assignee of a Ticket (Principles). Sentinel resolves the
+capabilities are the source of every element that depends on a capability, and
+the assignment eligibility of every element that depends on whether the user
+can be the assignee of a Ticket (Principles). Sentinel resolves the
 capabilities from the roles with the union rule of its role definitions, and
 the assignment eligibility from the roles, the active status, and the bot
 marker with its rule of who can be an assignee, so the UI derives neither,
 which would copy those definitions and that rule (Sentinel
-`docs/features/identity/rbac.md`, Assignment Eligibility Wire Format). The
-UI reads the signed-in user again during a session as `docs/behaviors.md`
-(The Signed-in User) defines, so that a change of the user's roles or bot
-marker reaches an open tab. The tabs of the page of a user whose reads need
-`manage_users`, Profile and the API keys of another user (Areas and
-Screens), read again when a read of the signed-in user changes
+`docs/features/identity/rbac.md`, Assignment Eligibility Wire Format). The UI
+reads the signed-in user again during a session as `docs/behaviors.md` (The
+Signed-in User) defines, so that a change of the user's roles or bot marker
+reaches an open tab. The tabs of the page of a user whose reads need
+`manage_users`, Profile and the API keys and the Identity audit log of another
+user (Areas and Screens), read again when a read of the signed-in user changes
 `manage_users` (`docs/behaviors.md`, Loading), and the tabs that the page
 shows follow the new capabilities.
 

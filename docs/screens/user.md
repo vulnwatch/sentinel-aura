@@ -71,13 +71,18 @@ Screens) states:
   username is the first read of the page at its new address: the page names
   the kind of screen, User, until it arrives, and its failure replaces the
   page (States).
-- Once the user has arrived, the path of the user leads to the path of the
-  first tab that the signed-in user is shown (Access), with the user's
-  username and without its search parameters and anchor, which belong to no
-  tab, in place of itself in the browser history (`docs/screen-map.md`,
-  Areas and Screens; Browser History). The page stays the same screen, so
-  the focus stays where it is, as after an address in another form. Where
-  the signed-in user is shown no tab, the path of the user shows the heading
+- The path of the user leads to the path of the first tab that the
+  signed-in user is shown (Access), with the same address, search
+  parameters, and anchor, in place of itself in the browser history, as
+  `/users/me` leads to the page (`docs/screen-map.md`, Areas and Screens;
+  Contract URLs; Browser History). It does so at once, since the tabs are
+  known before the user arrives (Content), and whenever the signed-in user
+  comes to be shown a tab, such as after a read of the signed-in user that
+  gives them `manage_users`. The tab then leads to the address with the
+  username, and removes the search parameters that it does not accept, as
+  at any of its addresses. The page stays the same screen, so the focus
+  stays where it is, as after an address in another form. Where the
+  signed-in user is shown no tab, the path of the user shows the heading
   alone and accepts no search parameter: it removes every one from its URL,
   in place of the URL in the browser history, and keeps its anchor
   (`docs/behaviors.md`, Invalid Search Parameters).
@@ -120,12 +125,8 @@ Accessibility, Focus after a navigation).
 
 **Heading row**: the user as the heading of the page of a user
 (`docs/design-system.md`, Representation of a User), the display name as
-the level-one heading, followed by its labels; below it the username and
-the email, `email`, as text, not a link, since only a web address becomes a
-link (`docs/behaviors.md`, Links to Other Sites); and below them the roles,
-`roles`, as the roles of a user show (`docs/behaviors.md`, Representation
-of a User, Roles): Admin, Vulnerability analyst, Restricted analyst
-(Sentinel `docs/features/identity/rbac.md`, Predefined Roles). The
+the level-one heading, with the email, `email`, and the roles, `roles`, of
+the entry (`docs/behaviors.md`, Representation of a User, Roles). The
 assignment eligibility of the entry does not show. Until the user arrives,
 the row shows the heading "User" alone, without the avatar or its place,
 and keeps its height, so that the tabs do not move.
@@ -134,9 +135,8 @@ and keeps its height, so that the tabs do not move.
 row: API keys where it shows (Access). Which tabs show on the signed-in
 user's own page is known before the user arrives, from the address, which
 names the user by the username or the id of the signed-in user, so that the
-tabs show at once (`docs/behaviors.md`, Loading); at the path of the user,
-the first of them shows as selected until the page leads to its path
-(Navigation). Without a tab to show, the page has no row of tabs.
+tabs show at once (`docs/behaviors.md`, Loading). Without a tab to show,
+the page has no row of tabs.
 
 ### API keys
 
@@ -220,17 +220,17 @@ navigation).
     (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
     Rule). It sends the name as typed, which Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
-    Dates and Times, Input), whose calendar enables the days from today to
-    the last day that a date field takes, since Sentinel states no latest
+    Dates and Times, Input), whose calendar enables the days from today to the
+    last day that a date field takes, since Sentinel states no latest
     expiration (same section; Sentinel
     `docs/features/identity/api-key-management.md`, Expiration), described
     such as "Without one, the key never expires. In your time zone, Central
     European Standard Time.", with the time zone of the browser, and, once
     complete, with the same instant in UTC. Before sending, it needs every
-    part of a date and time, with the message of a field with only some of
-    its parts (same section), an instant in the future, "Enter a date and
-    time in the future.", and a day up to that last day, "Enter a date and
-    time up to 30 Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
+    part of a date and time, with the message of a field with only some of its
+    parts (same section), an instant in the future, "Enter a date and time in
+    the future.", and a day up to that last day, "Enter a date and time up to
+    30 Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
     (Sentinel `docs/features/identity/api-key-management.md`, Expiration).
   - Cancel and Create API key, a primary button. With a name typed or an
     expiration changed, Cancel, Escape, and every navigation of the UI ask
@@ -344,4 +344,3 @@ Presentation by Status).
 - Sentinel `docs/api-spec.md` — User Identifier Resolution; User References
   in Responses; Pagination; Nullable Sort Field Ordering
 - Sentinel `docs/conventions.md` — Username Format
-- Sentinel `docs/features/identity/rbac.md` — Predefined Roles

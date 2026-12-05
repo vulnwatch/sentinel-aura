@@ -541,8 +541,7 @@ actor of a recorded action (Representation of a User) are exceptions.
   its group, preceded by the English name of the day of the week, as
   `Friday, 9 Oct 2026`, and each record its time alone, as `14:05`. The day
   of the week helps a user find a day that they remember by it, such as
-  last Tuesday, and stays true in a screenshot or a report read later,
-  unlike "Yesterday".
+  last Tuesday, where "Yesterday" would be a relative time (below).
 - Times are absolute, never relative such as "3 hours ago": deadlines, audit
   logs, and fetcher runs are compared and shared, and a relative time is wrong
   in a screenshot or a report read later. The days that remain to a deadline
