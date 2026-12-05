@@ -775,6 +775,10 @@ describe("the events", () => {
       .element(panelOf(screen).getByRole("progressbar", { name: "Updating" }))
       .toBeVisible();
     expect(sentencesOf(screen)).toEqual([SET_TRACK]);
+    // Nothing is announced while the timeline still shows the events of the
+    // search before.
+    await nextFrames();
+    expect(announcements()).toEqual([]);
 
     pending.resolve(
       eventPage(
@@ -1314,9 +1318,12 @@ describe("the announcements", () => {
   ])(
     "say %s that the timeline shows after a change, and leave the focus where it was",
     async (_, response, announcement) => {
+      // Two events as the tab opens, which no case announces, so that the
+      // words of the state with which the tab opened do not pass for those
+      // of the state after the change.
       stubActivity({
         events: (query) =>
-          query.has("search") ? response.clone() : eventPage(eventsOf({})),
+          query.has("search") ? response.clone() : eventPage(eventsOf({}, {})),
       });
       const { router, screen } = await renderEvents();
       const tab = screen.getByRole("tab", { name: "Activity" });
