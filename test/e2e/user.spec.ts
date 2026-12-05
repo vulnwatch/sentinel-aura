@@ -612,6 +612,7 @@ test.describe("API keys", () => {
 
       await expect(row.getByRole("gridcell").first()).toHaveText("Revoked");
       await expect(row.getByText("John Doe")).toBeVisible();
+      await expectAccessible(page);
 
       // The identity events of the key, on the same page.
       await page.getByRole("tab", { name: "Identity audit log" }).click();
@@ -714,6 +715,7 @@ test.describe("Identity audit log", () => {
         .filter({ hasText: "No events match the filters." }),
     ).toBeVisible();
     await expectAccessible(page);
+    await expectScreenshot(page, "user-identity-audit-log-no-match.png");
 
     await identityAuditLog(page)
       .getByRole("button", { name: "Clear filters" })
@@ -753,6 +755,7 @@ test.describe("Identity audit log", () => {
       identityEvent(page, "John Doe added the role Vulnerability analyst"),
     ).toBeVisible();
     await expectScreenshot(page, "user-identity-audit-log-other.png");
+    await expectAccessible(page);
 
     await page.goto("/users/jdoe/identity-audit-log");
 
@@ -775,6 +778,7 @@ test.describe("Identity audit log", () => {
       identityAuditLog(page).getByText("You don't have permission to do this."),
     ).toBeVisible();
     await expect(identityAuditLog(page).getByRole("listitem")).toHaveCount(0);
+    await expectScreenshot(page, "user-identity-audit-log-no-access.png");
   });
 });
 
