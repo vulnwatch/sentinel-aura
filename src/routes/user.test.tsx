@@ -402,8 +402,12 @@ describe("the signed-in user's own page", () => {
 
       await expect.poll(() => router.state.location.href).toBe(href);
       expect(router.history.length).toBe(1);
-      // Never Get User with me, whose read would be that of the signed-in
-      // user.
+      // Never Get User with me, whose path is that of Get Current User: the
+      // session reads the signed-in user once, and the page reads no user but
+      // the signed-in user, by the username.
+      expect(
+        spy.mock.calls.filter(([input]) => urlOf(input).pathname === ME),
+      ).toHaveLength(1);
       expect(userReads(spy).filter((user) => user !== "jdoe")).toEqual([]);
     },
   );
@@ -639,22 +643,37 @@ describe("the heading row", () => {
 });
 
 describe("the tabs", () => {
-  test.each([
-    ["the username", "/users/jdoe/activity"],
-    ["the id", `/users/${JOHN_ID}/activity`],
+  test.each<[string, string, CurrentUserResponse]>([
+    [
+      "the username of the address, to a user without manage_users",
+      "/users/jdoe/activity",
+      FICTIONAL_USER,
+    ],
+    [
+      "the id of the address, to a user without manage_users",
+      `/users/${JOHN_ID}/activity`,
+      FICTIONAL_USER,
+    ],
+    [
+      "the username of the address, to a user who holds manage_users",
+      "/users/jdoe/activity",
+      ADMIN,
+    ],
   ])(
-    "show Activity and API keys on the signed-in user's own page at once, named by %s of the address before the user arrives",
-    async (_, path) => {
+    "show Activity and API keys at once, before the user arrives, on the signed-in user's own page named by %s",
+    async (_, path, me) => {
       // John Doe arrives once the test lets him, by his username and by his
       // id, as the page reads him again by the username after the id.
       let arrive!: () => void;
       const arrived = new Promise<void>((done) => {
         arrive = done;
       });
-      stubUser((identifier) =>
-        identifier === "jdoe" || identifier === JOHN_ID
-          ? arrived.then(() => userResponse(JOHN))
-          : errorResponse(404, "USER_NOT_FOUND"),
+      stubUser(
+        (identifier) =>
+          identifier === "jdoe" || identifier === JOHN_ID
+            ? arrived.then(() => userResponse(JOHN))
+            : errorResponse(404, "USER_NOT_FOUND"),
+        me,
       );
 
       const { router, screen } = await renderApp(path);

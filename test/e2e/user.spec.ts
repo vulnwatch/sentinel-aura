@@ -64,18 +64,25 @@ async function typeDate(page: Page, field: Locator, digits: string) {
   await page.keyboard.type(digits);
 }
 
-// Today in the browser, as the digits that a date field takes, its day, its
-// month, and its year, and as a date of the URL.
-async function todayOf(page: Page) {
+// A day in the browser, today or the given number of days before it, as the
+// digits that a date field takes, its day, its month, and its year, and as a
+// date of the URL.
+async function dayOf(page: Page, daysBefore = 0) {
   const [day, month, year] = await page.evaluate(
-    (): [string, string, string] => {
+    (before): [string, string, string] => {
       const now = new Date();
+      const date = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - before,
+      );
       return [
-        String(now.getDate()).padStart(2, "0"),
-        String(now.getMonth() + 1).padStart(2, "0"),
-        String(now.getFullYear()),
+        String(date.getDate()).padStart(2, "0"),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getFullYear()),
       ];
     },
+    daysBefore,
   );
   return { digits: `${day}${month}${year}`, date: `${year}-${month}-${day}` };
 }
@@ -139,7 +146,10 @@ test.describe("Activity", () => {
     await signIn(page, "asmith");
     await page.goto("/users/asmith/activity");
     await expect(activity(page).getByRole("listitem").first()).toBeVisible();
-    const { digits, date } = await todayOf(page);
+    // Yesterday, then today: their period holds the day of the load, even
+    // when local midnight has passed since it.
+    const yesterday = await dayOf(page, 1);
+    const today = await dayOf(page);
 
     await page.getByRole("button", { name: "Filters" }).click();
     const filters = page.getByRole("dialog", { name: "Filters" });
@@ -168,15 +178,15 @@ test.describe("Activity", () => {
     ).toHaveCount(0);
     await expectAccessible(page);
 
-    // Today, the day of the load, from its first to its last day.
+    // The period from yesterday to today.
     const from = filters.getByRole("group", { name: "From" });
     const to = filters.getByRole("group", { name: "To" });
-    await typeDate(page, from, digits);
-    await typeDate(page, to, digits);
+    await typeDate(page, from, yesterday.digits);
+    await typeDate(page, to, today.digits);
     await page.keyboard.press("Enter");
 
     await expect(page).toHaveURL(
-      `/users/asmith/activity?kind=confidentiality&from=${date}&to=${date}`,
+      `/users/asmith/activity?kind=confidentiality&from=${yesterday.date}&to=${today.date}`,
     );
     await expect(
       page.getByRole("button", { name: "Filters 2 applied" }),
@@ -343,6 +353,7 @@ test("leads from /users/me and its tabs to the signed-in user's own page", async
     activity(page).getByText("No events.", { exact: true }),
   ).toBeVisible();
   await expectAccessible(page);
+  await expectScreenshot(page, "user-activity-empty.png");
 
   await page.goto("/users/ME/api-keys");
 

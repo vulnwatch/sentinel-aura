@@ -159,9 +159,11 @@ function resultText(
 
 // The Ticket of an event, under whose heading its consecutive events of a day
 // stand: its identifier, a link to its screen when it has the form of the
-// contract, followed by the lock of a confidential Ticket, and its CVE ID, as
-// text, since a CVE has no screen (docs/screen-map.md, Links Between Areas),
-// or nothing without one. Both describe the Ticket as it is now (Sentinel
+// contract, underlined under the pointer and on focus, as an identifier in a
+// list is (docs/design-system.md, Buttons and Links), followed by the lock of
+// a confidential Ticket, and its CVE ID, as text, since a CVE has no screen
+// (docs/screen-map.md, Links Between Areas), or nothing without one. Both
+// describe the Ticket as it is now (Sentinel
 // docs/features/tickets/ticket-audit-log.md, List My Ticket Events).
 function recordOf(event: OwnTicketAuditEventData): TimelineRecord {
   const ticketId = event.ticket_id;
@@ -171,6 +173,7 @@ function recordOf(event: OwnTicketAuditEventData): TimelineRecord {
       <>
         {isTicketId(ticketId) ? (
           <Link
+            placement="list"
             href={linkOptions({
               to: "/tickets/$ticketId",
               params: { ticketId },

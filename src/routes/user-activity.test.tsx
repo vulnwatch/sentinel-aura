@@ -13,6 +13,7 @@ import {
 } from "../api/generated/model";
 import { formatDate } from "../components/date-time";
 import { announcements } from "../test-announcements";
+import { pointerAwayFrom } from "../test-pointer";
 import {
   cvssResponse,
   directoryUserResponse,
@@ -615,6 +616,24 @@ describe("the events", () => {
       .element(withoutCve!.getByRole("link", { name: "SNTL-21", exact: true }))
       .toHaveAttribute("href", "/tickets/SNTL-21");
     expect(readText(withoutCve!.element())).toBe("SNTL-21");
+  });
+
+  test("underline the link of the Ticket of a group only under the pointer, as an identifier in a list", async () => {
+    stubActivity();
+    const { screen } = await renderEvents();
+    const link = panelOf(screen)
+      .getByRole("heading", { level: 3 })
+      .getByRole("link", { name: "SNTL-12", exact: true });
+    const decoration = () =>
+      getComputedStyle(link.element()).textDecorationLine;
+
+    // The pointer away from the link, where an earlier test can leave it.
+    await pointerAwayFrom(link);
+    await expect.poll(decoration).toBe("none");
+
+    await link.hover();
+
+    await expect.poll(decoration).toBe("underline");
   });
 
   test("show the identifier of a Ticket of another form than the contract's as text, without a link", async () => {
