@@ -337,7 +337,8 @@ const NO_EVENTS: OwnTicketAuditListResponse = {
   meta: { total: 0, page: 1, per_page: 50 },
 };
 
-// List My Identity Audit Events's response without events.
+// The response of List My Identity Audit Events and of List Identity Audit
+// Events without events.
 const NO_IDENTITY_EVENTS: SelfIdentityAuditListResponse = {
   data: [],
   meta: { total: 0, page: 1, per_page: 50 },
