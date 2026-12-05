@@ -502,12 +502,12 @@ some of them: marking a bot account or removing a role (Sentinel
 - **Edit roles…**: Set User Roles, `POST /api/v1/admin/users/{user}/roles`
   (Sentinel `docs/features/identity/user-management.md`, Set User Roles), in
   a dialog whose content is a form alone, titled such as "Edit the roles of
-  Alice Smith". It reads the complete profile of the user as it opens, which
-  Profile shares, since only the complete profile tells the origin of each
-  role: until it arrives, its loading indicator shows in place of the form,
-  and its failure there, as the failure of a part (`docs/behaviors.md`,
-  Where Errors Appear). It then shows the profile as it arrived until it
-  closes:
+  Alice Smith". It reads the complete profile of the user as it opens,
+  since only the complete profile tells the origin of each role, and shows
+  at once the one that Profile has read, which it shares: until a read of it
+  arrives, the loading indicator shows in place of the form, and its failure
+  there, as the failure of a part (`docs/behaviors.md`, Where Errors Appear).
+  It then shows the profile as it first showed it until it closes:
   - **Roles**, a group of checkboxes (`docs/design-system.md`, Forms), one
     for each role that the pinned contract lists, in its order, checked for
     a role that the user holds from an administrator, the only origin that
@@ -530,14 +530,15 @@ some of them: marking a bot account or removing a role (Sentinel
   unchecked that they do. When it removes a role, it first asks for
   confirmation, since a removal can end the user's access
   (`docs/behaviors.md`, Confirmation): "Remove the role Admin from Alice
-  Smith?", or "Remove 2 roles from Alice Smith?", "Alice Smith loses what it
-  gives from their next request, and Sentinel unassigns Alice Smith from the
-  Tickets that they can no longer be the assignee of.", followed, for a role
+  Smith?", or "Remove 2 roles from Alice Smith?", "Alice Smith loses what the
+  role gives from their next request, and Sentinel unassigns Alice Smith from
+  the Tickets that they can no longer be the assignee of.", or "what the
+  roles give" for several, followed, for a role
   that an external group grants too, by such as "Alice Smith keeps Admin
   through the external group SecurityTeam.", Cancel, and Remove role, or
   Remove roles, a danger button (Sentinel `docs/features/identity/rbac.md`,
   Business Rule 10). Remove role closes the confirmation and sends the
-  change; Cancel returns to the form, with the focus on Save. The dialog
+  change; Cancel returns to the form, with the focus where it was. The dialog
   does not anticipate whether Sentinel lets the signed-in administrator
   remove their own Admin role: Sentinel decides (same document, Business
   Rule 1), and its refusal shows at the top of the form (States). With

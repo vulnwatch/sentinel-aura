@@ -19,6 +19,8 @@ import {
   presentAssociateCveFailure,
   presentChangeFailure,
   presentCoordinatedReleaseFailure,
+  presentEditProfileFailure,
+  presentEditRolesFailure,
   presentExitConflict,
   presentLeftAddPackageFailure,
   presentLeftAssociateCveFailure,
@@ -32,6 +34,7 @@ import {
   presentSetSeverityFailure,
   presentSignInFailure,
   referenceAddressError,
+  userEmailError,
   validationErrorFields,
   type ChangeFailurePresentation,
   type FailurePresentation,
@@ -742,6 +745,177 @@ describe("apiKeyExpiryError", () => {
     ],
   ])("leaves %s to another field or the form", (_, failure) => {
     expect(apiKeyExpiryError(failure)).toBeUndefined();
+  });
+});
+
+// The messages of Edit profile and Edit roles of the page of a user
+// (docs/screens/user.md, States).
+const EMAIL_TAKEN = "Another user has this email.";
+const EXTERNAL_USER =
+  "This user is external: their identity provider manages their email, full name, and bot marker.";
+const SELF_ROLE_REMOVAL =
+  "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it.";
+
+describe("userEmailError", () => {
+  test("states the error of the email field of 409 USER_ALREADY_EXISTS", () => {
+    expect(userEmailError(errorResponse(409, "USER_ALREADY_EXISTS"))).toBe(
+      EMAIL_TAKEN,
+    );
+  });
+
+  test.each([
+    [
+      "USER_ALREADY_EXISTS with another status",
+      errorResponse(422, "USER_ALREADY_EXISTS"),
+    ],
+    [
+      "the 409 of an external user",
+      errorResponse(409, "USER_EXTERNAL_FIELD_READONLY"),
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+    ],
+    ["a VALIDATION_ERROR", errorResponse(422, "VALIDATION_ERROR")],
+    [
+      "a status that the pinned contract does not list",
+      errorResponse(418, "FICTIONAL_CODE"),
+    ],
+    ["an error without a code", errorResponse(409)],
+    [
+      "a network failure",
+      new NetworkError({ cause: new TypeError("Failed to fetch") }),
+    ],
+    [
+      "a response that the UI cannot read",
+      new UnreadableResponseError(200, REQUEST_ID, {
+        cause: new SyntaxError("Unexpected token"),
+      }),
+    ],
+  ])("leaves %s to another field or the form", (_, failure) => {
+    expect(userEmailError(failure)).toBeUndefined();
+  });
+});
+
+describe("presentEditProfileFailure", () => {
+  test.each([
+    [
+      "that the identity provider manages the profile of an external user after 409 USER_EXTERNAL_FIELD_READONLY",
+      "USER_EXTERNAL_FIELD_READONLY",
+      EXTERNAL_USER,
+    ],
+    [
+      "that another user has the email after 409 USER_ALREADY_EXISTS, in the words of its field, for a failure that ends after the user left the page",
+      "USER_ALREADY_EXISTS",
+      EMAIL_TAKEN,
+    ],
+  ])(
+    "says %s, without a reference, as a failure whose outcome is known",
+    (_, code, message) => {
+      expect(presentEditProfileFailure(errorResponse(409, code))).toEqual({
+        message,
+        reference: undefined,
+        unconfirmed: false,
+      });
+    },
+  );
+
+  test.each(CHANGE_FAILURES)(
+    "presents %s as any other change",
+    (_, failure, presentation) => {
+      expect(presentEditProfileFailure(failure)).toEqual(presentation);
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "USER_EXTERNAL_FIELD_READONLY with another status",
+      errorResponse(503, "USER_EXTERNAL_FIELD_READONLY"),
+      { message: UNCONFIRMED, reference: REQUEST_ID, unconfirmed: true },
+    ],
+    [
+      "USER_ALREADY_EXISTS with another status",
+      errorResponse(422, "USER_ALREADY_EXISTS"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "the 409 of Edit roles",
+      errorResponse(409, "USER_SELF_ROLE_REMOVAL"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 without a code",
+      errorResponse(409),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "404 USER_NOT_FOUND",
+      errorResponse(404, "USER_NOT_FOUND"),
+      { message: GONE, reference: undefined, unconfirmed: false },
+    ],
+  ])("presents %s by its status", (_, failure, presentation) => {
+    expect(presentEditProfileFailure(failure)).toEqual(presentation);
+  });
+
+  test("presents no message for a 401", () => {
+    expect(
+      presentEditProfileFailure(errorResponse(401, "AUTH_NOT_AUTHENTICATED")),
+    ).toBeUndefined();
+  });
+});
+
+describe("presentEditRolesFailure", () => {
+  test("says after 409 USER_SELF_ROLE_REMOVAL that the signed-in administrator can't remove their own Admin role, without a reference, as a failure whose outcome is known", () => {
+    expect(
+      presentEditRolesFailure(errorResponse(409, "USER_SELF_ROLE_REMOVAL")),
+    ).toEqual({
+      message: SELF_ROLE_REMOVAL,
+      reference: undefined,
+      unconfirmed: false,
+    });
+  });
+
+  test.each(CHANGE_FAILURES)(
+    "presents %s as any other change",
+    (_, failure, presentation) => {
+      expect(presentEditRolesFailure(failure)).toEqual(presentation);
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "USER_SELF_ROLE_REMOVAL with another status",
+      errorResponse(422, "USER_SELF_ROLE_REMOVAL"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "the 409 codes of Edit profile",
+      errorResponse(409, "USER_EXTERNAL_FIELD_READONLY"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "404 USER_NOT_FOUND",
+      errorResponse(404, "USER_NOT_FOUND"),
+      { message: GONE, reference: undefined, unconfirmed: false },
+    ],
+  ])("presents %s by its status", (_, failure, presentation) => {
+    expect(presentEditRolesFailure(failure)).toEqual(presentation);
+  });
+
+  test("presents no message for a 401", () => {
+    expect(
+      presentEditRolesFailure(errorResponse(401, "AUTH_NOT_AUTHENTICATED")),
+    ).toBeUndefined();
   });
 });
 

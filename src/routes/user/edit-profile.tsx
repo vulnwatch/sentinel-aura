@@ -73,14 +73,17 @@ function savedFullName(value: string): string | null {
 // the dialog opened (Sentinel docs/api-spec.md, Partial Update Semantics).
 // The email is sent as typed, which Sentinel trims and turns to lower case
 // (Sentinel docs/features/identity/user-management.md, Update User (Admin)).
+// The full name is compared as Save would give it, so that a full name of
+// whitespace alone, which is no name, is not sent while the field keeps it.
 export function updateBody(
   opened: UserDirectoryData,
   input: ProfileInput,
 ): AdminUserUpdateRequest {
   const fullName = savedFullName(input.fullName);
+  const openedFullName = savedFullName(opened.full_name ?? "");
   return {
     ...(input.email === opened.email ? {} : { email: input.email }),
-    ...(fullName === opened.full_name ? {} : { full_name: fullName }),
+    ...(fullName === openedFullName ? {} : { full_name: fullName }),
     ...(input.bot === opened.bot ? {} : { bot: input.bot }),
   };
 }

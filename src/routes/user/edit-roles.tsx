@@ -84,13 +84,14 @@ export function rolesBody(
 }
 
 // The external groups that grant a role, in words, such as "the external
-// group SecurityTeam" or "the external groups SecurityTeam and Admins".
+// group SecurityTeam" or "the external groups SecurityTeam, Admins, and
+// Auditors".
+const GROUP_LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
+
 function groupsInWords(groups: readonly string[]): string {
-  if (groups.length === 1) {
-    return `the external group ${groups[0] ?? ""}`;
-  }
-  const last = groups.at(-1) ?? "";
-  return `the external groups ${groups.slice(0, -1).join(", ")} and ${last}`;
+  return groups.length === 1
+    ? `the external group ${groups[0] ?? ""}`
+    : `the external groups ${GROUP_LIST.format(groups)}`;
 }
 
 // The meaning of the checkbox of a role: what the role gives, and, for a
@@ -127,7 +128,7 @@ export function removalConfirmation(
     .join("");
   return {
     title,
-    consequence: `${name} loses what ${one ? "it gives" : "they give"} from their next request, and Sentinel unassigns ${name} from the Tickets that they can no longer be the assignee of.${kept}`,
+    consequence: `${name} loses what ${one ? "the role gives" : "the roles give"} from their next request, and Sentinel unassigns ${name} from the Tickets that they can no longer be the assignee of.${kept}`,
     action: one ? "Remove role" : "Remove roles",
   };
 }

@@ -1,6 +1,10 @@
 import { useQueryClient, type Query } from "@tanstack/react-query";
 import { linkOptions } from "@tanstack/react-router";
 import { useCallback } from "react";
+import {
+  getListIdentityAuditEventsQueryKey,
+  getListMyIdentityAuditEventsQueryKey,
+} from "../../api/generated/identity-audit-log";
 import { getGetCurrentUserProfileQueryKey } from "../../api/generated/users";
 import type { MessageRecord } from "../../components/message-area";
 
@@ -71,20 +75,28 @@ function pathOf(query: Query): string {
   return typeof path === "string" ? path : "";
 }
 
+// The path of the reads of the signed-in user's own data, and the start of
+// the paths under it, among the reads of users: the signed-in user, whose read the session keeps
+// (src/session-gate.tsx), and their own records, such as their actions on
+// Tickets, which a change of a user does not affect, but for their own
+// identity events.
+const OWN_PATH = getGetCurrentUserProfileQueryKey()[0];
+
 // Whether a query reads a user, a list of users, or identity events: the
 // directory entry and the complete profile of the user under each of their
 // identifiers, the lists in which they show, such as those of the pickers of
 // users, and the identity audit logs, where Sentinel records every change
 // (Sentinel docs/features/identity/identity-audit-log.md, Service
-// Contract). Not the signed-in user, whose read the session keeps
-// (src/session-gate.tsx).
+// Contract).
 function readsUsers(query: Query): boolean {
   const path = pathOf(query);
+  if (path === OWN_PATH || path.startsWith(`${OWN_PATH}/`)) {
+    return path === getListMyIdentityAuditEventsQueryKey()[0];
+  }
   return (
-    (path.startsWith("/api/v1/users") ||
-      path.startsWith("/api/v1/admin/users") ||
-      path.startsWith("/api/v1/admin/identity/audit-log")) &&
-    path !== getGetCurrentUserProfileQueryKey()[0]
+    path.startsWith("/api/v1/users") ||
+    path.startsWith("/api/v1/admin/users") ||
+    path.startsWith(getListIdentityAuditEventsQueryKey()[0])
   );
 }
 
