@@ -6,6 +6,8 @@ import { cleanup, render, renderHook } from "vitest-browser-react";
 import "../styles.css";
 import { App } from "../app";
 import type {
+  AdminApiKeyListResponse,
+  ApiKeyListResponse,
   CurrentUserResponse,
   UserDirectoryData,
 } from "../api/generated/model";
@@ -503,6 +505,36 @@ const ADMIN: CurrentUserResponse = {
   },
 };
 
+// Answers the read of the signed-in user with the user, Get User with John
+// Doe and Ana Garcia by their usernames and ids, and 404 USER_NOT_FOUND for
+// every other user, and List My API Keys and List All API Keys without keys.
+function stubUserAndKeys(me: CurrentUserResponse) {
+  const noKeys = { data: [], meta: { total: 0, page: 1, per_page: 20 } };
+  const myKeys: ApiKeyListResponse = noKeys;
+  const allKeys: AdminApiKeyListResponse = noKeys;
+  return stubApi((request) => {
+    if (request.path === ME) {
+      return jsonResponse(200, me);
+    }
+    if (request.path.startsWith(USERS)) {
+      const identifier = decodeURIComponent(request.path.slice(USERS.length));
+      const user = [JOHN, fictionalDirectoryUser()].find(
+        (each) => each.username === identifier || each.id === identifier,
+      );
+      return user === undefined
+        ? errorResponse(404, "USER_NOT_FOUND")
+        : userResponse(user);
+    }
+    if (request.path === "/api/v1/api-keys") {
+      return jsonResponse(200, myKeys);
+    }
+    if (request.path === "/api/v1/admin/api-keys") {
+      return jsonResponse(200, allKeys);
+    }
+    return errorResponse(404, "RESOURCE_NOT_FOUND");
+  });
+}
+
 // The tabs of the page, and each by its label.
 function tabsOf(screen: Screen) {
   return screen.getByRole("tablist", { name: "User" });
@@ -671,6 +703,67 @@ describe("the tabs", () => {
       .element(tabOf(screen, "Overview"))
       .toHaveAttribute("aria-selected", "true");
   });
+
+  test.each<[string, string, CurrentUserResponse, string, string, string]>([
+    [
+      "API keys with the user's id, to a user who holds manage_users",
+      `/users/${ANA_ID}/api-keys?status=revoked&page=2#keys`,
+      ADMIN,
+      "/users/agarcia/api-keys?status=revoked&page=2#keys",
+      "Ana Garcia",
+      "API keys",
+    ],
+    [
+      "API keys in upper case, to a user who holds manage_users",
+      "/users/AGARCIA/api-keys?status=revoked",
+      ADMIN,
+      "/users/agarcia/api-keys?status=revoked",
+      "Ana Garcia",
+      "API keys",
+    ],
+    [
+      "API keys with the signed-in user's own id",
+      `/users/${FICTIONAL_USER.data.id}/api-keys?status=revoked&page=2#keys`,
+      FICTIONAL_USER,
+      "/users/jdoe/api-keys?status=revoked&page=2#keys",
+      "John Doe",
+      "API keys",
+    ],
+    [
+      "Overview with the user's id, to a user who holds manage_users",
+      `/users/${ANA_ID}#roles`,
+      ADMIN,
+      "/users/agarcia#roles",
+      "Ana Garcia",
+      "Overview",
+    ],
+    [
+      "Overview in upper case, to a user who holds manage_users",
+      "/users/AGARCIA#roles",
+      ADMIN,
+      "/users/agarcia#roles",
+      "Ana Garcia",
+      "Overview",
+    ],
+  ])(
+    "lead from the address of %s to the address of the same tab with the username, in place of it, keeping its search parameters and its anchor",
+    async (_, path, me, href, name, tab) => {
+      stubUserAndKeys(me);
+
+      const { router, screen } = await renderApp(path);
+
+      await expect.poll(() => router.state.location.href).toBe(href);
+      expect(router.history.length).toBe(1);
+      await expect.element(heading(screen, name)).toBeVisible();
+      await expect
+        .element(tabOf(screen, tab))
+        .toHaveAttribute("aria-selected", "true");
+      await expect
+        .element(screen.getByRole("tabpanel", { name: tab }))
+        .toBeVisible();
+      expect(router.state.location.href).toBe(href);
+    },
+  );
 });
 
 describe("Overview", () => {

@@ -4,23 +4,26 @@ import "../styles.css";
 import type { ApiKeyData } from "../api/generated/model";
 import { formatDateTime } from "../components/date-time";
 import { LAST_PAGE } from "../search-params";
-import { errorResponse, FICTIONAL_USER, jsonResponse } from "../test-api";
+import {
+  directoryUserResponse,
+  errorResponse,
+  FICTIONAL_USER,
+} from "../test-api";
 import { timesAnnounced } from "../test-announcements";
 import { queryConstraints } from "../test-contract";
 import { STATUSES } from "./user-api-keys/shared";
 import {
   ADMIN,
+  adminKeysResponse,
   ALL_KEYS,
   ANA,
   announcementsOf,
   areaMessage,
   backgroundBehind,
   cellsOf,
-  confirmationOf,
   createButton,
   createDialog,
   EVERY_KEY,
-  expectFocusOnError,
   expectFocusSettledOn,
   fictionalKey,
   focused,
@@ -33,16 +36,13 @@ import {
   later,
   leaveForOverview,
   mainContent,
-  MESSAGE_CONFLICT,
   MESSAGE_FORBIDDEN,
-  MESSAGE_GONE,
-  MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
-  MESSAGE_UNCONFIRMED,
   MY_KEYS,
   nameField,
   nameOf,
   namesOf,
+  nextFrames,
   OTHER_PATH,
   OWN_PATH,
   panelOf,
@@ -50,6 +50,7 @@ import {
   prepareEachTest,
   PRODUCTION,
   readOf,
+  readSignedInUserAgain,
   readText,
   renderApp,
   renderTab,
@@ -65,6 +66,7 @@ import {
   stubKeyring,
   stubKeys,
   tableOf,
+  unlistedKeysResponse,
   type Screen,
   type Stub,
 } from "./user-api-keys/test-support";
@@ -73,7 +75,9 @@ import {
 // Actions; States), at the browser's default text size, in the light theme.
 // Its dates and times are local times of the browser, sent in UTC as the API
 // sends them, so that the tests hold in every time zone. Create API key has
-// the tests of src/routes/user-api-keys/create-dialog.test.tsx.
+// the tests of src/routes/user-api-keys/create-dialog.test.tsx, and the
+// confirmation of Revoke those of
+// src/routes/user-api-keys/revoke-dialog.test.tsx.
 
 prepareEachTest();
 
@@ -150,7 +154,7 @@ async function chooseStatus(dialog: Locator, status: string) {
 function forManagers(stub: Stub) {
   return () =>
     stub.user.data.capabilities.includes("manage_users")
-      ? keysResponse(EVERY_KEY)
+      ? adminKeysResponse(EVERY_KEY)
       : errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION");
 }
 
@@ -277,17 +281,21 @@ describe("the tab", () => {
   });
 
   test("reads the keys of another user again when a read of the signed-in user tells that they no longer hold manage_users, whose refusal replaces the keys and Revoke", async () => {
-    const { stub } = stubKeys({ user: ADMIN });
+    const { spy, stub } = stubKeys({ user: ADMIN });
     stub.all = forManagers(stub);
     const { screen } = await renderTab(OTHER_PATH);
     await expect.element(revokeOf(screen, PRODUCTION)).toBeVisible();
+    const reads = keyReads(spy, ALL_KEYS).length;
 
+    // Only the signed-in user is read again: the return of the tab to the
+    // foreground would also read the keys again by itself, as they show.
     stub.user = FICTIONAL_USER;
-    await returnToForeground();
+    await readSignedInUserAgain();
 
     await expect
       .element(panelOf(screen).getByText(MESSAGE_FORBIDDEN, { exact: true }))
       .toBeVisible();
+    expect(keyReads(spy, ALL_KEYS)).toHaveLength(reads + 1);
     expect(rowsOf(screen)).toEqual([]);
     expect(
       panelOf(screen)
@@ -452,7 +460,7 @@ describe("the table", () => {
       status: "fictional_status",
       fictional_field: "A fictional value",
     };
-    stubKeys({ mine: () => keysResponse([unlisted, PRODUCTION]) });
+    stubKeys({ mine: () => unlistedKeysResponse([unlisted, PRODUCTION]) });
 
     const { screen } = await renderTab();
 
@@ -818,7 +826,7 @@ describe("the empty states", () => {
   });
 
   test("say that another user has no keys, without an action", async () => {
-    stubKeys({ user: ADMIN, all: () => keysResponse([]) });
+    stubKeys({ user: ADMIN, all: () => adminKeysResponse([]) });
 
     const { screen } = await renderTab(OTHER_PATH);
 
@@ -1003,34 +1011,6 @@ async function revokeAmong(
 }
 
 describe("Revoke", () => {
-  test("asks for confirmation, naming the key, with the consequence, Cancel, which takes the focus, and Revoke API key as a danger button", async () => {
-    stubKeys();
-    const { screen } = await renderTab();
-
-    await revokeOf(screen, PRODUCTION).click();
-
-    const confirmation = confirmationOf(screen, PRODUCTION);
-    await expect
-      .element(confirmation.getByRole("button", { name: "Cancel" }))
-      .toHaveFocus();
-    await expect
-      .element(
-        confirmation.getByText(
-          "Scripts that use this key stop working at once. This can't be undone.",
-          { exact: true },
-        ),
-      )
-      .toBeVisible();
-    const action = confirmation.getByRole("button", {
-      name: "Revoke API key",
-      exact: true,
-    });
-    expect(getComputedStyle(action.element()).backgroundColor).toBe(
-      "rgb(207, 34, 46)",
-    );
-    expect(confirmation.element().getBoundingClientRect().width).toBe(400);
-  });
-
   test("revokes the signed-in user's own key with Revoke My API Key, then shows it as Revoked, without Revoke, once the keys are read again, announces it, and moves the focus to its row", async () => {
     const { spy } = stubKeyring(EVERY_KEY);
     const { screen } = await renderTab();
@@ -1233,43 +1213,6 @@ describe("Revoke", () => {
     await expectFocusSettledOn(rowOf(screen, PRODUCTION));
   });
 
-  test("keeps the key after Cancel, without a request, and returns the focus to its Revoke", async () => {
-    const { spy } = stubKeys();
-    const { screen } = await renderTab();
-
-    await revokeOf(screen, PRODUCTION).click();
-    await confirmationOf(screen, PRODUCTION)
-      .getByRole("button", { name: "Cancel" })
-      .click();
-
-    await expect
-      .element(confirmationOf(screen, PRODUCTION))
-      .not.toBeInTheDocument();
-    expect(pathsWith(spy, "POST")).toEqual([]);
-    await expect.element(revokeOf(screen, PRODUCTION)).toHaveFocus();
-  });
-
-  test("keeps the confirmation open while Revoke is in progress", async () => {
-    const response = later();
-    stubKeys({ revoke: () => response.promise });
-    const { screen } = await renderTab();
-
-    const confirmation = await revokeKey(screen, PRODUCTION);
-
-    await expect
-      .element(
-        confirmation.getByRole("button", {
-          name: "Revoke API key",
-          exact: true,
-        }),
-      )
-      .toHaveAttribute("aria-disabled", "true");
-    await userEvent.keyboard("{Escape}");
-    await expect.element(confirmation).toBeVisible();
-    response.resolve(revokedResponse(PRODUCTION));
-    await expect.element(confirmation).not.toBeInTheDocument();
-  });
-
   describe("with a status filter that hides the revoked key", () => {
     test("shows the outcome in the message area, as a success, announced once, not in the table", async () => {
       const { screen } = await revokeAmong([PRODUCTION, ...manyKeys(2)]);
@@ -1307,7 +1250,8 @@ describe("Revoke", () => {
       };
       let revoked = false;
       stubKeys({
-        mine: () => keysResponse(revoked ? [unlisted] : [PRODUCTION, unlisted]),
+        mine: () =>
+          unlistedKeysResponse(revoked ? [unlisted] : [PRODUCTION, unlisted]),
         revoke: () => {
           revoked = true;
           return revokedResponse(PRODUCTION);
@@ -1390,63 +1334,6 @@ describe("Revoke", () => {
     expect(focused()).toBe(filters.element());
   });
 
-  test.each([
-    [
-      "a key that no longer exists, as an error",
-      () => errorResponse(404, "AUTH_API_KEY_NOT_FOUND"),
-      MESSAGE_GONE,
-      MESSAGE_TONES.danger,
-    ],
-    [
-      "a change that Sentinel did not confirm, as a warning",
-      () => errorResponse(500, "INTERNAL_ERROR"),
-      MESSAGE_UNCONFIRMED,
-      MESSAGE_TONES.warning,
-    ],
-    [
-      "a network failure, as a warning",
-      () => Promise.reject(new TypeError("Failed to fetch")),
-      MESSAGE_UNCONFIRMED,
-      MESSAGE_TONES.warning,
-    ],
-    [
-      "a 409 with a code that the pinned contract does not list, as an error",
-      () => errorResponse(409, "FICTIONAL_CODE"),
-      MESSAGE_CONFLICT,
-      MESSAGE_TONES.danger,
-    ],
-    [
-      "a status and a code that the pinned contract does not list, as an error",
-      () => errorResponse(418, "FICTIONAL_CODE"),
-      MESSAGE_NOT_ACCEPTED,
-      MESSAGE_TONES.danger,
-    ],
-  ])(
-    "shows the failure of %s at the top of the confirmation, which stays open and takes the focus, and reads the keys again",
-    async (_, response, message, tone) => {
-      const { spy } = stubKeys({ revoke: response });
-      const { screen } = await renderTab();
-      const reads = keyReads(spy, MY_KEYS).length;
-
-      const confirmation = await revokeKey(screen, PRODUCTION);
-
-      const error = confirmation.getByText(message);
-      await expect.element(error).toBeVisible();
-      expect(backgroundBehind(error.element())).toBe(tone);
-      await expectFocusOnError(error);
-      expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
-        confirmation
-          .getByText(
-            "Scripts that use this key stop working at once. This can't be undone.",
-          )
-          .element()
-          .getBoundingClientRect().top,
-      );
-      await expect.poll(() => keyReads(spy, MY_KEYS)).toHaveLength(reads + 1);
-      await expect.element(confirmation).toBeVisible();
-    },
-  );
-
   test("shows the outcome in the message area, as a success, once the read of the keys after it fails, which the tab does not announce again", async () => {
     const reread = later();
     let revoked = false;
@@ -1508,10 +1395,12 @@ test("waits for the user of the page, with the tab selected, and reads the keys 
   await expect
     .element(screen.getByRole("tab", { name: "API keys" }))
     .toHaveAttribute("aria-selected", "true");
+  // The frames in which the tab would render its table and send its read.
+  await nextFrames();
   expect(tableOf(screen).query()).toBeNull();
   expect(keyReads(spy, MY_KEYS)).toEqual([]);
 
-  person.resolve(jsonResponse(200, { data: JOHN }));
+  person.resolve(directoryUserResponse(JOHN));
 
   await expect.poll(() => namesOf(screen)).toEqual(EVERY_KEY.map(nameOf));
   await expect.element(heading(screen, "John Doe")).toBeVisible();

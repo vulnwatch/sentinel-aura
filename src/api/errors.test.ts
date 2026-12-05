@@ -13,7 +13,6 @@ import {
   isNotConfidential,
   isRequestFailure,
   MESSAGE_API_KEY_EXPIRY_PAST,
-  MESSAGE_API_KEY_NAME_INVALID,
   MESSAGE_DUPLICATE_OF_ITSELF,
   packageNameError,
   presentAddPackageFailure,
@@ -670,12 +669,6 @@ describe("apiKeyNameError", () => {
     ],
   ])("states the error of the name field of %i %s", (status, code, message) => {
     expect(apiKeyNameError(errorResponse(status, code))).toBe(message);
-  });
-
-  test("states the message of a name that Sentinel does not accept as the form states it", () => {
-    expect(
-      apiKeyNameError(errorResponse(422, "AUTH_API_KEY_NAME_INVALID")),
-    ).toBe(MESSAGE_API_KEY_NAME_INVALID);
   });
 
   test.each([

@@ -1,6 +1,6 @@
 import { CalendarDateTime } from "@internationalized/date";
 import { describe, expect, test, vi } from "vitest";
-import { userEvent, type Locator } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import "../../styles.css";
 import type { ApiKeyData } from "../../api/generated/model";
 import { UNTYPED, type Typed } from "../../components/date-field";
@@ -38,6 +38,7 @@ import {
   nameOf,
   namesOf,
   NEW_LISTED,
+  nextFrames,
   openCreate,
   OWN_PATH,
   panelOf,
@@ -142,6 +143,53 @@ async function typeExpiration(dialog: Locator, digits: string) {
     day.focus();
   }
   await userEvent.keyboard(digits);
+}
+
+// The calendar that is open, over the dialog, in a popover of the page.
+function calendar(): Locator {
+  return page.getByRole("dialog").filter({ has: page.getByRole("grid") });
+}
+
+// Opens the calendar of the expiration with its button.
+async function openCalendar(dialog: Locator) {
+  await expirationField(dialog)
+    .getByRole("button", {
+      name: "Calendar Expiration (optional)",
+      exact: true,
+    })
+    .click();
+  await expect.element(calendar()).toBeVisible();
+}
+
+// The days of the month that the calendar shows, each with whether it
+// enables it.
+function daysOf(): [number, boolean][] {
+  return calendar()
+    .getByRole("grid")
+    .getByRole("button")
+    .elements()
+    .filter((cell) => getComputedStyle(cell).visibility !== "hidden")
+    .map((cell) => [
+      Number(cell.textContent),
+      cell.getAttribute("aria-disabled") !== "true",
+    ]);
+}
+
+// Presses keys, and waits until the page has handled them: until the browser
+// has dispatched the release of the last key, after every handler of the
+// presses before it has run.
+async function pressHandled(keys: string, last: string) {
+  const released: string[] = [];
+  const release = (event: KeyboardEvent) => {
+    released.push(event.key);
+  };
+  window.addEventListener("keyup", release, true);
+  try {
+    await userEvent.keyboard(keys);
+    await expect.poll(() => released).toContain(last);
+  } finally {
+    window.removeEventListener("keyup", release, true);
+  }
 }
 
 function buttonOf(dialog: Locator, name: string): Locator {
@@ -401,6 +449,43 @@ describe("the form", () => {
     ]);
   });
 
+  test("enables in the calendar of Expiration the days from today, on the month of today without an expiration, and none of the months before", async () => {
+    stubKeys();
+    const { screen } = await renderTab();
+    const dialog = await openCreate(screen);
+
+    await openCalendar(dialog);
+
+    const now = new Date();
+    const length = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    expect(daysOf()).toEqual(
+      Array.from({ length }, (_day, index) => [
+        index + 1,
+        index + 1 >= now.getDate(),
+      ]),
+    );
+    await expect
+      .element(calendar().getByRole("button", { name: "Previous month" }))
+      .toBeDisabled();
+  });
+
+  test("enables in the calendar of Expiration the days up to 30 Dec 9999, and none after it", async () => {
+    stubKeys();
+    const { screen } = await renderTab();
+    const dialog = await openCreate(screen);
+    await typeExpiration(dialog, "151299991200");
+
+    await openCalendar(dialog);
+
+    // December 9999, the month of the expiration, whose 31st is disabled.
+    expect(daysOf()).toEqual(
+      Array.from({ length: 31 }, (_day, index) => [index + 1, index + 1 <= 30]),
+    );
+    await expect
+      .element(calendar().getByRole("button", { name: "Next month" }))
+      .toBeDisabled();
+  });
+
   test("removes the error of the expiration once the user changes it", async () => {
     stubKeys();
     const { screen } = await renderTab();
@@ -616,9 +701,12 @@ describe("the failures", () => {
     await userEvent.keyboard("{Enter}");
     const button = buttonOf(dialog, "Create API key");
     await expect.element(button).toHaveAttribute("aria-disabled", "true");
-    await userEvent.keyboard("{Enter}");
-    await userEvent.keyboard("{Escape}");
     await expect.element(buttonOf(dialog, "Cancel")).toBeDisabled();
+    // Enter and Escape again in Name, which keeps the focus, while the
+    // change is in progress, then the frames in which React would render
+    // what they set and run the effects of that render.
+    await pressHandled("{Enter}{Escape}", "Escape");
+    await nextFrames();
     expect(pathsWith(spy, "POST")).toEqual([MY_KEYS]);
     await expect.element(dialog).toBeVisible();
     expect(discardDialog(screen).query()).toBeNull();
@@ -724,6 +812,19 @@ describe("the question before discarding the input", () => {
 });
 
 describe("the new key", () => {
+  test("shows in a dialog at most 400 px wide, as a dialog that only shows values, with Copy 40 px high", async () => {
+    stubCreation();
+    const { screen } = await renderTab();
+
+    const created = await create(screen, await openCreate(screen));
+
+    // At the viewport of the tests, 1280 px wide.
+    expect(created.element().getBoundingClientRect().width).toBe(400);
+    expect(
+      buttonOf(created, "Copy").element().getBoundingClientRect().height,
+    ).toBe(40);
+  });
+
   test("is copied to the clipboard with Copy, which says Copied. beside it, in a status region of the dialog, again in a new node after each press", async () => {
     stubCreation();
     const writeText = vi

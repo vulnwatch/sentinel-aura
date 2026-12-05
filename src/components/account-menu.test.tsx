@@ -6,7 +6,10 @@ import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
 import { App } from "../app";
 import { getLogoutMutationKey } from "../api/generated/authentication";
-import type { CurrentUserResponse } from "../api/generated/model";
+import type {
+  ApiKeyListResponse,
+  CurrentUserResponse,
+} from "../api/generated/model";
 import { getGetCurrentUserProfileQueryKey } from "../api/generated/users";
 import { apiRequest } from "../api/request";
 import { SIDEBAR_STORAGE_KEY } from "../preferences";
@@ -18,11 +21,11 @@ import {
   SESSION_RECORD_KEY,
 } from "../session";
 import {
+  directoryUserResponse,
   errorResponse,
   FICTIONAL_PICTURE,
   FICTIONAL_PICTURE_COLOR,
   FICTIONAL_USER,
-  fictionalDirectoryUser,
   jsonResponse,
   requestsTo,
   stubApi,
@@ -159,31 +162,30 @@ function stubSession(
 
 // Signs in John Doe, and answers the reads of his own page: Get User with his
 // directory entry, List My API Keys without keys, and every other request
-// with an empty list.
+// with 404 RESOURCE_NOT_FOUND.
 function stubOwnPage() {
   return stubApi((request) => {
     if (request.path === ME) {
       return jsonResponse(200, FICTIONAL_USER);
     }
     if (request.path === "/api/v1/users/jdoe") {
-      return jsonResponse(200, {
-        data: fictionalDirectoryUser({
-          id: FICTIONAL_USER.data.id,
-          username: "jdoe",
-          email: FICTIONAL_USER.data.email,
-          full_name: "John Doe",
-          roles: [],
-          assignment_eligibility: "none",
-        }),
+      return directoryUserResponse({
+        id: FICTIONAL_USER.data.id,
+        username: "jdoe",
+        email: FICTIONAL_USER.data.email,
+        full_name: "John Doe",
+        roles: [],
+        assignment_eligibility: "none",
       });
     }
     if (request.path === "/api/v1/api-keys") {
-      return jsonResponse(200, {
+      const keys: ApiKeyListResponse = {
         data: [],
         meta: { total: 0, page: 1, per_page: 20 },
-      });
+      };
+      return jsonResponse(200, keys);
     }
-    return jsonResponse(200, { data: [] });
+    return errorResponse(404, "RESOURCE_NOT_FOUND");
   });
 }
 

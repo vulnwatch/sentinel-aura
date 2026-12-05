@@ -5,17 +5,25 @@ import { page, userEvent, type Locator } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { App } from "../../app";
 import type {
+  AdminApiKeyData,
+  AdminApiKeyListResponse,
+  AdminApiKeyResponse,
   ApiKeyData,
+  ApiKeyListResponse,
+  ApiKeyResponse,
   CreatedApiKeyData,
   CreatedApiKeyResponse,
   CurrentUserResponse,
+  PaginationMeta,
   UserDirectoryData,
   UserReference,
 } from "../../api/generated/model";
+import { getGetCurrentUserProfileQueryKey } from "../../api/generated/users";
 import { createQueryClient } from "../../query-client";
 import { createAppRouter } from "../../router";
 import { announcements } from "../../test-announcements";
 import {
+  directoryUserResponse,
   errorResponse,
   FICTIONAL_USER,
   fictionalDirectoryUser,
@@ -30,7 +38,8 @@ import {
 // (src/routes/user-api-keys/) share: the paths and the messages, the
 // signed-in users, the users of the pages, the keys of the tests and the
 // responses of the API, the rendering of the tab, the elements of the table
-// and of the dialogs, and the waits for its reads and its frames.
+// and of the dialogs, the reads again of the signed-in user, and the waits
+// for its reads and its frames.
 
 const ME = "/api/v1/users/me";
 const USERS = "/api/v1/users/";
@@ -82,7 +91,8 @@ export const JOHN: UserDirectoryData = fictionalDirectoryUser({
 });
 export const ANA: UserDirectoryData = fictionalDirectoryUser();
 
-// Ana Garcia as a user reference, such as who revoked a key.
+// Ana Garcia as a user reference, such as who revoked a key, and the owner of
+// the keys of her page.
 const ANA_REFERENCE: UserReference = {
   id: ANA.id,
   username: ANA.username,
@@ -156,15 +166,53 @@ export const NEW_LISTED = fictionalKey({
 });
 const NEW_KEY: CreatedApiKeyData = { ...NEW_LISTED, key: SECRET };
 
-// A page of a list of the keys: the keys, of a list of total keys.
+// The place of a page of keys in its list: the number of keys of the list,
+// the number of the page, and the number of keys of a page.
+interface PageOf {
+  total?: number;
+  page?: number;
+  perPage?: number;
+}
+
+function metaOf(
+  keys: readonly unknown[],
+  { total = keys.length, page: pageNumber = 1, perPage = 20 }: PageOf,
+): PaginationMeta {
+  return { total, page: pageNumber, per_page: perPage };
+}
+
+// A key of Ana Garcia, as the reads and the changes of List All API Keys and
+// Revoke API Key return it, with its owner.
+function ownedByAna(key: ApiKeyData): AdminApiKeyData {
+  return { ...key, owner: ANA_REFERENCE };
+}
+
+// A page of List My API Keys: the keys, of a list of total keys.
 export function keysResponse(
-  keys: readonly object[],
-  { total = keys.length, page: pageNumber = 1, perPage = 20 } = {},
+  keys: readonly ApiKeyData[],
+  place: PageOf = {},
 ): Response {
-  return jsonResponse(200, {
-    data: keys,
-    meta: { total, page: pageNumber, per_page: perPage },
-  });
+  const body: ApiKeyListResponse = { data: keys, meta: metaOf(keys, place) };
+  return jsonResponse(200, body);
+}
+
+// A page of List All API Keys on the page of Ana Garcia: the keys, each with
+// her as its owner, of a list of total keys.
+export function adminKeysResponse(
+  keys: readonly ApiKeyData[],
+  place: PageOf = {},
+): Response {
+  const body: AdminApiKeyListResponse = {
+    data: keys.map(ownedByAna),
+    meta: metaOf(keys, place),
+  };
+  return jsonResponse(200, body);
+}
+
+// A page of a list of the keys whose fields hold values that the pinned
+// contract does not list, which a later Sentinel release can return.
+export function unlistedKeysResponse(keys: readonly object[]): Response {
+  return jsonResponse(200, { data: keys, meta: metaOf(keys, {}) });
 }
 
 // Create API Key's response.
@@ -175,10 +223,35 @@ export function createdResponse(
   return jsonResponse(201, body);
 }
 
-// The response of Revoke My API Key or Revoke API Key: the key, revoked by
-// the signed-in user.
-export function revokedResponse(key: ApiKeyData): Response {
-  return jsonResponse(200, { data: revokedBy(key, FICTIONAL_USER) });
+// Revoke My API Key's response: the key, revoked by the signed-in user.
+export function revokedResponse(
+  key: ApiKeyData,
+  user: CurrentUserResponse = FICTIONAL_USER,
+): Response {
+  const body: ApiKeyResponse = { data: revokedBy(key, user) };
+  return jsonResponse(200, body);
+}
+
+// Revoke API Key's response on the page of Ana Garcia: her key, revoked by
+// the signed-in user, who holds manage_users.
+function adminRevokedResponse(
+  key: ApiKeyData,
+  user: CurrentUserResponse = ADMIN,
+): Response {
+  const body: AdminApiKeyResponse = { data: ownedByAna(revokedBy(key, user)) };
+  return jsonResponse(200, body);
+}
+
+// The response of a revocation of the key at the path: of Revoke API Key
+// under the path of List All API Keys, and of Revoke My API Key otherwise.
+function revocationAt(
+  path: string,
+  key: ApiKeyData,
+  user: CurrentUserResponse,
+): Response {
+  return path.startsWith(`${ALL_KEYS}/`)
+    ? adminRevokedResponse(key, user)
+    : revokedResponse(key, user);
 }
 
 // The key as a revocation by the user leaves it.
@@ -245,21 +318,22 @@ function directoryEntry(identifier: string): Response {
   );
   return user === undefined
     ? errorResponse(404, "USER_NOT_FOUND")
-    : jsonResponse(200, { data: user });
+    : directoryUserResponse(user);
 }
 
 // Answers the read of the signed-in user, by default John Doe without a
 // capability, Get User, the reads of the keys, by default with every key of
-// the tests, and their changes, as the test sets them, and returns the stub,
-// which a test can change, and the spy, whose calls name the requests.
+// the tests, and their changes, by default with ci.production revoked by the
+// signed-in user, as the test sets them, and returns the stub, which a test
+// can change, and the spy, whose calls name the requests.
 export function stubKeys(fields: Partial<Stub> = {}) {
   const stub: Stub = {
     user: FICTIONAL_USER,
     person: directoryEntry,
     mine: () => keysResponse(EVERY_KEY),
-    all: () => keysResponse(EVERY_KEY),
+    all: () => adminKeysResponse(EVERY_KEY),
     create: () => createdResponse(),
-    revoke: () => revokedResponse(PRODUCTION),
+    revoke: (path) => revocationAt(path, PRODUCTION, stub.user),
     ...fields,
   };
   const spy = stubApi((request) => {
@@ -298,15 +372,17 @@ export function stubKeyring(
   fields: Partial<Stub> = {},
 ) {
   let current = [...keys];
-  const list = (query: URLSearchParams) => {
+  const filtered = (query: URLSearchParams) => {
     const status = query.get("status");
-    return keysResponse(
-      status === null
-        ? current
-        : current.filter((key) => key.status === status),
-    );
+    return status === null
+      ? current
+      : current.filter((key) => key.status === status);
   };
-  const stubbed = stubKeys({ mine: list, all: list, ...fields });
+  const stubbed = stubKeys({
+    mine: (query) => keysResponse(filtered(query)),
+    all: (query) => adminKeysResponse(filtered(query)),
+    ...fields,
+  });
   if (fields.revoke === undefined) {
     stubbed.stub.revoke = (path) => {
       const id = path.split("/").at(-2);
@@ -314,9 +390,11 @@ export function stubKeyring(
       if (key === undefined) {
         return errorResponse(404, "AUTH_API_KEY_NOT_FOUND");
       }
-      const revoked = revokedBy(key, stubbed.stub.user);
-      current = current.map((each) => (each.id === id ? revoked : each));
-      return jsonResponse(200, { data: revoked });
+      const { user } = stubbed.stub;
+      current = current.map((each) =>
+        each.id === id ? revokedBy(key, user) : each,
+      );
+      return revocationAt(path, key, user);
     };
   }
   return stubbed;
@@ -552,6 +630,17 @@ export async function returnToForeground() {
   focusManager.setFocused(true);
 }
 
+// Reads the signed-in user again, and nothing else, as the session gate does
+// after a 403 of another read (src/session-gate.tsx), once no read is in
+// progress, and waits until that read has ended.
+export async function readSignedInUserAgain() {
+  await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+  await client.invalidateQueries({
+    queryKey: getGetCurrentUserProfileQueryKey(),
+    exact: true,
+  });
+}
+
 // Waits until the error at the top of a dialog holds the focus, which it
 // takes once it has shown, in a render after the response.
 export async function expectFocusOnError(error: Locator) {
@@ -587,6 +676,13 @@ export function backgroundBehind(element: Element): string {
 // The element that holds the focus.
 export function focused(): Element | null {
   return document.activeElement;
+}
+
+// Waits until the browser has rendered two more frames, in which React has
+// rendered what an event before them set and run the effects of that render.
+export async function nextFrames() {
+  await new Promise((done) => requestAnimationFrame(done));
+  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Waits until the browser has rendered more frames than the tab waits at
