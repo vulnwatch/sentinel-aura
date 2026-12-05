@@ -754,6 +754,16 @@ describe("the events", () => {
       "Alice Smith deactivated the account",
     ],
     [
+      "a deactivation with an empty reason, without a comment",
+      {
+        event_type: "user_deactivated",
+        old_value: "active",
+        new_value: "inactive",
+        detail: { reason: "" },
+      },
+      "Alice Smith deactivated the account",
+    ],
+    [
       "a reactivation",
       {
         event_type: "user_reactivated",
@@ -960,6 +970,15 @@ describe("the events", () => {
       },
       "Alice Smith revoked the API key ci.production · fictional_reason",
     ],
+    [
+      "a revocation with an empty reason, without a comment",
+      {
+        event_type: "api_key_revoked",
+        old_value: "ci.production",
+        detail: { key_id: KEY_ID, reason: "" },
+      },
+      "Alice Smith revoked the API key ci.production",
+    ],
   ])("say who made %s and what they did", async (_, fields, sentence) => {
     showing(fields);
 
@@ -1103,6 +1122,38 @@ describe("the events", () => {
       .element(panelOf(screen).getByRole("progressbar"))
       .not.toBeInTheDocument();
     await expect.element(tab).toHaveFocus();
+  });
+
+  test("stay on the page of another user, marked as being updated, while the events of another filter load", async () => {
+    const pending = later();
+    stubLog({
+      user: ADMIN,
+      all: (query) =>
+        query.has("event_type")
+          ? pending.promise
+          : adminEventPage(eventsOf({})),
+    });
+    const { router, screen } = await renderEvents(OTHER_PATH, "Ana Garcia");
+
+    router.history.push(`${OTHER_PATH}?kind=roles`);
+
+    await expect
+      .element(panelOf(screen).getByRole("progressbar", { name: "Updating" }))
+      .toBeVisible();
+    expect(sentencesOf(screen)).toEqual([RESET]);
+
+    pending.resolve(
+      adminEventPage(
+        eventsOf({ event_type: "role_added", new_value: "admin" }),
+      ),
+    );
+
+    await expect
+      .poll(() => sentencesOf(screen))
+      .toEqual(["Alice Smith added the role Admin"]);
+    await expect
+      .element(panelOf(screen).getByRole("progressbar"))
+      .not.toBeInTheDocument();
   });
 });
 
@@ -1429,6 +1480,39 @@ describe("the pagination", () => {
       .toHaveAttribute("href", `${OWN_PATH}?kind=roles`);
   });
 
+  test("keeps the range and the links of the page that shows, with its filters, while the events of another filter load", async () => {
+    const pending = later();
+    stubLog({
+      mine: (query) =>
+        query.getAll("event_type").includes("username_changed")
+          ? pending.promise
+          : pagesOf(query),
+    });
+    const { router, screen } = await renderEvents(
+      `${OWN_PATH}?kind=roles&page=2`,
+    );
+    const pagination = screen.getByRole("navigation", { name: "Pagination" });
+    const previous = pagination.getByRole("link", { name: "Previous" });
+    await expect.element(pagination.getByText("51–63 of 63")).toBeVisible();
+
+    router.history.push(`${OWN_PATH}?kind=profile`);
+
+    await expect
+      .element(panelOf(screen).getByRole("progressbar", { name: "Updating" }))
+      .toBeVisible();
+    expect(router.state.location.href).toBe(`${OWN_PATH}?kind=profile`);
+    expect(sentencesOf(screen)).toHaveLength(13);
+    await expect.element(pagination.getByText("51–63 of 63")).toBeVisible();
+    await expect
+      .element(previous)
+      .toHaveAttribute("href", `${OWN_PATH}?kind=roles`);
+
+    pending.resolve(pageOfEvents(12, 12));
+
+    await expect.poll(() => sentencesOf(screen)).toHaveLength(12);
+    await expect.element(pagination).not.toBeInTheDocument();
+  });
+
   test("shows none for a list of one page", async () => {
     stubLog({ mine: () => pageOfEvents(50, 50) });
     const { screen } = await renderEvents();
@@ -1505,6 +1589,42 @@ describe("the empty states", () => {
       await expect.element(heading(screen, "John Doe")).toHaveFocus();
     },
   );
+
+  test("keep saying that no events match the filters, with Clear filters, while the events without them load after Clear filters", async () => {
+    const pending = later();
+    stubLog({
+      mine: (query) =>
+        query.has("event_type") ? eventPage([]) : pending.promise,
+    });
+    const { router, screen } = await renderTab(`${OWN_PATH}?kind=roles`);
+    const panel = panelOf(screen);
+    const message = panel.getByText("No events match the filters.", {
+      exact: true,
+    });
+    await expect.element(message).toBeVisible();
+    clearOfEmptyState(screen).focus();
+
+    await userEvent.keyboard("{Enter}");
+
+    await expect.poll(() => router.state.location.href).toBe(OWN_PATH);
+    await expect
+      .element(panel.getByRole("progressbar", { name: "Updating" }))
+      .toBeVisible();
+    await expect.element(message).toBeVisible();
+    expect(
+      panel.getByText("No events.", { exact: true }).elements(),
+    ).toHaveLength(0);
+    // The action of the empty state stays with its message, and the one of
+    // the toolbar goes with the filters.
+    expect(
+      panel.getByRole("button", { name: "Clear filters" }).elements(),
+    ).toHaveLength(1);
+
+    pending.resolve(eventPage(eventsOf({})));
+
+    await expect.poll(() => sentencesOf(screen)).toEqual([RESET]);
+    await expect.element(message).not.toBeInTheDocument();
+  });
 
   test("say that a page beyond the last has no events, and lead to the first page, keeping the filters, which moves the focus to the heading", async () => {
     stubLog({ mine: pagesOf });
