@@ -6,7 +6,7 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { z } from "zod";
 import type { TicketAuditListResponse } from "../api/generated/model";
 import {
@@ -36,7 +36,11 @@ import {
   UserOptionLabel,
 } from "../components/options";
 import { Pagination } from "../components/pagination";
-import { dataPlace, placeMessage } from "../components/read-view";
+import {
+  dataPlace,
+  placeMessage,
+  useShownSearch,
+} from "../components/read-view";
 import {
   ResultAnnouncement,
   useChangedSinceOpened,
@@ -247,20 +251,6 @@ function ActorFilter({ ticketId, selected, onChange }: ActorFilterProps) {
   );
 }
 
-// The data of the timeline that shows, which stays while other data loads,
-// with the search parameters of its read, which its empty state and its
-// pagination keep.
-function useShownSearch(
-  read: { dataUpdatedAt: number; isPlaceholderData: boolean },
-  search: AuditLogSearch,
-): AuditLogSearch {
-  const [shown, setShown] = useState({ at: 0, search });
-  if (!read.isPlaceholderData && read.dataUpdatedAt !== shown.at) {
-    setShown({ at: read.dataUpdatedAt, search });
-  }
-  return shown.search;
-}
-
 function TicketAuditLog() {
   const { ticketId } = ticketAuditLogRoute.useParams();
   const search = ticketAuditLogRoute.useSearch();
@@ -314,6 +304,7 @@ function TicketAuditLog() {
 
   const refine = (change: Partial<AuditLogSearch>) => {
     void navigate({
+      from: "/tickets/$ticketId/audit-log",
       to: "/tickets/$ticketId/audit-log",
       params: { ticketId },
       search: (previous) => ({ ...previous, ...change, page: undefined }),

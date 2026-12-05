@@ -33,6 +33,7 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
+  MY_IDENTITY_EVENTS,
   MY_KEYS,
   nameField,
   nameOf,
@@ -936,6 +937,32 @@ describe("a creation that ends after the user left the tab", () => {
       .toHaveAttribute("href", OWN_PATH);
     expect(screen.getByText(SECRET).query()).toBeNull();
     expect(createdDialog(screen).query()).toBeNull();
+  });
+
+  test("reads the identity events of the user again, which Sentinel records the creation in, when the user waits for it in the tab Identity audit log", async () => {
+    const response = later();
+    const { spy } = stubKeys({ create: () => response.promise });
+    const { router, screen } = await renderTab();
+    const dialog = await openCreate(screen);
+    await nameField(dialog).fill("ci.production");
+    await submit(dialog);
+    await expect
+      .element(buttonOf(dialog, "Create API key"))
+      .toHaveAttribute("aria-disabled", "true");
+
+    await router.navigate({
+      to: "/users/$username/identity-audit-log",
+      params: { username: "jdoe" },
+    });
+    await expect
+      .element(screen.getByText("No events.", { exact: true }))
+      .toBeVisible();
+    const reads = keyReads(spy, MY_IDENTITY_EVENTS).length;
+    response.resolve(createdResponse());
+
+    await expect
+      .poll(() => keyReads(spy, MY_IDENTITY_EVENTS))
+      .toHaveLength(reads + 1);
   });
 
   test("shows a change that Sentinel did not confirm in the message area, as a warning, naming the API keys of the user", async () => {
