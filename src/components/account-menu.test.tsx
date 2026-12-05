@@ -6,7 +6,10 @@ import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
 import { App } from "../app";
 import { getLogoutMutationKey } from "../api/generated/authentication";
-import type { CurrentUserResponse } from "../api/generated/model";
+import type {
+  ApiKeyListResponse,
+  CurrentUserResponse,
+} from "../api/generated/model";
 import { getGetCurrentUserProfileQueryKey } from "../api/generated/users";
 import { apiRequest } from "../api/request";
 import { SIDEBAR_STORAGE_KEY } from "../preferences";
@@ -18,11 +21,11 @@ import {
   SESSION_RECORD_KEY,
 } from "../session";
 import {
+  directoryUserResponse,
   errorResponse,
   FICTIONAL_PICTURE,
   FICTIONAL_PICTURE_COLOR,
   FICTIONAL_USER,
-  fictionalDirectoryUser,
   jsonResponse,
   requestsTo,
   stubApi,
@@ -155,6 +158,35 @@ function stubSession(
       : jsonResponse(200, { data: [] });
   });
   return { fetch, session };
+}
+
+// Signs in John Doe, and answers the reads of his own page: Get User with his
+// directory entry, List My API Keys without keys, and every other request
+// with 404 RESOURCE_NOT_FOUND.
+function stubOwnPage() {
+  return stubApi((request) => {
+    if (request.path === ME) {
+      return jsonResponse(200, FICTIONAL_USER);
+    }
+    if (request.path === "/api/v1/users/jdoe") {
+      return directoryUserResponse({
+        id: FICTIONAL_USER.data.id,
+        username: "jdoe",
+        email: FICTIONAL_USER.data.email,
+        full_name: "John Doe",
+        roles: [],
+        assignment_eligibility: "none",
+      });
+    }
+    if (request.path === "/api/v1/api-keys") {
+      const keys: ApiKeyListResponse = {
+        data: [],
+        meta: { total: 0, page: 1, per_page: 20 },
+      };
+      return jsonResponse(200, keys);
+    }
+    return errorResponse(404, "RESOURCE_NOT_FOUND");
+  });
 }
 
 // Shows the screen at the path, by default one that matches no screen, so
@@ -371,24 +403,7 @@ describe("the account menu", () => {
   });
 
   test("leads with Account to the signed-in user's own page, and closes", async () => {
-    stubApi((request) => {
-      if (request.path === ME) {
-        return jsonResponse(200, FICTIONAL_USER);
-      }
-      if (request.path === "/api/v1/users/jdoe") {
-        return jsonResponse(200, {
-          data: fictionalDirectoryUser({
-            id: FICTIONAL_USER.data.id,
-            username: "jdoe",
-            email: FICTIONAL_USER.data.email,
-            full_name: "John Doe",
-            roles: [],
-            assignment_eligibility: "none",
-          }),
-        });
-      }
-      return jsonResponse(200, { data: [] });
-    });
+    stubOwnPage();
     const { router, screen } = await renderApp();
     const menu = await openMenu(screen);
 
@@ -402,7 +417,7 @@ describe("the account menu", () => {
   });
 
   test("leads with API keys to the tab of the signed-in user's API keys, and closes", async () => {
-    stubSession();
+    stubOwnPage();
     const { router, screen } = await renderApp();
     const menu = await openMenu(screen);
 
@@ -411,8 +426,14 @@ describe("the account menu", () => {
     await expect.element(menu).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/users/jdoe/api-keys");
     await expect
-      .element(screen.getByRole("heading", { level: 1, name: "Not found" }))
+      .element(screen.getByRole("heading", { level: 1, name: "John Doe" }))
       .toHaveFocus();
+    await expect
+      .element(screen.getByRole("tab", { name: "API keys" }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(screen.getByRole("tabpanel", { name: "API keys" }))
+      .toBeVisible();
   });
 
   test("builds the addresses of Account and API keys from the current username", async () => {

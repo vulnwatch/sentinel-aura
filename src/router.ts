@@ -14,6 +14,7 @@ import { ticketReferencesRoute } from "./routes/ticket-references";
 import { ticketListRoute } from "./routes/tickets";
 import { unbuiltScreenRoutes } from "./routes/unbuilt";
 import { userRoute } from "./routes/user";
+import { userApiKeysRoute } from "./routes/user-api-keys";
 import { userOverviewRoute } from "./routes/user-overview";
 import { parseSearch, stringifySearch } from "./search-params";
 
@@ -28,7 +29,7 @@ const routeTree = rootRoute.addChildren([
     ticketAffectedVersionsRoute,
     ticketAuditLogRoute,
   ]),
-  userRoute.addChildren([userOverviewRoute]),
+  userRoute.addChildren([userOverviewRoute, userApiKeysRoute]),
   ...ownPageRoutes,
   ...unbuiltScreenRoutes,
 ]);

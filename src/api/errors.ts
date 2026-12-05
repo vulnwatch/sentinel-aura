@@ -301,6 +301,46 @@ export function referenceAddressError(
     : undefined;
 }
 
+// The messages of the fields of Create API key, at the field
+// (docs/screens/user.md, States): a name that Sentinel does not accept after
+// it normalized it, 422 AUTH_API_KEY_NAME_INVALID; a name that another key of
+// the user that is not revoked has, also one that has expired, 409
+// AUTH_API_KEY_NAME_CONFLICT; and an expiration that is not in the future as
+// Sentinel creates the key, 400 AUTH_API_KEY_INVALID_EXPIRY (Sentinel
+// docs/features/identity/api-key-management.md, API Key Name Rule;
+// Expiration; Create API Key).
+export const MESSAGE_API_KEY_NAME_INVALID =
+  "Use 1 to 128 letters, digits, dots, hyphens, and underscores.";
+const MESSAGE_API_KEY_NAME_TAKEN =
+  "Another API key of yours that isn't revoked has this name, also if it has expired. Choose another name, or revoke that key first.";
+export const MESSAGE_API_KEY_EXPIRY_PAST =
+  "Enter a date and time in the future.";
+
+// The error of the name field of Create API key that a failure states, or
+// undefined for a failure of another field or of the form.
+export function apiKeyNameError(failure: RequestFailure): string | undefined {
+  if (!(failure instanceof ApiError)) {
+    return undefined;
+  }
+  if (failure.status === 422 && failure.code === "AUTH_API_KEY_NAME_INVALID") {
+    return MESSAGE_API_KEY_NAME_INVALID;
+  }
+  if (failure.status === 409 && failure.code === "AUTH_API_KEY_NAME_CONFLICT") {
+    return MESSAGE_API_KEY_NAME_TAKEN;
+  }
+  return undefined;
+}
+
+// The error of the expiration field of Create API key that a failure states,
+// or undefined for a failure of another field or of the form.
+export function apiKeyExpiryError(failure: RequestFailure): string | undefined {
+  return failure instanceof ApiError &&
+    failure.status === 400 &&
+    failure.code === "AUTH_API_KEY_INVALID_EXPIRY"
+    ? MESSAGE_API_KEY_EXPIRY_PAST
+    : undefined;
+}
+
 // The error of the vector field of Add SUSE assessment or Edit that a failure
 // states, or undefined for a failure of the form: 422 CVSS_INVALID_VECTOR, a
 // vector that passes the shape of the request but is not a complete CVSS

@@ -22,7 +22,6 @@ function unbuiltScreen<TPath extends string>(path: TPath) {
 export const unbuiltScreenRoutes = [
   unbuiltScreen("/my-packages"),
   unbuiltScreen("/users/$username/activity"),
-  unbuiltScreen("/users/$username/api-keys"),
   unbuiltScreen("/users/$username/identity-audit-log"),
   unbuiltScreen("/fetchers"),
   unbuiltScreen("/admin/users"),

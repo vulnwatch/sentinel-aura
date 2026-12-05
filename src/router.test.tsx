@@ -199,7 +199,6 @@ describe("Not found", () => {
     ...[
       "/my-packages",
       "/users/jdoe/activity",
-      "/users/jdoe/api-keys",
       "/users/jdoe/identity-audit-log",
       "/fetchers",
       "/fetchers/fictional-fetcher",

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
+  apiKeyExpiryError,
+  apiKeyNameError,
   assigneeFieldError,
   cveIdError,
   cvssVectorError,
@@ -10,6 +12,7 @@ import {
   isCoordinatedReleaseBeforeCreation,
   isNotConfidential,
   isRequestFailure,
+  MESSAGE_API_KEY_EXPIRY_PAST,
   MESSAGE_DUPLICATE_OF_ITSELF,
   packageNameError,
   presentAddPackageFailure,
@@ -649,6 +652,96 @@ describe("referenceAddressError", () => {
     ],
   ])("leaves %s to the form", (_, failure) => {
     expect(referenceAddressError(failure)).toBeUndefined();
+  });
+});
+
+describe("apiKeyNameError", () => {
+  test.each([
+    [
+      422,
+      "AUTH_API_KEY_NAME_INVALID",
+      "Use 1 to 128 letters, digits, dots, hyphens, and underscores.",
+    ],
+    [
+      409,
+      "AUTH_API_KEY_NAME_CONFLICT",
+      "Another API key of yours that isn't revoked has this name, also if it has expired. Choose another name, or revoke that key first.",
+    ],
+  ])("states the error of the name field of %i %s", (status, code, message) => {
+    expect(apiKeyNameError(errorResponse(status, code))).toBe(message);
+  });
+
+  test.each([
+    [
+      "AUTH_API_KEY_NAME_INVALID with another status",
+      errorResponse(400, "AUTH_API_KEY_NAME_INVALID"),
+    ],
+    [
+      "AUTH_API_KEY_NAME_CONFLICT with another status",
+      errorResponse(422, "AUTH_API_KEY_NAME_CONFLICT"),
+    ],
+    ["another 409 code", errorResponse(409, "USER_INACTIVE")],
+    [
+      "the error of the expiration",
+      errorResponse(400, "AUTH_API_KEY_INVALID_EXPIRY"),
+    ],
+    ["a VALIDATION_ERROR", errorResponse(422, "VALIDATION_ERROR")],
+    [
+      "a code that the pinned contract does not list",
+      errorResponse(422, "FICTIONAL_CODE"),
+    ],
+    [
+      "a status that the pinned contract does not list",
+      errorResponse(418, "FICTIONAL_CODE"),
+    ],
+    ["an error without a code", errorResponse(422)],
+    [
+      "a network failure",
+      new NetworkError({ cause: new TypeError("Failed to fetch") }),
+    ],
+    [
+      "a response that the UI cannot read",
+      new UnreadableResponseError(201, REQUEST_ID, {
+        cause: new SyntaxError("Unexpected token"),
+      }),
+    ],
+  ])("leaves %s to another field or the form", (_, failure) => {
+    expect(apiKeyNameError(failure)).toBeUndefined();
+  });
+});
+
+describe("apiKeyExpiryError", () => {
+  test("states the error of the expiration field of 400 AUTH_API_KEY_INVALID_EXPIRY", () => {
+    expect(
+      apiKeyExpiryError(errorResponse(400, "AUTH_API_KEY_INVALID_EXPIRY")),
+    ).toBe("Enter a date and time in the future.");
+    expect(MESSAGE_API_KEY_EXPIRY_PAST).toBe(
+      "Enter a date and time in the future.",
+    );
+  });
+
+  test.each([
+    [
+      "the code with another status",
+      errorResponse(422, "AUTH_API_KEY_INVALID_EXPIRY"),
+    ],
+    [
+      "the errors of the name",
+      errorResponse(409, "AUTH_API_KEY_NAME_CONFLICT"),
+    ],
+    ["another 400 code", errorResponse(400, "FICTIONAL_CODE")],
+    ["a VALIDATION_ERROR", errorResponse(422, "VALIDATION_ERROR")],
+    [
+      "a status that the pinned contract does not list",
+      errorResponse(418, "FICTIONAL_CODE"),
+    ],
+    ["an error without a code", errorResponse(400)],
+    [
+      "a network failure",
+      new NetworkError({ cause: new TypeError("Failed to fetch") }),
+    ],
+  ])("leaves %s to another field or the form", (_, failure) => {
+    expect(apiKeyExpiryError(failure)).toBeUndefined();
   });
 });
 

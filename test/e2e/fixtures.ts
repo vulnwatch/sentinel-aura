@@ -210,6 +210,12 @@ const MASK_COLOR = "#FF00FF";
 // and a calendar shows the current month by default, in its heading and in its
 // days, which take the same room in every month.
 //
+// The API keys: Sentinel generates each key at random, and so its prefix
+// (Sentinel docs/features/identity/api-key-management.md, Key Format and
+// Visibility). The page shows both in a code element alone
+// (src/routes/user-api-keys.tsx; src/routes/user-api-keys/create-dialog.tsx),
+// in monospace, so each takes the same width in every run.
+//
 // The generated avatars: the dataset does not fix the users' ids, from which
 // they are generated (same document, Users). No dataset user has a profile
 // picture, which would need no mask. A generated avatar is the only picture of
@@ -217,6 +223,7 @@ const MASK_COLOR = "#FF00FF";
 // draws it in.
 const MASKS_STYLE = `
   time,
+  code,
   [role="spinbutton"][data-type]:not([data-placeholder]),
   [role="application"] header h2 {
     color: transparent;
@@ -331,8 +338,9 @@ export async function withFixedDates<T>(
 
 // Takes the reference screenshot of the page with the given name, and fails
 // unless it matches (docs/conventions.md, End-to-End Tests). Every reference
-// is taken with it, so that each masks the dates, at their fixed widths, and
-// the avatars, which change from one load of the dataset to the next and
+// is taken with it, so that each masks the dates, at their fixed widths, the
+// API keys, and the avatars, which change from one load of the dataset or one
+// run to the next and
 // which the page paints beneath what covers them (MASKS_STYLE), and the
 // identifiers of the requests, which change with each request, and the
 // versions, which change with each release, which Playwright masks.
