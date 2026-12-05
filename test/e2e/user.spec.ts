@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import {
   DATASET_PASSWORD,
   expect,
@@ -8,80 +8,326 @@ import {
   test,
 } from "./fixtures";
 
-// The page of a user, User, and its tabs Overview and API keys
+// The page of a user, User, and its tabs Activity and API keys
 // (docs/screens/user.md), against a backend loaded with Sentinel's example
-// dataset, whose users these tests show (Sentinel
-// docs/features/platform/example-dataset.md, Users). The dataset holds no API
-// key (same document, Scope): a test tagged @changes-data creates the keys
-// that it shows, of a user whose keys no other test shows
-// (docs/conventions.md, End-to-End Tests).
+// dataset, whose users and their actions on Tickets these tests show
+// (Sentinel docs/features/platform/example-dataset.md, Users; Tickets). The
+// dataset holds no API key (same document, Scope): a test tagged
+// @changes-data creates the keys that it shows, of a user whose keys no other
+// test shows (docs/conventions.md, End-to-End Tests).
 
 function heading(page: Page, name: string) {
   return page.getByRole("heading", { level: 1, name, exact: true });
 }
 
-// The terms of Overview, in their order, and their values, each in the
-// order of its term.
-const TERMS = ["Email", "Roles"];
-
-// The value of a field of Overview, by its term.
-function valueOf(page: Page, term: string) {
+// The roles of the heading of the page, a list named Roles.
+function roles(page: Page) {
   return page
-    .getByRole("tabpanel", { name: "Overview" })
-    .getByRole("definition")
-    .nth(TERMS.indexOf(term));
+    .getByRole("main")
+    .getByRole("list", { name: "Roles" })
+    .getByRole("listitem");
 }
 
-test("leads from Account in the account menu to the signed-in user's own page", async ({
-  page,
-}) => {
-  await signIn(page);
+// The panel of the tab Activity.
+function activity(page: Page) {
+  return page.getByRole("tabpanel", { name: "Activity" });
+}
 
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "John Doe" })
-    .click();
-  await page
-    .getByRole("menu", { name: "John Doe" })
-    .getByRole("menuitem", { name: "Account" })
-    .click();
+// The event of the timeline of Activity whose sentence holds the text.
+function activityEvent(page: Page, text: string) {
+  return activity(page).getByRole("listitem").filter({ hasText: text });
+}
 
-  await expect(page).toHaveURL("/users/jdoe");
-  await expect(heading(page, "John Doe")).toBeFocused();
-  await expect(page).toHaveTitle("John Doe – Sentinel");
-  await expect(page.getByText("@jdoe", { exact: true })).toBeVisible();
-  await expect(valueOf(page, "Roles")).toHaveText("Admin");
+// The heading of a group of the events of a Ticket within a day.
+function ticketGroup(page: Page, ticketId: string) {
+  return activity(page)
+    .getByRole("heading", { level: 3 })
+    .filter({ hasText: ticketId });
+}
+
+// The heading of a day, which names it with the day of the week, such as
+// Friday, 4 Dec 2026 (docs/behaviors.md, Dates and Times, Display).
+const DAY =
+  /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{1,2} [A-Z][a-z]{2} \d{4}$/;
+
+// Types a date, such as 01012020, into a date field of the period: a click
+// on its day opens its calendar, which Escape closes, with the focus back on
+// the day, from which the date is typed.
+async function typeDate(page: Page, field: Locator, digits: string) {
+  const day = field.getByRole("spinbutton").first();
+  await day.click();
+  const calendar = page.getByRole("dialog", { name: /^Calendar / });
+  await expect(calendar).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(calendar).toBeHidden();
+  await expect(day).toBeFocused();
+  await page.keyboard.type(digits);
+}
+
+// A day in the browser, today or the given number of days before it, as the
+// digits that a date field takes, its day, its month, and its year, and as a
+// date of the URL.
+async function dayOf(page: Page, daysBefore = 0) {
+  const [day, month, year] = await page.evaluate(
+    (before): [string, string, string] => {
+      const now = new Date();
+      const date = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - before,
+      );
+      return [
+        String(date.getDate()).padStart(2, "0"),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getFullYear()),
+      ];
+    },
+    daysBefore,
+  );
+  return { digits: `${day}${month}${year}`, date: `${year}-${month}-${day}` };
+}
+
+test.describe("Activity", () => {
+  test("leads from Account in the account menu to the tab Activity of the signed-in user's own page, which shows their actions by day and by Ticket", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("button", { name: "Alice Smith" })
+      .click();
+    await page
+      .getByRole("menu", { name: "Alice Smith" })
+      .getByRole("menuitem", { name: "Account" })
+      .click();
+
+    await expect(page).toHaveURL("/users/asmith/activity");
+    await expect(heading(page, "Alice Smith")).toBeFocused();
+    await expect(page).toHaveTitle("Alice Smith – Sentinel");
+    // The username of the heading, before those that the sentences name.
+    await expect(
+      page.getByText("@asmith", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText("alice.smith@example.com", { exact: true }),
+    ).toBeVisible();
+    await expect(roles(page)).toHaveText(["Vulnerability analyst"]);
+    const tabs = page.getByRole("tablist", { name: "User" });
+    await expect(tabs.getByRole("tab")).toHaveText(["Activity", "API keys"]);
+    await expect(tabs.getByRole("tab", { name: "Activity" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(
+      activity(page).getByText(
+        "Your actions on the Tickets that you can see. What Sentinel did as a result shows in the audit log of each Ticket.",
+      ),
+    ).toBeVisible();
+    // The actions of the dataset all have the day of its load (Sentinel
+    // docs/features/platform/example-dataset.md, Time Base).
+    await expect(
+      activity(page).getByRole("heading", { level: 2 }).first(),
+    ).toHaveText(DAY);
+    await expect(
+      activity(page).getByRole("heading", { level: 3 }).first(),
+    ).toHaveText(/^SNTL-\d+/);
+    await expect(activity(page).getByRole("listitem").first()).toBeVisible();
+    // Each sentence starts with its verb, without the actor.
+    await expect(activity(page).getByText("Alice Smith")).toHaveCount(0);
+  });
+
+  test("filters the signed-in user's actions by kind and by period, and says when none match", async ({
+    page,
+  }) => {
+    // asmith creates the confidential SNTL-18, grants access to cwhite, and
+    // grants access to security-scanner and revokes it (Sentinel
+    // docs/features/platform/example-dataset.md, Tickets).
+    await signIn(page, "asmith");
+    await page.goto("/users/asmith/activity");
+    await expect(activity(page).getByRole("listitem").first()).toBeVisible();
+    // Yesterday, then today: their period holds the day of the load, even
+    // when local midnight has passed since it.
+    const yesterday = await dayOf(page, 1);
+    const today = await dayOf(page);
+
+    await page.getByRole("button", { name: "Filters" }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await expect(filters.getByRole("group", { name: "From" })).toHaveText(
+      "dd/mm/yyyy",
+    );
+    await filters
+      .getByRole("group", { name: "Kind" })
+      .getByText("Confidentiality", { exact: true })
+      .click();
+
+    await expect(page).toHaveURL("/users/asmith/activity?kind=confidentiality");
+    await expect(
+      activityEvent(page, "Granted access to @cwhite"),
+    ).toBeVisible();
+    await expect(
+      activityEvent(page, "Revoked the access of @security-scanner"),
+    ).toBeVisible();
+    await expect(
+      ticketGroup(page, "SNTL-18")
+        .first()
+        .getByRole("img", { name: "Confidential" }),
+    ).toBeVisible();
+    await expect(
+      activityEvent(page, "Added or completed the package"),
+    ).toHaveCount(0);
+    await expectAccessible(page);
+
+    // The period from yesterday to today.
+    const from = filters.getByRole("group", { name: "From" });
+    const to = filters.getByRole("group", { name: "To" });
+    await typeDate(page, from, yesterday.digits);
+    await typeDate(page, to, today.digits);
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(
+      `/users/asmith/activity?kind=confidentiality&from=${yesterday.date}&to=${today.date}`,
+    );
+    await expect(
+      page.getByRole("button", { name: "Filters 2 applied" }),
+    ).toBeVisible();
+    await expect(
+      activityEvent(page, "Granted access to @cwhite"),
+    ).toBeVisible();
+
+    // A year before the load, without events.
+    await typeDate(page, from, "01012020");
+    await typeDate(page, to, "31122020");
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(
+      "/users/asmith/activity?kind=confidentiality&from=2020-01-01&to=2020-12-31",
+    );
+    await page.keyboard.press("Escape");
+    await expect(filters).toBeHidden();
+    await expect(
+      // The message of the empty state, not its announcement.
+      activity(page)
+        .getByRole("paragraph")
+        .filter({ hasText: "No events match the filters." }),
+    ).toBeVisible();
+    await expect(activity(page).getByRole("listitem")).toHaveCount(0);
+    // The one of the toolbar, and the one of the empty state.
+    await expect(
+      activity(page).getByRole("button", { name: "Clear filters" }),
+    ).toHaveCount(2);
+    await expectAccessible(page);
+    await expectScreenshot(page, "user-activity-no-match.png");
+
+    await activity(page)
+      .getByRole("button", { name: "Clear filters" })
+      .last()
+      .click();
+
+    await expect(page).toHaveURL("/users/asmith/activity");
+    await expect(activity(page).getByRole("listitem").first()).toBeVisible();
+  });
+
+  test("searches the signed-in user's actions, and leads from the heading of a group to its Ticket", async ({
+    page,
+  }) => {
+    // asmith adds fictional-zlib to SNTL-12 and sets its track to AFFECTED
+    // (Sentinel docs/features/platform/example-dataset.md, Tickets).
+    await signIn(page, "asmith");
+    await page.goto("/users/asmith/activity");
+    await expect(activity(page).getByRole("listitem").first()).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Search events" });
+
+    await search.fill("fictional-zlib");
+    await search.press("Enter");
+
+    await expect(page).toHaveURL(
+      "/users/asmith/activity?search=fictional-zlib",
+    );
+    await expect(
+      activityEvent(
+        page,
+        "Set fictional-zlib · fles-16.0 from Analysis to Affected",
+      ),
+    ).toBeVisible();
+    await expect(activityEvent(page, "fictional-openssl")).toHaveCount(0);
+    const group = ticketGroup(page, "SNTL-12").first();
+    await expect(group).toHaveText(/^SNTL-12\s*CVE-2099-0012$/);
+    await expectAccessible(page);
+
+    await group.getByRole("link", { name: "SNTL-12" }).click();
+
+    await expect(page).toHaveURL("/tickets/SNTL-12");
+    await expect(heading(page, "SNTL-12")).toBeFocused();
+  });
+
+  test("shows the signed-in user's own actions, to which the path of their page leads", async ({
+    page,
+  }) => {
+    // bwilson's actions record no date of the load in their sentences, such
+    // as a Coordinated Release Date, which would change the reference from
+    // one load to the next (Sentinel
+    // docs/features/platform/example-dataset.md, Tickets; Time Base).
+    await signIn(page, "bwilson");
+
+    await page.goto("/users/bwilson");
+
+    await expect(page).toHaveURL("/users/bwilson/activity");
+    await expect(heading(page, "Bob Wilson")).toBeVisible();
+    await expect(
+      activityEvent(page, "Marked the Ticket as a duplicate of SNTL-21"),
+    ).toBeVisible();
+    await expect(
+      activity(page).getByRole("heading", { level: 2 }).first(),
+    ).toHaveText(DAY);
+    await expectScreenshot(page, "user-activity.png");
+  });
+
+  test("leads from the path of Activity of another user to the path of the user, which shows the heading alone to a user without manage_users", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+
+    await page.goto("/users/bwilson/activity?search=fictional#top");
+
+    await expect(page).toHaveURL("/users/bwilson");
+    await expect(heading(page, "Bob Wilson")).toBeVisible();
+    await expect(page.getByText("@bwilson", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("bob.wilson@example.com", { exact: true }),
+    ).toBeVisible();
+    await expect(roles(page)).toHaveText(["Vulnerability analyst"]);
+    await expect(page.getByRole("tablist")).toHaveCount(0);
+    await expectScreenshot(page, "user.png");
+  });
 });
 
-test("shows the page of a person, with the avatar, the name, the username, the email, and the roles", async ({
+test("leads from the path of another user to API keys for a user who holds manage_users", async ({
   page,
 }) => {
   await signIn(page);
 
-  await page.goto("/users/asmith");
+  await page.goto("/users/bwilson");
 
-  await expect(heading(page, "Alice Smith")).toBeVisible();
-  await expect(page.getByText("@asmith", { exact: true })).toBeVisible();
-  // jdoe, an administrator, holds manage_users, so the page of every user
-  // shows API keys to them.
+  await expect(page).toHaveURL("/users/bwilson/api-keys");
+  await expect(heading(page, "Bob Wilson")).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "User" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "API keys"]);
-  await expect(tabs.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+  await expect(tabs.getByRole("tab")).toHaveText(["API keys"]);
+  await expect(tabs.getByRole("tab", { name: "API keys" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await expect(
-    page.getByRole("tabpanel", { name: "Overview" }).getByRole("term"),
-  ).toHaveText(TERMS);
-  await expect(valueOf(page, "Email")).toHaveText("alice.smith@example.com");
-  await expect(valueOf(page, "Roles")).toHaveText("Vulnerability analyst");
-  await expectScreenshot(page, "user.png");
+    page
+      .getByRole("tabpanel", { name: "API keys" })
+      .getByText("Only the owner of an API key can create it."),
+  ).toBeVisible();
 });
 
 test("leads from an address in upper case to the address with the username", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "dbrown");
 
   await page.goto("/users/ASmith#top");
 
@@ -92,14 +338,22 @@ test("leads from an address in upper case to the address with the username", asy
 test("leads from /users/me and its tabs to the signed-in user's own page", async ({
   page,
 }) => {
+  // dbrown holds no role and has no Ticket work (Sentinel
+  // docs/features/platform/example-dataset.md, Users; Tickets).
   await signIn(page, "dbrown");
 
   await page.goto("/users/me");
 
-  await expect(page).toHaveURL("/users/dbrown");
+  await expect(page).toHaveURL("/users/dbrown/activity");
   await expect(heading(page, "Dave Brown")).toBeVisible();
-  await expect(valueOf(page, "Roles")).toHaveText("No roles");
+  await expect(
+    page.getByRole("main").getByText("No roles", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    activity(page).getByText("No events.", { exact: true }),
+  ).toBeVisible();
   await expectAccessible(page);
+  await expectScreenshot(page, "user-activity-empty.png");
 
   await page.goto("/users/ME/api-keys");
 
@@ -107,7 +361,7 @@ test("leads from /users/me and its tabs to the signed-in user's own page", async
 });
 
 test("shows an inactive user with the label Inactive", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "dbrown");
 
   await page.goto("/users/eblack");
 
@@ -115,11 +369,12 @@ test("shows an inactive user with the label Inactive", async ({ page }) => {
   await expect(
     page.getByRole("main").getByText("Inactive", { exact: true }),
   ).toBeVisible();
+  await expect(roles(page)).toHaveText(["Vulnerability analyst"]);
   await expectScreenshot(page, "user-inactive.png");
 });
 
 test("shows a bot account with the label Bot", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "dbrown");
 
   await page.goto("/users/security-scanner");
 
@@ -127,12 +382,15 @@ test("shows a bot account with the label Bot", async ({ page }) => {
   await expect(
     page.getByRole("main").getByText("Bot", { exact: true }),
   ).toBeVisible();
-  await expect(valueOf(page, "Roles")).toHaveText("Restricted analyst");
+  await expect(roles(page)).toHaveText(["Restricted analyst"]);
   await expectScreenshot(page, "user-bot.png");
 });
 
 test("shows Not found for a user who does not exist", async ({ page }) => {
-  await signIn(page);
+  // A user without manage_users, who is shown no tab of another user, so
+  // that the path stays that of the user (docs/screens/user.md,
+  // Navigation).
+  await signIn(page, "dbrown");
 
   await page.goto("/users/nobody");
 
@@ -181,13 +439,14 @@ test.describe("API keys", () => {
     await page.goto("/users/asmith");
 
     await expect(heading(page, "Alice Smith")).toBeVisible();
-    const tabs = page.getByRole("tablist", { name: "User" });
-    await expect(tabs.getByRole("tab")).toHaveText(["Overview"]);
+    await expect(page.getByRole("tablist")).toHaveCount(0);
     await expectAccessible(page);
 
     await page.goto("/users/asmith/api-keys");
 
     await expect(heading(page, "Alice Smith")).toBeVisible();
+    const tabs = page.getByRole("tablist", { name: "User" });
+    await expect(tabs.getByRole("tab")).toHaveText(["API keys"]);
     await expect(tabs.getByRole("tab", { name: "API keys" })).toHaveAttribute(
       "aria-selected",
       "true",

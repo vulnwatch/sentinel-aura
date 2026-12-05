@@ -4,13 +4,19 @@ import { page, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { screenshot } from "../test-screenshot";
-import { Timeline, TimelineObject, type TimelineEvent } from "./timeline";
+import {
+  Timeline,
+  TimelineObject,
+  type TimelineEvent,
+  type TimelineRecord,
+} from "./timeline";
 import type { UserFields } from "./user";
 
-// The audit log of one record as a timeline (docs/design-system.md,
-// Timelines), at the browser's default text size, in the light theme. Its
-// dates and times are local times of the browser, sent in UTC as the API
-// sends them, so that the tests hold in every time zone.
+// The audit log of one record as a timeline, and the signed-in user's own
+// actions on many records (docs/design-system.md, Timelines), at the
+// browser's default text size, in the light theme. Its dates and times are
+// local times of the browser, sent in UTC as the API sends them, so that the
+// tests hold in every time zone.
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
@@ -81,8 +87,8 @@ test("groups the events by the day of their date in the time zone of the browser
 
   const headings = screen.getByRole("heading", { level: 2 });
   expect(headings.elements().map((day) => day.textContent)).toEqual([
-    "8 Nov 2099",
-    "7 Nov 2099",
+    "Sunday, 8 Nov 2099",
+    "Saturday, 7 Nov 2099",
   ]);
   const day = headings.first().element();
   expect(day.querySelector("time")?.getAttribute("datetime")).toBe(
@@ -110,6 +116,8 @@ test("groups the events by the day of their date in the time zone of the browser
   expect(
     headings.last().element().getBoundingClientRect().top - first.bottom,
   ).toBe(16);
+  // Without records, a day holds no group under a heading of its own.
+  expect(screen.getByRole("heading", { level: 3 }).elements()).toHaveLength(0);
 });
 
 test("shows the time of each event in a time element with its local time, in text-13, fg-muted, with tabular figures, at the end of a column of 48 px", async () => {
@@ -325,7 +333,7 @@ test("names a value that is not a date and time as received, as a day of its own
       .getByRole("heading", { level: 2 })
       .elements()
       .map((day) => day.textContent),
-  ).toEqual(["8 Nov 2099", "not a date"]);
+  ).toEqual(["Sunday, 8 Nov 2099", "not a date"]);
   const time = screen.getByRole("listitem").last().getByText("not a date");
   expect(time.element().tagName).toBe("TIME");
 });
@@ -354,4 +362,188 @@ test("wraps a sentence, also within a value without a place to break, such as an
   expect(sentence.getBoundingClientRect().right).toBeLessThanOrEqual(
     screen.container.getBoundingClientRect().left + 320,
   );
+});
+
+// The record of an event of a timeline of the signed-in user's own actions,
+// with the fields that a test sets: SNTL-12, recognized by its CVE ID.
+function record(fields: Partial<TimelineRecord> = {}): TimelineRecord {
+  return {
+    key: "SNTL-12",
+    identifier: "SNTL-12",
+    value: "CVE-2099-0012",
+    ...fields,
+  };
+}
+
+// An event of a timeline of the signed-in user's own actions, with the
+// fields that a test sets: without an actor, its sentence starting with its
+// verb, of the record of record().
+function own(fields: Partial<TimelineEvent> = {}): TimelineEvent {
+  return event({
+    actor: undefined,
+    sentence: (
+      <>
+        Set <TimelineObject>fictional-zlib · fles-16.0</TimelineObject> from
+        Analysis to Affected
+      </>
+    ),
+    record: record(),
+    ...fields,
+  });
+}
+
+// The box of an element in the viewport.
+function rectOf(element: Element): DOMRect {
+  return element.getBoundingClientRect();
+}
+
+// The texts of the parts of a heading of a group, its identifier and the
+// value after it, each a box of its own on the line, as a space between them
+// shows.
+function headingText(heading: Element): string {
+  return [...heading.children].map((part) => part.textContent).join(" ");
+}
+
+test("names no actor in a timeline of the signed-in user's own actions: the sentence alone, in text-14 and fg, its comment after it, and its row and its marker as those of a person's action", async () => {
+  const screen = await render(
+    <Timeline events={[own({ comment: "Fictional comment, as received" })]} />,
+  );
+
+  const sentence = screen.getByRole("paragraph");
+  await expect
+    .element(sentence)
+    .toHaveTextContent(
+      "Set fictional-zlib · fles-16.0 from Analysis to Affected · Fictional comment, as received",
+    );
+  expect(sentence.element().textContent).toMatch(/^Set /);
+  // Neither the avatar of an actor nor the Sentinel mark of System.
+  expect(sentence.element().querySelector("svg")).toBeNull();
+  expect(sentence.getByRole("link").elements()).toHaveLength(0);
+  const style = getComputedStyle(sentence.element());
+  expect([style.fontSize, style.color]).toEqual(["14px", FG]);
+  const item = screen.getByRole("listitem");
+  const row = getComputedStyle(item.element());
+  expect([row.paddingTop, row.paddingBottom]).toEqual(["8px", "8px"]);
+  const marker = getComputedStyle(markerOf(item));
+  expect([marker.borderTopColor, marker.color]).toEqual([BORDER_STRONG, FG]);
+});
+
+test("groups each run of consecutive events of one record within a day under a level-three heading that names the record, so that the events keep their order, and starts a group again on a new day", async () => {
+  const lock = record({
+    key: "SNTL-18",
+    identifier: "SNTL-18",
+    value: "CVE-2099-0018",
+  });
+  const screen = await render(
+    <Timeline
+      events={[
+        own({ id: "e1", at: at(2099, 11, 8, 14, 10) }),
+        own({ id: "e2", at: at(2099, 11, 8, 13, 0) }),
+        own({ id: "e3", at: at(2099, 11, 8, 12, 0), record: lock }),
+        own({ id: "e4", at: at(2099, 11, 8, 11, 0) }),
+        own({ id: "e5", at: at(2099, 11, 7, 23, 59) }),
+      ]}
+    />,
+  );
+
+  // The headings in the order of the page, each of a group after a dash.
+  const days = screen.getByRole("heading", { level: 2 }).elements();
+  const groups = screen.getByRole("heading", { level: 3 }).elements();
+  const outline = [...days, ...groups]
+    .toSorted((first, second) =>
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
+    )
+    .map((heading) =>
+      days.includes(heading)
+        ? heading.textContent
+        : `– ${headingText(heading)}`,
+    );
+  expect(outline).toEqual([
+    "Sunday, 8 Nov 2099",
+    "– SNTL-12 CVE-2099-0012",
+    "– SNTL-18 CVE-2099-0018",
+    "– SNTL-12 CVE-2099-0012",
+    "Saturday, 7 Nov 2099",
+    "– SNTL-12 CVE-2099-0012",
+  ]);
+  // The events of each group, a list of their own, in their order, by their
+  // times.
+  expect(
+    screen
+      .getByRole("list")
+      .elements()
+      .map((list) =>
+        page
+          .elementLocator(list)
+          .getByText(/^\d{2}:\d{2}$/)
+          .elements()
+          .map((time) => time.textContent),
+      ),
+  ).toEqual([["14:10", "13:00"], ["12:00"], ["11:00"], ["23:59"]]);
+});
+
+test("places the heading of a group 4 px below the heading of its day, or 12 px below the events of the group before, and its events 4 px below it, with the identifier in text-14 at weight 500 and the value 8 px later in text-13, fg-muted", async () => {
+  const screen = await render(
+    <Timeline
+      events={[
+        own({ id: "e1", at: at(2099, 11, 8, 14, 10) }),
+        own({
+          id: "e2",
+          at: at(2099, 11, 8, 13, 0),
+          record: record({ key: "SNTL-21", identifier: "SNTL-21" }),
+        }),
+      ]}
+    />,
+  );
+  const day = screen.getByRole("heading", { level: 2 }).element();
+  const [first, second] = screen.getByRole("heading", { level: 3 }).elements();
+  const [events, others] = screen.getByRole("list").elements();
+  if (
+    first === undefined ||
+    second === undefined ||
+    events === undefined ||
+    others === undefined
+  ) {
+    throw new Error("The timeline has no two groups");
+  }
+  expect(rectOf(first).top - rectOf(day).bottom).toBe(4);
+  expect(rectOf(events).top - rectOf(first).bottom).toBe(4);
+  expect(rectOf(second).top - rectOf(events).bottom).toBe(12);
+  expect(rectOf(others).top - rectOf(second).bottom).toBe(4);
+  const heading = page.elementLocator(first);
+  const identifier = heading.getByText("SNTL-12", { exact: true }).element();
+  const value = heading.getByText("CVE-2099-0012", { exact: true }).element();
+  const identifierStyle = getComputedStyle(identifier);
+  expect([identifierStyle.fontSize, identifierStyle.fontWeight]).toEqual([
+    "14px",
+    "500",
+  ]);
+  const valueStyle = getComputedStyle(value);
+  expect([
+    valueStyle.fontSize,
+    valueStyle.fontWeight,
+    valueStyle.color,
+  ]).toEqual(["13px", "400", FG_MUTED]);
+  expect(rectOf(value).left - rectOf(identifier).right).toBe(8);
+});
+
+test.each([
+  ["without a value", undefined],
+  ["whose value is absent", null],
+])("names a record %s by its identifier alone", async (_, value) => {
+  const screen = await render(
+    <Timeline
+      events={[
+        own({
+          record: record({ key: "SNTL-21", identifier: "SNTL-21", value }),
+        }),
+      ]}
+    />,
+  );
+
+  const heading = screen.getByRole("heading", { level: 3 });
+  await expect.element(heading).toBeVisible();
+  expect(heading.element().textContent).toBe("SNTL-21");
 });

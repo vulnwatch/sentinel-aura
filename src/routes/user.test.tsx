@@ -1,4 +1,8 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import {
+  focusManager,
+  QueryClientProvider,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, type Locator } from "vitest/browser";
@@ -9,8 +13,10 @@ import type {
   AdminApiKeyListResponse,
   ApiKeyListResponse,
   CurrentUserResponse,
+  OwnTicketAuditListResponse,
   UserDirectoryData,
 } from "../api/generated/model";
+import { getGetCurrentUserProfileQueryKey } from "../api/generated/users";
 import { createQueryClient } from "../query-client";
 import { createAppRouter } from "../router";
 import {
@@ -23,14 +29,30 @@ import {
 } from "../test-api";
 import { userIdentifier, useShownUser } from "./user";
 
-// The page of a user, User, and its tab Overview (docs/screens/user.md), at
-// the browser's default text size, in the light theme.
+// The page of a user, User (docs/screens/user.md): its heading row, its tabs,
+// and where its paths lead, at the browser's default text size, in the light
+// theme. The tabs themselves are those of src/routes/user-activity.test.tsx
+// and src/routes/user-api-keys.test.tsx.
 
 const ME = "/api/v1/users/me";
 const USERS = "/api/v1/users/";
+// List My Ticket Events, of Activity, whose path starts as those of Get
+// User, and List My API Keys and List All API Keys, of API keys.
+const MY_EVENTS = "/api/v1/users/me/tickets/audit-log";
+const MY_KEYS = "/api/v1/api-keys";
+const ALL_KEYS = "/api/v1/admin/api-keys";
 
 // The id of the user of fictionalDirectoryUser, Ana Garcia.
 const ANA_ID = "00000000-0000-0000-0000-000000000005";
+
+// The id of the signed-in user, John Doe.
+const JOHN_ID = FICTIONAL_USER.data.id;
+
+// fg-muted of the light theme.
+const FG_MUTED = "rgb(89, 99, 110)";
+
+const MESSAGE_UNAVAILABLE =
+  "Sentinel isn't available right now. Try again later.";
 
 let client: QueryClient;
 
@@ -49,38 +71,83 @@ afterEach(async () => {
   await cleanup();
   client.clear();
   vi.restoreAllMocks();
+  focusManager.setFocused(undefined);
   document.title = "Sentinel";
   await page.viewport(414, 896);
 });
 
-// Answers the read of the signed-in user, by default John Doe, as Get
-// Current User returns it, which can hold a capability that the pinned
-// contract does not list, and Get User, by default with Ana Garcia for her
-// username and her id and 404 USER_NOT_FOUND for every other user, and
-// returns the spy, whose calls name the requests.
-function stubUser(
-  respond: (identifier: string) => Response | Promise<Response> = (
-    identifier,
-  ) =>
-    identifier === "agarcia" || identifier === ANA_ID
-      ? userResponse(fictionalDirectoryUser())
-      : errorResponse(404, "USER_NOT_FOUND"),
-  me: object = FICTIONAL_USER,
-) {
-  return stubApi((request) => {
-    if (request.path === ME) {
-      return jsonResponse(200, me);
-    }
-    if (request.path.startsWith(USERS)) {
-      return respond(decodeURIComponent(request.path.slice(USERS.length)));
-    }
-    return errorResponse(404, "RESOURCE_NOT_FOUND");
-  });
-}
+// John Doe's directory entry, the signed-in user of FICTIONAL_USER.
+const JOHN = fictionalDirectoryUser({
+  id: JOHN_ID,
+  username: "jdoe",
+  email: "john.doe@example.com",
+  full_name: "John Doe",
+  roles: [],
+  assignment_eligibility: "none",
+});
+
+// John Doe as a user who holds manage_users.
+const ADMIN: CurrentUserResponse = {
+  data: {
+    ...FICTIONAL_USER.data,
+    roles: ["admin"],
+    capabilities: ["manage_users"],
+  },
+};
 
 // Get User's response for a user.
 function userResponse(user: UserDirectoryData): Response {
   return jsonResponse(200, { data: user });
+}
+
+// Get User's answer: John Doe and Ana Garcia by their usernames and ids, and
+// 404 USER_NOT_FOUND for every other user.
+function directoryEntry(identifier: string): Response {
+  const user = [JOHN, fictionalDirectoryUser()].find(
+    (each) => each.username === identifier || each.id === identifier,
+  );
+  return user === undefined
+    ? errorResponse(404, "USER_NOT_FOUND")
+    : userResponse(user);
+}
+
+// Answers the read of the signed-in user, by default John Doe, as Get
+// Current User returns it, which can hold a capability that the pinned
+// contract does not list, or as the function gives it at each read; Get
+// User, by default with directoryEntry; and the reads of the tabs, List My
+// Ticket Events, List My API Keys, and List All API Keys, without events or
+// keys; and returns the spy, whose calls name the requests.
+function stubUser(
+  respond: (identifier: string) => Response | Promise<Response> = (
+    identifier,
+  ) => directoryEntry(identifier),
+  me: object | (() => object) = FICTIONAL_USER,
+) {
+  const noEvents: OwnTicketAuditListResponse = {
+    data: [],
+    meta: { total: 0, page: 1, per_page: 50 },
+  };
+  const noKeys = { data: [], meta: { total: 0, page: 1, per_page: 20 } };
+  const myKeys: ApiKeyListResponse = noKeys;
+  const allKeys: AdminApiKeyListResponse = noKeys;
+  return stubApi((request) => {
+    if (request.path === ME) {
+      return jsonResponse(200, typeof me === "function" ? me() : me);
+    }
+    if (request.path === MY_EVENTS) {
+      return jsonResponse(200, noEvents);
+    }
+    if (request.path.startsWith(USERS)) {
+      return respond(decodeURIComponent(request.path.slice(USERS.length)));
+    }
+    if (request.path === MY_KEYS) {
+      return jsonResponse(200, myKeys);
+    }
+    if (request.path === ALL_KEYS) {
+      return jsonResponse(200, allKeys);
+    }
+    return errorResponse(404, "RESOURCE_NOT_FOUND");
+  });
 }
 
 // Answers Get User with the user, whatever the identifier.
@@ -118,6 +185,14 @@ function requestsOf(spy: ReturnType<typeof stubApi>): string[] {
     .map((url) => `${url.pathname}${url.search}`);
 }
 
+// The identifiers with which Get User read a user, in their order.
+function userReads(spy: ReturnType<typeof stubApi>): string[] {
+  return spy.mock.calls
+    .map(([input]) => urlOf(input).pathname)
+    .filter((path) => path !== ME && /^\/api\/v1\/users\/[^/]+$/.test(path))
+    .map((path) => decodeURIComponent(path.slice(USERS.length)));
+}
+
 // A response that the test gives when it chooses.
 function later() {
   let resolve!: (response: Response) => void;
@@ -134,6 +209,15 @@ async function nextFrames() {
   await new Promise((done) => requestAnimationFrame(done));
 }
 
+// The tab returns to the foreground after being hidden, once no read is in
+// progress: a return during a read joins it rather than reading again
+// (TanStack Query's Query.onFocus).
+async function returnToForeground() {
+  await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+}
+
 // The vertical middle of a rectangle.
 function middle(box: DOMRect): number {
   return (box.top + box.bottom) / 2;
@@ -143,26 +227,25 @@ function boxOf(locator: Locator): DOMRect {
   return locator.element().getBoundingClientRect();
 }
 
-// The value of a field of Overview, by its term.
-function valueOf(screen: Screen, term: string): HTMLElement {
-  const index = screen
-    .getByRole("term")
-    .elements()
-    .findIndex((candidate) => candidate.textContent === term);
-  const element = screen.getByRole("definition").elements()[index];
-  if (index === -1 || !(element instanceof HTMLElement)) {
-    throw new Error(`Overview has no field ${term}`);
-  }
-  return element;
+// The roles of the heading row, a list named Roles.
+function rolesOf(screen: Screen) {
+  return screen.getByRole("main").getByRole("list", { name: "Roles" });
 }
 
-// The roles of Overview, each a label of the list of the value Roles.
-function rolesOf(screen: Screen): (string | null)[] {
-  return page
-    .elementLocator(valueOf(screen, "Roles"))
-    .getByRole("listitem")
+// The tabs of the page, and each by its label.
+function tabsOf(screen: Screen) {
+  return screen.getByRole("tablist", { name: "User" });
+}
+
+function tabLabels(screen: Screen): (string | null)[] {
+  return tabsOf(screen)
+    .getByRole("tab")
     .elements()
-    .map((item) => item.textContent);
+    .map((tab) => tab.textContent);
+}
+
+function tabOf(screen: Screen, label: string) {
+  return tabsOf(screen).getByRole("tab", { name: label, exact: true });
 }
 
 describe("the address", () => {
@@ -285,9 +368,7 @@ describe("the address", () => {
 
     await expect.element(heading(screen, "Not found")).toBeVisible();
     expect(document.title).toBe("Not found – Sentinel");
-    await expect
-      .element(screen.getByRole("tab", { name: "Overview" }))
-      .not.toBeInTheDocument();
+    await expect.element(tabsOf(screen)).not.toBeInTheDocument();
   });
 
   test("shows the error of a failed read in place of the page, with Try again", async () => {
@@ -302,50 +383,32 @@ describe("the address", () => {
       .element(screen.getByRole("button", { name: "Try again" }))
       .toBeVisible();
   });
-
-  test("removes every search parameter from the URL of Overview, in place of the URL, and keeps its anchor", async () => {
-    stubUser();
-
-    const { router } = await renderUser("/users/agarcia?view=new#roles");
-
-    expect(router.state.location.href).toBe("/users/agarcia#roles");
-    expect(router.history.length).toBe(1);
-  });
 });
 
 describe("the signed-in user's own page", () => {
   test.each([
-    ["/users/me", "/users/jdoe"],
-    ["/users/ME", "/users/jdoe"],
-    ["/users/me?view=new#roles", "/users/jdoe#roles"],
+    ["/users/me", "/users/jdoe/activity"],
+    ["/users/ME", "/users/jdoe/activity"],
+    ["/users/me?search=curl#events", "/users/jdoe/activity?search=curl#events"],
     ["/users/me/api-keys?page=2#keys", "/users/jdoe/api-keys?page=2#keys"],
     ["/users/Me/Activity", "/users/jdoe/activity"],
     ["/users/me/identity-audit-log", "/users/jdoe/identity-audit-log"],
   ])(
     "leads from %s to the same path of the signed-in user's page, in place of it",
     async (path, href) => {
-      const spy = stubUser((identifier) =>
-        identifier === "jdoe"
-          ? userResponse(
-              fictionalDirectoryUser({
-                ...FICTIONAL_USER.data,
-                roles: [],
-              }),
-            )
-          : errorResponse(404, "USER_NOT_FOUND"),
-      );
+      const spy = stubUser();
 
       const { router } = await renderApp(path);
 
       await expect.poll(() => router.state.location.href).toBe(href);
       expect(router.history.length).toBe(1);
-      // Never Get User with me, whose read would be that of the signed-in
-      // user.
+      // Never Get User with me, whose path is that of Get Current User: the
+      // session reads the signed-in user once, and the page reads no user but
+      // the signed-in user, by the username.
       expect(
-        requestsOf(spy).filter(
-          (request) => request.startsWith(USERS) && request !== `${USERS}jdoe`,
-        ),
-      ).toEqual([]);
+        spy.mock.calls.filter(([input]) => urlOf(input).pathname === ME),
+      ).toHaveLength(1);
+      expect(userReads(spy).filter((user) => user !== "jdoe")).toEqual([]);
     },
   );
 
@@ -362,29 +425,35 @@ describe("the signed-in user's own page", () => {
 });
 
 describe("the heading row", () => {
-  test("names the page User until the user arrives, with its tab, then by the display name", async () => {
-    const response = later();
-    stubUser(() => response.promise);
+  test.each<[string, UserDirectoryData["roles"]]>([
+    ["without roles", []],
+    ["with roles", ["admin", "vulnerability_analyst"]],
+  ])(
+    "names the page User until the user arrives, with its tabs, then by the display name, and keeps its height, so that the tabs keep their place, for a user %s",
+    async (_, roles) => {
+      const response = later();
+      stubUser(() => response.promise);
 
-    const { screen } = await renderApp("/users/agarcia");
+      const { screen } = await renderApp("/users/jdoe/activity");
 
-    await expect.element(heading(screen, "User")).toBeVisible();
-    expect(document.title).toBe("User – Sentinel");
-    const tabs = screen.getByRole("tablist", { name: "User" });
-    const overview = tabs.getByRole("tab", { name: "Overview" });
-    await expect.element(overview).toHaveAttribute("aria-selected", "true");
-    const tabsTop = boxOf(overview).top;
+      await expect.element(heading(screen, "User")).toBeVisible();
+      expect(document.title).toBe("User – Sentinel");
+      const activity = tabOf(screen, "Activity");
+      await expect.element(activity).toHaveAttribute("aria-selected", "true");
+      const tabsTop = boxOf(activity).top;
+      // The avatar does not show, nor does its place.
+      expect(
+        boxOf(heading(screen, "User")).left -
+          boxOf(screen.getByRole("main")).left,
+      ).toBe(24);
 
-    response.resolve(userResponse(fictionalDirectoryUser()));
+      response.resolve(userResponse({ ...JOHN, roles }));
 
-    await expect.element(heading(screen, "Ana Garcia")).toBeVisible();
-    expect(document.title).toBe("Ana Garcia – Sentinel");
-    // The row is as high as the avatar before the user arrives, so that the
-    // tabs keep their place.
-    expect(boxOf(overview).top).toBe(tabsTop);
-    await expect.element(overview).toHaveAttribute("href", "/users/agarcia");
-    expect(tabs.getByRole("tab").elements()).toHaveLength(1);
-  });
+      await expect.element(heading(screen, "John Doe")).toBeVisible();
+      expect(document.title).toBe("John Doe – Sentinel");
+      expect(boxOf(activity).top).toBe(tabsTop);
+    },
+  );
 
   test("shows the avatar at the large size, hidden from assistive technologies, the display name, and below it @ and the username", async () => {
     stubUser();
@@ -484,118 +553,157 @@ describe("the heading row", () => {
     expect(handle.scrollWidth).toBeLessThanOrEqual(handle.clientWidth);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   });
-});
 
-// John Doe's directory entry, the signed-in user of FICTIONAL_USER.
-const JOHN = fictionalDirectoryUser({
-  id: FICTIONAL_USER.data.id,
-  username: "jdoe",
-  email: "john.doe@example.com",
-  full_name: "John Doe",
-  roles: [],
-  assignment_eligibility: "none",
-});
+  test("shows the email 12 px after the username, on its line, in its style, as text, and 4 px below them the roles, a list named Roles, each a label named as Sentinel names it, in its order", async () => {
+    showing(
+      fictionalDirectoryUser({
+        roles: ["admin", "restricted_analyst", "vulnerability_analyst"],
+      }),
+    );
 
-// John Doe as a user who holds manage_users.
-const ADMIN: CurrentUserResponse = {
-  data: {
-    ...FICTIONAL_USER.data,
-    roles: ["admin"],
-    capabilities: ["manage_users"],
-  },
-};
+    const { screen } = await renderUser();
 
-// Answers the read of the signed-in user with the user, Get User with John
-// Doe and Ana Garcia by their usernames and ids, and 404 USER_NOT_FOUND for
-// every other user, and List My API Keys and List All API Keys without keys.
-function stubUserAndKeys(me: CurrentUserResponse) {
-  const noKeys = { data: [], meta: { total: 0, page: 1, per_page: 20 } };
-  const myKeys: ApiKeyListResponse = noKeys;
-  const allKeys: AdminApiKeyListResponse = noKeys;
-  return stubApi((request) => {
-    if (request.path === ME) {
-      return jsonResponse(200, me);
-    }
-    if (request.path.startsWith(USERS)) {
-      const identifier = decodeURIComponent(request.path.slice(USERS.length));
-      const user = [JOHN, fictionalDirectoryUser()].find(
-        (each) => each.username === identifier || each.id === identifier,
-      );
-      return user === undefined
-        ? errorResponse(404, "USER_NOT_FOUND")
-        : userResponse(user);
-    }
-    if (request.path === "/api/v1/api-keys") {
-      return jsonResponse(200, myKeys);
-    }
-    if (request.path === "/api/v1/admin/api-keys") {
-      return jsonResponse(200, allKeys);
-    }
-    return errorResponse(404, "RESOURCE_NOT_FOUND");
+    const username = screen.getByText("@agarcia", { exact: true });
+    const email = screen.getByText("ana.garcia@example.com", { exact: true });
+    await expect.element(email).toBeVisible();
+    expect(boxOf(email).left - boxOf(username).right).toBe(12);
+    expect(middle(boxOf(email))).toBe(middle(boxOf(username)));
+    const style = getComputedStyle(email.element());
+    expect([style.fontSize, style.fontWeight, style.color]).toEqual([
+      "14px",
+      "400",
+      FG_MUTED,
+    ]);
+    expect(screen.getByRole("main").getByRole("link").elements()).toHaveLength(
+      0,
+    );
+    const roles = rolesOf(screen);
+    expect(
+      roles
+        .getByRole("listitem")
+        .elements()
+        .map((role) => role.textContent),
+    ).toEqual(["Admin", "Restricted analyst", "Vulnerability analyst"]);
+    expect(boxOf(roles).top - boxOf(username).bottom).toBe(4);
+    expect(boxOf(roles).left).toBe(boxOf(username).left);
   });
-}
 
-// The tabs of the page, and each by its label.
-function tabsOf(screen: Screen) {
-  return screen.getByRole("tablist", { name: "User" });
-}
+  test("shows a role that the pinned contract does not list as received", async () => {
+    stubUser(() =>
+      jsonResponse(200, {
+        data: {
+          ...fictionalDirectoryUser(),
+          roles: ["admin", "fictional_role"],
+        },
+      }),
+    );
 
-function tabLabels(screen: Screen): (string | null)[] {
-  return tabsOf(screen)
-    .getByRole("tab")
-    .elements()
-    .map((tab) => tab.textContent);
-}
+    const { screen } = await renderUser();
 
-function tabOf(screen: Screen, label: string) {
-  return tabsOf(screen).getByRole("tab", { name: label, exact: true });
-}
+    expect(
+      rolesOf(screen)
+        .getByRole("listitem")
+        .elements()
+        .map((role) => role.textContent),
+    ).toEqual(["Admin", "fictional_role"]);
+  });
+
+  test("names the absence of roles in fg-muted, as the username, below the username", async () => {
+    showing(fictionalDirectoryUser({ roles: [] }));
+
+    const { screen } = await renderUser();
+
+    const absence = screen.getByText("No roles", { exact: true });
+    await expect.element(absence).toBeVisible();
+    const username = screen.getByText("@agarcia", { exact: true });
+    expect(getComputedStyle(absence.element()).color).toBe(
+      getComputedStyle(username.element()).color,
+    );
+    expect(boxOf(absence).top).toBeGreaterThanOrEqual(boxOf(username).bottom);
+    expect(rolesOf(screen).elements()).toHaveLength(0);
+  });
+
+  test("moves the email below the username where the line is too narrow, and breaks a long email at any character, without scrolling sideways at 320 CSS pixels", async () => {
+    await page.viewport(320, 640);
+    const address = `${"a".repeat(80)}@example.com`;
+    showing(fictionalDirectoryUser({ email: address }));
+
+    const { screen } = await renderUser();
+
+    const username = screen.getByText("@agarcia", { exact: true });
+    const email = screen.getByText(address, { exact: true });
+    expect(boxOf(email).top).toBeGreaterThanOrEqual(boxOf(username).bottom);
+    expect(boxOf(email).left).toBe(boxOf(username).left);
+    expect(boxOf(email).height).toBeGreaterThan(20);
+    expect(email.element().scrollWidth).toBeLessThanOrEqual(
+      email.element().clientWidth,
+    );
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+});
 
 describe("the tabs", () => {
-  test.each([
-    ["the username", "/users/jdoe"],
-    ["the id", `/users/${FICTIONAL_USER.data.id}`],
+  test.each<[string, string, CurrentUserResponse]>([
+    [
+      "the username of the address, to a user without manage_users",
+      "/users/jdoe/activity",
+      FICTIONAL_USER,
+    ],
+    [
+      "the id of the address, to a user without manage_users",
+      `/users/${JOHN_ID}/activity`,
+      FICTIONAL_USER,
+    ],
+    [
+      "the username of the address, to a user who holds manage_users",
+      "/users/jdoe/activity",
+      ADMIN,
+    ],
   ])(
-    "show Overview and API keys on the signed-in user's own page at once, named by %s of the address before the user arrives",
-    async (_, path) => {
+    "show Activity and API keys at once, before the user arrives, on the signed-in user's own page named by %s",
+    async (_, path, me) => {
       // John Doe arrives once the test lets him, by his username and by his
       // id, as the page reads him again by the username after the id.
       let arrive!: () => void;
       const arrived = new Promise<void>((done) => {
         arrive = done;
       });
-      stubUser((identifier) =>
-        identifier === "jdoe" || identifier === FICTIONAL_USER.data.id
-          ? arrived.then(() => userResponse(JOHN))
-          : errorResponse(404, "USER_NOT_FOUND"),
+      stubUser(
+        (identifier) =>
+          identifier === "jdoe" || identifier === JOHN_ID
+            ? arrived.then(() => userResponse(JOHN))
+            : errorResponse(404, "USER_NOT_FOUND"),
+        me,
       );
 
       const { router, screen } = await renderApp(path);
 
       await expect.element(heading(screen, "User")).toBeVisible();
       await expect
-        .element(tabOf(screen, "Overview"))
+        .element(tabOf(screen, "Activity"))
         .toHaveAttribute("aria-selected", "true");
-      expect(tabLabels(screen)).toEqual(["Overview", "API keys"]);
+      expect(tabLabels(screen)).toEqual(["Activity", "API keys"]);
 
       arrive();
 
       await expect.element(heading(screen, "John Doe")).toBeVisible();
-      await expect.poll(() => router.state.location.href).toBe("/users/jdoe");
-      expect(tabLabels(screen)).toEqual(["Overview", "API keys"]);
       await expect
-        .element(tabOf(screen, "Overview"))
-        .toHaveAttribute("href", "/users/jdoe");
+        .poll(() => router.state.location.href)
+        .toBe("/users/jdoe/activity");
+      expect(tabLabels(screen)).toEqual(["Activity", "API keys"]);
+      await expect
+        .element(tabOf(screen, "Activity"))
+        .toHaveAttribute("href", "/users/jdoe/activity");
       await expect
         .element(tabOf(screen, "API keys"))
         .toHaveAttribute("href", "/users/jdoe/api-keys");
     },
   );
 
-  test("hide API keys once the user arrives when the user of the username is not the signed-in user, by the id", async () => {
+  test("lead from Activity to the path of the user, which shows the heading alone, once the user arrives when the user of the username is not the signed-in user, by the id", async () => {
     const response = later();
     stubUser(() => response.promise);
-    const { screen } = await renderApp("/users/jdoe");
+    const { router, screen } = await renderApp("/users/jdoe/activity?page=2");
     await expect
       .element(tabOf(screen, "API keys"))
       .toHaveAttribute("href", "/users/jdoe/api-keys");
@@ -612,7 +720,9 @@ describe("the tabs", () => {
     );
 
     await expect.element(heading(screen, "Jane Doe")).toBeVisible();
-    expect(tabLabels(screen)).toEqual(["Overview"]);
+    await expect.poll(() => router.state.location.href).toBe("/users/jdoe");
+    expect(router.history.length).toBe(1);
+    await expect.element(tabsOf(screen)).not.toBeInTheDocument();
   });
 
   test.each<[string, string[]]>([
@@ -626,69 +736,65 @@ describe("the tabs", () => {
       ["triage_ticket", "create_ticket", "manage_references"],
     ],
   ])(
-    "show Overview alone on the page of another user to a user with %s",
+    "show none on the page of another user to a user with %s",
     async (_, capabilities) => {
       stubUser(undefined, {
         data: { ...FICTIONAL_USER.data, capabilities },
       });
 
-      const { screen } = await renderUser();
+      const { router, screen } = await renderUser();
 
-      await expect
-        .element(tabOf(screen, "Overview"))
-        .toHaveAttribute("aria-selected", "true");
-      expect(tabLabels(screen)).toEqual(["Overview"]);
+      await nextFrames();
+      expect(tabsOf(screen).elements()).toHaveLength(0);
+      expect(screen.getByRole("tabpanel").elements()).toHaveLength(0);
+      expect(router.state.location.href).toBe("/users/agarcia");
     },
   );
 
-  test("show Overview and API keys on the page of another user to a user who holds manage_users", async () => {
+  test("show API keys alone on the page of another user to a user who holds manage_users, to which the path of the user leads", async () => {
     stubUser(undefined, ADMIN);
 
-    const { screen } = await renderUser();
+    const { router, screen } = await renderUser();
 
-    expect(tabLabels(screen)).toEqual(["Overview", "API keys"]);
     await expect
-      .element(tabOf(screen, "Overview"))
+      .poll(() => router.state.location.href)
+      .toBe("/users/agarcia/api-keys");
+    expect(tabLabels(screen)).toEqual(["API keys"]);
+    await expect
+      .element(tabOf(screen, "API keys"))
       .toHaveAttribute("aria-selected", "true");
     await expect
       .element(tabOf(screen, "API keys"))
       .toHaveAttribute("href", "/users/agarcia/api-keys");
   });
 
-  test("show API keys, selected, at its path on the page of another user to a user without manage_users, and hide it again on Overview", async () => {
+  test("show API keys alone, selected, at its path on the page of another user to a user without manage_users", async () => {
     stubUser();
-    const { router, screen } = await renderUser("/users/agarcia/api-keys");
 
-    expect(tabLabels(screen)).toEqual(["Overview", "API keys"]);
+    const { screen } = await renderUser("/users/agarcia/api-keys");
+
+    expect(tabLabels(screen)).toEqual(["API keys"]);
     await expect
       .element(tabOf(screen, "API keys"))
       .toHaveAttribute("aria-selected", "true");
     await expect
       .element(screen.getByRole("tabpanel", { name: "API keys" }))
       .toBeVisible();
-
-    await tabOf(screen, "Overview").click();
-
-    await expect.poll(() => router.state.location.href).toBe("/users/agarcia");
-    await expect
-      .element(screen.getByRole("tabpanel", { name: "Overview" }))
-      .toBeVisible();
-    expect(tabLabels(screen)).toEqual(["Overview"]);
   });
 
-  test("open API keys from its tab on the signed-in user's own page, and Overview from its own", async () => {
-    stubUser((identifier) =>
-      identifier === "jdoe"
-        ? userResponse(JOHN)
-        : errorResponse(404, "USER_NOT_FOUND"),
-    );
+  test("open API keys from its tab on the signed-in user's own page, and Activity from its own, each as a new entry of the browser history", async () => {
+    stubUser();
     const { router, screen } = await renderUser("/users/jdoe", "John Doe");
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe("/users/jdoe/activity");
 
     await tabOf(screen, "API keys").click();
 
     await expect
       .poll(() => router.state.location.href)
       .toBe("/users/jdoe/api-keys");
+    expect(router.history.length).toBe(2);
     await expect
       .element(tabOf(screen, "API keys"))
       .toHaveAttribute("aria-selected", "true");
@@ -696,12 +802,18 @@ describe("the tabs", () => {
       .element(screen.getByRole("tabpanel", { name: "API keys" }))
       .toBeVisible();
 
-    await tabOf(screen, "Overview").click();
+    await tabOf(screen, "Activity").click();
 
-    await expect.poll(() => router.state.location.href).toBe("/users/jdoe");
     await expect
-      .element(tabOf(screen, "Overview"))
+      .poll(() => router.state.location.href)
+      .toBe("/users/jdoe/activity");
+    expect(router.history.length).toBe(3);
+    await expect
+      .element(tabOf(screen, "Activity"))
       .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(screen.getByRole("tabpanel", { name: "Activity" }))
+      .toBeVisible();
   });
 
   test.each<[string, string, CurrentUserResponse, string, string, string]>([
@@ -723,32 +835,32 @@ describe("the tabs", () => {
     ],
     [
       "API keys with the signed-in user's own id",
-      `/users/${FICTIONAL_USER.data.id}/api-keys?status=revoked&page=2#keys`,
+      `/users/${JOHN_ID}/api-keys?status=revoked&page=2#keys`,
       FICTIONAL_USER,
       "/users/jdoe/api-keys?status=revoked&page=2#keys",
       "John Doe",
       "API keys",
     ],
     [
-      "Overview with the user's id, to a user who holds manage_users",
-      `/users/${ANA_ID}#roles`,
-      ADMIN,
-      "/users/agarcia#roles",
-      "Ana Garcia",
-      "Overview",
+      "Activity with the signed-in user's own id",
+      `/users/${JOHN_ID}/activity?search=curl&kind=status#events`,
+      FICTIONAL_USER,
+      "/users/jdoe/activity?search=curl&kind=status#events",
+      "John Doe",
+      "Activity",
     ],
     [
-      "Overview in upper case, to a user who holds manage_users",
-      "/users/AGARCIA#roles",
-      ADMIN,
-      "/users/agarcia#roles",
-      "Ana Garcia",
-      "Overview",
+      "Activity in upper case",
+      "/users/JDOE/activity?page=2",
+      FICTIONAL_USER,
+      "/users/jdoe/activity?page=2",
+      "John Doe",
+      "Activity",
     ],
   ])(
     "lead from the address of %s to the address of the same tab with the username, in place of it, keeping its search parameters and its anchor",
     async (_, path, me, href, name, tab) => {
-      stubUserAndKeys(me);
+      stubUser(undefined, me);
 
       const { router, screen } = await renderApp(path);
 
@@ -766,71 +878,280 @@ describe("the tabs", () => {
   );
 });
 
-describe("Overview", () => {
-  test("shows the email and the roles, named as Sentinel names them, in its order", async () => {
-    showing(
-      fictionalDirectoryUser({
-        roles: ["admin", "restricted_analyst", "vulnerability_analyst"],
-      }),
+describe("the path of the user", () => {
+  test.each<[string, string, CurrentUserResponse, string, string, string]>([
+    [
+      "the signed-in user's own page to Activity",
+      "/users/jdoe?search=curl#events",
+      FICTIONAL_USER,
+      "/users/jdoe/activity?search=curl#events",
+      "/users/jdoe/activity?search=curl#events",
+      "Activity",
+    ],
+    [
+      "the signed-in user's own page, with their id, to Activity",
+      `/users/${JOHN_ID}?kind=status#events`,
+      FICTIONAL_USER,
+      `/users/${JOHN_ID}/activity?kind=status#events`,
+      "/users/jdoe/activity?kind=status#events",
+      "Activity",
+    ],
+    [
+      "the signed-in user's own page, in upper case, to Activity",
+      "/users/JDOE",
+      FICTIONAL_USER,
+      "/users/JDOE/activity",
+      "/users/jdoe/activity",
+      "Activity",
+    ],
+    [
+      "the page of another user to API keys, for a user who holds manage_users",
+      "/users/agarcia?status=revoked#keys",
+      ADMIN,
+      "/users/agarcia/api-keys?status=revoked#keys",
+      "/users/agarcia/api-keys?status=revoked#keys",
+      "API keys",
+    ],
+  ])(
+    "leads at once, before the user arrives, from the path of %s, with the same search parameters and anchor, in place of itself, and then to the address with the username",
+    async (_, path, me, first, href, tab) => {
+      // The user arrives once the test lets them.
+      let arrive!: () => void;
+      const arrived = new Promise<void>((done) => {
+        arrive = done;
+      });
+      stubUser(
+        (identifier) => arrived.then(() => directoryEntry(identifier)),
+        me,
+      );
+
+      const { router, screen } = await renderApp(path);
+
+      await expect.poll(() => router.state.location.href).toBe(first);
+      await expect.element(heading(screen, "User")).toBeVisible();
+      await expect
+        .element(tabOf(screen, tab))
+        .toHaveAttribute("aria-selected", "true");
+
+      arrive();
+
+      await expect
+        .element(screen.getByRole("tabpanel", { name: tab }))
+        .toBeVisible();
+      await expect.poll(() => router.state.location.href).toBe(href);
+      expect(router.history.length).toBe(1);
+    },
+  );
+
+  test("leads to Activity, whose search parameters it then removes where Activity does not accept them, keeping the anchor", async () => {
+    stubUser();
+
+    const { router } = await renderUser(
+      "/users/jdoe?view=new#events",
+      "John Doe",
     );
 
-    const { screen } = await renderUser();
-
-    expect(
-      screen
-        .getByRole("term")
-        .elements()
-        .map((term) => term.textContent),
-    ).toEqual(["Email", "Roles"]);
-    expect(valueOf(screen, "Email").textContent).toBe("ana.garcia@example.com");
     await expect
-      .element(screen.getByRole("link", { name: "ana.garcia@example.com" }))
-      .not.toBeInTheDocument();
-    expect(rolesOf(screen)).toEqual([
-      "Admin",
-      "Restricted analyst",
-      "Vulnerability analyst",
-    ]);
+      .poll(() => router.state.location.href)
+      .toBe("/users/jdoe/activity#events");
+    expect(router.history.length).toBe(1);
   });
 
-  test("shows a role that the pinned contract does not list as received", async () => {
-    stubUser(() =>
-      jsonResponse(200, {
-        data: {
-          ...fictionalDirectoryUser(),
-          roles: ["admin", "fictional_role"],
-        },
-      }),
+  test("leads to API keys, in place of itself, once a read of the signed-in user gives them manage_users", async () => {
+    let me: CurrentUserResponse = FICTIONAL_USER;
+    stubUser(undefined, () => me);
+    const { router, screen } = await renderUser();
+    await nextFrames();
+    expect(tabsOf(screen).elements()).toHaveLength(0);
+
+    me = ADMIN;
+    await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+    await client.invalidateQueries({
+      queryKey: getGetCurrentUserProfileQueryKey(),
+      exact: true,
+    });
+
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe("/users/agarcia/api-keys");
+    expect(router.history.length).toBe(1);
+    expect(tabLabels(screen)).toEqual(["API keys"]);
+    await expect
+      .element(screen.getByRole("tabpanel", { name: "API keys" }))
+      .toBeVisible();
+  });
+
+  test("shows the heading alone, without tabs, where the signed-in user is shown none, and removes every search parameter, in place of the URL, keeping its anchor", async () => {
+    stubUser();
+
+    const { router, screen } = await renderUser(
+      "/users/agarcia?view=new&page=2#roles",
     );
 
-    const { screen } = await renderUser();
-
-    expect(rolesOf(screen)).toEqual(["Admin", "fictional_role"]);
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe("/users/agarcia#roles");
+    expect(router.history.length).toBe(1);
+    expect(tabsOf(screen).elements()).toHaveLength(0);
+    await expect
+      .element(screen.getByText("@agarcia", { exact: true }))
+      .toBeVisible();
   });
 
-  test("names the absence of roles in fg-muted, as the username", async () => {
-    showing(fictionalDirectoryUser({ roles: [] }));
+  test.each([
+    [
+      "of the signed-in user's own page and leads to Activity",
+      "/users/jdoe",
+      "/users/jdoe/activity",
+      "John Doe",
+    ],
+    [
+      "of Activity of another user and leads to the path of the user",
+      "/users/agarcia/activity",
+      "/users/agarcia",
+      "Ana Garcia",
+    ],
+  ])(
+    "leaves the focus where the browser starts it as the page loads at the path %s",
+    async (_, path, href, name) => {
+      stubUser();
 
-    const { screen } = await renderUser();
+      const { router } = await renderUser(path, name);
 
-    expect(valueOf(screen, "Roles").textContent).toBe("No roles");
-    const absence = screen.getByText("No roles", { exact: true }).element();
-    const username = screen.getByText("@agarcia", { exact: true }).element();
-    expect(getComputedStyle(absence).color).toBe(
-      getComputedStyle(username).color,
+      // Once the router has shown the address to which the page leads, whose
+      // path the focus follows.
+      await expect.poll(() => router.state.resolvedLocation?.href).toBe(href);
+      await nextFrames();
+      expect(document.activeElement).toBe(document.body);
+    },
+  );
+
+  test.each([
+    [
+      "of the signed-in user's own page, which leads to Activity",
+      "/users/jdoe",
+      "/users/jdoe/activity",
+      "John Doe",
+    ],
+    [
+      "of Activity of another user, which leads to the path of the user",
+      "/users/agarcia/activity",
+      "/users/agarcia",
+      "Ana Garcia",
+    ],
+  ])(
+    "moves the focus to the heading as a navigation from another screen opens the path %s",
+    async (_, path, href, name) => {
+      stubUser();
+      const { router, screen } = await renderApp("/fictional/path");
+      await expect.element(heading(screen, "Not found")).toBeVisible();
+      // The focus in the sidebar, which stays on the page.
+      const product = screen
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Sentinel", exact: true });
+      product.element().focus();
+
+      router.history.push(path);
+
+      await expect.poll(() => router.state.location.href).toBe(href);
+      expect(router.history.length).toBe(2);
+      await expect.element(heading(screen, name)).toHaveFocus();
+    },
+  );
+
+  test("shows the warning of a later read of the user that fails below the heading row of a page without tabs, and keeps the user", async () => {
+    let fail = false;
+    stubUser((identifier) =>
+      fail
+        ? errorResponse(503, "DATABASE_UNAVAILABLE")
+        : directoryEntry(identifier),
     );
-  });
-
-  test("breaks a long email where it must, without scrolling sideways at 320 CSS pixels", async () => {
-    await page.viewport(320, 640);
-    const email = `${"a".repeat(80)}@example.com`;
-    showing(fictionalDirectoryUser({ email }));
-
     const { screen } = await renderUser();
 
-    const value = valueOf(screen, "Email");
-    expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+    fail = true;
+    await returnToForeground();
+
+    const warning = screen.getByText(
+      `This couldn't be updated. ${MESSAGE_UNAVAILABLE}`,
+    );
+    await expect.element(warning).toBeVisible();
+    expect(boxOf(warning).top).toBeGreaterThan(
+      boxOf(screen.getByText("@agarcia", { exact: true })).bottom,
+    );
+    await expect.element(heading(screen, "Ana Garcia")).toBeVisible();
+  });
+
+  test("shows the warning of a later read of the user that fails at the top of the panel of a tab", async () => {
+    let fail = false;
+    stubUser((identifier) =>
+      fail
+        ? errorResponse(503, "DATABASE_UNAVAILABLE")
+        : directoryEntry(identifier),
+    );
+    const { screen } = await renderUser("/users/jdoe/activity", "John Doe");
+    const panel = screen.getByRole("tabpanel", { name: "Activity" });
+    const search = panel.getByRole("searchbox", { name: "Search events" });
+    await expect.element(search).toBeVisible();
+
+    fail = true;
+    await returnToForeground();
+
+    const warning = panel.getByText(
+      `This couldn't be updated. ${MESSAGE_UNAVAILABLE}`,
+    );
+    await expect.element(warning).toBeVisible();
+    expect(
+      warning.element().compareDocumentPosition(search.element()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
+
+describe("Activity of another user", () => {
+  test.each<[string, CurrentUserResponse, string, string[]]>([
+    [
+      "without manage_users, to the heading alone",
+      FICTIONAL_USER,
+      "/users/agarcia",
+      [],
+    ],
+    [
+      "who holds manage_users, on to API keys",
+      ADMIN,
+      "/users/agarcia/api-keys",
+      ["API keys"],
+    ],
+  ])(
+    "leads to the path of the user, without the search parameters and the anchor of Activity, in place of itself, for a user %s",
+    async (_, me, href, tabs) => {
+      const spy = stubUser(undefined, me);
+
+      const { router, screen } = await renderUser(
+        "/users/agarcia/activity?search=curl#events",
+      );
+
+      await expect.poll(() => router.state.location.href).toBe(href);
+      expect(router.history.length).toBe(1);
+      await nextFrames();
+      expect(
+        tabsOf(screen)
+          .getByRole("tab")
+          .elements()
+          .map((tab) => tab.textContent),
+      ).toEqual(tabs);
+      expect(
+        requestsOf(spy).filter((request) => request.startsWith(MY_EVENTS)),
+      ).toEqual([]);
+    },
+  );
+
+  test("leads from an address with the user's id to the path of the user, and then to the address with the username", async () => {
+    stubUser();
+
+    const { router } = await renderUser(`/users/${ANA_ID}/activity?page=2`);
+
+    await expect.poll(() => router.state.location.href).toBe("/users/agarcia");
+    expect(router.history.length).toBe(1);
   });
 });
 

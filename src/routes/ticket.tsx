@@ -41,6 +41,7 @@ import {
 import { ScreenHeading } from "../components/screen-heading";
 import { Severity } from "../components/severity";
 import { TicketStatus } from "../components/ticket-status";
+import { isTicketId } from "../components/ticket-id";
 import { rootRoute } from "./root";
 import { TicketActions } from "./ticket/actions";
 
@@ -51,23 +52,6 @@ import { TicketActions } from "./ticket/actions";
 // References its second (src/routes/ticket-references.tsx), Affected
 // versions its third (src/routes/ticket-affected-versions.tsx), and Audit
 // log its fourth (src/routes/ticket-audit-log.tsx).
-
-// The canonical identity of a Ticket, SNTL-{n} with n at most the largest
-// positive INTEGER of PostgreSQL (Sentinel docs/api-spec.md, Ticket
-// Identifier Resolution).
-const TICKET_ID = /^SNTL-[1-9][0-9]*$/;
-const LARGEST_TICKET_NUMBER = 2_147_483_647;
-
-// Whether the identifier of a path has the form that the contract declares:
-// any other, such as SNTL-0042, sntl-42, or a UUID, is malformed, and the
-// screen shows Not found without a request (docs/behaviors.md, Missing and
-// Inaccessible Records).
-export function isTicketId(value: string): boolean {
-  return (
-    TICKET_ID.test(value) &&
-    Number(value.slice("SNTL-".length)) <= LARGEST_TICKET_NUMBER
-  );
-}
 
 // What the screen gives its tabs: the identifier of the Ticket, from the
 // path, whether the main content is wide enough for two columns

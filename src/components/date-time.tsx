@@ -81,10 +81,16 @@ export function formatTime(value: string): string {
   return `${parts.get("hour") ?? ""}:${parts.get("minute") ?? ""}`;
 }
 
+// The name of the day of the week of a date and time, in the time zone of the
+// browser, such as Friday.
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "long" });
+
 // The day of a date and time of the API in the time zone of the browser: its
 // date, such as 2026-10-09, which names the day as a time element does, and
-// its text, as 9 Oct 2026. A value that is not a date and time is a day of
-// its own, named as received.
+// its text, with the day of the week, as Friday, 9 Oct 2026, which the
+// heading of a group of records of the day shows (docs/behaviors.md, Dates
+// and Times, Display). A value that is not a date and time is a day of its
+// own, named as received.
 export function dayOf(value: string): { date: string; text: string } {
   const instant = Date.parse(value);
   if (Number.isNaN(instant)) {
@@ -96,7 +102,8 @@ export function dayOf(value: string): { date: string; text: string } {
     String(local.getMonth() + 1).padStart(2, "0"),
     String(local.getDate()).padStart(2, "0"),
   ].join("-");
-  return { date, text: formatDateTime(value).split(",")[0] ?? value };
+  const day = formatDateTime(value).split(",")[0] ?? value;
+  return { date, text: `${WEEKDAY.format(local)}, ${day}` };
 }
 
 // The parts of a date without a time, read in UTC, so that the date shows as

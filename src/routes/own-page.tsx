@@ -11,7 +11,7 @@ import { rootRoute } from "./root";
 // user named me (src/routes/user.tsx). They show no screen of their own.
 
 // The tabs of the page of a user, by the path under the path of the user.
-type Tab = "overview" | "activity" | "api-keys" | "identity-audit-log";
+type Tab = "page" | "activity" | "api-keys" | "identity-audit-log";
 
 // The address of a tab of the page of the user with the username.
 function tabOf(tab: Tab, username: string) {
@@ -52,7 +52,7 @@ function ownPageRoute<TPath extends string>(path: TPath, tab: Tab) {
 }
 
 export const ownPageRoutes = [
-  ownPageRoute("/users/me", "overview"),
+  ownPageRoute("/users/me", "page"),
   ownPageRoute("/users/me/activity", "activity"),
   ownPageRoute("/users/me/api-keys", "api-keys"),
   ownPageRoute("/users/me/identity-audit-log", "identity-audit-log"),

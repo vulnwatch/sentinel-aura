@@ -264,10 +264,12 @@ function requestIds(page: Page): Locator {
 // with the date of the run, such as 9 Nov and 10 Nov. Each width is at least
 // that of the widest text of its kind in Inter with tabular figures, such as
 // 28 May 2026, 23:59, about 9.9 em, 28 May 2026, 6.5 em, and 23:59, the
-// time alone of a record grouped by day, about 3 em; the text is
-// transparent, so that none shows beside its mask if it were wider. A date
-// and time of the API carries a time, after the T of its value; a date
-// without a time does not; a time alone has no date, so no hyphen.
+// time alone of a record grouped by day, about 3 em, or, for the day of
+// such records, which the heading of their group names with the day of the
+// week at weight 600, such as Wednesday, 30 May 2040, about 12.7 em; the
+// text is transparent, so that none shows beside its mask if it were wider.
+// A date and time of the API carries a time, after the T of its value; a
+// date without a time does not; a time alone has no date, so no hyphen.
 const DATE_TIMES_STYLE = `
   time {
     display: inline-block;
@@ -280,6 +282,9 @@ const DATE_TIMES_STYLE = `
   }
   time:not([datetime*="-"]) {
     width: 3.5em;
+  }
+  :is(h2, h3) > time:not([datetime*="T"]) {
+    width: 13em;
   }
 `;
 

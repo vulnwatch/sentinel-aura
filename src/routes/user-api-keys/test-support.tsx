@@ -14,6 +14,7 @@ import type {
   CreatedApiKeyData,
   CreatedApiKeyResponse,
   CurrentUserResponse,
+  OwnTicketAuditListResponse,
   PaginationMeta,
   UserDirectoryData,
   UserReference,
@@ -43,6 +44,7 @@ import {
 
 const ME = "/api/v1/users/me";
 const USERS = "/api/v1/users/";
+const MY_EVENTS = "/api/v1/users/me/tickets/audit-log";
 // List My API Keys and List All API Keys, and the paths of their changes.
 export const MY_KEYS = "/api/v1/api-keys";
 export const ALL_KEYS = "/api/v1/admin/api-keys";
@@ -321,11 +323,19 @@ function directoryEntry(identifier: string): Response {
     : directoryUserResponse(user);
 }
 
+// List My Ticket Events's response without events, which the tab Activity
+// of the signed-in user's own page reads.
+const NO_EVENTS: OwnTicketAuditListResponse = {
+  data: [],
+  meta: { total: 0, page: 1, per_page: 50 },
+};
+
 // Answers the read of the signed-in user, by default John Doe without a
 // capability, Get User, the reads of the keys, by default with every key of
 // the tests, and their changes, by default with ci.production revoked by the
-// signed-in user, as the test sets them, and returns the stub, which a test
-// can change, and the spy, whose calls name the requests.
+// signed-in user, as the test sets them, and List My Ticket Events without
+// events, and returns the stub, which a test can change, and the spy, whose
+// calls name the requests.
 export function stubKeys(fields: Partial<Stub> = {}) {
   const stub: Stub = {
     user: FICTIONAL_USER,
@@ -339,6 +349,10 @@ export function stubKeys(fields: Partial<Stub> = {}) {
   const spy = stubApi((request) => {
     if (request.path === ME) {
       return jsonResponse(200, stub.user);
+    }
+    // Before Get User, whose paths it shares the start of.
+    if (request.path === MY_EVENTS) {
+      return jsonResponse(200, NO_EVENTS);
     }
     if (request.path.startsWith(USERS)) {
       return stub.person(decodeURIComponent(request.path.slice(USERS.length)));
@@ -717,14 +731,14 @@ export function areaMessage(screen: Screen, words: string): Locator {
     .getByRole("group", { name: words, exact: true });
 }
 
-// Leaves the tab for the Overview of the same user while a change is in
+// Leaves the tab for the Activity of the same user while a change is in
 // progress.
-export async function leaveForOverview(router: Router, screen: Screen) {
+export async function leaveForActivity(router: Router, screen: Screen) {
   await router.navigate({
-    to: "/users/$username",
+    to: "/users/$username/activity",
     params: { username: "jdoe" },
   });
   await expect
-    .element(screen.getByRole("tabpanel", { name: "Overview" }))
+    .element(screen.getByRole("tabpanel", { name: "Activity" }))
     .toBeVisible();
 }

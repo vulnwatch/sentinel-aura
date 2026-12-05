@@ -158,6 +158,52 @@ export function valueListParam<const T extends readonly [string, ...string[]]>(
     .catch(undefined);
 }
 
+// The year, the month, and the day of a date such as 2026-11-08, or
+// undefined for another value.
+function dateParts(value: string) {
+  const groups = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/.exec(
+    value,
+  )?.groups;
+  if (groups === undefined) {
+    return undefined;
+  }
+  return {
+    year: Number(groups.year),
+    month: Number(groups.month),
+    day: Number(groups.day),
+  };
+}
+
+// Whether a value is a date of the calendar, such as 2026-11-08, from first
+// to last, two such dates.
+function isDateWithin(value: string, first: string, last: string): boolean {
+  const parts = dateParts(value);
+  if (parts === undefined) {
+    return false;
+  }
+  const { year, month, day } = parts;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    value >= first &&
+    value <= last
+  );
+}
+
+// A search parameter whose value is a date, such as 2026-11-08, from first to
+// last, such as an end of a period: any other value counts as absent
+// (docs/behaviors.md, Invalid Search Parameters), and so does the parameter
+// given more than once.
+export function dateParam(first: string, last: string) {
+  return z
+    .string()
+    .refine((value) => isDateWithin(value, first, last))
+    .optional()
+    .catch(undefined);
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // A search parameter that names a user by their id, a UUID, in lower case,

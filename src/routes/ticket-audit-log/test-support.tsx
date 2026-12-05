@@ -28,10 +28,14 @@ import {
 } from "../../test-api";
 
 // What the test files of the tab Audit log (src/routes/ticket-audit-log.tsx)
-// and of its kinds and sentences (src/routes/ticket-audit-log/) share: the
-// paths, the actors, the events of the tests and the responses of the API,
-// the rendering of the tab, its elements, the waits for its reads, the
-// actions on its filters, and the kinds with the event types that each sends.
+// and of its kinds and sentences (src/components/ticket-event-kinds.tsx;
+// src/components/ticket-event-sentences.tsx) share: the paths, the actors,
+// the events of the tests and the responses of the API, the rendering of the
+// tab, its elements, the waits for its reads, the actions on its filters, and
+// the kinds with the event types that each sends. The test file of the tab
+// Activity of the page of a user (src/routes/user-activity.tsx), which shows
+// the same kinds and sentences, shares the rendering of a screen, the
+// reading of its text, the actions on the filters, and the kinds.
 
 export const ME = "/api/v1/users/me";
 const TICKETS = "/api/v1/tickets";

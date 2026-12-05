@@ -12,46 +12,56 @@ contract belong to Sentinel (`README.md`, Specification Boundary).
 
 ## Purpose
 
-The page of a user shows who a user is: their avatar, name, username,
-labels, email, and roles. Every user opens it for any user, and the
+The page of a user shows who a user is: their avatar, name, username, labels,
+email, and roles, in its heading. Every user opens it for any user, and the
 signed-in user's own page is their account, to which the account menu leads
 (`docs/screen-map.md`, Users and Frequent Tasks, Every User; Areas and
-Screens). On their own page, a user also manages their API keys, with which
-their scripts and the operators of a bot account use Sentinel's API; an
-administrator reviews and revokes the API keys of every user on their pages
-(`docs/screen-map.md`, Users and Frequent Tasks).
+Screens). On their own page, a user reviews their own actions on Tickets in
+Activity, its first tab, by day, so that they find what they did, such as
+yesterday, on a Ticket that they no longer remember, also once the Ticket is
+resolved; and manages their API keys, with which their scripts and the
+operators of a bot account use Sentinel's API; an administrator reviews and
+revokes the API keys of every user on their pages (`docs/screen-map.md`, Users
+and Frequent Tasks).
 
 ## Access
 
-Every signed-in user opens the page of every user; reading Overview needs no
+Every signed-in user opens the page of every user; its heading needs no
 capability, as Sentinel's directory entry of a user is open to every user
 (Sentinel `docs/features/identity/user-management.md`, Access Level
-Requirements; Get User). What `manage_users` adds to Overview, the complete
-profile of the user and its administration, with the read again when a read
-of the signed-in user changes that capability (`docs/screen-map.md`, Areas
-and Screens; Capabilities of the Signed-in User), is not built yet: a user
-who holds it sees Overview as every user does.
+Requirements; Get User). The tabs show as `docs/screen-map.md` (Areas and
+Screens) states:
 
-The tab API keys shows on the signed-in user's own page, who lists, creates,
-and revokes their keys, and on every page to a user who holds `manage_users`,
-who lists and revokes the keys of that user but creates none, since Sentinel
-creates a key only for the user who requests it (`docs/screen-map.md`, Areas
-and Screens; Sentinel `docs/features/identity/api-key-management.md`, Lifecycle
-and Retention; List All API Keys; Revoke API Key). An administrator's own page
-is their own account, whose keys they manage as every user does. Elsewhere the
-tab is hidden (`docs/screen-map.md`, Roles, Principles), except at its own
-path, where the tab shows as the selected tab, so that the row of tabs shows
-where the user is, and its panel shows the API's refusal (States).
+- **Activity** shows on the signed-in user's own page alone, also to a user
+  who holds `manage_users`, since List My Ticket Events lists only the
+  caller's own events (Sentinel `docs/features/tickets/ticket-audit-log.md`,
+  List My Ticket Events). It needs no capability: a user without a role
+  lists the events that they recorded while they held one. Its path on the
+  page of another user leads away (Navigation).
+- **API keys** shows on the signed-in user's own page, who lists, creates,
+  and revokes their keys, and on every page to a user who holds
+  `manage_users`, who lists and revokes the keys of that user but creates
+  none, since Sentinel creates a key only for the user who requests it
+  (Sentinel `docs/features/identity/api-key-management.md`, Lifecycle and
+  Retention; List All API Keys; Revoke API Key). An administrator's own page
+  is their own account, whose keys they manage as every user does.
+  Elsewhere the tab is hidden (`docs/screen-map.md`, Roles, Principles),
+  except at its own path, where the tab shows as the selected tab, so that
+  the row of tabs shows where the user is, and its panel shows the API's
+  refusal (States).
+- Profile and Identity audit log, and the administration of a user, are not
+  built yet: their tabs do not show, and a user who holds `manage_users`
+  sees the page of another user as the table below states.
 
-| Profile | Overview | API keys of their own | API keys of another user |
-|---|---|---|---|
-| Every user | Read | Listed, created, and revoked | Hidden; its path shows the refusal |
-| With `manage_users` | Read | Listed, created, and revoked | Listed and revoked |
+| Signed-in user | Their own page | The page of another user |
+|---|---|---|
+| Every user | Activity; API keys: listed, created, and revoked | The heading alone; the path of API keys shows the refusal |
+| With `manage_users` | Activity; API keys: listed, created, and revoked | API keys: listed and revoked |
 
 ## Navigation
 
 - Path: `/users/{username}` (`docs/screen-map.md`, Areas and Screens).
-  Overview is at the path of the user, and API keys at
+  Activity is at `/users/{username}/activity`, and API keys at
   `/users/{username}/api-keys`.
 - The page reads the user of the address with the address in lower case,
   when it is a username in Sentinel's format, 1 to 64 characters, starting
@@ -71,12 +81,48 @@ where the user is, and its panel shows the API's refusal (States).
   username is the first read of the page at its new address: the page names
   the kind of screen, User, until it arrives, and its failure replaces the
   page (States).
+- The path of the user leads to the path of the first tab that the
+  signed-in user is shown (Access), with the same address, search
+  parameters, and anchor, in place of itself in the browser history, as
+  `/users/me` leads to the page (`docs/screen-map.md`, Areas and Screens;
+  Contract URLs; Browser History). It does so at once, since the tabs are
+  known before the user arrives (Content), and whenever the signed-in user
+  comes to be shown a tab, such as after a read of the signed-in user that
+  gives them `manage_users`. The tab then leads to the address with the
+  username, and removes the search parameters that it does not accept, as
+  at any of its addresses. The page stays the same screen, so the focus
+  stays where it is, as after an address in another form. Where the
+  signed-in user is shown no tab, the path of the user shows the heading
+  alone and accepts no search parameter: it removes every one from its URL,
+  in place of the URL in the browser history, and keeps its anchor
+  (`docs/behaviors.md`, Invalid Search Parameters).
 - `/users/me` and the paths of the tabs under it lead to the signed-in
   user's page, as `docs/screen-map.md` (Contract URLs) states, without a
   read of their own. Any other path under `/users/me` shows Not found.
-- Overview accepts no search parameter: it removes every one from its URL,
-  in place of the URL in the browser history, and keeps its anchor
-  (`docs/behaviors.md`, Invalid Search Parameters).
+- Activity at the address of another user leads at once, before the user
+  arrives, to the path of the user, without its search parameters and
+  anchor, which belong to Activity, in place of itself in the browser
+  history (`docs/screen-map.md`, Areas and Screens; Browser History); the
+  path of the user then leads on as above. Which user the address names is
+  known from it, as for the tabs (Content).
+- Activity accepts these search parameters, each value as text and `kind`
+  once for each of its values, such as `kind=status&kind=packages`:
+
+  | Parameter | Values | Without it |
+  |---|---|---|
+  | `search` | The search term, at most 500 characters, without surrounding whitespace and without U+0000 (Sentinel `docs/api-spec.md`, Query Parameter Length Limit; Inadmissible Characters in Request Input) | No search |
+  | `kind` | One or more of the values of `kind` of the Audit log of a Ticket, the kinds of its events (`docs/screens/ticket.md`, Navigation; Audit log) | Every kind |
+  | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to the last day that a date takes (`docs/behaviors.md`, Dates and Times, Input); `from` not after `to` | No bound |
+  | `page` | A whole number from 1 to 2147483647 (Sentinel `docs/api-spec.md`, Pagination) | The first page |
+
+  The tab removes every other parameter and value, a parameter other than
+  `kind` that the URL gives more than once, and a range whose start follows
+  its end, keeps the kinds that it knows once each in the order of the Audit
+  log of a Ticket, and removes `page=1`, all in place of the URL in the
+  browser history, before it reads anything (`docs/behaviors.md`, Invalid
+  Search Parameters). A search, a change of the filters, and a page are each
+  an entry of the browser history (`docs/design-system.md`, Lists). A tab
+  opens at its path without parameters.
 - API keys accepts these search parameters, each value as text:
 
   | Parameter | Values | Without it |
@@ -92,9 +138,9 @@ where the user is, and its panel shows the API's refusal (States).
   `sort=created`, or `order=desc`, is left out, in place of the URL in the
   browser history, before the tab reads anything (`docs/behaviors.md`,
   Invalid Search Parameters).
-- The paths of Activity and Identity audit log,
-  `/users/{username}/activity` and `/users/{username}/identity-audit-log`,
-  show Not found, as a screen that is not built yet does.
+- The paths of Profile and Identity audit log, `/users/{username}/profile`
+  and `/users/{username}/identity-audit-log`, show Not found, as a screen
+  that is not built yet does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
   current username (`docs/screen-map.md`, Sidebar). A user whom a screen
@@ -113,26 +159,65 @@ Accessibility, Focus after a navigation).
 
 **Heading row**: the user as the heading of the page of a user
 (`docs/design-system.md`, Representation of a User), the display name as
-the level-one heading. Until the user arrives, the row shows the heading
-"User" alone, without the avatar or its place, and keeps its height, so
-that the tabs do not move.
+the level-one heading, with the email, `email`, and the roles, `roles`, of
+the entry (`docs/behaviors.md`, Representation of a User, Roles). The
+assignment eligibility of the entry does not show. Until the user arrives,
+the row shows the heading "User" alone, without the avatar or its place,
+and keeps its height, so that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Overview, and API keys where it shows (Access). Whether API keys shows
-on the signed-in user's own page is known before the user arrives, from the
-address, which names the user by the username or the id of the signed-in
-user, so that the tabs show at once (`docs/behaviors.md`, Loading).
+row: Activity and API keys, where each shows (Access). Which tabs show is
+known before the user arrives, from the address, which names the signed-in
+user by their username or id, or another user, and from the capabilities of
+the signed-in user, so that the tabs show at once (`docs/behaviors.md`,
+Loading). Without a tab to show, the page has no row of tabs.
 
-**Overview**, as a description list (`docs/design-system.md`, Detail
-Screens):
+### Activity
 
-| Term | Value |
-|---|---|
-| Email | `email`, as text, not a link: only a web address becomes a link (`docs/behaviors.md`, Links to Other Sites). It breaks where it is longer than its place |
-| Roles | `roles`, as the roles of a user show (`docs/behaviors.md`, Representation of a User, Roles): Admin, Vulnerability analyst, Restricted analyst (Sentinel `docs/features/identity/rbac.md`, Predefined Roles) |
+The signed-in user's own events on the Tickets that they can see, from List
+My Ticket Events, `GET /api/v1/users/me/tickets/audit-log`, newest first,
+50 a page, which sends the search, the event types of the kinds, the period,
+and the page of the URL (Navigation; Sentinel
+`docs/features/tickets/ticket-audit-log.md`, List My Ticket Events).
 
-The username, the display name, the active status, and the bot marker show
-in the heading row. The assignment eligibility of the entry does not show.
+- **The toolbar**, above the timeline (`docs/design-system.md`, Timelines;
+  Lists): a line in `text-14`, `fg-muted`, "Your actions on the Tickets that
+  you can see. What Sentinel did as a result shows in the audit log of each
+  Ticket.", since Sentinel lists neither the consequences that it attributes
+  to itself, such as the status that follows a reopen, nor the events of a
+  Ticket that the user no longer sees (Sentinel
+  `docs/features/tickets/ticket-audit-log.md`, List My Ticket Events); then
+  the search field,
+  "Search events", which takes at most 500 characters and sends `search`,
+  matched as in the Audit log of a Ticket against the values as Sentinel
+  records them (`docs/screens/ticket.md`, Audit log); Filters; and Clear
+  filters. Filters holds, in this order:
+  - **Kind**, a group of checkboxes, the kinds of the Audit log of a Ticket
+    with their icons, each of which sends its event types as `event_type`
+    (`docs/screens/ticket.md`, Audit log).
+  - **Period**, the date fields From and To, as in the Audit log of a Ticket
+    (`docs/screens/ticket.md`, Audit log), except that the fields take the
+    days from 1 Jan 1970 to today, and are empty without a bound: Sentinel
+    lists the events newest first only, so the tab does not read the first
+    one. A typed date outside those days says "Enter a date from 1 Jan 1970
+    to 5 Dec 2026.", with today as its last day.
+- **The events**, as a timeline of the signed-in user's own actions
+  (`docs/design-system.md`, Timelines): grouped by day, each day a
+  level-two heading, such as "Friday, 4 Dec 2026", and within a day by
+  Ticket, each group a level-three heading with `ticket_id` as a link to the
+  Ticket, `lock` when `is_confidential` is true (`docs/design-system.md`,
+  Confidential Tickets), and `cve_id`, or nothing for a Ticket without a CVE.
+  Both describe the Ticket as it is now, not when the event was recorded
+  (same Sentinel section). Each event shows its time, the icon of its kind,
+  and the sentence of its type in the Audit log of a Ticket, without the
+  actor, such as "Set fictional-openssl · SLE-15-SP6 from Analysis to
+  Affected" or "Assigned the Ticket to @asmith", followed by every comment
+  that the sentence does not use (`docs/screens/ticket.md`, Audit log). An
+  event type that the pinned contract does not list shows its time and none
+  of its values (`docs/behaviors.md`, Unknown Values).
+- **Pagination**, below the timeline, when the events have more than one
+  page, with the behavior of the pagination of the Audit log of a Ticket
+  (`docs/screens/ticket.md`, Audit log).
 
 ### API keys
 
@@ -216,14 +301,17 @@ navigation).
     (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
     Rule). It sends the name as typed, which Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
-    Dates and Times, Input), whose calendar enables the days from today to 30
-    Dec 9999, described such as "Without one, the key never expires. In your
-    time zone, Central European Standard Time.", with the time zone of the
-    browser, and, once complete, with the same instant in UTC. Before sending,
-    it needs every part of a date and time, "Enter the day, the month, the
-    year, and the time.", an instant in the future, "Enter a date and time in
-    the future.", and a day up to 30 Dec 9999, "Enter a date and time up to 30
-    Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
+    Dates and Times, Input), whose calendar enables the days from today to the
+    last day that a date field takes, since Sentinel states no latest
+    expiration (same section; Sentinel
+    `docs/features/identity/api-key-management.md`, Expiration), described
+    such as "Without one, the key never expires. In your time zone, Central
+    European Standard Time.", with the time zone of the browser, and, once
+    complete, with the same instant in UTC. Before sending, it needs every
+    part of a date and time, with the message of a field with only some of its
+    parts (same section), an instant in the future, "Enter a date and time in
+    the future.", and a day up to that last day, "Enter a date and time up to
+    30 Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
     (Sentinel `docs/features/identity/api-key-management.md`, Expiration).
   - Cancel and Create API key, a primary button. With a name typed or an
     expiration changed, Cancel, Escape, and every navigation of the UI ask
@@ -286,12 +374,20 @@ After each change, whatever its outcome, the tab reads the keys again.
 ## States
 
 The read of the user is the read of the page, without which it shows
-nothing, and Overview and API keys wait for it (`docs/behaviors.md`, Where
+nothing, and the tabs wait for it (`docs/behaviors.md`, Where
 Errors Appear; Loading): a user who does not exist shows Not found, as every
 `404` of the read of a screen does (`docs/behaviors.md`, Missing and
 Inaccessible Records), and a later read of the user that fails, such as when
 the tab returns to the foreground, shows its warning at the top of the panel
-of the tab.
+of the tab, or below the heading row on a page without tabs.
+
+The read of the events of Activity has the loading, the announcements, the
+empty states, the failures, and the focus of the read of the events of the
+Audit log of a Ticket (`docs/screens/ticket.md`, States, Audit log), such as
+"No events." for a user without events, without its reads of the Ticket,
+of its actors, and of its first event: the events show, or their failure,
+as soon as they arrive. The tab handles no error code specifically (Sentinel
+`docs/features/tickets/ticket-audit-log.md`, List My Ticket Events).
 
 The read of the keys is the read of a part: its loading, its failure, and
 the warning of a later read that fails show inside the frame of the table
@@ -324,9 +420,12 @@ Presentation by Status).
   Sidebar; Links Between Areas; Browser History; Contract URLs; Roles
 - `docs/behaviors.md` — Errors; Links to Other Sites; Loading and Empty
   States; Dates and Times; Confirmations and Outcomes; Accessibility;
-  Wording; Representation of a User
-- `docs/design-system.md` — Labels; Icons by Need; Detail Screens; Main
-  Content; Lists; Tables; Forms; Dialogs; Representation of a User; Avatar
+  Wording; Unknown Values; Invalid Search Parameters; Representation of a
+  User
+- `docs/design-system.md` — Labels; Icons by Need; Confidential Tickets;
+  Detail Screens; Main Content; Lists; Tables; Timelines; Forms; Dialogs;
+  Representation of a User; Avatar
+- `docs/screens/ticket.md` — Audit log; States
 - Sentinel `docs/features/identity/user-management.md` — Access Level
   Requirements; Get User
 - Sentinel `docs/features/identity/authentication.md` — Get Current User
@@ -334,7 +433,10 @@ Presentation by Status).
   Visibility; API Key Name Rule; Expiration; Derived Status; Lifecycle and
   Retention; List My API Keys; Create API Key; Revoke My API Key; List All
   API Keys; Revoke API Key
+- Sentinel `docs/features/tickets/ticket-audit-log.md` — List My Ticket
+  Events
 - Sentinel `docs/api-spec.md` — User Identifier Resolution; User References
-  in Responses; Pagination; Nullable Sort Field Ordering
+  in Responses; Pagination; Nullable Sort Field Ordering; Query Parameter
+  Length Limit; Inadmissible Characters in Request Input; Date Range
+  Interpretation
 - Sentinel `docs/conventions.md` — Username Format
-- Sentinel `docs/features/identity/rbac.md` — Predefined Roles

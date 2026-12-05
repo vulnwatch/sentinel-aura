@@ -4,16 +4,30 @@ import { dayOf, formatTime } from "./date-time";
 import { Actor, type UserFields } from "./user";
 import { UserLink } from "./user-preview";
 
-// The audit log of one record as a timeline (docs/design-system.md,
-// Timelines).
+// The audit log of one record as a timeline, or the signed-in user's own
+// actions on many records (docs/design-system.md, Timelines).
+
+// The record of an event of a timeline of the signed-in user's own actions,
+// under whose heading the consecutive events of the record within a day
+// stand.
+export interface TimelineRecord {
+  // The key of the record, which tells one record from another.
+  key: string;
+  // Its identifier, a link to its screen, followed by its marks.
+  identifier: ReactNode;
+  // A value that helps to recognize it, or undefined without one.
+  value?: string | null | undefined;
+}
 
 export interface TimelineEvent {
   // The key of the event among the events of the timeline.
   id: string;
   // When it happened, a date and time of the API.
   at: string;
-  // Its actor, or null for an event without one, which shows as System.
-  actor: UserFields | null;
+  // Its actor, or null for an event without one, which shows as System; in a
+  // timeline of the signed-in user's own actions, which names no actor,
+  // undefined.
+  actor?: UserFields | null | undefined;
   // The icon of its kind.
   icon: LucideIcon;
   // What the actor did, after the actor.
@@ -21,6 +35,8 @@ export interface TimelineEvent {
   // A comment of the event that the sentence does not already say, or
   // undefined.
   comment?: string | undefined;
+  // Its record, in a timeline of the signed-in user's own actions.
+  record?: TimelineRecord | undefined;
 }
 
 interface TimelineObjectProps {
@@ -89,13 +105,17 @@ function Row({ event, first, last }: RowProps) {
       <p
         className={`min-w-0 leading-6 wrap-anywhere ${system ? "text-13 text-fg-muted" : "text-14 text-fg"}`}
       >
-        <span className="font-medium">
-          {event.actor === null ? (
-            <Actor actor={null} />
-          ) : (
-            <UserLink user={event.actor} />
-          )}
-        </span>{" "}
+        {event.actor !== undefined && (
+          <>
+            <span className="font-medium">
+              {event.actor === null ? (
+                <Actor actor={null} />
+              ) : (
+                <UserLink user={event.actor} />
+              )}
+            </span>{" "}
+          </>
+        )}
         {event.sentence}
         {event.comment !== undefined && (
           <span className="text-fg-muted"> · {event.comment}</span>
@@ -105,26 +125,89 @@ function Row({ event, first, last }: RowProps) {
   );
 }
 
-interface Day {
-  date: string;
-  text: string;
+// The consecutive events of a day of one record, or every event of the day
+// in a timeline without records.
+interface Group {
+  // The id of its first event, which tells the group from the others.
+  key: string;
+  record: TimelineRecord | undefined;
   events: TimelineEvent[];
 }
 
+interface Day {
+  date: string;
+  text: string;
+  groups: Group[];
+}
+
 // The events grouped by the day of their date in the time zone of the
-// browser, in their order.
+// browser, in their order, and within a day by each run of consecutive
+// events of one record.
 function daysOf(events: readonly TimelineEvent[]): Day[] {
   const days: Day[] = [];
   for (const event of events) {
     const { date, text } = dayOf(event.at);
-    const day = days.at(-1);
-    if (day?.date === date) {
-      day.events.push(event);
+    let day = days.at(-1);
+    if (day?.date !== date) {
+      day = { date, text, groups: [] };
+      days.push(day);
+    }
+    const group = day.groups.at(-1);
+    if (group !== undefined && group.record?.key === event.record?.key) {
+      group.events.push(event);
     } else {
-      days.push({ date, text, events: [event] });
+      day.groups.push({ key: event.id, record: event.record, events: [event] });
     }
   }
   return days;
+}
+
+interface EventListProps {
+  events: readonly TimelineEvent[];
+}
+
+// The events of a group, a list joined by a vertical line of 2 px in border
+// behind their markers.
+function EventList({ events }: EventListProps) {
+  return (
+    <ol className="mt-1">
+      {events.map((event, index) => (
+        <Row
+          key={event.id}
+          event={event}
+          first={index === 0}
+          last={index === events.length - 1}
+        />
+      ))}
+    </ol>
+  );
+}
+
+interface RecordGroupProps {
+  record: TimelineRecord;
+  events: readonly TimelineEvent[];
+  first: boolean;
+}
+
+// The events of a run of one record, under a level-three heading at the
+// start of the timeline that names the record: its identifier, a link at
+// weight 500 in text-14 followed by its marks, and 8 px later the value that
+// helps to recognize it, in text-13, fg-muted; 4 px below the heading of the
+// day, or 12 px below the events of the group before.
+function RecordGroup({ record, events, first }: RecordGroupProps) {
+  return (
+    <div className={first ? "mt-1" : "mt-3"}>
+      <h3 className="flex flex-wrap items-baseline gap-x-2 text-14 font-medium wrap-anywhere">
+        <span>{record.identifier}</span>
+        {record.value !== undefined && record.value !== null && (
+          <span className="text-13 font-normal text-fg-muted">
+            {record.value}
+          </span>
+        )}
+      </h3>
+      <EventList events={events} />
+    </div>
+  );
 }
 
 interface TimelineProps {
@@ -133,9 +216,9 @@ interface TimelineProps {
 }
 
 // The events grouped by day: each day a level-two heading in text-13, weight
-// 600, fg-muted, 16 px below the events of the day before, and its events a
-// list 4 px below it, joined by a vertical line of 2 px in border behind
-// their markers.
+// 600, fg-muted, with the day of the week, 16 px below the events of the day
+// before, and its events a list 4 px below it, or, in a timeline of the
+// signed-in user's own actions, the groups of its records.
 export function Timeline({ events }: TimelineProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -144,16 +227,18 @@ export function Timeline({ events }: TimelineProps) {
           <h2 className="text-13 font-semibold text-fg-muted">
             <time dateTime={day.date}>{day.text}</time>
           </h2>
-          <ol className="mt-1">
-            {day.events.map((event, index) => (
-              <Row
-                key={event.id}
-                event={event}
+          {day.groups.map((group, index) =>
+            group.record === undefined ? (
+              <EventList key={group.key} events={group.events} />
+            ) : (
+              <RecordGroup
+                key={group.key}
+                record={group.record}
+                events={group.events}
                 first={index === 0}
-                last={index === day.events.length - 1}
               />
-            ))}
-          </ol>
+            ),
+          )}
         </div>
       ))}
     </div>

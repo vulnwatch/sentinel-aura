@@ -1343,14 +1343,17 @@ keep the search, the filters, and the sorting.
 ### Timelines
 
 The audit log of one record shows as a timeline where its screen document
-states it, such as that of a Ticket; the other audit logs are tables
+states it, such as that of a Ticket, and so do the signed-in user's own
+actions on many records, where a user looks for what they did on a day
+rather than on a record, such as their actions on Tickets on their own page
+(`docs/screen-map.md`, Areas and Screens); the other audit logs are tables
 (Tables).
 
 - The events show newest first, grouped by the day of their date in the time
   zone of the browser (`docs/behaviors.md`, Dates and Times, Display): each
   day a heading one level below the heading of the timeline's place, in
-  `text-13`, weight 600, `fg-muted`, such as "8 Nov 2026", 16 px below the
-  events of the day before, and its events a list 4 px below it.
+  `text-13`, weight 600, `fg-muted`, such as "Sunday, 8 Nov 2026", 16 px
+  below the events of the day before, and its events a list 4 px below it.
 - Each event is a row: its time, such as "14:10", in `text-13`, `fg-muted`,
   with tabular figures, at the end of a column of 48 px; 12 px later its
   marker, a round box of 24 px; 12 px later its sentence, which wraps. A
@@ -1362,7 +1365,8 @@ states it, such as that of a Ticket; the other audit logs are tables
   not list takes `circle-question-mark`. The marker is hidden from assistive
   technologies, which read the sentence.
 - The sentence, in `text-14`, starts with its actor in the full form at the
-  small size, the name at weight 500 (Representation of a User), and says
+  small size, the name at weight 500 (Representation of a User), except in a
+  timeline of the signed-in user's own actions (below), and says
   what the actor did, such as "Alice Smith set fictional-zlib · fles-16.0
   from Analysis to Affected"; the screen document gives the sentence of each
   event type. The objects of the sentence, such as a package with its track, a
@@ -1378,6 +1382,22 @@ states it, such as that of a Ticket; the other audit logs are tables
   stand out from their automatic consequences. An event of a type that the
   pinned contract does not list shows its type as received
   (`docs/behaviors.md`, Unknown Values).
+- A timeline of the signed-in user's own actions names no actor, since
+  every event is theirs, and holds no event without one: each sentence
+  starts with its verb, with a capital letter, such as "Set fictional-zlib ·
+  fles-16.0 from Analysis to Affected". An event of a type that the pinned
+  contract does not list shows its type alone, as received. Within a day,
+  each run of consecutive events of one record on the page forms a group,
+  so that the events keep their order, under a heading one level below the
+  heading of the day, which names the record: its identifier as a link at
+  weight 500 in `text-14`, followed by its marks, such as the lock of a
+  confidential Ticket (Confidential Tickets), and then by a value that helps
+  to recognize it, such as the CVE ID of a Ticket, in `text-13`, `fg-muted`,
+  8 px later, or by nothing where the record has none. The heading stands at
+  the start of the timeline, as the heading of the day does, 4 px below the
+  heading of the day or 12 px below the events of the group before, and its
+  events follow 4 px below it, the vertical line joining the markers of the
+  group.
 - Above the timeline, the toolbar of a list without views: the search field,
   Filters, and Clear filters, at the end of its line, as they are in a list;
   below it, the pagination of a list (Lists). The loading indicator, an
@@ -2029,10 +2049,11 @@ the preview of a user, and the roles of a user.
   too. In running text, such as the sentence of an event (Timelines), the name
   stands on the baseline of the text around it, and the avatar is centered on
   the line, as the dot of a severity is (Severity); elsewhere, the name and
-  the labels are centered on the avatar, except in the account menu and the
-  heading of the page of a user, whose two lines are, and in the preview of a
-  user, whose two lines, or three with the labels, are (Account Menu; Heading
-  of the page of a user; Preview of a user).
+  the labels are centered on the avatar, except in the account menu, whose
+  two lines are, in the heading of the page of a user, whose three lines
+  are, and in the preview of a user, whose two lines, or three with the
+  labels, are (Account Menu; Heading of the page of a user; Preview of a
+  user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
   where it follows the name, or, in the preview of a user, stands on the line
   below the username (Preview of a user). An inactive user's name is in
@@ -2075,14 +2096,18 @@ the preview of a user, and the roles of a user.
   is in `link` at weight 500, also for an inactive user, whose label and gray
   avatar show the state.
 - **Heading of the page of a user:** the heading row of the page
-  (`docs/screen-map.md`, Areas and Screens), at least 64 px high: the
-  avatar at the large size and, 12 px after it, two lines centered on it,
-  the display name, the level-one heading in `text-20`, weight 600 (Main
-  Content), in `fg-muted` for an inactive user, followed by its labels, and
-  below them `@` and the username in `text-14`, `fg-muted`, at weight 400,
-  the name and the username wrapping instead of ending with an ellipsis. The
-  user neither is a link nor shows a preview there (`docs/behaviors.md`,
-  Representation of a User, Link to the user).
+  (`docs/screen-map.md`, Areas and Screens), at least 72 px high, the height
+  of its three lines: the avatar at the large size and, 12 px after it, three
+  lines centered on it: the display name, the level-one heading in `text-20`,
+  weight 600 (Main Content), in `fg-muted` for an inactive user, followed by
+  its labels; below them `@` and the username in `text-14`, `fg-muted`, at
+  weight 400, followed 12 px later by the email of the user in the same style,
+  as text, not a link (`docs/behaviors.md`, Links to Other Sites), which moves
+  below the username where the line is too narrow; and, 4 px below, the roles
+  of the user (Roles). The name, the username, and the email wrap instead of
+  ending with an ellipsis, the email at any character. The user neither is a
+  link nor shows a preview there (`docs/behaviors.md`, Representation of a
+  User, Link to the user).
 - **Preview of a user:** a popover with the width, padding, type, and
   placement of the popover of a name (Menus, Popovers, and Tooltips),
   without its title, and named by the display name: the avatar at the large
@@ -2110,9 +2135,10 @@ the preview of a user, and the roles of a user.
   role that the pinned contract does not list, as received
   (`docs/behaviors.md`, Unknown Values), and "No roles" in `fg-muted`
   (`docs/behaviors.md`, Representation of a User, Roles). Where no term names
-  them, as in the preview of a user, assistive technologies read their list as
-  "Roles". They show below the name of the user, never beside it, so that they
-  are not taken for Inactive and Bot.
+  them, as in the preview of a user and the heading of the page of a user,
+  assistive technologies read their list as "Roles". They show below the
+  name of the user, never beside it, so that they are not taken for
+  Inactive and Bot.
 - **No recorded actor:** a square of the avatar's size, on `neutral-soft`
   with a corner radius of 20 %, holding the Sentinel mark (Sentinel Mark) at
   70 % of that size in `neutral-on-soft`, then, 6 px later, "System" in the

@@ -10,11 +10,13 @@ import {
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
-import type { TicketAuditEventType } from "../../api/generated/model";
-import type { FilterOption } from "../../components/filters";
+import type { TicketAuditEventType } from "../api/generated/model";
+import type { FilterOption } from "./filters";
 
-// The kinds of event of the tab Audit log (src/routes/ticket-audit-log.tsx),
-// which its kind filter and the icons of its events share.
+// The kinds of the events of a Ticket (docs/screens/ticket.md, Audit log),
+// which the kind filters and the icons of the events of the tab Audit log of
+// a Ticket (src/routes/ticket-audit-log.tsx) and of the tab Activity of the
+// page of a user (src/routes/user-activity.tsx) share.
 
 // The kinds of event, each a group of event types with its icon
 // (docs/design-system.md, Icons by Need), in the order of the filter.
@@ -120,13 +122,21 @@ export const KINDS = [
   },
 ] as const satisfies readonly Kind[];
 
+// The kind of an event type, or undefined for an event type that the pinned
+// contract does not list.
+function kindOf(type: string) {
+  return KINDS.find((kind) => (kind.types as readonly string[]).includes(type));
+}
+
 // The icon of the kind of an event type, or of an event type that the
 // pinned contract does not list (docs/behaviors.md, Unknown Values).
 export function iconOf(type: string): LucideIcon {
-  return (
-    KINDS.find((kind) => (kind.types as readonly string[]).includes(type))
-      ?.icon ?? CircleQuestionMark
-  );
+  return kindOf(type)?.icon ?? CircleQuestionMark;
+}
+
+// Whether the pinned contract lists an event type, which every kind covers.
+export function isKnownType(type: string): boolean {
+  return kindOf(type) !== undefined;
 }
 
 export const KIND_OPTIONS: readonly FilterOption<KindId>[] = KINDS.map(
