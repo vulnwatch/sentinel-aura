@@ -104,10 +104,14 @@ test("shows the time alone of a value that is not a date and time as received", 
 });
 
 test.each([
-  [new Date(2026, 9, 9, 14, 5), "2026-10-09", "9 Oct 2026"],
-  [new Date(2026, 8, 30, 0, 0), "2026-09-30", "30 Sep 2026"],
-  [new Date(2026, 11, 31, 23, 59, 59, 999), "2026-12-31", "31 Dec 2026"],
-  [new Date(2027, 0, 1, 0, 0), "2027-01-01", "1 Jan 2027"],
+  [new Date(2026, 9, 9, 14, 5), "2026-10-09", "Friday, 9 Oct 2026"],
+  [new Date(2026, 8, 30, 0, 0), "2026-09-30", "Wednesday, 30 Sep 2026"],
+  [
+    new Date(2026, 11, 31, 23, 59, 59, 999),
+    "2026-12-31",
+    "Thursday, 31 Dec 2026",
+  ],
+  [new Date(2027, 0, 1, 0, 0), "2027-01-01", "Friday, 1 Jan 2027"],
 ])(
   "gives %s the day of the time zone of the browser, %s, named %s",
   (date, day, text) => {

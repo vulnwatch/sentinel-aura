@@ -1,15 +1,28 @@
 import { linkOptions } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import type { TicketAuditEventData } from "../api/generated/model";
+import {
+  cloneElement,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import type {
+  OwnTicketAuditEventData,
+  TicketAuditEventData,
+} from "../api/generated/model";
 import { CvssVector } from "./cvss-vector";
 import { formatDateTime } from "./date-time";
 import { ignoreReasonName } from "./ignore-reason";
 import { Link } from "./link";
 import { referenceTypeName } from "./reference-type";
-import { TimelineObject, type TimelineEvent } from "./timeline";
+import {
+  TimelineObject,
+  type TimelineEvent,
+  type TimelineRecord,
+} from "./timeline";
 import { WebAddress, WebLink } from "./web-link";
 import { isTicketId } from "./ticket-id";
-import { iconOf } from "./ticket-event-kinds";
+import { iconOf, isKnownType } from "./ticket-event-kinds";
 
 // The sentences of the events of a Ticket (docs/screens/ticket.md, Audit
 // log): what the actor of each event did, by its type, and the event as a
@@ -598,6 +611,16 @@ function sentenceOf(event: TicketAuditEventData): Sentence {
   }
 }
 
+// The comment of an event that its sentence does not say, or undefined.
+function commentOf(
+  event: TicketAuditEventData,
+  saysComment: boolean,
+): string | undefined {
+  return saysComment || event.comment === null || event.comment === ""
+    ? undefined
+    : event.comment;
+}
+
 // An event as the timeline shows it.
 export function timelineEventOf(event: TicketAuditEventData): TimelineEvent {
   const { sentence, saysComment } = sentenceOf(event);
@@ -607,9 +630,54 @@ export function timelineEventOf(event: TicketAuditEventData): TimelineEvent {
     actor: event.actor,
     icon: iconOf(event.event_type),
     sentence,
-    comment:
-      saysComment || event.comment === null || event.comment === ""
-        ? undefined
-        : event.comment,
+    comment: commentOf(event, saysComment),
+  };
+}
+
+// Whether the children of an element are several nodes.
+function isNodeList(children: ReactNode): children is readonly ReactNode[] {
+  return Array.isArray(children);
+}
+
+// A sentence with the first letter of its first text in capitals, as a
+// sentence that starts with its verb, without its actor, does: every
+// sentence of a known event type starts with the text of its verb, in a
+// fragment or alone.
+function capitalized(node: ReactNode): ReactNode {
+  if (typeof node === "string") {
+    return node.charAt(0).toUpperCase() + node.slice(1);
+  }
+  if (
+    isValidElement<{ children?: ReactNode }>(node) &&
+    node.type === Fragment
+  ) {
+    const element: ReactElement<{ children?: ReactNode }> = node;
+    const { children } = element.props;
+    if (isNodeList(children)) {
+      const [first, ...rest] = children;
+      return cloneElement(element, undefined, capitalized(first), ...rest);
+    }
+    return cloneElement(element, undefined, capitalized(children));
+  }
+  return node;
+}
+
+// An event of the signed-in user's own, as a timeline of their own actions
+// shows it (docs/design-system.md, Timelines): without its actor, the
+// sentence starting with its verb in capitals, and with the record of its
+// Ticket; an event type that the pinned contract does not list shows its
+// type as received (docs/behaviors.md, Unknown Values).
+export function ownTimelineEventOf(
+  event: OwnTicketAuditEventData,
+  record: TimelineRecord,
+): TimelineEvent {
+  const { sentence, saysComment } = sentenceOf(event);
+  return {
+    id: event.id,
+    at: event.created_at,
+    icon: iconOf(event.event_type),
+    sentence: isKnownType(event.event_type) ? capitalized(sentence) : sentence,
+    comment: commentOf(event, saysComment),
+    record,
   };
 }

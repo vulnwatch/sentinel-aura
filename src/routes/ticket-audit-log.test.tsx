@@ -550,10 +550,10 @@ describe("the events", () => {
         panel.getByRole("listitem"),
       ).map(readText),
     ).toEqual([
-      "8 Nov 2099",
+      "Sunday, 8 Nov 2099",
       "14:10 Alice Smith changed the status from Analysis to Analyzed",
       "09:05 System changed the status from Analysis to Analyzed",
-      "7 Nov 2099",
+      "Saturday, 7 Nov 2099",
       "23:59 Ana Garcia changed the status from Analysis to Analyzed",
     ]);
     const days = panel.getByRole("list");

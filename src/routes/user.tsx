@@ -3,6 +3,7 @@ import {
   linkOptions,
   Outlet,
   useChildMatches,
+  useLocation,
   useRouter,
 } from "@tanstack/react-router";
 import { createContext, use, useEffect, type ReactNode } from "react";
@@ -18,16 +19,17 @@ import {
 import { NotFound } from "../components/not-found";
 import { PartRead, ScreenRead } from "../components/read-view";
 import { ScreenHeading, useKeepScreen } from "../components/screen-heading";
-import { displayName, UserLabels } from "../components/user";
+import { displayName, Roles, UserLabels } from "../components/user";
 import { useSignedInUser } from "../session-gate";
 import { rootRoute } from "./root";
 
 // The page of a user, User (docs/screens/user.md): one user, from Get User
 // (Sentinel docs/features/identity/user-management.md, Get User), with its
-// heading row and its tabs, each at a path under the path of the page.
-// Overview, at the path of the page, is its first tab
-// (src/routes/user-overview.tsx), and API keys its second
-// (src/routes/user-api-keys.tsx).
+// heading row and its tabs, each at a path under the path of the page:
+// Activity (src/routes/user-activity.tsx) and API keys
+// (src/routes/user-api-keys.tsx). The path of the page leads to the first tab
+// that the signed-in user is shown, or shows the heading alone
+// (src/routes/user-home.tsx).
 
 // The address of the signed-in user's own page, which src/routes/own-page.tsx
 // leads from, and which names no user: Sentinel never assigns the username me
@@ -78,63 +80,122 @@ export function useShownUser(): UserDirectoryData {
   return read.data.data;
 }
 
-// The tabs of the page, by their key.
-type TabId = "overview" | "api-keys";
+// The tabs of the page, by their key, in their order.
+const TAB_IDS = ["activity", "api-keys"] as const;
+type TabId = (typeof TAB_IDS)[number];
 
-// The tabs at a path below the path of the user, by the route of the path.
+const TAB_LABELS: Record<TabId, string> = {
+  activity: "Activity",
+  "api-keys": "API keys",
+};
+
+// The tabs at a path below the path of the user, by the route of the path;
+// at the path of the user itself, no tab is selected.
 const TAB_ROUTES = new Map<string, TabId>([
+  ["/users/$username/activity", "activity"],
   ["/users/$username/api-keys", "api-keys"],
 ]);
 
 // The address of a tab of the page of the user with the username.
 function tabHref(tab: TabId, username: string) {
   const params = { username };
-  return tab === "api-keys"
-    ? linkOptions({ to: "/users/$username/api-keys", params })
-    : linkOptions({ to: "/users/$username", params });
+  return tab === "activity"
+    ? linkOptions({ to: "/users/$username/activity", params })
+    : linkOptions({ to: "/users/$username/api-keys", params });
 }
 
-// The tabs of the page, each at a path under the path of the user: Overview,
-// and API keys where it shows (UserFrame).
-function tabsOf(username: string, apiKeys: boolean): readonly DetailTab[] {
-  return [
-    { id: "overview", label: "Overview", href: tabHref("overview", username) },
-    ...(apiKeys
-      ? [
-          {
-            id: "api-keys",
-            label: "API keys",
-            href: tabHref("api-keys", username),
-          },
-        ]
-      : []),
-  ];
+// The tabs of the page that show, each at a path under the path of the user.
+function tabsOf(username: string, shown: readonly TabId[]): DetailTab[] {
+  return shown.map((id) => ({
+    id,
+    label: TAB_LABELS[id],
+    href: tabHref(id, username),
+  }));
 }
 
-// Whether the page shows the tab API keys (docs/screens/user.md, Access): on
-// the signed-in user's own page, which the identifier of the address names
-// until the user arrives, and then the user's id; on every page to a user
-// who holds manage_users, who lists and revokes the keys of any user
+// The tabs that the page shows to the signed-in user (docs/screens/user.md,
+// Access), in their order, and whether the page is the signed-in user's own:
+// which the identifier of the address tells until the user arrives, by the
+// username or the id of the signed-in user, and then the user's id. Activity
+// shows on the user's own page alone, since Sentinel lists only the caller's
+// own events (Sentinel docs/features/tickets/ticket-audit-log.md, List My
+// Ticket Events); API keys on the user's own page and on every page to a
+// user who holds manage_users, who lists and revokes the keys of any user
 // (Sentinel docs/features/identity/api-key-management.md, Lifecycle and
-// Retention); and at its own path, whose panel then shows the API's refusal,
+// Retention), and at its own path, whose panel then shows the API's refusal,
 // so that the selected tab is among the tabs (docs/screen-map.md, Roles,
 // Principles).
-function useApiKeysShown(
+function useShownTabs(
   identifier: string,
   user: UserDirectoryData | undefined,
-  selected: TabId,
-): boolean {
+  selected: TabId | undefined,
+): { own: boolean; tabs: TabId[] } | undefined {
   const me = useSignedInUser();
+  // Only while the session ends, before the page leaves (src/session-gate.tsx).
   if (me === undefined) {
-    return selected === "api-keys";
+    return undefined;
   }
   const own =
     user === undefined
       ? identifier === me.username || identifier === me.id
       : user.id === me.id;
-  return (
-    own || me.capabilities.includes("manage_users") || selected === "api-keys"
-  );
+  const apiKeys =
+    own || me.capabilities.includes("manage_users") || selected === "api-keys";
+  return {
+    own,
+    tabs: TAB_IDS.filter((id) => (id === "activity" ? own : apiKeys)),
+  };
+}
+
+// What the page leads from: its address, the username of the user once they
+// have arrived, the tab of the address, if any, whether the page is the
+// signed-in user's own, the first tab that shows, if any, and whether the
+// address has search parameters.
+interface Origin {
+  address: string;
+  username: string | undefined;
+  selected: TabId | undefined;
+  own: boolean;
+  first: TabId | undefined;
+  searched: boolean;
+}
+
+// Where the page leads from its address, in place of it in the browser
+// history, or undefined where it stays (docs/screens/user.md, Navigation):
+// from Activity of another user, to the path of the user, without the search
+// parameters and the anchor of Activity; from the path of the user, to the
+// first tab that shows, with the same search parameters and anchor, or,
+// without a tab, to itself without its search parameters, keeping its anchor
+// (docs/behaviors.md, Invalid Search Parameters); and from an address with
+// another form than the username of the user who arrived, such as in upper
+// case or with the user's id, to the address of the same tab with the
+// username, with the same search parameters and anchor (docs/screen-map.md,
+// Contract URLs; Browser History).
+function destinationOf({
+  address,
+  username,
+  selected,
+  own,
+  first,
+  searched,
+}: Origin) {
+  const name = username ?? address;
+  const page = linkOptions({
+    to: "/users/$username",
+    params: { username: name },
+  });
+  if (selected === "activity" && !own) {
+    return { ...page, search: {} };
+  }
+  if (selected === undefined && first === undefined && searched) {
+    return { ...page, search: {}, hash: true as const };
+  }
+  const tab = selected ?? first;
+  if (tab !== selected || name !== address) {
+    const destination = tab === undefined ? page : tabHref(tab, name);
+    return { ...destination, search: true as const, hash: true as const };
+  }
+  return undefined;
 }
 
 interface UserHeadingProps {
@@ -142,19 +203,23 @@ interface UserHeadingProps {
   user: UserDirectoryData | undefined;
 }
 
-// The heading row of the page, at least as high as the avatar at the large
-// size, 64 px, so that the tabs keep their place as the user arrives: the
-// avatar, and 12 px after it, on two lines, the display name, the level-one
-// heading, in fg-muted for an inactive user, followed by the labels, and
-// below it @ and the username in text-14, fg-muted. The name and the username
-// wrap rather than end with an ellipsis, so that the page shows them whole
-// (docs/behaviors.md, Representation of a User; docs/design-system.md,
-// Representation of a User). Until the user arrives, the heading names the
-// kind of screen, User, then the display name, without moving the focus
-// (docs/behaviors.md, Accessibility, Focus after a navigation).
+// The heading row of the page, at least as high as its three lines, 72 px,
+// so that the tabs keep their place as the user arrives: the avatar at the
+// large size, and 12 px after it, the display name, the level-one heading, in
+// fg-muted for an inactive user, followed by the labels; below it @ and the
+// username in text-14, fg-muted, followed 12 px later by the email in the
+// same style, as text, since only a web address becomes a link
+// (docs/behaviors.md, Links to Other Sites), which moves below the username
+// where the line is too narrow; and 4 px below them the roles, a list named
+// Roles. The name, the username, and the email wrap rather than end with an
+// ellipsis, so that the page shows them whole (docs/behaviors.md,
+// Representation of a User; docs/design-system.md, Representation of a
+// User). Until the user arrives, the heading names the kind of screen, User,
+// then the display name, without moving the focus (docs/behaviors.md,
+// Accessibility, Focus after a navigation).
 function UserHeading({ user }: UserHeadingProps) {
   return (
-    <div className="flex min-h-16 items-center gap-3">
+    <div className="flex min-h-18 items-center gap-3">
       {user !== undefined && <Avatar user={user} size="large" />}
       <div className="flex min-w-0 flex-col wrap-anywhere">
         <div
@@ -166,7 +231,15 @@ function UserHeading({ user }: UserHeadingProps) {
           {user !== undefined && <UserLabels user={user} />}
         </div>
         {user !== undefined && (
-          <p className="text-14 text-fg-muted">@{user.username}</p>
+          <>
+            <p className="flex flex-wrap gap-x-3 text-14 text-fg-muted">
+              <span>@{user.username}</span>
+              <span>{user.email}</span>
+            </p>
+            <div className="mt-1 text-14">
+              <Roles roles={user.roles} label="Roles" />
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -177,31 +250,41 @@ interface UserFrameProps {
   // The username with which the tabs lead to their paths.
   username: string;
   user: UserDirectoryData | undefined;
-  // The tab that shows, and whether the tab API keys shows.
-  selected: TabId;
-  apiKeys: boolean;
+  // The tab that shows, if any, and the tabs that show.
+  selected: TabId | undefined;
+  tabs: readonly TabId[];
   // The place of the tab that shows.
   children: ReactNode;
 }
 
 // The heading row and, 12 px below it, the tabs, named User, which show at
 // once, and the panel of the tab that shows (docs/design-system.md, Detail
-// Screens; docs/behaviors.md, Loading). The page has no side column, so its
-// heading row scrolls with the page.
+// Screens; docs/behaviors.md, Loading); or, at the path of the user without
+// a tab to show, the heading row alone, followed by what the path shows,
+// such as the warning of a later read of the user. The page has no side
+// column, so its heading row scrolls with the page.
 function UserFrame({
   username,
   user,
   selected,
-  apiKeys,
+  tabs,
   children,
 }: UserFrameProps) {
+  if (selected === undefined) {
+    return (
+      <>
+        <UserHeading user={user} />
+        <div className="mt-6">{children}</div>
+      </>
+    );
+  }
   return (
     <DetailTabs selected={selected}>
       <UserHeading user={user} />
       <div className="mt-3">
         <DetailTabList
           label="User"
-          tabs={tabsOf(username, apiKeys)}
+          tabs={tabsOf(username, tabs)}
           compact={false}
         />
       </div>
@@ -220,40 +303,56 @@ interface UserReadProps {
 // The read of the user, without which the page shows nothing: its failure
 // replaces the page, its heading and tabs included, and a user who does not
 // exist shows Not found (docs/behaviors.md, Where Errors Appear; Missing and
-// Inaccessible Records). When the user read has another username than the
-// address, such as for an address in upper case or with the user's id, the
-// address of the same tab with the username, with the same search
-// parameters and anchor, takes its place in the browser history
-// (docs/screen-map.md, Contract URLs; Browser History), and the page keeps
-// the focus where it is, since the screen stays the same (docs/behaviors.md,
-// Accessibility, Focus after a navigation; src/components/screen-heading.tsx).
+// Inaccessible Records). Where the page leads from its address
+// (destinationOf), the destination takes its place in the browser history,
+// and the page keeps the focus where it is, since the screen stays the same
+// (docs/behaviors.md, Accessibility, Focus after a navigation;
+// src/components/screen-heading.tsx).
 function UserRead({ address, identifier }: UserReadProps) {
   const read = useGetUser(identifier);
   // The tab of the child that the outlet renders, rather than of the URL
   // that the router last resolved, which still names the tab of the page
   // before a navigation from it.
   const selected = useChildMatches({
-    select: (matches): TabId =>
+    select: (matches): TabId | undefined =>
       matches
         .map((match) => TAB_ROUTES.get(match.routeId))
-        .find((tab) => tab !== undefined) ?? "overview",
+        .find((tab) => tab !== undefined),
   });
-  const apiKeys = useApiKeysShown(identifier, read.data?.data, selected);
+  const shown = useShownTabs(identifier, read.data?.data, selected);
+  const tabs = shown?.tabs ?? [];
   const router = useRouter();
   const keepScreen = useKeepScreen();
   const username = read.data?.data.username;
+  const first = tabs[0];
+  const own = shown?.own;
+  const searched = useLocation({
+    select: (location) => location.searchStr !== "",
+  });
   useEffect(() => {
-    if (username !== undefined && username !== address) {
-      const destination = tabHref(selected, username);
-      keepScreen(router.buildLocation(destination).pathname);
-      void router.navigate({
-        ...destination,
-        search: true,
-        hash: true,
-        replace: true,
-      });
+    if (own === undefined) {
+      return;
     }
-  }, [username, address, selected, router, keepScreen]);
+    const destination = destinationOf({
+      address,
+      username,
+      selected,
+      own,
+      first,
+      searched,
+    });
+    if (destination !== undefined) {
+      // Only once the router has shown the address: a navigation from another
+      // screen that the page leads on from at once, before the router has
+      // shown its address, changes the screen, and moves the focus to the
+      // heading.
+      const { location, resolvedLocation } = router.state;
+      if (resolvedLocation?.href === location.href) {
+        keepScreen(router.buildLocation(destination).pathname);
+      }
+      void router.navigate({ ...destination, replace: true });
+    }
+  }, [address, username, selected, own, first, searched, router, keepScreen]);
   return (
     <ScreenRead
       read={read}
@@ -262,7 +361,7 @@ function UserRead({ address, identifier }: UserReadProps) {
           username={username ?? address}
           user={data?.data}
           selected={selected}
-          apiKeys={apiKeys}
+          tabs={tabs}
         >
           {place}
         </UserFrame>

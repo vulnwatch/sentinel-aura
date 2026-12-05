@@ -26,7 +26,7 @@ import {
   keysResponse,
   LAPTOP,
   later,
-  leaveForOverview,
+  leaveForActivity,
   mainContent,
   MESSAGE_CONFLICT,
   MESSAGE_FORBIDDEN,
@@ -797,7 +797,7 @@ describe("the question before discarding the input", () => {
     const dialog = await openCreate(screen);
     await nameField(dialog).fill("ci.production");
 
-    router.history.push("/users/jdoe");
+    router.history.push("/users/jdoe/activity");
 
     const discard = discardDialog(screen);
     await expect.element(discard).toBeVisible();
@@ -805,9 +805,9 @@ describe("the question before discarding the input", () => {
     await discard.getByRole("button", { name: "Discard", exact: true }).click();
 
     await expect
-      .element(screen.getByRole("tabpanel", { name: "Overview" }))
+      .element(screen.getByRole("tabpanel", { name: "Activity" }))
       .toBeVisible();
-    expect(router.state.location.pathname).toBe("/users/jdoe");
+    expect(router.state.location.pathname).toBe("/users/jdoe/activity");
   });
 });
 
@@ -922,7 +922,7 @@ describe("a creation that ends after the user left the tab", () => {
       .element(buttonOf(dialog, "Create API key"))
       .toHaveAttribute("aria-disabled", "true");
 
-    await leaveForOverview(router, screen);
+    await leaveForActivity(router, screen);
     response.resolve(createdResponse());
 
     const message = areaMessage(
@@ -949,7 +949,7 @@ describe("a creation that ends after the user left the tab", () => {
       .element(buttonOf(dialog, "Create API key"))
       .toHaveAttribute("aria-disabled", "true");
 
-    await leaveForOverview(router, screen);
+    await leaveForActivity(router, screen);
     response.resolve(errorResponse(503, "SERVICE_UNAVAILABLE"));
 
     const shown = mainContent(screen).getByText(

@@ -3263,7 +3263,9 @@ test.describe("the audit log", () => {
 
     await actor.click();
 
-    await expect(page).toHaveURL("/users/security-scanner");
+    // The page of the user leads jdoe, who holds manage_users, to its first
+    // tab, API keys (docs/screens/user.md, Navigation).
+    await expect(page).toHaveURL("/users/security-scanner/api-keys");
     await expect(heading(page, "Security Scanner")).toBeFocused();
   });
 

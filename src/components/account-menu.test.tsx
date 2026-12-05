@@ -9,6 +9,7 @@ import { getLogoutMutationKey } from "../api/generated/authentication";
 import type {
   ApiKeyListResponse,
   CurrentUserResponse,
+  OwnTicketAuditListResponse,
 } from "../api/generated/model";
 import { getGetCurrentUserProfileQueryKey } from "../api/generated/users";
 import { apiRequest } from "../api/request";
@@ -161,12 +162,19 @@ function stubSession(
 }
 
 // Signs in John Doe, and answers the reads of his own page: Get User with his
-// directory entry, List My API Keys without keys, and every other request
-// with 404 RESOURCE_NOT_FOUND.
+// directory entry, List My Ticket Events without events, List My API Keys
+// without keys, and every other request with 404 RESOURCE_NOT_FOUND.
 function stubOwnPage() {
   return stubApi((request) => {
     if (request.path === ME) {
       return jsonResponse(200, FICTIONAL_USER);
+    }
+    if (request.path === "/api/v1/users/me/tickets/audit-log") {
+      const events: OwnTicketAuditListResponse = {
+        data: [],
+        meta: { total: 0, page: 1, per_page: 50 },
+      };
+      return jsonResponse(200, events);
     }
     if (request.path === "/api/v1/users/jdoe") {
       return directoryUserResponse({
@@ -402,7 +410,7 @@ describe("the account menu", () => {
       .toBeVisible();
   });
 
-  test("leads with Account to the signed-in user's own page, and closes", async () => {
+  test("leads with Account to the signed-in user's own page, which leads on to its first tab, Activity, in place of itself, and closes", async () => {
     stubOwnPage();
     const { router, screen } = await renderApp();
     const menu = await openMenu(screen);
@@ -410,7 +418,13 @@ describe("the account menu", () => {
     await menu.getByRole("menuitem", { name: "Account" }).click();
 
     await expect.element(menu).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/users/jdoe");
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe("/users/jdoe/activity");
+    expect(router.history.length).toBe(2);
+    await expect
+      .element(screen.getByRole("tabpanel", { name: "Activity" }))
+      .toBeVisible();
     await expect
       .element(screen.getByRole("heading", { level: 1, name: "John Doe" }))
       .toHaveFocus();

@@ -34,7 +34,7 @@ import {
   keysResponse,
   LAPTOP,
   later,
-  leaveForOverview,
+  leaveForActivity,
   mainContent,
   MESSAGE_FORBIDDEN,
   MESSAGE_TONES,
@@ -1365,7 +1365,7 @@ describe("Revoke", () => {
     stubKeys({ revoke: () => response.promise });
     const { router, screen } = await renderTab();
     await revokeKey(screen, PRODUCTION);
-    await leaveForOverview(router, screen);
+    await leaveForActivity(router, screen);
 
     response.resolve(revokedResponse(PRODUCTION));
 
