@@ -28,8 +28,8 @@ import { rootRoute } from "./root";
 // heading row and its tabs, each at a path under the path of the page:
 // Activity (src/routes/user-activity.tsx), API keys
 // (src/routes/user-api-keys.tsx), and Identity audit log
-// (src/routes/user-identity-audit-log.tsx). The path of the page leads to the first tab
-// that the signed-in user is shown, or shows the heading alone
+// (src/routes/user-identity-audit-log.tsx). The path of the page leads to the
+// first tab that the signed-in user is shown, or shows the heading alone
 // (src/routes/user-home.tsx).
 
 // The address of the signed-in user's own page, which src/routes/own-page.tsx

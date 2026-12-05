@@ -190,11 +190,12 @@ the row shows the heading "User" alone, without the avatar or its place,
 and keeps its height, so that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Activity, API keys, and Identity audit log, where each shows (Access). Which tabs show is
-known before the user arrives, from the address, which names the signed-in
-user by their username or id, or another user, and from the capabilities of
-the signed-in user, so that the tabs show at once (`docs/behaviors.md`,
-Loading). Without a tab to show, the page has no row of tabs.
+row: Activity, API keys, and Identity audit log, where each shows (Access).
+Which tabs show is known before the user arrives, from the address, which
+names the signed-in user by their username or id, or another user, and from
+the capabilities of the signed-in user, so that the tabs show at once
+(`docs/behaviors.md`, Loading). Without a tab to show, the page has no row
+of tabs.
 
 ### Activity
 
@@ -370,7 +371,7 @@ the actor.
   | `bot_changed` | "marked the account as a bot account", "marked the account as not a bot account" |
   | `manager_changed` | "set the manager to @jdoe"; "changed the manager from @jdoe to @bwilson"; "removed the manager @jdoe" |
   | `api_key_created` | "created the API key ci.production" |
-  | `api_key_revoked` | "revoked the API key ci.production"; for a revocation as the user was deactivated, followed by ", as the account was deactivated" (Sentinel `docs/features/identity/identity-audit-log.md`, detail JSONB Schema Contract) |
+  | `api_key_revoked` | "revoked the API key ci.production"; for a revocation as the user was deactivated, followed by ", as the account was deactivated" (Sentinel `docs/features/identity/identity-audit-log.md`, detail JSONB Schema Contract); any other reason follows as a comment |
 
   The sentence of every other event of an external sync, without the group
   of a role, ends with ", in an external sync", from the `source` of
