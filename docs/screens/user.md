@@ -36,12 +36,12 @@ The tab API keys shows on the signed-in user's own page, who lists, creates,
 and revokes their keys, and on every page to a user who holds `manage_users`,
 who lists and revokes the keys of that user but creates none, since Sentinel
 creates a key only for the user who requests it (`docs/screen-map.md`, Areas
-and Screens; Sentinel `docs/features/identity/api-key-management.md`,
-Lifecycle and Retention; List All API Keys; Revoke API Key). An administrator's own page is their own
-account, whose keys they manage as every user does. Elsewhere the tab is
-hidden (`docs/screen-map.md`, Roles, Principles), except at its own path,
-where the tab shows as the selected tab, so that the row of tabs shows where
-the user is, and its panel shows the API's refusal (States).
+and Screens; Sentinel `docs/features/identity/api-key-management.md`, Lifecycle
+and Retention; List All API Keys; Revoke API Key). An administrator's own page
+is their own account, whose keys they manage as every user does. Elsewhere the
+tab is hidden (`docs/screen-map.md`, Roles, Principles), except at its own
+path, where the tab shows as the selected tab, so that the row of tabs shows
+where the user is, and its panel shows the API's refusal (States).
 
 | Profile | Overview | API keys of their own | API keys of another user |
 |---|---|---|---|
@@ -216,15 +216,15 @@ navigation).
     (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
     Rule). It sends the name as typed, which Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
-    Dates and Times, Input), whose calendar enables the days from today to
-    30 Dec 9999, described such as "Without one, the key never expires. In
-    your time zone, Central European Standard Time.", with the time zone of
-    the browser, and, once complete, with the same instant in UTC. Before sending, it needs every part of a date and
-    time, "Enter the day, the month, the year, and the time.", an instant in
-    the future, "Enter a date and time in the future.", and a day up to 30
-    Dec 9999, "Enter a date and time up to 30 Dec 9999, 23:59.". It sends the
-    instant in UTC, or `null` without one (Sentinel
-    `docs/features/identity/api-key-management.md`, Expiration).
+    Dates and Times, Input), whose calendar enables the days from today to 30
+    Dec 9999, described such as "Without one, the key never expires. In your
+    time zone, Central European Standard Time.", with the time zone of the
+    browser, and, once complete, with the same instant in UTC. Before sending,
+    it needs every part of a date and time, "Enter the day, the month, the
+    year, and the time.", an instant in the future, "Enter a date and time in
+    the future.", and a day up to 30 Dec 9999, "Enter a date and time up to 30
+    Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
+    (Sentinel `docs/features/identity/api-key-management.md`, Expiration).
   - Cancel and Create API key, a primary button. With a name typed or an
     expiration changed, Cancel, Escape, and every navigation of the UI ask
     "Discard changes?" first, with "The API key that you entered isn't
@@ -259,29 +259,27 @@ navigation).
   after the user left the tab shows in the message area "API key
   ci.production created. Its key can't be shown again: revoke it and create
   another if you need it.", with a link to the user's API keys.
-- **Revoke**, on the row of a key that is active or expired (Content), an
-  icon button with
-  `circle-x` named such as "Revoke API key ci.production", whose tooltip
-  says "Revoke", asks for confirmation, since it cannot be undone
+- **Revoke**, on the row of a key that is active or expired (Content), an icon
+  button with `circle-x` named such as "Revoke API key ci.production", whose
+  tooltip says "Revoke", asks for confirmation, since it cannot be undone
   (`docs/behaviors.md`, Confirmation): "Revoke API key ci.production?",
-  "Scripts that use this key stop working at once. This can't be undone.",
-  or, for an expired key, which no script can use any more, "No script can
-  use this key any more, since it has expired. Once revoked, its name is
-  free for a new key. This can't be undone.", Cancel, and Revoke API key, a
-  danger button. It sends Revoke My API Key,
-  `POST /api/v1/api-keys/{key_id}/revoke`, on the user's own page, and
-  Revoke API Key, `POST /api/v1/admin/api-keys/{key_id}/revoke`, on the page
-  of another user (Sentinel `docs/features/identity/api-key-management.md`,
-  Revoke My API Key; Revoke API Key). Once Sentinel confirms it, the
-  confirmation closes, and once a read of the keys after it arrives, the key
-  shows as Revoked, without Revoke, and the tab announces "API key
-  ci.production revoked."; when the status filter hides a revoked key, the
-  outcome shows in the message area instead (`docs/behaviors.md`, Outcome
-  of a Change). The focus then moves to the row of the key, or, when the
-  filter hides it, to the Revoke of the row that takes its place, or to that
-  row when it has none, or to Create API key, or to the screen's heading,
-  when no row follows (`docs/behaviors.md`, Accessibility, Focus after an
-  action).
+  "Scripts that use this key stop working at once. This can't be undone.", or,
+  for an expired key, which no script can use any more, "No script can use this
+  key any more, since it has expired. Once revoked, its name is free for a new
+  key. This can't be undone.", Cancel, and Revoke API key, a danger button. It
+  sends Revoke My API Key, `POST /api/v1/api-keys/{key_id}/revoke`, on the
+  user's own page, and Revoke API Key,
+  `POST /api/v1/admin/api-keys/{key_id}/revoke`, on the page of another user
+  (Sentinel `docs/features/identity/api-key-management.md`, Revoke My API Key;
+  Revoke API Key). Once Sentinel confirms it, the confirmation closes, and once
+  a read of the keys after it arrives, the key shows as Revoked, without
+  Revoke, and the tab announces "API key ci.production revoked."; when the
+  status filter hides a revoked key, the outcome shows in the message area
+  instead (`docs/behaviors.md`, Outcome of a Change). The focus then moves to
+  the row of the key, or, when the filter hides it, to the Revoke of the row
+  that takes its place, or to that row when it has none, or to Create API key,
+  or to the screen's heading, when no row follows (`docs/behaviors.md`,
+  Accessibility, Focus after an action).
 
 After each change, whatever its outcome, the tab reads the keys again.
 
