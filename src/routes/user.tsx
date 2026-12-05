@@ -86,22 +86,25 @@ const TAB_ROUTES = new Map<string, TabId>([
   ["/users/$username/api-keys", "api-keys"],
 ]);
 
+// The address of a tab of the page of the user with the username.
+function tabHref(tab: TabId, username: string) {
+  const params = { username };
+  return tab === "api-keys"
+    ? linkOptions({ to: "/users/$username/api-keys", params })
+    : linkOptions({ to: "/users/$username", params });
+}
+
 // The tabs of the page, each at a path under the path of the user: Overview,
 // and API keys where it shows (UserFrame).
 function tabsOf(username: string, apiKeys: boolean): readonly DetailTab[] {
-  const params = { username };
   return [
-    {
-      id: "overview",
-      label: "Overview",
-      href: linkOptions({ to: "/users/$username", params }),
-    },
+    { id: "overview", label: "Overview", href: tabHref("overview", username) },
     ...(apiKeys
       ? [
           {
             id: "api-keys",
             label: "API keys",
-            href: linkOptions({ to: "/users/$username/api-keys", params }),
+            href: tabHref("api-keys", username),
           },
         ]
       : []),
@@ -219,8 +222,8 @@ interface UserReadProps {
 // exist shows Not found (docs/behaviors.md, Where Errors Appear; Missing and
 // Inaccessible Records). When the user read has another username than the
 // address, such as for an address in upper case or with the user's id, the
-// address with the username, with the same search parameters and anchor,
-// takes its place in the browser history (docs/screen-map.md, Contract URLs;
+// address of the same tab with the username, with the same search parameters
+// and anchor, takes its place in the browser history (docs/screen-map.md, Contract URLs;
 // Browser History), and the page keeps the focus where it is, since the
 // screen stays the same (docs/behaviors.md, Accessibility, Focus after a
 // navigation; src/components/screen-heading.tsx).
@@ -241,10 +244,7 @@ function UserRead({ address, identifier }: UserReadProps) {
   const username = read.data?.data.username;
   useEffect(() => {
     if (username !== undefined && username !== address) {
-      const destination = linkOptions({
-        to: "/users/$username",
-        params: { username },
-      });
+      const destination = tabHref(selected, username);
       keepScreen(router.buildLocation(destination).pathname);
       void router.navigate({
         ...destination,
@@ -253,7 +253,7 @@ function UserRead({ address, identifier }: UserReadProps) {
         replace: true,
       });
     }
-  }, [username, address, router, keepScreen]);
+  }, [username, address, selected, router, keepScreen]);
   return (
     <ScreenRead
       read={read}

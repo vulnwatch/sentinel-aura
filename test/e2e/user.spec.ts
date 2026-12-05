@@ -170,6 +170,7 @@ test.describe("API keys", () => {
     await expect(
       panel.getByRole("button", { name: "Create API key" }),
     ).toHaveCount(2);
+    await expectScreenshot(page, "user-api-keys-empty.png");
   });
 
   test("hides API keys on the page of another user to a user without manage_users, and shows the refusal of the API at its path", async ({
@@ -182,6 +183,7 @@ test.describe("API keys", () => {
     await expect(heading(page, "Alice Smith")).toBeVisible();
     const tabs = page.getByRole("tablist", { name: "User" });
     await expect(tabs.getByRole("tab")).toHaveText(["Overview"]);
+    await expectAccessible(page);
 
     await page.goto("/users/asmith/api-keys");
 
@@ -195,16 +197,18 @@ test.describe("API keys", () => {
         .getByRole("tabpanel", { name: "API keys" })
         .getByText("You don't have permission to do this."),
     ).toBeVisible();
+    await expectScreenshot(page, "user-api-keys-no-access.png");
   });
 
   test(
     "creates an API key on the signed-in user's own page, shows its key once with Copy, and revokes it",
     { tag: "@changes-data" },
     async ({ page, context, browserName }) => {
-      // Chrome lets a page of the UI's origin write to the clipboard after a
-      // press of the user (docs/architecture.md, Security Headers), which
-      // Playwright's Chromium grants only when the test does; Firefox needs
-      // no permission, and Playwright knows none of its clipboard.
+      // Chrome grants a page of the UI's origin the permission to write to
+      // the clipboard, which the header leaves to it (docs/architecture.md,
+      // Security Headers), and Playwright's Chromium only when the test
+      // asks; Firefox needs no permission, and Playwright knows none of its
+      // clipboard.
       if (browserName === "chromium") {
         await context.grantPermissions(["clipboard-write"]);
       }
@@ -233,6 +237,7 @@ test.describe("API keys", () => {
         .getByRole("textbox", { name: "Name" })
         .fill("  CI.Production ");
       await expectAccessible(page);
+      await expectScreenshot(page, "user-api-keys-create.png");
       await form.getByRole("button", { name: "Create API key" }).click();
 
       const created = page.getByRole("dialog", { name: "API key created" });
@@ -242,8 +247,8 @@ test.describe("API keys", () => {
           "The key of ci.production. Copy it now and keep it safe: Sentinel shows it only this once.",
         ),
       ).toBeVisible();
-      const key = created.locator("code");
-      await expect(key).toHaveText(/^stl_ak_[A-Za-z0-9]{32}$/);
+      const key = created.getByText(/^stl_ak_[A-Za-z0-9]{32}$/);
+      await expect(key).toBeVisible();
       // The table behind the dialog shows the new key once the read after
       // the creation has arrived.
       await expect(
@@ -276,6 +281,7 @@ test.describe("API keys", () => {
         "",
       ]);
       await expectScreenshot(page, "user-api-keys.png");
+      await expectAccessible(page);
 
       await panel
         .getByRole("button", { name: "Revoke API key ci.production" })
@@ -287,6 +293,7 @@ test.describe("API keys", () => {
         confirmation.getByRole("button", { name: "Cancel" }),
       ).toBeFocused();
       await expectAccessible(page);
+      await expectScreenshot(page, "user-api-keys-revoke.png");
       await confirmation
         .getByRole("button", { name: "Revoke API key" })
         .click();
@@ -320,12 +327,16 @@ test.describe("API keys", () => {
         panel.getByRole("button", { name: "Create API key" }),
       ).toHaveCount(0);
       await expectScreenshot(page, "user-api-keys-other.png");
+      await expectAccessible(page);
 
       await row
         .getByRole("button", { name: "Revoke API key fictional-scanner" })
         .click();
-      await page
-        .getByRole("dialog", { name: "Revoke API key fictional-scanner?" })
+      const confirmation = page.getByRole("dialog", {
+        name: "Revoke API key fictional-scanner?",
+      });
+      await expectAccessible(page);
+      await confirmation
         .getByRole("button", { name: "Revoke API key" })
         .click();
 
@@ -338,8 +349,7 @@ test.describe("API keys", () => {
 // Creates, through the API, an API key of the dataset user with the name, as
 // a script of that user would, with a session of their own: Sentinel creates
 // a key only for the user who requests it (Sentinel
-// docs/features/identity/api-key-management.md, Create API Key). A key of
-// that name left by an earlier run of the test on the same backend is kept.
+// docs/features/identity/api-key-management.md, Create API Key).
 async function createKeyOf(
   request: APIRequestContext,
   username: string,
@@ -358,5 +368,5 @@ async function createKeyOf(
     headers: { Cookie: cookie ?? "" },
     data: { name },
   });
-  expect([201, 409]).toContain(created.status());
+  expect(created.status()).toBe(201);
 }

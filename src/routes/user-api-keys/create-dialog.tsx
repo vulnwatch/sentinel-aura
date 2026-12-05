@@ -189,7 +189,7 @@ interface NewKeyProps {
 // Visibility): what the key is for, in fg-muted; the key in monospace, which
 // the user can select and copy, in a box on surface-2 with a border line and
 // a 6 px radius, breaking where it is longer than its line; then Copy, a
-// secondary button with copy, which puts it on the clipboard, and what Copy
+// secondary button 40 px high with copy, which puts it on the clipboard, and what Copy
 // did, in text-13, which a status region of the dialog announces. The dialog
 // takes the focus itself as the key shows, so that it is read first
 // (docs/behaviors.md, Accessibility, Dialogs).
@@ -219,6 +219,7 @@ function NewKey({ name, secret }: NewKeyProps) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button
           icon={Copy}
+          size="large"
           onPress={() => {
             void copy();
           }}
@@ -267,7 +268,9 @@ interface CreateDialogProps {
 // Where Errors Appear). With input that the user changed, Cancel, Escape,
 // and every navigation of the UI ask "Discard changes?" first
 // (docs/behaviors.md, Confirmation). Once Sentinel has created the key, the
-// dialog shows it, with Copy, and Close, which closes it without a question:
+// dialog shows it, at most 400 px wide, as a dialog that only shows values
+// is (docs/design-system.md, Dialogs), with Copy, and Close, which closes it
+// without a question:
 // the key leaves the page with the dialog, and the UI keeps it nowhere else.
 // The tab then reads the keys again, whatever the outcome
 // (useChangeOutcome); a creation that ends after the user left the tab shows
@@ -379,7 +382,7 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
       <ModalDialog
         isOpen
         onClose={onClose}
-        width="form-only"
+        width="confirmation"
         title="API key created"
         buttons={
           <Button size="large" onPress={onClose}>

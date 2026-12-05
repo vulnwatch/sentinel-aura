@@ -28,7 +28,10 @@ interface RevokeDialogProps {
 
 // Revoke, which asks for confirmation, since it cannot be undone in the UI
 // (docs/behaviors.md, Confirmation): its question names the key, such as
-// "Revoke API key ci.production?", and Revoke API key, a danger button,
+// "Revoke API key ci.production?", with its consequence, which for an
+// expired key, which no script can use any more, is that its name becomes
+// free (Sentinel docs/features/identity/api-key-management.md, API Key Name
+// Rule), and Revoke API key, a danger button,
 // revokes it, with Revoke My API Key,
 // POST /api/v1/api-keys/{key_id}/revoke, on the signed-in user's own page,
 // and with Revoke API Key, POST /api/v1/admin/api-keys/{key_id}/revoke, on
@@ -90,7 +93,9 @@ export function RevokeDialog({
       isBusy={revoke.isPending}
       error={error}
     >
-      {"Scripts that use this key stop working at once. This can't be undone."}
+      {apiKey.status === "expired"
+        ? "No script can use this key any more, since it has expired. Once revoked, its name is free for a new key. This can't be undone."
+        : "Scripts that use this key stop working at once. This can't be undone."}
     </ConfirmationDialog>
   );
 }

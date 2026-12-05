@@ -231,11 +231,12 @@ navigation).
     created." (`docs/behaviors.md`, Confirmation).
 
   Once Sentinel has created the key, the dialog shows it, titled "API key
-  created": "The key of ci.production. Copy it now and keep it safe:
+  created", at most 400 px wide, as a dialog that only shows values
+  (`docs/design-system.md`, Dialogs): "The key of ci.production. Copy it now and keep it safe:
   Sentinel shows it only this once.", in `fg-muted`; the key, in monospace,
   `text-14`, in a box on `surface-2` with a `border` line and a 6 px radius,
   which the user can select and copy and which breaks where it is longer than
-  its line; Copy, a secondary button with `copy`; and Close. The dialog takes
+  its line; Copy, a secondary button 40 px high with `copy`; and Close. The dialog takes
   the focus itself, so that its text and the key are read first
   (`docs/behaviors.md`, Accessibility, Dialogs). Copy puts the key on the
   clipboard and says "Copied." beside it, or, when the browser does not let
@@ -255,7 +256,10 @@ navigation).
   says "Revoke", asks for confirmation, since it cannot be undone
   (`docs/behaviors.md`, Confirmation): "Revoke API key ci.production?",
   "Scripts that use this key stop working at once. This can't be undone.",
-  Cancel, and Revoke API key, a danger button. It sends Revoke My API Key,
+  or, for an expired key, which no script can use any more, "No script can
+  use this key any more, since it has expired. Once revoked, its name is
+  free for a new key. This can't be undone.", Cancel, and Revoke API key, a
+  danger button. It sends Revoke My API Key,
   `POST /api/v1/api-keys/{key_id}/revoke`, on the user's own page, and
   Revoke API Key, `POST /api/v1/admin/api-keys/{key_id}/revoke`, on the page
   of another user (Sentinel `docs/features/identity/api-key-management.md`,
