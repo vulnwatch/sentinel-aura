@@ -1,15 +1,18 @@
 import { getLocalTimeZone, today } from "@internationalized/date";
+import { CircleQuestionMark } from "lucide-react";
 import { describe, expect, test } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
+import { render } from "vitest-browser-react";
 import "../styles.css";
-import type {
-  AdminIdentityAuditListResponse,
-  ApiKeyListResponse,
-  CurrentUserResponse,
-  OwnTicketAuditListResponse,
-  SelfIdentityAuditEventData,
-  SelfIdentityAuditListResponse,
-  UserReference,
+import {
+  SelfIdentityAuditEventTypeValue,
+  type AdminIdentityAuditListResponse,
+  type ApiKeyListResponse,
+  type CurrentUserResponse,
+  type OwnTicketAuditListResponse,
+  type SelfIdentityAuditEventData,
+  type SelfIdentityAuditListResponse,
+  type UserReference,
 } from "../api/generated/model";
 import { formatDate } from "../components/date-time";
 import { announcements } from "../test-announcements";
@@ -78,9 +81,9 @@ const FIRST_PAGE = "page=1&per_page=50";
 // The line at the top of the tab, on the user's own page and on the page of
 // another user.
 const OWN_LINE =
-  "The changes to your account and who made them. Sign-ins aren't recorded.";
+  "The changes to your account and who made them. Sign-ins don't show here.";
 const OTHER_LINE =
-  "The changes to this user's account and who made them. Sign-ins aren't recorded.";
+  "The changes to this user's account and who made them. Sign-ins don't show here.";
 
 // fg-muted of the light theme.
 const FG_MUTED = "rgb(89, 99, 110)";
@@ -722,6 +725,53 @@ describe("the events", () => {
     expect(getComputedStyle(manager).fontWeight).toBe("500");
   });
 
+  test("mark each event with the icon of its kind, as the kinds of the filters show it, and an event type that the pinned contract does not list, or one of a role mapping, with circle-question-mark", async () => {
+    showingUnlisted(
+      ...[
+        "user_created",
+        "role_added",
+        "email_changed",
+        "api_key_created",
+        "fictional_event",
+        "role_mapping_created",
+      ].map((type, index) => ({
+        ...identityEvent({
+          id: `00000000-0000-7000-8000-00000000000${String(index + 1)}`,
+        }),
+        event_type: type,
+      })),
+    );
+    const { screen } = await renderEvents();
+    // The marker, hidden from assistive technologies, comes first in its
+    // row, before the avatar of the actor.
+    const markers = panelOf(screen)
+      .getByRole("listitem")
+      .elements()
+      .map((item) => item.querySelector("svg"));
+    const unknown = await render(<CircleQuestionMark />);
+    const questionMark = unknown.container.querySelector("svg")?.innerHTML;
+
+    const dialog = await openFilters(screen);
+
+    const kinds = dialog.getByRole("group", { name: "Kind" });
+    const icons = KINDS.map(
+      ([label]) =>
+        kinds.getByText(label, { exact: true }).element().querySelector("svg")
+          ?.innerHTML,
+    );
+    expect(new Set([...icons, questionMark]).size).toBe(5);
+    expect(markers.map((marker) => marker?.innerHTML)).toEqual([
+      ...icons,
+      questionMark,
+      questionMark,
+    ]);
+    expect(
+      markers.every(
+        (marker) => marker?.closest('[aria-hidden="true"]') !== null,
+      ),
+    ).toBe(true);
+  });
+
   test.each<[string, Partial<SelfIdentityAuditEventData>, string]>([
     [
       "a creation of the account",
@@ -739,9 +789,19 @@ describe("the events", () => {
         event_type: "user_deactivated",
         old_value: "active",
         new_value: "inactive",
+        detail: { reason: "deactivated via CLI (manage-user deactivate)" },
+      },
+      "Alice Smith deactivated the account · deactivated via CLI (manage-user deactivate)",
+    ],
+    [
+      "a deactivation through the API, without its reason, which says no more than the sentence",
+      {
+        event_type: "user_deactivated",
+        old_value: "active",
+        new_value: "inactive",
         detail: { reason: "deactivated by admin via API" },
       },
-      "Alice Smith deactivated the account · deactivated by admin via API",
+      "Alice Smith deactivated the account",
     ],
     [
       "a deactivation without a reason",
@@ -1180,6 +1240,10 @@ describe("the filters", () => {
     expect(fieldText(dialog, "To")).toBe("dd/mm/yyyy");
     const from = dialog.getByRole("group", { name: "From" });
     expect(inPageOrder(from, kinds)).toEqual([kinds.element(), from.element()]);
+    // The kinds send every event type of the log of a user once.
+    expect(KINDS.flatMap(([, , types]) => types).toSorted()).toEqual(
+      Object.values(SelfIdentityAuditEventTypeValue).toSorted(),
+    );
   });
 
   test.each(KINDS)(

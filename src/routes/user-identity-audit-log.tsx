@@ -215,8 +215,8 @@ function EventLog({ username, own, read }: EventLogProps) {
       <div className="flex flex-wrap items-center justify-end gap-2">
         <p className="me-auto max-w-180 min-w-0 grow basis-60 pe-2 text-14 text-fg-muted">
           {own
-            ? "The changes to your account and who made them. Sign-ins aren't recorded."
-            : "The changes to this user's account and who made them. Sign-ins aren't recorded."}
+            ? "The changes to your account and who made them. Sign-ins don't show here."
+            : "The changes to this user's account and who made them. Sign-ins don't show here."}
         </p>
         <Filters applied={filtersApplied(search)}>
           <FilterGroup

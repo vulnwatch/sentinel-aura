@@ -320,16 +320,17 @@ signed-in user's own page, and from List Identity Audit Events,
 another user (Sentinel `docs/features/identity/identity-audit-log.md`, List
 My Identity Audit Events; List Identity Audit Events). Both send the event
 types of the kinds, the period, and the page of the URL (Navigation).
-Sentinel offers no search of these events, nor, for one user, a filter of
-the actor.
+List My Identity Audit Events offers neither a search nor a filter of the
+actor, so the tab offers neither, on any page.
 
 - **The toolbar**, above the timeline (`docs/design-system.md`, Timelines;
   Lists): a line in `text-14`, `fg-muted`, "The changes to your account and
-  who made them. Sign-ins aren't recorded." on the user's own page, and "The
-  changes to this user's account and who made them. Sign-ins aren't
-  recorded." on the page of another user, since Sentinel records no session
-  as an identity event (Sentinel `docs/features/identity/identity-audit-log.md`,
-  Service Contract); then Filters and Clear filters. Filters holds, in this
+  who made them. Sign-ins don't show here." on the user's own page, and "The
+  changes to this user's account and who made them. Sign-ins don't show
+  here." on the page of another user, since Sentinel records no session as
+  an identity event (Sentinel
+  `docs/features/identity/identity-audit-log.md`, Service Contract); then
+  Filters and Clear filters. Filters holds, in this
   order:
   - **Kind**, a group of checkboxes, each with the icon of its kind
     (`docs/design-system.md`, Icons by Need), that sends the event types of
@@ -361,7 +362,7 @@ the actor.
   | Event type | Sentence after the actor |
   |---|---|
   | `user_created` | "created the account @asmith" |
-  | `user_deactivated` | "deactivated the account", followed by the reason of `detail` as a comment, such as " · deactivated by admin via API" |
+  | `user_deactivated` | "deactivated the account", followed by the reason of `detail` as a comment, such as " · deactivated via CLI (manage-user deactivate)", except the reason of every deactivation through the API, `deactivated by admin via API`, which says no more than the sentence (Sentinel `docs/features/identity/user-management.md`, Deactivate User) |
   | `user_reactivated` | "reactivated the account" |
   | `password_reset` | "reset the password" |
   | `role_added`, `role_removed` | "added the role Vulnerability analyst", "removed the role Admin"; for a role of an external group, followed by "through the external group SecurityTeam", from `mapping` |
@@ -373,16 +374,20 @@ the actor.
   | `api_key_created` | "created the API key ci.production" |
   | `api_key_revoked` | "revoked the API key ci.production"; for a revocation as the user was deactivated, followed by ", as the account was deactivated" (Sentinel `docs/features/identity/identity-audit-log.md`, detail JSONB Schema Contract); any other reason follows as a comment |
 
-  The sentence of every other event of an external sync, without the group
-  of a role, ends with ", in an external sync", from the `source` of
-  `detail`. An event whose fields lack what its sentence needs says what its
-  fields hold, such as "added a role". An event type that the pinned
-  contract does not list shows its actor followed by its type as received,
-  with its time and none of its values (`docs/behaviors.md`, Unknown
-  Values). Sentinel never returns the events of the role mappings, which
-  affect no single user, for a user (same Sentinel section, List My Identity
-  Audit Events), so the kinds do not offer them, and one would show as an
-  event type that the pinned contract does not list.
+  The sentence of every other event whose `detail` carries the `source`
+  `external_sync`, without the group of a role, ends with ", in an external
+  sync", before its comment, such as "System deactivated the account, in an
+  external sync · external_sync_missing". A value without a place to break,
+  such as an email or the name of a group, wraps at any character where its
+  line is too narrow, and a text keeps none of its line breaks, as in the
+  Audit log of a Ticket (`docs/screens/ticket.md`, Audit log). An event
+  whose fields lack what its sentence needs says what its fields hold, such
+  as "added a role". An event type that the pinned contract does not list
+  shows its actor followed by its type as received, with its time and none
+  of its values (`docs/behaviors.md`, Unknown Values). Sentinel never
+  returns the events of the role mappings, which affect no single user, for
+  a user (same Sentinel section, List My Identity Audit Events), so the
+  kinds do not offer them, and one would show as an unknown type does.
 - **Pagination**, below the timeline, when the events have more than one
   page, with the behavior of the pagination of the Audit log of a Ticket
   (`docs/screens/ticket.md`, Audit log).
@@ -509,7 +514,13 @@ first page" (`docs/behaviors.md`, Empty States). On the page of another
 user, a user without `manage_users` sees the refusal of List Identity Audit
 Events in place of the events, "You don't have permission to do this.", and
 the tab reads the events again when a read of the signed-in user changes
-`manage_users`, as API keys does. The tab handles no error code
+`manage_users`, as API keys does. When Clear filters, the pagination, or
+the action of an empty state leaves the page while it holds the focus, the
+focus moves to the screen's heading (`docs/behaviors.md`, Accessibility,
+Focus after an action). A creation or a revocation of an API key reads the
+events again, since Sentinel records it as an identity event (Sentinel
+`docs/features/identity/identity-audit-log.md`, Service Contract). The tab
+handles no error code
 specifically (Sentinel `docs/features/identity/identity-audit-log.md`, List
 My Identity Audit Events; List Identity Audit Events).
 
@@ -541,7 +552,7 @@ Presentation by Status).
   Representation of a User; Avatar
 - `docs/screens/ticket.md` — Audit log; States
 - Sentinel `docs/features/identity/user-management.md` — Access Level
-  Requirements; Get User
+  Requirements; Get User; Deactivate User
 - Sentinel `docs/features/identity/authentication.md` — Get Current User
 - Sentinel `docs/features/identity/api-key-management.md` — Key Format and
   Visibility; API Key Name Rule; Expiration; Derived Status; Lifecycle and

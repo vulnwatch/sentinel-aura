@@ -142,6 +142,13 @@ function quoted(value: string): string {
 // (same Sentinel section, detail JSONB Schema Contract).
 const DEACTIVATION = "user_deactivated";
 
+// The reason that Sentinel records for every deactivation through the API,
+// which says no more than the sentence of its actor (Sentinel
+// docs/features/identity/user-management.md, Deactivate User), so that it
+// does not follow it, as a comment that only repeats its sentence does not
+// (docs/design-system.md, Timelines).
+const API_DEACTIVATION = "deactivated by admin via API";
+
 interface Sentence {
   sentence: ReactNode;
   // A comment of the event that the sentence does not say, or undefined.
@@ -214,11 +221,13 @@ function sentenceOf(event: IdentityEvent): Sentence {
             </>
           ),
       };
-    case "user_deactivated":
+    case "user_deactivated": {
+      const reason = textIn(detail, "reason");
       return {
         sentence: <>deactivated the account</>,
-        comment: textIn(detail, "reason"),
+        comment: reason === API_DEACTIVATION ? undefined : reason,
       };
+    }
     case "user_reactivated":
       return { sentence: <>reactivated the account</> };
     case "password_reset":

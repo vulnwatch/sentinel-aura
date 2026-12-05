@@ -16,6 +16,7 @@ import type {
   CurrentUserResponse,
   OwnTicketAuditListResponse,
   PaginationMeta,
+  SelfIdentityAuditListResponse,
   UserDirectoryData,
   UserReference,
 } from "../../api/generated/model";
@@ -45,6 +46,9 @@ import {
 const ME = "/api/v1/users/me";
 const USERS = "/api/v1/users/";
 const MY_EVENTS = "/api/v1/users/me/tickets/audit-log";
+// List My Identity Audit Events, which the tab Identity audit log of the
+// signed-in user's own page reads.
+export const MY_IDENTITY_EVENTS = "/api/v1/users/me/audit-log";
 // List My API Keys and List All API Keys, and the paths of their changes.
 export const MY_KEYS = "/api/v1/api-keys";
 export const ALL_KEYS = "/api/v1/admin/api-keys";
@@ -330,6 +334,12 @@ const NO_EVENTS: OwnTicketAuditListResponse = {
   meta: { total: 0, page: 1, per_page: 50 },
 };
 
+// List My Identity Audit Events's response without events.
+const NO_IDENTITY_EVENTS: SelfIdentityAuditListResponse = {
+  data: [],
+  meta: { total: 0, page: 1, per_page: 50 },
+};
+
 // Answers the read of the signed-in user, by default John Doe without a
 // capability, Get User, the reads of the keys, by default with every key of
 // the tests, and their changes, by default with ci.production revoked by the
@@ -353,6 +363,9 @@ export function stubKeys(fields: Partial<Stub> = {}) {
     // Before Get User, whose paths it shares the start of.
     if (request.path === MY_EVENTS) {
       return jsonResponse(200, NO_EVENTS);
+    }
+    if (request.path === MY_IDENTITY_EVENTS) {
+      return jsonResponse(200, NO_IDENTITY_EVENTS);
     }
     if (request.path.startsWith(USERS)) {
       return stub.person(decodeURIComponent(request.path.slice(USERS.length)));

@@ -658,7 +658,7 @@ test.describe("Identity audit log", () => {
     ).toHaveAttribute("aria-selected", "true");
     await expect(
       identityAuditLog(page).getByText(
-        "The changes to your account and who made them. Sign-ins aren't recorded.",
+        "The changes to your account and who made them. Sign-ins don't show here.",
       ),
     ).toBeVisible();
     await expect(identityAuditLog(page).getByRole("searchbox")).toHaveCount(0);
@@ -740,7 +740,7 @@ test.describe("Identity audit log", () => {
     ).toHaveText(["API keys", "Identity audit log"]);
     await expect(
       identityAuditLog(page).getByText(
-        "The changes to this user's account and who made them. Sign-ins aren't recorded.",
+        "The changes to this user's account and who made them. Sign-ins don't show here.",
       ),
     ).toBeVisible();
     await expect(
