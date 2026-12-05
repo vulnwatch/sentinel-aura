@@ -1,5 +1,4 @@
 import {
-  CalendarDate,
   getLocalTimeZone,
   toCalendarDate,
   toCalendarDateTime,
@@ -27,6 +26,8 @@ import { useChangeOutcome } from "../../components/change-outcome";
 import {
   DateField,
   firstPart,
+  LAST_DAY,
+  MESSAGE_INCOMPLETE_DATE_TIME,
   UNTYPED,
   type Typed,
 } from "../../components/date-field";
@@ -75,13 +76,6 @@ export function nameError(value: string): string | null {
     : null;
 }
 
-// The last day that the expiration takes, the day before the last that
-// Sentinel represents, 31 Dec 9999 in UTC, so that every time of the day, in
-// every time zone of a browser, is an instant that Sentinel accepts, as the
-// Coordinated Release Date of a Ticket takes its last day.
-const LAST_DAY = new CalendarDate(9999, 12, 30);
-
-const MESSAGE_INCOMPLETE = "Enter the day, the month, the year, and the time.";
 const MESSAGE_TOO_LATE = "Enter a date and time up to 30 Dec 9999, 23:59.";
 
 // The instant of a date and time of the field, in the time zone of the
@@ -110,7 +104,7 @@ export function expirationOf(
   }
   const shown = dateTimeOf(typed);
   if (shown === undefined) {
-    return { error: MESSAGE_INCOMPLETE };
+    return { error: MESSAGE_INCOMPLETE_DATE_TIME };
   }
   if (toCalendarDate(shown).compare(LAST_DAY) > 0) {
     return { error: MESSAGE_TOO_LATE };

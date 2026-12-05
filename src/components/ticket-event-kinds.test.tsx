@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import "../../styles.css";
-import { TicketAuditEventType } from "../../api/generated/model";
+import "../styles.css";
+import { TicketAuditEventType } from "../api/generated/model";
 import {
   eventReads,
   FIRST_PAGE,
@@ -12,11 +12,11 @@ import {
   stubLog,
   toggleKind,
   typesOf,
-} from "./test-support";
+} from "../routes/ticket-audit-log/test-support";
 
-// The kinds of event of the tab Audit log
-// (src/routes/ticket-audit-log/kinds.tsx; docs/screens/ticket.md, Audit log),
-// at the browser's default text size, in the light theme.
+// The kinds of the events of a Ticket (src/components/ticket-event-kinds.tsx;
+// docs/screens/ticket.md, Audit log), in the tab Audit log of a Ticket, at
+// the browser's default text size, in the light theme.
 
 prepareEachTest();
 

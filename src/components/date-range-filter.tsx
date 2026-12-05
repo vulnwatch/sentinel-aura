@@ -4,7 +4,12 @@ import {
   type CalendarDate,
 } from "@internationalized/date";
 import { useRef, useState } from "react";
-import { DateField, UNTYPED, type Typed } from "./date-field";
+import {
+  DateField,
+  MESSAGE_INCOMPLETE_DATE,
+  UNTYPED,
+  type Typed,
+} from "./date-field";
 import { formatDate } from "./date-time";
 
 // A range of dates of a filter of a list, each date field with its calendar
@@ -16,6 +21,35 @@ import { formatDate } from "./date-time";
 export interface DateRange {
   start?: string | undefined;
   end?: string | undefined;
+}
+
+// The first instant of a day in the time zone of the browser, or its last, in
+// UTC, which a filter of the day sends (docs/behaviors.md, Dates and Times,
+// Input; Sentinel docs/api-spec.md, Date Range Interpretation).
+function instantOf(date: string | undefined, end: boolean): string | undefined {
+  if (date === undefined) {
+    return undefined;
+  }
+  const { year, month, day } = parseDate(date);
+  if (!end) {
+    return new Date(year, month - 1, day).toISOString();
+  }
+  // The microsecond before the next day starts, the resolution of the times
+  // of Sentinel, so that the day keeps every record up to its end, also on a
+  // day whose last hour repeats when the clock goes back.
+  const next = new Date(year, month - 1, day + 1);
+  return new Date(next.getTime() - 1)
+    .toISOString()
+    .replace(/\.(\d{3})Z$/, ".$1999Z");
+}
+
+// The bounds that a range of dates sends, from_date and to_date, each the
+// first or the last instant of its day, or undefined without a bound.
+export function instantsOf(range: DateRange) {
+  return {
+    from_date: instantOf(range.start, false),
+    to_date: instantOf(range.end, true),
+  };
 }
 
 // Runs an action once a field shows the day that the user chose, a change
@@ -143,7 +177,7 @@ export function DateRangeFilter({
 
   const errorOf = (typed: Typed): string | undefined => {
     if (typed.kind === "incomplete") {
-      return "Enter the day, the month, and the year.";
+      return MESSAGE_INCOMPLETE_DATE;
     }
     if (
       typed.kind === "complete" &&

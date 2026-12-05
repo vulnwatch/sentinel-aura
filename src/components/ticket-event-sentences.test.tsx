@@ -2,12 +2,12 @@ import { CircleQuestionMark } from "lucide-react";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../../styles.css";
+import "../styles.css";
 import {
   TicketAuditEventType,
   type TicketAuditEventData,
-} from "../../api/generated/model";
-import { fictionalEvent, jsonResponse } from "../../test-api";
+} from "../api/generated/model";
+import { fictionalEvent, jsonResponse } from "../test-api";
 import {
   ALICE,
   at,
@@ -19,10 +19,10 @@ import {
   sentencesOf,
   showing,
   stubLog,
-} from "./test-support";
+} from "../routes/ticket-audit-log/test-support";
 
 // The sentences of the events of the tab Audit log
-// (src/routes/ticket-audit-log/sentences.tsx; docs/screens/ticket.md, Audit
+// (src/components/ticket-event-sentences.tsx; docs/screens/ticket.md, Audit
 // log), at the browser's default text size, in the light theme. Its dates and
 // times are local times of the browser, sent in UTC as the API sends them, so
 // that the tests hold in every time zone.

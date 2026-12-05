@@ -17,7 +17,8 @@ import { useGetTicket } from "../api/generated/tickets";
 import { ButtonLink } from "../components/button-link";
 import { COUNT, counted } from "../components/count";
 import { EmptyState } from "../components/data-table";
-import { DateRangeFilter } from "../components/date-range-filter";
+import { LAST_DAY } from "../components/date-field";
+import { DateRangeFilter, instantsOf } from "../components/date-range-filter";
 import { dayOf } from "../components/date-time";
 import {
   ClearFilters,
@@ -42,9 +43,16 @@ import {
 } from "../components/result-announcement";
 import { FocusHandOff } from "../components/screen-heading";
 import { SearchField } from "../components/search-field";
+import {
+  KIND_IDS,
+  KIND_OPTIONS,
+  KINDS,
+} from "../components/ticket-event-kinds";
+import { timelineEventOf } from "../components/ticket-event-sentences";
 import { Timeline } from "../components/timeline";
 import { Actor, type UserFields } from "../components/user";
 import {
+  dateParam,
   LAST_PAGE,
   SEARCH_MAX_LENGTH,
   searchRedirect,
@@ -56,8 +64,6 @@ import {
 } from "../search-params";
 import { useSignedInUser } from "../session-gate";
 import { ticketRoute } from "./ticket";
-import { KIND_IDS, KIND_OPTIONS, KINDS } from "./ticket-audit-log/kinds";
-import { timelineEventOf } from "./ticket-audit-log/sentences";
 
 // The tab Audit log of the Ticket screen (docs/screens/ticket.md, Audit log):
 // the events of the Ticket as a timeline (docs/design-system.md, Timelines),
@@ -68,11 +74,11 @@ import { timelineEventOf } from "./ticket-audit-log/sentences";
 
 // The events of a page.
 const PER_PAGE = 50;
-// The first and the last date of the period in the URL, and the first date
-// that its fields take until the screen has read the day of the first event
-// (docs/screens/ticket.md, Navigation; Audit log).
+// The first date of the period in the URL, and the first date that its
+// fields take until the screen has read the day of the first event
+// (docs/screens/ticket.md, Navigation; Audit log); its last date is the last
+// day of a date field (src/components/date-field.tsx).
 const FIRST_DAY = "1970-01-01";
-const LAST_DAY = "9999-12-30";
 
 // --------------------------------------------------------------------------
 // The search parameters (docs/screens/ticket.md, Navigation).
@@ -82,47 +88,14 @@ const LAST_DAY = "9999-12-30";
 // docs/features/tickets/ticket-audit-log.md, List Ticket Events).
 const actorParam = userIdParam("system");
 
-// The year, the month, and the day of a date such as 2026-11-08, or
-// undefined for another value.
-function partsOf(value: string) {
-  const groups = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/.exec(
-    value,
-  )?.groups;
-  if (groups === undefined) {
-    return undefined;
-  }
-  return {
-    year: Number(groups.year),
-    month: Number(groups.month),
-    day: Number(groups.day),
-  };
-}
-
-// Whether a value is a date, such as 2026-11-08, of the period.
-function isPeriodDate(value: string): boolean {
-  const parts = partsOf(value);
-  if (parts === undefined) {
-    return false;
-  }
-  const { year, month, day } = parts;
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  return (
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day &&
-    value >= FIRST_DAY &&
-    value <= LAST_DAY
-  );
-}
-
-const dateParam = z.string().refine(isPeriodDate).optional().catch(undefined);
+const periodDateParam = dateParam(FIRST_DAY, LAST_DAY.toString());
 
 const auditLogParams = z.object({
   search: searchTermParam,
   actor: actorParam,
   kind: valueListParam(KIND_IDS),
-  from: dateParam,
-  to: dateParam,
+  from: periodDateParam,
+  to: periodDateParam,
   page: wholeNumberParam(LAST_PAGE),
 });
 
@@ -143,27 +116,6 @@ const auditLogSearch = auditLogParams.transform((search): AuditLogSearch => {
     page: search.page === 1 ? undefined : search.page,
   };
 });
-
-// The first instant of a day in the time zone of the browser, or its last,
-// in UTC, which the period sends (docs/behaviors.md, Dates and Times, Input;
-// Sentinel docs/api-spec.md, Date Range Interpretation).
-function instantOf(date: string | undefined, end: boolean): string | undefined {
-  const parts = date === undefined ? undefined : partsOf(date);
-  if (parts === undefined) {
-    return undefined;
-  }
-  const { year, month, day } = parts;
-  if (!end) {
-    return new Date(year, month - 1, day).toISOString();
-  }
-  // The microsecond before the next day starts, the resolution of the times
-  // of Sentinel, so that the day keeps every event up to its end, also on a
-  // day whose last hour repeats when the clock goes back.
-  const next = new Date(year, month - 1, day + 1);
-  return new Date(next.getTime() - 1)
-    .toISOString()
-    .replace(/\.(\d{3})Z$/, ".$1999Z");
-}
 
 // The number of the filters that apply.
 function filtersApplied(search: AuditLogSearch): number {
@@ -329,8 +281,7 @@ function TicketAuditLog() {
       event_type: types,
       actor: search.actor,
       search: search.search,
-      from_date: instantOf(search.from, false),
-      to_date: instantOf(search.to, true),
+      ...instantsOf({ start: search.from, end: search.to }),
       page,
       per_page: PER_PAGE,
     },

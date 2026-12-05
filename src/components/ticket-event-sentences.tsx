@@ -1,20 +1,21 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { TicketAuditEventData } from "../../api/generated/model";
-import { CvssVector } from "../../components/cvss-vector";
-import { formatDateTime } from "../../components/date-time";
-import { ignoreReasonName } from "../../components/ignore-reason";
-import { Link } from "../../components/link";
-import { referenceTypeName } from "../../components/reference-type";
-import { TimelineObject, type TimelineEvent } from "../../components/timeline";
-import { WebAddress, WebLink } from "../../components/web-link";
-import { isTicketId } from "../ticket";
-import { iconOf } from "./kinds";
+import type { TicketAuditEventData } from "../api/generated/model";
+import { CvssVector } from "./cvss-vector";
+import { formatDateTime } from "./date-time";
+import { ignoreReasonName } from "./ignore-reason";
+import { Link } from "./link";
+import { referenceTypeName } from "./reference-type";
+import { TimelineObject, type TimelineEvent } from "./timeline";
+import { WebAddress, WebLink } from "./web-link";
+import { isTicketId } from "./ticket-id";
+import { iconOf } from "./ticket-event-kinds";
 
-// The sentences of the events of the tab Audit log
-// (src/routes/ticket-audit-log.tsx; docs/screens/ticket.md, Audit log): what
-// the actor of each event did, by its type, and the event as the timeline
-// shows it.
+// The sentences of the events of a Ticket (docs/screens/ticket.md, Audit
+// log): what the actor of each event did, by its type, and the event as a
+// timeline shows it, in the tab Audit log of a Ticket
+// (src/routes/ticket-audit-log.tsx) and in the tab Activity of the page of a
+// user (src/routes/user-activity.tsx).
 
 const TRACK_STATUSES: Record<string, string> = {
   ANALYSIS: "Analysis",

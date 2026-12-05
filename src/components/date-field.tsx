@@ -1,8 +1,8 @@
 import {
+  CalendarDate,
   getLocalTimeZone,
   isToday,
   toCalendarDate,
-  type CalendarDate,
   type CalendarDateTime,
   type DateValue,
 } from "@internationalized/date";
@@ -44,6 +44,19 @@ import { FOCUS_RING } from "./focus-ring";
 import { FieldErrorMessage } from "./text-field";
 import { Tooltip } from "./tooltip";
 
+// The last day that a date field takes, and that a search parameter of a date
+// does: the day before the last instant that Sentinel represents, 31 Dec 9999
+// in UTC, so that every time of the day is an instant that Sentinel accepts in
+// every time zone of a browser (docs/behaviors.md, Dates and Times, Input;
+// Sentinel docs/api-spec.md, Date Range Interpretation).
+export const LAST_DAY = new CalendarDate(9999, 12, 30);
+
+// What a date field with only some of its parts says, and a field of a date
+// and time (docs/behaviors.md, Dates and Times, Input).
+export const MESSAGE_INCOMPLETE_DATE =
+  "Enter the day, the month, and the year.";
+export const MESSAGE_INCOMPLETE_DATE_TIME =
+  "Enter the day, the month, the year, and the time.";
 // A date field, or a date and time field, with its calendar
 // (docs/design-system.md, Forms; docs/behaviors.md, Dates and Times, Input),
 // which a filter of a list (src/components/date-range-filter.tsx) and a form

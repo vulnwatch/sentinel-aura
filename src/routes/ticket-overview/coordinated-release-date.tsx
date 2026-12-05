@@ -1,5 +1,4 @@
 import {
-  CalendarDate,
   fromDate,
   getLocalTimeZone,
   toCalendarDate,
@@ -45,6 +44,8 @@ import {
 import {
   DateField,
   firstPart,
+  LAST_DAY,
+  MESSAGE_INCOMPLETE_DATE_TIME,
   UNTYPED,
   type Typed,
 } from "../../components/date-field";
@@ -77,13 +78,6 @@ import { useReadAfterTicketChange } from "./shared";
 // manage_confidentiality (Sentinel docs/features/tickets/tickets.md,
 // Coordinated Release Date; Set Coordinated Release Date).
 
-// The last day that the field takes, the day before the last that Sentinel
-// accepts, 31 Dec 9999 in UTC, so that every time of the day, in every time
-// zone of a browser, is an instant that Sentinel accepts (Sentinel
-// docs/features/tickets/tickets.md, Set Coordinated Release Date), as the
-// period of the audit log takes its last day.
-const LAST_DAY = new CalendarDate(9999, 12, 30);
-
 const MINUTE = 60_000;
 
 // The instant of a date and time of the field, in the time zone of the
@@ -113,8 +107,6 @@ function firstInstant(ticket: TicketDetail): number {
 function outsideMessage(first: number): string {
   return `Enter a date and time from ${formatDateTime(new Date(first).toISOString())} to 30 Dec 9999, 23:59.`;
 }
-
-const MESSAGE_INCOMPLETE = "Enter the day, the month, the year, and the time.";
 
 // The outcome of a change of the Coordinated Release Date, as Sentinel
 // returns the Ticket after it, such as "Coordinated Release Date set to 25
@@ -350,7 +342,7 @@ function CoordinatedReleaseDialog({
       return;
     }
     if (shown === undefined) {
-      setFailure({ field: MESSAGE_INCOMPLETE, form: undefined });
+      setFailure({ field: MESSAGE_INCOMPLETE_DATE_TIME, form: undefined });
       return;
     }
     const instant = instantOf(shown);
