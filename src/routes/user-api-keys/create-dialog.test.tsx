@@ -419,7 +419,7 @@ describe("the form", () => {
       await expect
         .element(partOf(dialog, 0))
         .toHaveAccessibleDescription(
-          new RegExp(`${message.replace(/[.,]/g, "\\$&")}$`),
+          new RegExp(`${message.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
         );
       expect(
         expirationField(dialog)
