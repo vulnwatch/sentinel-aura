@@ -117,7 +117,7 @@ Access Grants).
   | `search` | The search term, at most 500 characters, without surrounding whitespace and without U+0000 (Sentinel `docs/api-spec.md`, Query Parameter Length Limit; Inadmissible Characters in Request Input) | No search |
   | `actor` | `system`, or the `id` of a user, a UUID in lower case, never the username, which can change and can be `system` (Sentinel `docs/features/tickets/ticket-audit-log.md`, List Ticket Events; Sentinel `docs/api-spec.md`, User Identifier Resolution) | Any actor |
   | `kind` | One or more of `status`, `assignment`, `packages`, `cve`, `priority`, `confidentiality`, `references`, `text` (Audit log) | Every kind |
-  | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to 30 Dec 9999; `from` not after `to` | No bound |
+  | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to the last day that a date takes (`docs/behaviors.md`, Dates and Times, Input); `from` not after `to` | No bound |
   | `page` | A whole number from 1 to 2147483647 (Sentinel `docs/api-spec.md`, Pagination) | The first page |
 
   The screen removes every other parameter and value, a parameter other than
@@ -940,9 +940,9 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
     while the focus is in the period shows in From once the focus leaves
     both fields. A date of the URL that the fields do not take, such as a
     day after today, applies and shows in its field as it is, without an
-    error. A field with only some of its parts says "Enter the day, the
-    month, and the year.", a typed date outside the days that the field
-    takes "Enter a date from 8 Nov 2026 to 12 Nov 2026.", with its first and
+    error. A field with only some of its parts says so
+    (`docs/behaviors.md`, Dates and Times, Input), a typed date outside the
+    days that the field takes "Enter a date from 8 Nov 2026 to 12 Nov 2026.", with its first and
     its last day, and a start after the end "This date is before the
     start." at To; none of them applies, and each goes as its field returns
     to the applied date when the focus leaves it (`docs/design-system.md`,
@@ -1542,15 +1542,16 @@ Coordinated Release Window):
   (`docs/behaviors.md`, Dates and Times, Input), followed by " It has already
   passed." for an instant before the dialog opened, which Sentinel accepts,
   so that a mistyped year shows. Its calendar enables the days from that of
-  the creation of the Ticket to 30 Dec 9999. Then, while the Ticket had a
+  the creation of the Ticket to the last day that a date field takes
+  (`docs/behaviors.md`, Dates and Times, Input). Then, while the Ticket had a
   date as the dialog opened and can still have one, Remove date, a secondary
   button at the start of the buttons (`docs/design-system.md`, Dialogs);
   Cancel; and Save, a primary button.
 - Save checks the field before sending it: with only some of its parts, or
-  emptied, "Enter the day, the month, the year, and the time."; an instant
-  before the creation of the Ticket, which Sentinel refuses, taken to the
-  next whole minute, or a day after 30 Dec 9999, so that every time of the
-  day is an instant that Sentinel accepts in every time zone, "Enter a date
+  emptied, the message of a field of a date and time with only some of its
+  parts (`docs/behaviors.md`, Dates and Times, Input); an instant before the
+  creation of the Ticket, which Sentinel refuses, taken to the next whole
+  minute, or a day after the last day that a date field takes, "Enter a date
   and time from 3 Nov 2026, 09:13 to 30 Dec 9999, 23:59." (above). It sends
   the instant in UTC as `coordinated_release_at`. A date and time unchanged,
   or a field left empty on a Ticket without a date, closes the dialog

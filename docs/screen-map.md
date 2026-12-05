@@ -143,7 +143,7 @@ under the path of the screen, and its screen document records it.
 | Tickets | Ticket list | `/tickets` | The Tickets, in the views of Ticket List Views; the landing (Landing) |
 | Tickets | Ticket | `/tickets/{ticket_id}` | One Ticket: its title and description; its CVE, with the CVE's CVSS assessments, sources, and affected versions; its package tree, references, IBS requests, and audit log; the tracks that wait for the signed-in user's submission, when they maintain one of its packages; and, for a confidential Ticket, its access grants, which a user with `manage_confidentiality` grants and revokes (Sentinel `docs/features/tickets/tickets.md`, Access Grant Management) |
 | My packages | My packages | `/my-packages` | The signed-in user's maintainer workbench: pending, in-progress, and completed work |
-| Users | User | `/users/{username}` | One user, in four tabs with a path each: Overview at `/users/{username}`, the user's directory entry, and, with `manage_users`, their complete profile and its administration; Activity at `/users/{username}/activity`, the user's own actions on Tickets; API keys at `/users/{username}/api-keys`, the user's API keys; and Identity audit log at `/users/{username}/identity-audit-log`, the identity events of the user's account |
+| Users | User | `/users/{username}` | One user: their directory entry in the heading of the page, and, with `manage_users`, its administration; then four tabs with a path each: Activity at `/users/{username}/activity`, the user's own actions on Tickets; Profile at `/users/{username}/profile`, the user's complete profile; API keys at `/users/{username}/api-keys`, the user's API keys; and Identity audit log at `/users/{username}/identity-audit-log`, the identity events of the user's account |
 | Fetchers | Fetchers | `/fetchers` | The fetchers, with their state and latest runs, and the status of the IBS consumer |
 | Fetchers | Fetcher | `/fetchers/{fetcher_name}` | One fetcher: its runs, as a history and over time, and, with `manage_fetchers`, its configuration and audit log |
 | Fetchers | Fetcher run | `/fetchers/{fetcher_name}/runs/{run_id}` | One run of a fetcher |
@@ -174,28 +174,42 @@ under the path of the screen, and its screen document records it.
   signed-in user (Sentinel `docs/features/packages/maintainer.md`, API
   Endpoints), and a user who maintains no package with work sees its lists
   empty.
-- The page of a user, User, shows Overview to every user, as Sentinel's
-  directory entry of a user is open to every user, while the complete
-  profile of a user, its administration, and the API keys and identity
-  events of another user need `manage_users` (Sentinel
-  `docs/features/identity/user-management.md`, Access Level Requirements;
-  Sentinel `docs/features/identity/api-key-management.md`, List All API Keys;
-  Sentinel `docs/features/identity/identity-audit-log.md`, List Identity Audit
-  Events). The administration of a user is therefore part of their page
-  rather than of Administration: the same page shows a user to every user and
-  the complete profile, the actions, and the other tabs to the users who can
-  take them. Activity shows to the user alone, also to a user who holds
-  `manage_users`: Sentinel lists the actions of a user on Tickets only to that
-  user (Sentinel `docs/features/tickets/ticket-audit-log.md`, List My Ticket
-  Events). An administrator lists and revokes the API keys of another user
-  but creates none, since Sentinel creates an API key only for the user who
-  requests it (Sentinel `docs/features/identity/api-key-management.md`,
-  Create API Key). The path of Activity of another user leads to Overview of
-  that user, in place of itself in the browser history (Browser History), as
-  a view of the Ticket list that the user is not shown leads to its All view
-  (Ticket List Views): no read can show it, and none refuses it, since List
-  My Ticket Events returns the signed-in user's own actions whatever the
-  page.
+- The page of a user, User, shows every user the directory entry of the
+  user in its heading, as Sentinel's directory entry of a user is open to
+  every user, while the complete profile of a user, its administration, and
+  the API keys and identity events of another user need `manage_users`
+  (Sentinel `docs/features/identity/user-management.md`, Access Level
+  Requirements; Sentinel `docs/features/identity/api-key-management.md`, List
+  All API Keys; Sentinel `docs/features/identity/identity-audit-log.md`, List
+  Identity Audit Events). The administration of a user is therefore part of
+  their page rather than of Administration: the same page shows a user to
+  every user, and the tabs and the actions to the users who can use them.
+  The tabs show in the order of Areas and Screens, each to whom it concerns:
+  Activity to the user alone, also when another user holds `manage_users`,
+  since Sentinel lists the actions of a user on Tickets only to that user
+  (Sentinel `docs/features/tickets/ticket-audit-log.md`, List My Ticket
+  Events); Profile, with the actions of the administration of the user, to a
+  user who holds `manage_users` (Sentinel
+  `docs/features/identity/user-management.md`, Get User (Admin)); and API
+  keys and Identity audit log to the user and to a user who holds
+  `manage_users`. An administrator lists and revokes the API keys of another
+  user but creates none, since Sentinel creates an API key only for the user
+  who requests it (Sentinel `docs/features/identity/api-key-management.md`,
+  Create API Key).
+- The path of the user, `/users/{username}`, has no content of its own: it
+  leads to the first tab that the signed-in user is shown, in place of
+  itself in the browser history (Browser History), so that a user lands on
+  their own Activity, the tab that they open most often, and an
+  administrator on the Profile of another user. A user who is shown no tab,
+  such as a user without `manage_users` on the page of another user, sees
+  the heading of the page alone, which holds what every user sees of a user.
+  A tab that is not built yet is not shown, and the path of the user leads
+  past it.
+- The path of Activity of another user leads to the path of the user, in
+  place of itself in the browser history (Browser History), as a view of the
+  Ticket list that the user is not shown leads to its All view (Ticket List
+  Views): no read can show it, and none refuses it, since List My Ticket
+  Events returns the signed-in user's own actions whatever the page.
 - The signed-in user's own page is their account, to which the account menu
   leads (Sidebar): a user changes nothing of their own profile or password,
   which Sentinel leaves to an administrator (Sentinel
@@ -378,9 +392,10 @@ same Ticket.
   of Sign in; the landing in place of `/`; the landing of another user who
   signed in; the Ticket of a CVE in place of the address of the CVE (Contract
   URLs); the page of the signed-in user in place of `/users/me`, the address
-  of a user with their username in place of another that leads to them, and
-  Overview in place of Activity of another user (Areas and Screens; Contract
-  URLs); and a screen's default in place of a search parameter that it does
+  of a user with their username in place of another that leads to them, the
+  first tab of the page of a user in place of the path of the user, and the
+  path of the user in place of Activity of another user (Areas and Screens;
+  Contract URLs); and a screen's default in place of a search parameter that it does
   not accept or that names that default, or its own form of a value in place
   of another form (`docs/behaviors.md`, Session; Invalid Search Parameters).
 
@@ -714,10 +729,11 @@ which would copy those definitions and that rule (Sentinel
 `docs/features/identity/rbac.md`, Assignment Eligibility Wire Format). The
 UI reads the signed-in user again during a session as `docs/behaviors.md`
 (The Signed-in User) defines, so that a change of the user's roles or bot
-marker reaches an open tab. The page of a user, which reads the complete
-profile with `manage_users` and the directory entry otherwise (Areas and
-Screens), reads again when a read of the signed-in user changes
-`manage_users` (`docs/behaviors.md`, Loading).
+marker reaches an open tab. The tabs of the page of a user whose reads need
+`manage_users`, Profile and the API keys of another user (Areas and
+Screens), read again when a read of the signed-in user changes
+`manage_users` (`docs/behaviors.md`, Loading), and the tabs that the page
+shows follow the new capabilities.
 
 The capabilities and the assignment eligibility only guide what the UI shows
 (Principles). They grant nothing, and a value read earlier can be out of

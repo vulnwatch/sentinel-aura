@@ -479,12 +479,12 @@ returns, whatever Sentinel guarantees for its field:
   Try again or when the tab returns to the foreground, so that a lasting
   failure does not show and announce its message again at every interval.
 - A screen whose read itself depends on a capability of the signed-in user,
-  such as the page of a user, which reads the complete profile with
-  `manage_users` and the directory entry otherwise (`docs/screen-map.md`,
-  Areas and Screens), also reads its data again when a read of the signed-in
-  user changes that capability (The Signed-in User), and the new read
-  replaces the error of the earlier one, such as the `403` of a read that
-  needed the capability that the user lost.
+  such as the API keys of another user on the page of a user, which only a
+  user who holds `manage_users` can list (`docs/screen-map.md`, Areas and
+  Screens), also reads its data again when a read of the signed-in user
+  changes that capability (The Signed-in User), and the new read replaces
+  the error of the earlier one, such as the `403` of a read that needed the
+  capability that the user lost.
 - A change in progress marks the control that started it as busy, and that
   control cannot start the change again until it ends; the rest of the screen
   stays usable, and a form keeps its input. A dialog cannot be closed while
@@ -538,7 +538,11 @@ actor of a recorded action (Representation of a User) are exceptions.
   zones.
 - Records grouped by the day of their date, such as the events of a timeline
   (`docs/design-system.md`, Timelines), show the day once, as the heading of
-  its group, and each record its time alone, as `14:05`.
+  its group, preceded by the English name of the day of the week, as
+  `Friday, 9 Oct 2026`, and each record its time alone, as `14:05`. The day
+  of the week helps a user find a day that they remember by it, such as
+  last Tuesday, and stays true in a screenshot or a report read later,
+  unlike "Yesterday".
 - Times are absolute, never relative such as "3 hours ago": deadlines, audit
   logs, and fetcher runs are compared and shared, and a relative time is wrong
   in a screenshot or a report read later. The days that remain to a deadline
@@ -579,6 +583,16 @@ actor of a recorded action (Representation of a User) are exceptions.
   clicked to open the calendar, so that the user can still type the date;
   from the keyboard, Tab reaches each part of it without opening the
   calendar.
+- No date field takes a day after 30 Dec 9999, and no search parameter of
+  a date does, such as the end of a period: it is the day before the last
+  instant that Sentinel represents, 31 Dec 9999 in UTC, so that every time
+  of the day is an instant that Sentinel accepts in every time zone of a
+  browser (Sentinel `docs/api-spec.md`, Date Range Interpretation). A screen
+  document states only the limits of its own, such as the first day of a
+  period or a date in the future. A date field with only some of its parts
+  sends nothing and says "Enter the day, the month, and the year.", and a
+  field of a date and time "Enter the day, the month, the year, and the
+  time." (`docs/design-system.md`, Forms).
 - A date that the user enters as a filter covers that whole day in the time
   zone of the browser: the URL keeps the date, and the UI sends the first and
   the last instant of that day converted to UTC (Sentinel `docs/api-spec.md`,

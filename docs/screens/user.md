@@ -13,46 +13,46 @@ contract belong to Sentinel (`README.md`, Specification Boundary).
 ## Purpose
 
 The page of a user shows who a user is: their avatar, name, username,
-labels, email, and roles. Every user opens it for any user, and the
-signed-in user's own page is their account, to which the account menu leads
-(`docs/screen-map.md`, Users and Frequent Tasks, Every User; Areas and
-Screens). On their own page, a user also manages their API keys, with which
-their scripts and the operators of a bot account use Sentinel's API; an
-administrator reviews and revokes the API keys of every user on their pages
-(`docs/screen-map.md`, Users and Frequent Tasks).
+labels, email, and roles, in its heading. Every user opens it for any user,
+and the signed-in user's own page is their account, to which the account
+menu leads (`docs/screen-map.md`, Users and Frequent Tasks, Every User;
+Areas and Screens). On their own page, a user also manages their API keys,
+with which their scripts and the operators of a bot account use Sentinel's
+API; an administrator reviews and revokes the API keys of every user on
+their pages (`docs/screen-map.md`, Users and Frequent Tasks).
 
 ## Access
 
-Every signed-in user opens the page of every user; reading Overview needs no
+Every signed-in user opens the page of every user; its heading needs no
 capability, as Sentinel's directory entry of a user is open to every user
 (Sentinel `docs/features/identity/user-management.md`, Access Level
-Requirements; Get User). What `manage_users` adds to Overview, the complete
-profile of the user and its administration, with the read again when a read
-of the signed-in user changes that capability (`docs/screen-map.md`, Areas
-and Screens; Capabilities of the Signed-in User), is not built yet: a user
-who holds it sees Overview as every user does.
+Requirements; Get User). The tabs show as `docs/screen-map.md` (Areas and
+Screens) states:
 
-The tab API keys shows on the signed-in user's own page, who lists, creates,
-and revokes their keys, and on every page to a user who holds `manage_users`,
-who lists and revokes the keys of that user but creates none, since Sentinel
-creates a key only for the user who requests it (`docs/screen-map.md`, Areas
-and Screens; Sentinel `docs/features/identity/api-key-management.md`, Lifecycle
-and Retention; List All API Keys; Revoke API Key). An administrator's own page
-is their own account, whose keys they manage as every user does. Elsewhere the
-tab is hidden (`docs/screen-map.md`, Roles, Principles), except at its own
-path, where the tab shows as the selected tab, so that the row of tabs shows
-where the user is, and its panel shows the API's refusal (States).
+- **API keys** shows on the signed-in user's own page, who lists, creates,
+  and revokes their keys, and on every page to a user who holds
+  `manage_users`, who lists and revokes the keys of that user but creates
+  none, since Sentinel creates a key only for the user who requests it
+  (Sentinel `docs/features/identity/api-key-management.md`, Lifecycle and
+  Retention; List All API Keys; Revoke API Key). An administrator's own page
+  is their own account, whose keys they manage as every user does.
+  Elsewhere the tab is hidden (`docs/screen-map.md`, Roles, Principles),
+  except at its own path, where the tab shows as the selected tab, so that
+  the row of tabs shows where the user is, and its panel shows the API's
+  refusal (States).
+- Profile and Identity audit log, and the administration of a user, are not
+  built yet: their tabs do not show, and a user who holds `manage_users`
+  sees the page of another user as the table below states.
 
-| Profile | Overview | API keys of their own | API keys of another user |
-|---|---|---|---|
-| Every user | Read | Listed, created, and revoked | Hidden; its path shows the refusal |
-| With `manage_users` | Read | Listed, created, and revoked | Listed and revoked |
+| Signed-in user | Their own page | The page of another user |
+|---|---|---|
+| Every user | API keys: listed, created, and revoked | The heading alone; the path of API keys shows the refusal |
+| With `manage_users` | API keys: listed, created, and revoked | API keys: listed and revoked |
 
 ## Navigation
 
-- Path: `/users/{username}` (`docs/screen-map.md`, Areas and Screens).
-  Overview is at the path of the user, and API keys at
-  `/users/{username}/api-keys`.
+- Path: `/users/{username}` (`docs/screen-map.md`, Areas and Screens). API
+  keys is at `/users/{username}/api-keys`.
 - The page reads the user of the address with the address in lower case,
   when it is a username in Sentinel's format, 1 to 64 characters, starting
   with a letter, of letters, digits, dots, hyphens, and underscores (Sentinel
@@ -71,12 +71,19 @@ where the user is, and its panel shows the API's refusal (States).
   username is the first read of the page at its new address: the page names
   the kind of screen, User, until it arrives, and its failure replaces the
   page (States).
+- Once the user has arrived, the path of the user leads to the path of the
+  first tab that the signed-in user is shown (Access), with the user's
+  username and without its search parameters and anchor, which belong to no
+  tab, in place of itself in the browser history (`docs/screen-map.md`,
+  Areas and Screens; Browser History). The page stays the same screen, so
+  the focus stays where it is, as after an address in another form. Where
+  the signed-in user is shown no tab, the path of the user shows the heading
+  alone and accepts no search parameter: it removes every one from its URL,
+  in place of the URL in the browser history, and keeps its anchor
+  (`docs/behaviors.md`, Invalid Search Parameters).
 - `/users/me` and the paths of the tabs under it lead to the signed-in
   user's page, as `docs/screen-map.md` (Contract URLs) states, without a
   read of their own. Any other path under `/users/me` shows Not found.
-- Overview accepts no search parameter: it removes every one from its URL,
-  in place of the URL in the browser history, and keeps its anchor
-  (`docs/behaviors.md`, Invalid Search Parameters).
 - API keys accepts these search parameters, each value as text:
 
   | Parameter | Values | Without it |
@@ -92,9 +99,9 @@ where the user is, and its panel shows the API's refusal (States).
   `sort=created`, or `order=desc`, is left out, in place of the URL in the
   browser history, before the tab reads anything (`docs/behaviors.md`,
   Invalid Search Parameters).
-- The paths of Activity and Identity audit log,
-  `/users/{username}/activity` and `/users/{username}/identity-audit-log`,
-  show Not found, as a screen that is not built yet does.
+- The paths of Profile and Identity audit log, `/users/{username}/profile`
+  and `/users/{username}/identity-audit-log`, show Not found, as a screen
+  that is not built yet does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
   current username (`docs/screen-map.md`, Sidebar). A user whom a screen
@@ -113,26 +120,23 @@ Accessibility, Focus after a navigation).
 
 **Heading row**: the user as the heading of the page of a user
 (`docs/design-system.md`, Representation of a User), the display name as
-the level-one heading. Until the user arrives, the row shows the heading
-"User" alone, without the avatar or its place, and keeps its height, so
-that the tabs do not move.
+the level-one heading, followed by its labels; below it the username and
+the email, `email`, as text, not a link, since only a web address becomes a
+link (`docs/behaviors.md`, Links to Other Sites); and below them the roles,
+`roles`, as the roles of a user show (`docs/behaviors.md`, Representation
+of a User, Roles): Admin, Vulnerability analyst, Restricted analyst
+(Sentinel `docs/features/identity/rbac.md`, Predefined Roles). The
+assignment eligibility of the entry does not show. Until the user arrives,
+the row shows the heading "User" alone, without the avatar or its place,
+and keeps its height, so that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Overview, and API keys where it shows (Access). Whether API keys shows
-on the signed-in user's own page is known before the user arrives, from the
-address, which names the user by the username or the id of the signed-in
-user, so that the tabs show at once (`docs/behaviors.md`, Loading).
-
-**Overview**, as a description list (`docs/design-system.md`, Detail
-Screens):
-
-| Term | Value |
-|---|---|
-| Email | `email`, as text, not a link: only a web address becomes a link (`docs/behaviors.md`, Links to Other Sites). It breaks where it is longer than its place |
-| Roles | `roles`, as the roles of a user show (`docs/behaviors.md`, Representation of a User, Roles): Admin, Vulnerability analyst, Restricted analyst (Sentinel `docs/features/identity/rbac.md`, Predefined Roles) |
-
-The username, the display name, the active status, and the bot marker show
-in the heading row. The assignment eligibility of the entry does not show.
+row: API keys where it shows (Access). Which tabs show on the signed-in
+user's own page is known before the user arrives, from the address, which
+names the user by the username or the id of the signed-in user, so that the
+tabs show at once (`docs/behaviors.md`, Loading); at the path of the user,
+the first of them shows as selected until the page leads to its path
+(Navigation). Without a tab to show, the page has no row of tabs.
 
 ### API keys
 
@@ -216,14 +220,17 @@ navigation).
     (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
     Rule). It sends the name as typed, which Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
-    Dates and Times, Input), whose calendar enables the days from today to 30
-    Dec 9999, described such as "Without one, the key never expires. In your
-    time zone, Central European Standard Time.", with the time zone of the
-    browser, and, once complete, with the same instant in UTC. Before sending,
-    it needs every part of a date and time, "Enter the day, the month, the
-    year, and the time.", an instant in the future, "Enter a date and time in
-    the future.", and a day up to 30 Dec 9999, "Enter a date and time up to 30
-    Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
+    Dates and Times, Input), whose calendar enables the days from today to
+    the last day that a date field takes, since Sentinel states no latest
+    expiration (same section; Sentinel
+    `docs/features/identity/api-key-management.md`, Expiration), described
+    such as "Without one, the key never expires. In your time zone, Central
+    European Standard Time.", with the time zone of the browser, and, once
+    complete, with the same instant in UTC. Before sending, it needs every
+    part of a date and time, with the message of a field with only some of
+    its parts (same section), an instant in the future, "Enter a date and
+    time in the future.", and a day up to that last day, "Enter a date and
+    time up to 30 Dec 9999, 23:59.". It sends the instant in UTC, or `null` without one
     (Sentinel `docs/features/identity/api-key-management.md`, Expiration).
   - Cancel and Create API key, a primary button. With a name typed or an
     expiration changed, Cancel, Escape, and every navigation of the UI ask
@@ -286,12 +293,12 @@ After each change, whatever its outcome, the tab reads the keys again.
 ## States
 
 The read of the user is the read of the page, without which it shows
-nothing, and Overview and API keys wait for it (`docs/behaviors.md`, Where
+nothing, and the tabs wait for it (`docs/behaviors.md`, Where
 Errors Appear; Loading): a user who does not exist shows Not found, as every
 `404` of the read of a screen does (`docs/behaviors.md`, Missing and
 Inaccessible Records), and a later read of the user that fails, such as when
 the tab returns to the foreground, shows its warning at the top of the panel
-of the tab.
+of the tab, or below the heading row on a page without tabs.
 
 The read of the keys is the read of a part: its loading, its failure, and
 the warning of a later read that fails show inside the frame of the table
