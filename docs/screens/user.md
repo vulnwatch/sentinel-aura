@@ -17,8 +17,8 @@ email, and roles, in its heading. Every user opens it for any user, and the
 signed-in user's own page is their account, to which the account menu leads
 (`docs/screen-map.md`, Users and Frequent Tasks, Every User; Areas and
 Screens). On their own page, a user reviews their own actions on Tickets in
-Activity, its first tab, by day, so that they find what they did on a Ticket
-that they no longer remember, such as yesterday, also once the Ticket is
+Activity, its first tab, by day, so that they find what they did, such as
+yesterday, on a Ticket that they no longer remember, also once the Ticket is
 resolved; and manages their API keys, with which their scripts and the
 operators of a bot account use Sentinel's API; an administrator reviews and
 revokes the API keys of every user on their pages (`docs/screen-map.md`, Users
@@ -111,17 +111,18 @@ Screens) states:
   | Parameter | Values | Without it |
   |---|---|---|
   | `search` | The search term, at most 500 characters, without surrounding whitespace and without U+0000 (Sentinel `docs/api-spec.md`, Query Parameter Length Limit; Inadmissible Characters in Request Input) | No search |
-  | `kind` | One or more of `status`, `assignment`, `packages`, `cve`, `priority`, `confidentiality`, `references`, `text`, the kinds of the Audit log of a Ticket (`docs/screens/ticket.md`, Audit log) | Every kind |
+  | `kind` | One or more of the values of `kind` of the Audit log of a Ticket, the kinds of its events (`docs/screens/ticket.md`, Navigation; Audit log) | Every kind |
   | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to the last day that a date takes (`docs/behaviors.md`, Dates and Times, Input); `from` not after `to` | No bound |
   | `page` | A whole number from 1 to 2147483647 (Sentinel `docs/api-spec.md`, Pagination) | The first page |
 
   The tab removes every other parameter and value, a parameter other than
   `kind` that the URL gives more than once, and a range whose start follows
-  its end, keeps the kinds that it knows once each in the order of the table
-  above, and removes `page=1`, all in place of the URL in the browser
-  history, before it reads anything (`docs/behaviors.md`, Invalid Search
-  Parameters). A search, a change of the filters, and a page are each an
-  entry of the browser history (`docs/design-system.md`, Lists).
+  its end, keeps the kinds that it knows once each in the order of the Audit
+  log of a Ticket, and removes `page=1`, all in place of the URL in the
+  browser history, before it reads anything (`docs/behaviors.md`, Invalid
+  Search Parameters). A search, a change of the filters, and a page are each
+  an entry of the browser history (`docs/design-system.md`, Lists). A tab
+  opens at its path without parameters.
 - API keys accepts these search parameters, each value as text:
 
   | Parameter | Values | Without it |
@@ -165,11 +166,11 @@ the row shows the heading "User" alone, without the avatar or its place,
 and keeps its height, so that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Activity and API keys, where each shows (Access). Which tabs show on the
-signed-in user's own page is known before the user arrives, from the address,
-which names the user by the username or the id of the signed-in user, so that
-the tabs show at once (`docs/behaviors.md`, Loading). Without a tab to show,
-the page has no row of tabs.
+row: Activity and API keys, where each shows (Access). Which tabs show is
+known before the user arrives, from the address, which names the signed-in
+user by their username or id, or another user, and from the capabilities of
+the signed-in user, so that the tabs show at once (`docs/behaviors.md`,
+Loading). Without a tab to show, the page has no row of tabs.
 
 ### Activity
 
@@ -184,7 +185,9 @@ and the page of the URL (Navigation; Sentinel
   you can see. What Sentinel did as a result shows in the audit log of each
   Ticket.", since Sentinel lists neither the consequences that it attributes
   to itself, such as the status that follows a reopen, nor the events of a
-  Ticket that the user no longer sees (same section); then the search field,
+  Ticket that the user no longer sees (Sentinel
+  `docs/features/tickets/ticket-audit-log.md`, List My Ticket Events); then
+  the search field,
   "Search events", which takes at most 500 characters and sends `search`,
   matched as in the Audit log of a Ticket against the values as Sentinel
   records them (`docs/screens/ticket.md`, Audit log); Filters; and Clear
@@ -192,20 +195,12 @@ and the page of the URL (Navigation; Sentinel
   - **Kind**, a group of checkboxes, the kinds of the Audit log of a Ticket
     with their icons, each of which sends its event types as `event_type`
     (`docs/screens/ticket.md`, Audit log).
-  - **Period**, the date fields From and To (`docs/behaviors.md`, Dates and
-    Times, Input), each with its calendar, which send `from_date` and
-    `to_date` (Sentinel `docs/api-spec.md`, Date Range Interpretation). The
-    fields take the days from 1 Jan 1970 to today, and are empty without a
-    bound: Sentinel lists the events newest first only, so the tab does not
-    read the first one. A date of the URL that the fields do not take, such
-    as a day after today, applies and shows in its field as it is, without
-    an error. A field with only some of its parts says so
-    (`docs/behaviors.md`, Dates and Times, Input), a typed date outside the
-    days that the field takes "Enter a date from 1 Jan 1970 to 5 Dec 2026.",
-    with today as its last day, and a start after the end "This date is
-    before the start." at To; none of them applies, and each goes as its
-    field returns to the applied date when the focus leaves it
-    (`docs/design-system.md`, Lists).
+  - **Period**, the date fields From and To, as in the Audit log of a Ticket
+    (`docs/screens/ticket.md`, Audit log), except that the fields take the
+    days from 1 Jan 1970 to today, and are empty without a bound: Sentinel
+    lists the events newest first only, so the tab does not read the first
+    one. A typed date outside those days says "Enter a date from 1 Jan 1970
+    to 5 Dec 2026.", with today as its last day.
 - **The events**, as a timeline of the signed-in user's own actions
   (`docs/design-system.md`, Timelines): grouped by day, each day a
   level-two heading, such as "Friday, 4 Dec 2026", and within a day by
@@ -214,15 +209,12 @@ and the page of the URL (Navigation; Sentinel
   Confidential Tickets), and `cve_id`, or nothing for a Ticket without a CVE.
   Both describe the Ticket as it is now, not when the event was recorded
   (same Sentinel section). Each event shows its time, the icon of its kind,
-  or `circle-question-mark` for an event type that the pinned contract does
-  not list, and the sentence of its type in the Audit log of a Ticket,
-  without the actor and starting with its verb with a capital letter, such
-  as "Set fictional-openssl · SLE-15-SP6 from Analysis to Affected" or
-  "Assigned the Ticket to @asmith", followed by every comment that the
-  sentence does not use (`docs/screens/ticket.md`, Audit log). The actor of
-  each item, always the signed-in user, does not show. An event type that
-  the pinned contract does not list shows its type as received, with its
-  time and none of its values (`docs/behaviors.md`, Unknown Values).
+  and the sentence of its type in the Audit log of a Ticket, without the
+  actor, such as "Set fictional-openssl · SLE-15-SP6 from Analysis to
+  Affected" or "Assigned the Ticket to @asmith", followed by every comment
+  that the sentence does not use (`docs/screens/ticket.md`, Audit log). An
+  event type that the pinned contract does not list shows its time and none
+  of its values (`docs/behaviors.md`, Unknown Values).
 - **Pagination**, below the timeline, when the events have more than one
   page, with the behavior of the pagination of the Audit log of a Ticket
   (`docs/screens/ticket.md`, Audit log).
@@ -389,25 +381,13 @@ Inaccessible Records), and a later read of the user that fails, such as when
 the tab returns to the foreground, shows its warning at the top of the panel
 of the tab, or below the heading row on a page without tabs.
 
-The read of the events of Activity is the read of a part, as in the Audit
-log of a Ticket (`docs/screens/ticket.md`, States): the toolbar shows at
-once, and the loading indicator in place of the events until they arrive.
-Another search, filter, or page keeps the events shown, marked as being
-updated, until the new ones arrive, and then announces what the timeline
-shows, "12 events", "1–50 of 63 events", or the message of the empty state,
-with the focus where it was (`docs/behaviors.md`, Loading; Accessibility,
-Focus after a navigation). A user without events says "No events.", events
-that do not match say "No events match the search." when only a search
-applies and "No events match the filters." otherwise, with Clear filters,
-and a page beyond the last says "There are no events on this page." with
-"Go to the first page" (`docs/behaviors.md`, Empty States). The failure of
-the read shows in place of the events, and that of a new read above them,
-each with Try again where the failure offers it; the tab handles no error
-code specifically (Sentinel `docs/features/tickets/ticket-audit-log.md`,
-List My Ticket Events). When Clear filters, the pagination, or the action of
-an empty state leaves the page while it holds the focus, the focus moves to
-the screen's heading (`docs/behaviors.md`, Accessibility, Focus after an
-action).
+The read of the events of Activity has the loading, the announcements, the
+empty states, the failures, and the focus of the read of the events of the
+Audit log of a Ticket (`docs/screens/ticket.md`, States, Audit log), such as
+"No events." for a user without events, without its reads of the Ticket,
+of its actors, and of its first event: the events show, or their failure,
+as soon as they arrive. The tab handles no error code specifically (Sentinel
+`docs/features/tickets/ticket-audit-log.md`, List My Ticket Events).
 
 The read of the keys is the read of a part: its loading, its failure, and
 the warning of a later read that fails show inside the frame of the table
