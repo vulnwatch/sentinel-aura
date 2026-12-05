@@ -124,6 +124,20 @@ export function dataShown<TData>(read: Read<TData>): TData | undefined {
     : read.data;
 }
 
+// The search parameters of the read of a list whose data shows, which stay
+// while the data of other parameters loads, such as another page, so that
+// the empty state and the pagination of the data that shows keep them.
+export function useShownSearch<TSearch>(
+  read: { dataUpdatedAt: number; isPlaceholderData: boolean },
+  search: TSearch,
+): TSearch {
+  const [shown, setShown] = useState({ at: 0, search });
+  if (!read.isPlaceholderData && read.dataUpdatedAt !== shown.at) {
+    setShown({ at: read.dataUpdatedAt, search });
+  }
+  return shown.search;
+}
+
 // What the place of the data of a read shows, which a place arranges, such as
 // Data or the frame of a table (src/components/data-table.tsx).
 export interface DataPlace<TData> {

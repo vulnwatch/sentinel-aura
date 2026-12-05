@@ -26,9 +26,10 @@ import { rootRoute } from "./root";
 // The page of a user, User (docs/screens/user.md): one user, from Get User
 // (Sentinel docs/features/identity/user-management.md, Get User), with its
 // heading row and its tabs, each at a path under the path of the page:
-// Activity (src/routes/user-activity.tsx) and API keys
-// (src/routes/user-api-keys.tsx). The path of the page leads to the first tab
-// that the signed-in user is shown, or shows the heading alone
+// Activity (src/routes/user-activity.tsx), API keys
+// (src/routes/user-api-keys.tsx), and Identity audit log
+// (src/routes/user-identity-audit-log.tsx). The path of the page leads to the
+// first tab that the signed-in user is shown, or shows the heading alone
 // (src/routes/user-home.tsx).
 
 // The address of the signed-in user's own page, which src/routes/own-page.tsx
@@ -81,12 +82,13 @@ export function useShownUser(): UserDirectoryData {
 }
 
 // The tabs of the page, by their key, in their order.
-const TAB_IDS = ["activity", "api-keys"] as const;
+const TAB_IDS = ["activity", "api-keys", "identity-audit-log"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 const TAB_LABELS: Record<TabId, string> = {
   activity: "Activity",
   "api-keys": "API keys",
+  "identity-audit-log": "Identity audit log",
 };
 
 // The tabs at a path below the path of the user, by the route of the path;
@@ -94,14 +96,23 @@ const TAB_LABELS: Record<TabId, string> = {
 const TAB_ROUTES = new Map<string, TabId>([
   ["/users/$username/activity", "activity"],
   ["/users/$username/api-keys", "api-keys"],
+  ["/users/$username/identity-audit-log", "identity-audit-log"],
 ]);
 
 // The address of a tab of the page of the user with the username.
 function tabHref(tab: TabId, username: string) {
   const params = { username };
-  return tab === "activity"
-    ? linkOptions({ to: "/users/$username/activity", params })
-    : linkOptions({ to: "/users/$username/api-keys", params });
+  switch (tab) {
+    case "activity":
+      return linkOptions({ to: "/users/$username/activity", params });
+    case "api-keys":
+      return linkOptions({ to: "/users/$username/api-keys", params });
+    default:
+      return linkOptions({
+        to: "/users/$username/identity-audit-log",
+        params,
+      });
+  }
 }
 
 // The tabs of the page that show, each at a path under the path of the user.
@@ -119,12 +130,14 @@ function tabsOf(username: string, shown: readonly TabId[]): DetailTab[] {
 // username or the id of the signed-in user, and then the user's id. Activity
 // shows on the user's own page alone, since Sentinel lists only the caller's
 // own events (Sentinel docs/features/tickets/ticket-audit-log.md, List My
-// Ticket Events); API keys on the user's own page and on every page to a
-// user who holds manage_users, who lists and revokes the keys of any user
-// (Sentinel docs/features/identity/api-key-management.md, Lifecycle and
-// Retention), and at its own path, whose panel then shows the API's refusal,
-// so that the selected tab is among the tabs (docs/screen-map.md, Roles,
-// Principles).
+// Ticket Events); API keys and Identity audit log on the user's own page and
+// on every page to a user who holds manage_users, who lists and revokes the
+// keys of any user and lists the identity events of any user (Sentinel
+// docs/features/identity/api-key-management.md, Lifecycle and Retention;
+// Sentinel docs/features/identity/identity-audit-log.md, List Identity Audit
+// Events), and each at its own path, whose panel then shows the API's
+// refusal, so that the selected tab is among the tabs (docs/screen-map.md,
+// Roles, Principles).
 function useShownTabs(
   identifier: string,
   user: UserDirectoryData | undefined,
@@ -139,11 +152,12 @@ function useShownTabs(
     user === undefined
       ? identifier === me.username || identifier === me.id
       : user.id === me.id;
-  const apiKeys =
-    own || me.capabilities.includes("manage_users") || selected === "api-keys";
+  const manages = me.capabilities.includes("manage_users");
   return {
     own,
-    tabs: TAB_IDS.filter((id) => (id === "activity" ? own : apiKeys)),
+    tabs: TAB_IDS.filter((id) =>
+      id === "activity" ? own : own || manages || selected === id,
+    ),
   };
 }
 

@@ -6,7 +6,6 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { useState } from "react";
 import { z } from "zod";
 import type {
   OwnTicketAuditEventData,
@@ -28,7 +27,7 @@ import {
 import { Link } from "../components/link";
 import { Loading, UpdatingBar } from "../components/loading";
 import { Pagination } from "../components/pagination";
-import { dataPlace } from "../components/read-view";
+import { dataPlace, useShownSearch } from "../components/read-view";
 import {
   ResultAnnouncement,
   useChangedSinceOpened,
@@ -191,20 +190,6 @@ function recordOf(event: OwnTicketAuditEventData): TimelineRecord {
   };
 }
 
-// The search parameters of the read of the events that shows, which stays
-// while other data loads, so that its empty state and its pagination keep
-// them.
-function useShownSearch(
-  read: { dataUpdatedAt: number; isPlaceholderData: boolean },
-  search: ActivitySearch,
-): ActivitySearch {
-  const [shown, setShown] = useState({ at: 0, search });
-  if (!read.isPlaceholderData && read.dataUpdatedAt !== shown.at) {
-    setShown({ at: read.dataUpdatedAt, search });
-  }
-  return shown.search;
-}
-
 function UserActivity() {
   const { username } = userActivityRoute.useParams();
   const search = userActivityRoute.useSearch();
@@ -230,6 +215,7 @@ function UserActivity() {
 
   const refine = (change: Partial<ActivitySearch>) => {
     void navigate({
+      from: "/users/$username/activity",
       to: "/users/$username/activity",
       params: { username },
       search: (previous) => ({ ...previous, ...change, page: undefined }),

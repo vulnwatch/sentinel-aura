@@ -8,8 +8,8 @@ import {
   test,
 } from "./fixtures";
 
-// The page of a user, User, and its tabs Activity and API keys
-// (docs/screens/user.md), against a backend loaded with Sentinel's example
+// The page of a user, User, and its tabs Activity, API keys, and Identity
+// audit log (docs/screens/user.md), against a backend loaded with Sentinel's example
 // dataset, whose users and their actions on Tickets these tests show
 // (Sentinel docs/features/platform/example-dataset.md, Users; Tickets). The
 // dataset holds no API key (same document, Scope): a test tagged
@@ -114,7 +114,11 @@ test.describe("Activity", () => {
     ).toBeVisible();
     await expect(roles(page)).toHaveText(["Vulnerability analyst"]);
     const tabs = page.getByRole("tablist", { name: "User" });
-    await expect(tabs.getByRole("tab")).toHaveText(["Activity", "API keys"]);
+    await expect(tabs.getByRole("tab")).toHaveText([
+      "Activity",
+      "API keys",
+      "Identity audit log",
+    ]);
     await expect(tabs.getByRole("tab", { name: "Activity" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -312,7 +316,10 @@ test("leads from the path of another user to API keys for a user who holds manag
   await expect(page).toHaveURL("/users/bwilson/api-keys");
   await expect(heading(page, "Bob Wilson")).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "User" });
-  await expect(tabs.getByRole("tab")).toHaveText(["API keys"]);
+  await expect(tabs.getByRole("tab")).toHaveText([
+    "API keys",
+    "Identity audit log",
+  ]);
   await expect(tabs.getByRole("tab", { name: "API keys" })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -605,8 +612,174 @@ test.describe("API keys", () => {
 
       await expect(row.getByRole("gridcell").first()).toHaveText("Revoked");
       await expect(row.getByText("John Doe")).toBeVisible();
+      await expectAccessible(page);
+
+      // The identity events of the key, on the same page.
+      await page.getByRole("tab", { name: "Identity audit log" }).click();
+
+      await expect(page).toHaveURL("/users/bwilson/identity-audit-log");
+      await expect(
+        identityEvent(page, "Bob Wilson created the API key fictional-scanner"),
+      ).toBeVisible();
+      await expect(
+        identityEvent(page, "John Doe revoked the API key fictional-scanner"),
+      ).toBeVisible();
     },
   );
+});
+
+// The panel of the tab Identity audit log.
+function identityAuditLog(page: Page) {
+  return page.getByRole("tabpanel", { name: "Identity audit log" });
+}
+
+// The event of the timeline of Identity audit log whose sentence holds the
+// text.
+function identityEvent(page: Page, text: string) {
+  return identityAuditLog(page).getByRole("listitem").filter({ hasText: text });
+}
+
+test.describe("Identity audit log", () => {
+  test("lists the identity events of the signed-in user's own account, by kind and by period, and says when none match", async ({
+    page,
+  }) => {
+    // jdoe creates asmith with the role vulnerability_analyst (Sentinel
+    // docs/features/platform/example-dataset.md, Users), which records
+    // user_created and role_added in one transaction, in no order that the
+    // test relies on.
+    await signIn(page, "asmith");
+
+    await page.goto("/users/asmith/identity-audit-log");
+
+    await expect(heading(page, "Alice Smith")).toBeVisible();
+    await expect(
+      page
+        .getByRole("tablist", { name: "User" })
+        .getByRole("tab", { name: "Identity audit log" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      identityAuditLog(page).getByText(
+        "The changes to your account and who made them. Sign-ins don't show here.",
+      ),
+    ).toBeVisible();
+    await expect(identityAuditLog(page).getByRole("searchbox")).toHaveCount(0);
+    const created = identityEvent(page, "John Doe created the account @asmith");
+    await expect(created).toBeVisible();
+    await expect(
+      created.getByRole("link", { name: "John Doe" }),
+    ).toHaveAttribute("href", "/users/jdoe");
+    await expect(
+      identityEvent(page, "John Doe added the role Vulnerability analyst"),
+    ).toBeVisible();
+    await expect(
+      identityAuditLog(page).getByRole("heading", { level: 2 }).first(),
+    ).toHaveText(DAY);
+    await expectScreenshot(page, "user-identity-audit-log.png");
+
+    await page.getByRole("button", { name: "Filters" }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await filters
+      .getByRole("group", { name: "Kind" })
+      .getByText("Roles", { exact: true })
+      .click();
+
+    await expect(page).toHaveURL("/users/asmith/identity-audit-log?kind=roles");
+    await expect(
+      identityEvent(page, "John Doe added the role Vulnerability analyst"),
+    ).toBeVisible();
+    await expect(identityEvent(page, "created the account")).toHaveCount(0);
+    await expectAccessible(page);
+
+    // A year before the load, without events.
+    await typeDate(
+      page,
+      filters.getByRole("group", { name: "From" }),
+      "01012020",
+    );
+    await typeDate(
+      page,
+      filters.getByRole("group", { name: "To" }),
+      "31122020",
+    );
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(
+      "/users/asmith/identity-audit-log?kind=roles&from=2020-01-01&to=2020-12-31",
+    );
+    await page.keyboard.press("Escape");
+    await expect(filters).toBeHidden();
+    await expect(
+      // The message of the empty state, not its announcement.
+      identityAuditLog(page)
+        .getByRole("paragraph")
+        .filter({ hasText: "No events match the filters." }),
+    ).toBeVisible();
+    await expectAccessible(page);
+    await expectScreenshot(page, "user-identity-audit-log-no-match.png");
+
+    await identityAuditLog(page)
+      .getByRole("button", { name: "Clear filters" })
+      .last()
+      .click();
+
+    await expect(page).toHaveURL("/users/asmith/identity-audit-log");
+    await expect(created).toBeVisible();
+  });
+
+  test("lists the identity events of another user to a user who holds manage_users, and System for an event without an actor", async ({
+    page,
+  }) => {
+    // jdoe creates eblack, then deactivates eblack with the reason example
+    // dataset; the dataset creates jdoe without an acting user (Sentinel
+    // docs/features/platform/example-dataset.md, Users; Tickets).
+    await signIn(page);
+
+    await page.goto("/users/eblack/identity-audit-log");
+
+    await expect(heading(page, "Eve Black")).toBeVisible();
+    await expect(
+      page.getByRole("tablist", { name: "User" }).getByRole("tab"),
+    ).toHaveText(["API keys", "Identity audit log"]);
+    await expect(
+      identityAuditLog(page).getByText(
+        "The changes to this user's account and who made them. Sign-ins don't show here.",
+      ),
+    ).toBeVisible();
+    await expect(
+      identityEvent(page, "John Doe deactivated the account · example dataset"),
+    ).toBeVisible();
+    await expect(
+      identityEvent(page, "John Doe created the account @eblack"),
+    ).toBeVisible();
+    await expect(
+      identityEvent(page, "John Doe added the role Vulnerability analyst"),
+    ).toBeVisible();
+    await expectScreenshot(page, "user-identity-audit-log-other.png");
+    await expectAccessible(page);
+
+    await page.goto("/users/jdoe/identity-audit-log");
+
+    const own = identityEvent(page, "System created the account @jdoe");
+    await expect(own).toBeVisible();
+    await expect(own.getByRole("link")).toHaveCount(0);
+  });
+
+  test("hides Identity audit log on the page of another user to a user without manage_users, and shows the refusal of the API at its path", async ({
+    page,
+  }) => {
+    await signIn(page, "dbrown");
+
+    await page.goto("/users/asmith/identity-audit-log");
+
+    await expect(heading(page, "Alice Smith")).toBeVisible();
+    const tabs = page.getByRole("tablist", { name: "User" });
+    await expect(tabs.getByRole("tab")).toHaveText(["Identity audit log"]);
+    await expect(
+      identityAuditLog(page).getByText("You don't have permission to do this."),
+    ).toBeVisible();
+    await expect(identityAuditLog(page).getByRole("listitem")).toHaveCount(0);
+    await expectScreenshot(page, "user-identity-audit-log-no-access.png");
+  });
 });
 
 // Creates, through the API, an API key of the dataset user with the name, as

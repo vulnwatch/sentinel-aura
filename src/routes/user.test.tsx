@@ -11,9 +11,11 @@ import "../styles.css";
 import { App } from "../app";
 import type {
   AdminApiKeyListResponse,
+  AdminIdentityAuditListResponse,
   ApiKeyListResponse,
   CurrentUserResponse,
   OwnTicketAuditListResponse,
+  SelfIdentityAuditListResponse,
   UserDirectoryData,
 } from "../api/generated/model";
 import { getGetCurrentUserProfileQueryKey } from "../api/generated/users";
@@ -31,16 +33,21 @@ import { userIdentifier, useShownUser } from "./user";
 
 // The page of a user, User (docs/screens/user.md): its heading row, its tabs,
 // and where its paths lead, at the browser's default text size, in the light
-// theme. The tabs themselves are those of src/routes/user-activity.test.tsx
-// and src/routes/user-api-keys.test.tsx.
+// theme. The tabs themselves are those of src/routes/user-activity.test.tsx,
+// src/routes/user-api-keys.test.tsx, and
+// src/routes/user-identity-audit-log.test.tsx.
 
 const ME = "/api/v1/users/me";
 const USERS = "/api/v1/users/";
-// List My Ticket Events, of Activity, whose path starts as those of Get
-// User, and List My API Keys and List All API Keys, of API keys.
+// List My Ticket Events, of Activity, and List My Identity Audit Events, of
+// Identity audit log, whose paths start as those of Get User; List My API
+// Keys and List All API Keys, of API keys; and List Identity Audit Events,
+// of Identity audit log.
 const MY_EVENTS = "/api/v1/users/me/tickets/audit-log";
+const MY_IDENTITY_EVENTS = "/api/v1/users/me/audit-log";
 const MY_KEYS = "/api/v1/api-keys";
 const ALL_KEYS = "/api/v1/admin/api-keys";
+const ALL_IDENTITY_EVENTS = "/api/v1/admin/identity/audit-log";
 
 // The id of the user of fictionalDirectoryUser, Ana Garcia.
 const ANA_ID = "00000000-0000-0000-0000-000000000005";
@@ -115,8 +122,9 @@ function directoryEntry(identifier: string): Response {
 // Current User returns it, which can hold a capability that the pinned
 // contract does not list, or as the function gives it at each read; Get
 // User, by default with directoryEntry; and the reads of the tabs, List My
-// Ticket Events, List My API Keys, and List All API Keys, without events or
-// keys; and returns the spy, whose calls name the requests.
+// Ticket Events, List My API Keys, List All API Keys, List My Identity Audit
+// Events, and List Identity Audit Events, without events or keys; and
+// returns the spy, whose calls name the requests.
 function stubUser(
   respond: (identifier: string) => Response | Promise<Response> = (
     identifier,
@@ -130,12 +138,21 @@ function stubUser(
   const noKeys = { data: [], meta: { total: 0, page: 1, per_page: 20 } };
   const myKeys: ApiKeyListResponse = noKeys;
   const allKeys: AdminApiKeyListResponse = noKeys;
+  const noIdentityEvents = {
+    data: [],
+    meta: { total: 0, page: 1, per_page: 50 },
+  };
+  const myIdentityEvents: SelfIdentityAuditListResponse = noIdentityEvents;
+  const allIdentityEvents: AdminIdentityAuditListResponse = noIdentityEvents;
   return stubApi((request) => {
     if (request.path === ME) {
       return jsonResponse(200, typeof me === "function" ? me() : me);
     }
     if (request.path === MY_EVENTS) {
       return jsonResponse(200, noEvents);
+    }
+    if (request.path === MY_IDENTITY_EVENTS) {
+      return jsonResponse(200, myIdentityEvents);
     }
     if (request.path.startsWith(USERS)) {
       return respond(decodeURIComponent(request.path.slice(USERS.length)));
@@ -145,6 +162,9 @@ function stubUser(
     }
     if (request.path === ALL_KEYS) {
       return jsonResponse(200, allKeys);
+    }
+    if (request.path === ALL_IDENTITY_EVENTS) {
+      return jsonResponse(200, allIdentityEvents);
     }
     return errorResponse(404, "RESOURCE_NOT_FOUND");
   });
@@ -660,7 +680,7 @@ describe("the tabs", () => {
       ADMIN,
     ],
   ])(
-    "show Activity and API keys at once, before the user arrives, on the signed-in user's own page named by %s",
+    "show Activity, API keys, and Identity audit log at once, before the user arrives, on the signed-in user's own page named by %s",
     async (_, path, me) => {
       // John Doe arrives once the test lets him, by his username and by his
       // id, as the page reads him again by the username after the id.
@@ -682,7 +702,11 @@ describe("the tabs", () => {
       await expect
         .element(tabOf(screen, "Activity"))
         .toHaveAttribute("aria-selected", "true");
-      expect(tabLabels(screen)).toEqual(["Activity", "API keys"]);
+      expect(tabLabels(screen)).toEqual([
+        "Activity",
+        "API keys",
+        "Identity audit log",
+      ]);
 
       arrive();
 
@@ -690,13 +714,20 @@ describe("the tabs", () => {
       await expect
         .poll(() => router.state.location.href)
         .toBe("/users/jdoe/activity");
-      expect(tabLabels(screen)).toEqual(["Activity", "API keys"]);
+      expect(tabLabels(screen)).toEqual([
+        "Activity",
+        "API keys",
+        "Identity audit log",
+      ]);
       await expect
         .element(tabOf(screen, "Activity"))
         .toHaveAttribute("href", "/users/jdoe/activity");
       await expect
         .element(tabOf(screen, "API keys"))
         .toHaveAttribute("href", "/users/jdoe/api-keys");
+      await expect
+        .element(tabOf(screen, "Identity audit log"))
+        .toHaveAttribute("href", "/users/jdoe/identity-audit-log");
     },
   );
 
@@ -751,7 +782,7 @@ describe("the tabs", () => {
     },
   );
 
-  test("show API keys alone on the page of another user to a user who holds manage_users, to which the path of the user leads", async () => {
+  test("show API keys and Identity audit log on the page of another user to a user who holds manage_users, the path of the user leading to API keys", async () => {
     stubUser(undefined, ADMIN);
 
     const { router, screen } = await renderUser();
@@ -759,28 +790,38 @@ describe("the tabs", () => {
     await expect
       .poll(() => router.state.location.href)
       .toBe("/users/agarcia/api-keys");
-    expect(tabLabels(screen)).toEqual(["API keys"]);
+    expect(tabLabels(screen)).toEqual(["API keys", "Identity audit log"]);
     await expect
       .element(tabOf(screen, "API keys"))
       .toHaveAttribute("aria-selected", "true");
     await expect
       .element(tabOf(screen, "API keys"))
       .toHaveAttribute("href", "/users/agarcia/api-keys");
+    await expect
+      .element(tabOf(screen, "Identity audit log"))
+      .toHaveAttribute("href", "/users/agarcia/identity-audit-log");
   });
 
-  test("show API keys alone, selected, at its path on the page of another user to a user without manage_users", async () => {
-    stubUser();
+  test.each([
+    ["API keys", "/users/agarcia/api-keys"],
+    ["Identity audit log", "/users/agarcia/identity-audit-log"],
+  ])(
+    "show %s alone, selected, at its path on the page of another user to a user without manage_users, and hide the other tabs",
+    async (tab, path) => {
+      stubUser();
 
-    const { screen } = await renderUser("/users/agarcia/api-keys");
+      const { router, screen } = await renderUser(path);
 
-    expect(tabLabels(screen)).toEqual(["API keys"]);
-    await expect
-      .element(tabOf(screen, "API keys"))
-      .toHaveAttribute("aria-selected", "true");
-    await expect
-      .element(screen.getByRole("tabpanel", { name: "API keys" }))
-      .toBeVisible();
-  });
+      await expect
+        .element(tabOf(screen, tab))
+        .toHaveAttribute("aria-selected", "true");
+      expect(tabLabels(screen)).toEqual([tab]);
+      await expect
+        .element(screen.getByRole("tabpanel", { name: tab }))
+        .toBeVisible();
+      expect(router.state.location.href).toBe(path);
+    },
+  );
 
   test("open API keys from its tab on the signed-in user's own page, and Activity from its own, each as a new entry of the browser history", async () => {
     stubUser();
@@ -832,6 +873,22 @@ describe("the tabs", () => {
       "/users/agarcia/api-keys?status=revoked",
       "Ana Garcia",
       "API keys",
+    ],
+    [
+      "Identity audit log with the user's id, to a user who holds manage_users",
+      `/users/${ANA_ID}/identity-audit-log?kind=roles&page=2#events`,
+      ADMIN,
+      "/users/agarcia/identity-audit-log?kind=roles&page=2#events",
+      "Ana Garcia",
+      "Identity audit log",
+    ],
+    [
+      "Identity audit log with the signed-in user's own id",
+      `/users/${JOHN_ID}/identity-audit-log?kind=account#events`,
+      FICTIONAL_USER,
+      "/users/jdoe/identity-audit-log?kind=account#events",
+      "John Doe",
+      "Identity audit log",
     ],
     [
       "API keys with the signed-in user's own id",
@@ -975,7 +1032,7 @@ describe("the path of the user", () => {
       .poll(() => router.state.location.href)
       .toBe("/users/agarcia/api-keys");
     expect(router.history.length).toBe(1);
-    expect(tabLabels(screen)).toEqual(["API keys"]);
+    expect(tabLabels(screen)).toEqual(["API keys", "Identity audit log"]);
     await expect
       .element(screen.getByRole("tabpanel", { name: "API keys" }))
       .toBeVisible();
@@ -1119,7 +1176,7 @@ describe("Activity of another user", () => {
       "who holds manage_users, on to API keys",
       ADMIN,
       "/users/agarcia/api-keys",
-      ["API keys"],
+      ["API keys", "Identity audit log"],
     ],
   ])(
     "leads to the path of the user, without the search parameters and the anchor of Activity, in place of itself, for a user %s",

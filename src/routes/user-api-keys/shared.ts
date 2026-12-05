@@ -5,6 +5,10 @@ import {
   getListAllApiKeysQueryKey,
   getListMyApiKeysQueryKey,
 } from "../../api/generated/api-keys";
+import {
+  getListIdentityAuditEventsQueryKey,
+  getListMyIdentityAuditEventsQueryKey,
+} from "../../api/generated/identity-audit-log";
 import type { ApiKeyStatus } from "../../api/generated/model";
 import type { MessageRecord } from "../../components/message-area";
 import { displayName, type UserFields } from "../../components/user";
@@ -68,14 +72,18 @@ export function apiKeysRecord(user: UserFields): MessageRecord {
 
 // What a change of the API keys affects, which the tab reads again whatever
 // its outcome (useChangeOutcome): every read of the signed-in user's own
-// keys and of the keys of every user (docs/behaviors.md, Outcome of a
-// Change).
+// keys and of the keys of every user, and of the identity events of the
+// signed-in user and of every user, where Sentinel records each creation and
+// revocation of a key (docs/behaviors.md, Outcome of a Change; Sentinel
+// docs/features/identity/identity-audit-log.md, Service Contract).
 export function useReadAgain() {
   const client = useQueryClient();
   return useCallback(() => {
     for (const queryKey of [
       getListMyApiKeysQueryKey(),
       getListAllApiKeysQueryKey(),
+      getListMyIdentityAuditEventsQueryKey(),
+      getListIdentityAuditEventsQueryKey(),
     ]) {
       void client.invalidateQueries({ queryKey });
     }
