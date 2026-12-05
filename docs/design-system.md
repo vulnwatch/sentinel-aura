@@ -1241,15 +1241,14 @@ A list screen, such as the Ticket list, shows from top to bottom:
      icon of its kind at 14 px in `fg-muted`, such as a kind of event of a
      timeline (Timelines). A filter of one value among a short list that the
      screen reads, such as the actor of the events of a timeline, is a select
-     (Forms), and so is a filter whose values the contract lists where the
-     API filters by one of them alone, such as the status of the API keys of
-     a user, its values after one that applies none, such as Any status; a
-     filter of one user among many, such as the assignee of the
-     Tickets, a select whose menu holds the combobox of users that lists its
-     users at once (Forms); and a range of dates two date fields 160 px wide,
-     12 px apart, each named by its end, such as From and To; a select and
-     each date field has its name above it in the style of the name of a
-     group of checkboxes, 4 px apart. The calendar of the start also disables the
+     (Forms), and so is a filter whose values the contract lists and that
+     the screen sends to an API that filters by one of them alone, such as
+     the status of the API keys of a user; a filter of one user among many,
+     such as the assignee of the Tickets, a select whose menu holds the
+     combobox of users that lists its users at once (Forms); and a range of
+     dates two date fields 160 px wide, 12 px apart, each named by its end,
+     such as From and To; a select and each date field has its name above
+     it in the style of the name of a group of checkboxes, 4 px apart. The calendar of the start also disables the
      days after the applied end, and that of the end the days before the
      applied start, while that other date is a day that its own field
      takes, so that a calendar always enables a day; these are days that

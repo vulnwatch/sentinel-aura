@@ -35,9 +35,9 @@ who holds it sees Overview as every user does.
 The tab API keys shows on the signed-in user's own page, who lists, creates,
 and revokes their keys, and on every page to a user who holds `manage_users`,
 who lists and revokes the keys of that user but creates none, since Sentinel
-creates a key only for the user who requests it (Sentinel
-`docs/features/identity/api-key-management.md`, Lifecycle and Retention;
-List All API Keys; Revoke API Key). An administrator's own page is their own
+creates a key only for the user who requests it (`docs/screen-map.md`, Areas
+and Screens; Sentinel `docs/features/identity/api-key-management.md`,
+Lifecycle and Retention; List All API Keys; Revoke API Key). An administrator's own page is their own
 account, whose keys they manage as every user does. Elsewhere the tab is
 hidden (`docs/screen-map.md`, Roles, Principles), except at its own path,
 where the tab shows as the selected tab, so that the row of tabs shows where
@@ -217,9 +217,9 @@ navigation).
     Rule). It sends the name as typed, which Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
     Dates and Times, Input), whose calendar enables the days from today to
-    30 Dec 9999, described as "Without one, the key never expires. In your
-    time zone, Central European Standard Time.", and, once complete, with the
-    same instant in UTC. Before sending, it needs every part of a date and
+    30 Dec 9999, described such as "Without one, the key never expires. In
+    your time zone, Central European Standard Time.", with the time zone of
+    the browser, and, once complete, with the same instant in UTC. Before sending, it needs every part of a date and
     time, "Enter the day, the month, the year, and the time.", an instant in
     the future, "Enter a date and time in the future.", and a day up to 30
     Dec 9999, "Enter a date and time up to 30 Dec 9999, 23:59.". It sends the
@@ -232,26 +232,35 @@ navigation).
 
   Once Sentinel has created the key, the dialog shows it, titled "API key
   created", at most 400 px wide, as a dialog that only shows values
-  (`docs/design-system.md`, Dialogs): "The key of ci.production. Copy it now and keep it safe:
-  Sentinel shows it only this once.", in `fg-muted`; the key, in monospace,
-  `text-14`, in a box on `surface-2` with a `border` line and a 6 px radius,
-  which the user can select and copy and which breaks where it is longer than
-  its line; Copy, a secondary button 40 px high with `copy`; and Close. The dialog takes
-  the focus itself, so that its text and the key are read first
-  (`docs/behaviors.md`, Accessibility, Dialogs). Copy puts the key on the
-  clipboard and says "Copied." beside it, or, when the browser does not let
-  it, "The key couldn't be copied. Select it and copy it yourself." in the
-  style of a field error, which the dialog announces each time
-  (`docs/behaviors.md`, Wording, Actions). Close and Escape close the dialog
-  without a question: the key leaves the page with the dialog, the UI keeps
-  it nowhere else, and Sentinel never returns it again (Sentinel
+  (`docs/design-system.md`, Dialogs): "The key of ci.production. Copy it now
+  and keep it safe: Sentinel shows it only this once.", in `fg-muted`; the
+  key, in monospace, `text-14`, in a box on `surface-2` with a `border` line
+  and a 6 px radius, which the user can select and copy and which breaks
+  where it is longer than its line; Copy, a secondary button 40 px high with
+  `copy`; and Close. Create API key leaves with the form, so the dialog takes
+  the focus itself, and its text and the key are read first
+  (`docs/behaviors.md`, Accessibility, Focus after an action). Copy puts the
+  key on the clipboard and says "Copied." beside it, or, when the browser
+  does not let it, "The key couldn't be copied. Select it and copy it
+  yourself." in the style of a field error, which the dialog announces each
+  time (`docs/behaviors.md`, Wording, Actions). Close and Escape close the
+  dialog without a question, and so does every navigation that leaves the
+  tab, a reload, and the closing of the page, since the key is no input that
+  the user has not submitted (`docs/behaviors.md`, Confirmation): the key
+  leaves the page with the dialog, the UI keeps it nowhere else, and
+  Sentinel never returns it again (Sentinel
   `docs/features/identity/api-key-management.md`, Key Format and
-  Visibility). The table then shows the new key once a read of the keys
-  after the creation arrives. A creation that ends after the user left the
-  tab shows in the message area "API key ci.production created. Its key
-  can't be shown again: revoke it and create another if you need it.", with
-  a link to the user's API keys.
-- **Revoke**, on the row of a key that is not revoked, an icon button with
+  Visibility). The focus then returns to the Create API key that opened the
+  dialog, or moves to the screen's heading when that was the one of the
+  empty state, which the new key has replaced (`docs/behaviors.md`,
+  Accessibility, Focus after an action). The table shows the new key once a
+  read of the keys after the creation arrives, unless the status filter,
+  the page, or the sorting of the URL leaves it out. A creation that ends
+  after the user left the tab shows in the message area "API key
+  ci.production created. Its key can't be shown again: revoke it and create
+  another if you need it.", with a link to the user's API keys.
+- **Revoke**, on the row of a key that is active or expired (Content), an
+  icon button with
   `circle-x` named such as "Revoke API key ci.production", whose tooltip
   says "Revoke", asks for confirmation, since it cannot be undone
   (`docs/behaviors.md`, Confirmation): "Revoke API key ci.production?",

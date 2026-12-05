@@ -189,10 +189,11 @@ interface NewKeyProps {
 // Visibility): what the key is for, in fg-muted; the key in monospace, which
 // the user can select and copy, in a box on surface-2 with a border line and
 // a 6 px radius, breaking where it is longer than its line; then Copy, a
-// secondary button 40 px high with copy, which puts it on the clipboard, and what Copy
-// did, in text-13, which a status region of the dialog announces. The dialog
-// takes the focus itself as the key shows, so that it is read first
-// (docs/behaviors.md, Accessibility, Dialogs).
+// secondary button 40 px high with copy, which puts it on the clipboard, and
+// what Copy did, in text-13, which a status region of the dialog announces.
+// The dialog takes the focus itself as the key shows, in place of Create API
+// key, which leaves with the form, so that the key is read first
+// (docs/behaviors.md, Accessibility, Focus after an action).
 function NewKey({ name, secret }: NewKeyProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState<Copied>();
@@ -270,8 +271,8 @@ interface CreateDialogProps {
 // (docs/behaviors.md, Confirmation). Once Sentinel has created the key, the
 // dialog shows it, at most 400 px wide, as a dialog that only shows values
 // is (docs/design-system.md, Dialogs), with Copy, and Close, which closes it
-// without a question:
-// the key leaves the page with the dialog, and the UI keeps it nowhere else.
+// without a question, as every navigation that leaves the tab does: the key
+// leaves the page with the dialog, and the UI keeps it nowhere else.
 // The tab then reads the keys again, whatever the outcome
 // (useChangeOutcome); a creation that ends after the user left the tab shows
 // its outcome in the message area, which says that the key can't be shown

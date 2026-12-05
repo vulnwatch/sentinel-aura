@@ -305,6 +305,7 @@ test.describe("API keys", () => {
         row.getByRole("button", { name: "Revoke API key ci.production" }),
       ).toHaveCount(0);
       await expect(row).toBeFocused();
+      await expectScreenshot(page, "user-api-keys-revoked.png");
     },
   );
 
@@ -335,6 +336,9 @@ test.describe("API keys", () => {
       const confirmation = page.getByRole("dialog", {
         name: "Revoke API key fictional-scanner?",
       });
+      await expect(
+        confirmation.getByRole("button", { name: "Cancel" }),
+      ).toBeFocused();
       await expectAccessible(page);
       await confirmation
         .getByRole("button", { name: "Revoke API key" })

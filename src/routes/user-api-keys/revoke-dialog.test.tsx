@@ -15,6 +15,7 @@ import {
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
   MY_KEYS,
+  nextFrames,
   pathsWith,
   prepareEachTest,
   PRODUCTION,
@@ -126,6 +127,8 @@ describe("Revoke", () => {
       )
       .toHaveAttribute("aria-disabled", "true");
     await userEvent.keyboard("{Escape}");
+    // Once React has rendered what Escape set and run its effects.
+    await nextFrames();
     await expect.element(confirmation).toBeVisible();
     response.resolve(revokedResponse(PRODUCTION));
     await expect.element(confirmation).not.toBeInTheDocument();

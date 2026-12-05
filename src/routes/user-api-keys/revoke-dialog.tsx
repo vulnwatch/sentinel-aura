@@ -31,9 +31,8 @@ interface RevokeDialogProps {
 // "Revoke API key ci.production?", with its consequence, which for an
 // expired key, which no script can use any more, is that its name becomes
 // free (Sentinel docs/features/identity/api-key-management.md, API Key Name
-// Rule), and Revoke API key, a danger button,
-// revokes it, with Revoke My API Key,
-// POST /api/v1/api-keys/{key_id}/revoke, on the signed-in user's own page,
+// Rule), and Revoke API key, a danger button, revokes it, with Revoke My API
+// Key, POST /api/v1/api-keys/{key_id}/revoke, on the signed-in user's own page,
 // and with Revoke API Key, POST /api/v1/admin/api-keys/{key_id}/revoke, on
 // the page of another user (Sentinel
 // docs/features/identity/api-key-management.md, Revoke My API Key; Revoke

@@ -222,11 +222,11 @@ interface UserReadProps {
 // exist shows Not found (docs/behaviors.md, Where Errors Appear; Missing and
 // Inaccessible Records). When the user read has another username than the
 // address, such as for an address in upper case or with the user's id, the
-// address of the same tab with the username, with the same search parameters
-// and anchor, takes its place in the browser history (docs/screen-map.md, Contract URLs;
-// Browser History), and the page keeps the focus where it is, since the
-// screen stays the same (docs/behaviors.md, Accessibility, Focus after a
-// navigation; src/components/screen-heading.tsx).
+// address of the same tab with the username, with the same search
+// parameters and anchor, takes its place in the browser history
+// (docs/screen-map.md, Contract URLs; Browser History), and the page keeps
+// the focus where it is, since the screen stays the same (docs/behaviors.md,
+// Accessibility, Focus after a navigation; src/components/screen-heading.tsx).
 function UserRead({ address, identifier }: UserReadProps) {
   const read = useGetUser(identifier);
   // The tab of the child that the outlet renders, rather than of the URL
