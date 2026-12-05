@@ -49,6 +49,9 @@ const MY_EVENTS = "/api/v1/users/me/tickets/audit-log";
 // List My Identity Audit Events, which the tab Identity audit log of the
 // signed-in user's own page reads.
 export const MY_IDENTITY_EVENTS = "/api/v1/users/me/audit-log";
+// List Identity Audit Events, which the tab Identity audit log of the page of
+// another user reads.
+export const ALL_IDENTITY_EVENTS = "/api/v1/admin/identity/audit-log";
 // List My API Keys and List All API Keys, and the paths of their changes.
 export const MY_KEYS = "/api/v1/api-keys";
 export const ALL_KEYS = "/api/v1/admin/api-keys";
@@ -240,7 +243,7 @@ export function revokedResponse(
 
 // Revoke API Key's response on the page of Ana Garcia: her key, revoked by
 // the signed-in user, who holds manage_users.
-function adminRevokedResponse(
+export function adminRevokedResponse(
   key: ApiKeyData,
   user: CurrentUserResponse = ADMIN,
 ): Response {
@@ -364,7 +367,10 @@ export function stubKeys(fields: Partial<Stub> = {}) {
     if (request.path === MY_EVENTS) {
       return jsonResponse(200, NO_EVENTS);
     }
-    if (request.path === MY_IDENTITY_EVENTS) {
+    if (
+      request.path === MY_IDENTITY_EVENTS ||
+      request.path === ALL_IDENTITY_EVENTS
+    ) {
       return jsonResponse(200, NO_IDENTITY_EVENTS);
     }
     if (request.path.startsWith(USERS)) {

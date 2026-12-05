@@ -13,7 +13,9 @@ import { timesAnnounced } from "../test-announcements";
 import { queryConstraints } from "../test-contract";
 import { STATUSES } from "./user-api-keys/shared";
 import {
+  adminRevokedResponse,
   ADMIN,
+  ALL_IDENTITY_EVENTS,
   adminKeysResponse,
   ALL_KEYS,
   ANA,
@@ -1382,6 +1384,27 @@ describe("Revoke", () => {
 
     await expect.poll(() => router.state.location.href).toBe(OWN_PATH);
     await expect.element(tableOf(screen)).toBeVisible();
+  });
+
+  test("reads the identity events of another user again, which Sentinel records the revocation in, when an administrator waits for it in the tab Identity audit log", async () => {
+    const response = later();
+    const { spy } = stubKeys({ user: ADMIN, revoke: () => response.promise });
+    const { router, screen } = await renderTab(OTHER_PATH);
+    await revokeKey(screen, PRODUCTION);
+
+    await router.navigate({
+      to: "/users/$username/identity-audit-log",
+      params: { username: "agarcia" },
+    });
+    await expect
+      .element(screen.getByText("No events.", { exact: true }))
+      .toBeVisible();
+    const reads = keyReads(spy, ALL_IDENTITY_EVENTS).length;
+    response.resolve(adminRevokedResponse(PRODUCTION));
+
+    await expect
+      .poll(() => keyReads(spy, ALL_IDENTITY_EVENTS))
+      .toHaveLength(reads + 1);
   });
 });
 
