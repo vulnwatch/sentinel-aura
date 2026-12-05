@@ -341,6 +341,68 @@ export function apiKeyExpiryError(failure: RequestFailure): string | undefined {
     : undefined;
 }
 
+// The messages of Edit profile and Edit roles of the page of a user
+// (docs/screens/user.md, States): an email that another user has, 409
+// USER_ALREADY_EXISTS, at the email; an external user, whose identity
+// provider manages their profile, 409 USER_EXTERNAL_FIELD_READONLY, at the
+// top of the form (Sentinel docs/features/identity/user-management.md,
+// Update User (Admin)); and the removal of the signed-in administrator's own
+// last Admin role, 409 USER_SELF_ROLE_REMOVAL, at the top of the form (same
+// document, Set User Roles; Sentinel docs/features/identity/rbac.md,
+// Business Rule 1).
+const MESSAGE_USER_EMAIL_TAKEN = "Another user has this email.";
+const MESSAGE_USER_EXTERNAL =
+  "This user is external: their identity provider manages their email, full name, and bot marker.";
+const MESSAGE_USER_SELF_ROLE_REMOVAL =
+  "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it.";
+
+// The error of the email field of Edit profile that a failure states, or
+// undefined for a failure of another field or of the form.
+export function userEmailError(failure: RequestFailure): string | undefined {
+  return failure instanceof ApiError &&
+    failure.status === 409 &&
+    failure.code === "USER_ALREADY_EXISTS"
+    ? MESSAGE_USER_EMAIL_TAKEN
+    : undefined;
+}
+
+// The presentation of a failure of Edit profile: an external user says so,
+// as an error, since Sentinel changed nothing; an email that another user
+// has, as its field says it, for a failure that ends after the user left the
+// page; and every other failure gets the presentation of a change.
+export function presentEditProfileFailure(
+  failure: RequestFailure,
+): ChangeFailurePresentation | undefined {
+  if (
+    failure instanceof ApiError &&
+    failure.status === 409 &&
+    failure.code === "USER_EXTERNAL_FIELD_READONLY"
+  ) {
+    return refused(MESSAGE_USER_EXTERNAL);
+  }
+  const email = userEmailError(failure);
+  return email === undefined ? presentChangeFailure(failure) : refused(email);
+}
+
+// The presentation of a failure of Edit roles: the removal of the signed-in
+// administrator's own last Admin role says so, as an error, since Sentinel
+// changed nothing; every other failure gets the presentation of a change.
+export function presentEditRolesFailure(
+  failure: RequestFailure,
+): ChangeFailurePresentation | undefined {
+  return failure instanceof ApiError &&
+    failure.status === 409 &&
+    failure.code === "USER_SELF_ROLE_REMOVAL"
+    ? refused(MESSAGE_USER_SELF_ROLE_REMOVAL)
+    : presentChangeFailure(failure);
+}
+
+// A failure after which Sentinel changed nothing, with its message, as an
+// error without a reference.
+function refused(message: string): ChangeFailurePresentation {
+  return { message, reference: undefined, unconfirmed: false };
+}
+
 // The error of the vector field of Add SUSE assessment or Edit that a failure
 // states, or undefined for a failure of the form: 422 CVSS_INVALID_VECTOR, a
 // vector that passes the shape of the request but is not a complete CVSS

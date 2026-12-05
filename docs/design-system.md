@@ -494,6 +494,7 @@ that the code imports ship.
 | A link to another site | `external-link` |
 | The kinds of event of the timeline of a Ticket: Status, Assignment, Packages, CVE and CVSS, Priority, Confidentiality, References, Title and description | `circle-dot`, `user-check`, `package`, `gauge`, `flag`, `eye-off`, `link`, `letter-text` |
 | The kinds of event of the identity audit log of a user: Account, Roles, Profile, API keys | `circle-user-round`, `shield-user`, `id-card`, `key-round` |
+| Edit the profile and edit the roles of a user, as the kinds Profile and Roles of the identity audit log do | `id-card`, `shield-user` |
 
 A need that the table does not list takes the Lucide icon that names it best,
 and the change adds its row.
@@ -1777,6 +1778,12 @@ rather than on a record, such as their actions on Tickets on their own page
   assistive technologies read the label as its name and its meaning as its
   description. Read-only, as while the change that sends it is in progress,
   it keeps its look and the focus.
+- A group of checkboxes chooses several values among a few whose meanings
+  the user reads before choosing, such as the roles of a user: its label
+  above it, as a field's, then its options 12 px apart, each a checkbox that
+  stands alone (above), with its label and its meaning. Assistive
+  technologies read the group by its label, and each option as a checkbox
+  that stands alone.
 - A text field whose value another record can give instead, such as the
   title of a Ticket, which can be that of its CVE (Ticket Title), is
   followed, 4 px below its description, by a checkbox that stands alone

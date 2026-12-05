@@ -18,6 +18,7 @@ import { userActivityRoute } from "./routes/user-activity";
 import { userApiKeysRoute } from "./routes/user-api-keys";
 import { userHomeRoute } from "./routes/user-home";
 import { userIdentityAuditLogRoute } from "./routes/user-identity-audit-log";
+import { userProfileRoute } from "./routes/user-profile";
 import { parseSearch, stringifySearch } from "./search-params";
 
 const routeTree = rootRoute.addChildren([
@@ -34,6 +35,7 @@ const routeTree = rootRoute.addChildren([
   userRoute.addChildren([
     userHomeRoute,
     userActivityRoute,
+    userProfileRoute,
     userApiKeysRoute,
     userIdentityAuditLogRoute,
   ]),
