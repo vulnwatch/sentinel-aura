@@ -19,10 +19,12 @@ signed-in user's own page is their account, to which the account menu leads
 Screens). On their own page, a user reviews their own actions on Tickets in
 Activity, its first tab, by day, so that they find what they did, such as
 yesterday, on a Ticket that they no longer remember, also once the Ticket is
-resolved; and manages their API keys, with which their scripts and the
-operators of a bot account use Sentinel's API; an administrator reviews and
-revokes the API keys of every user on their pages (`docs/screen-map.md`, Users
-and Frequent Tasks).
+resolved; manages their API keys, with which their scripts and the
+operators of a bot account use Sentinel's API; and reviews the identity
+events of their account, such as a change of their roles, and who made each,
+so that they know whom to ask. An administrator reviews and revokes the API
+keys of every user, and reviews the identity events of every user, on their
+pages (`docs/screen-map.md`, Users and Frequent Tasks).
 
 ## Access
 
@@ -49,20 +51,27 @@ Screens) states:
   except at its own path, where the tab shows as the selected tab, so that
   the row of tabs shows where the user is, and its panel shows the API's
   refusal (States).
-- Profile and Identity audit log, and the administration of a user, are not
-  built yet: their tabs do not show, and a user who holds `manage_users`
-  sees the page of another user as the table below states.
+- **Identity audit log** shows on the signed-in user's own page, who lists
+  the identity events of their account, and on every page to a user who
+  holds `manage_users`, who lists those of that user, which Sentinel returns
+  as the same events (Sentinel `docs/features/identity/identity-audit-log.md`,
+  List Identity Audit Events; List My Identity Audit Events). Elsewhere it is
+  hidden, except at its own path, as API keys is.
+- Profile and the administration of a user are not built yet: the tab
+  Profile does not show, and a user who holds `manage_users` sees the page
+  of another user as the table below states.
 
 | Signed-in user | Their own page | The page of another user |
 |---|---|---|
-| Every user | Activity; API keys: listed, created, and revoked | The heading alone; the path of API keys shows the refusal |
-| With `manage_users` | Activity; API keys: listed, created, and revoked | API keys: listed and revoked |
+| Every user | Activity; API keys: listed, created, and revoked; Identity audit log | The heading alone; the paths of API keys and Identity audit log show the refusal |
+| With `manage_users` | Activity; API keys: listed, created, and revoked; Identity audit log | API keys: listed and revoked; Identity audit log |
 
 ## Navigation
 
 - Path: `/users/{username}` (`docs/screen-map.md`, Areas and Screens).
-  Activity is at `/users/{username}/activity`, and API keys at
-  `/users/{username}/api-keys`.
+  Activity is at `/users/{username}/activity`, API keys at
+  `/users/{username}/api-keys`, and Identity audit log at
+  `/users/{username}/identity-audit-log`.
 - The page reads the user of the address with the address in lower case,
   when it is a username in Sentinel's format, 1 to 64 characters, starting
   with a letter, of letters, digits, dots, hyphens, and underscores (Sentinel
@@ -138,9 +147,24 @@ Screens) states:
   `sort=created`, or `order=desc`, is left out, in place of the URL in the
   browser history, before the tab reads anything (`docs/behaviors.md`,
   Invalid Search Parameters).
-- The paths of Profile and Identity audit log, `/users/{username}/profile`
-  and `/users/{username}/identity-audit-log`, show Not found, as a screen
-  that is not built yet does.
+- Identity audit log accepts these search parameters, each value as text and
+  `kind` once for each of its values, such as `kind=roles&kind=api-keys`:
+
+  | Parameter | Values | Without it |
+  |---|---|---|
+  | `kind` | One or more of `account`, `roles`, `profile`, `api-keys`, the kinds of its events (Identity audit log) | Every kind |
+  | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to the last day that a date takes (`docs/behaviors.md`, Dates and Times, Input); `from` not after `to` | No bound |
+  | `page` | A whole number from 1 to 2147483647 (Sentinel `docs/api-spec.md`, Pagination) | The first page |
+
+  The tab removes every other parameter and value, a parameter other than
+  `kind` that the URL gives more than once, and a range whose start follows
+  its end, keeps the kinds that it knows once each in the order of the table
+  above, and removes `page=1`, all in place of the URL in the browser
+  history, before it reads anything (`docs/behaviors.md`, Invalid Search
+  Parameters). A change of the filters and a page are each an entry of the
+  browser history (`docs/design-system.md`, Lists).
+- The path of Profile, `/users/{username}/profile`, shows Not found, as a
+  screen that is not built yet does.
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
   current username (`docs/screen-map.md`, Sidebar). A user whom a screen
@@ -166,7 +190,7 @@ the row shows the heading "User" alone, without the avatar or its place,
 and keeps its height, so that the tabs do not move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Activity and API keys, where each shows (Access). Which tabs show is
+row: Activity, API keys, and Identity audit log, where each shows (Access). Which tabs show is
 known before the user arrives, from the address, which names the signed-in
 user by their username or id, or another user, and from the capabilities of
 the signed-in user, so that the tabs show at once (`docs/behaviors.md`,
@@ -285,6 +309,83 @@ or the sorting announces what the table shows, such as "3 API keys" or
 "21–25 of 25 API keys" (`docs/behaviors.md`, Accessibility, Focus after a
 navigation).
 
+### Identity audit log
+
+The identity events of the user's account, newest first, 50 a page, from
+List My Identity Audit Events, `GET /api/v1/users/me/audit-log`, on the
+signed-in user's own page, and from List Identity Audit Events,
+`GET /api/v1/admin/identity/audit-log`, with the user's `id` as
+`target_user`, which does not change as a username can, on the page of
+another user (Sentinel `docs/features/identity/identity-audit-log.md`, List
+My Identity Audit Events; List Identity Audit Events). Both send the event
+types of the kinds, the period, and the page of the URL (Navigation).
+Sentinel offers no search of these events, nor, for one user, a filter of
+the actor.
+
+- **The toolbar**, above the timeline (`docs/design-system.md`, Timelines;
+  Lists): a line in `text-14`, `fg-muted`, "The changes to your account and
+  who made them. Sign-ins aren't recorded." on the user's own page, and "The
+  changes to this user's account and who made them. Sign-ins aren't
+  recorded." on the page of another user, since Sentinel records no session
+  as an identity event (Sentinel `docs/features/identity/identity-audit-log.md`,
+  Service Contract); then Filters and Clear filters. Filters holds, in this
+  order:
+  - **Kind**, a group of checkboxes, each with the icon of its kind
+    (`docs/design-system.md`, Icons by Need), that sends the event types of
+    each kind chosen as `event_type`:
+
+    | Kind | Event types |
+    |---|---|
+    | Account | `user_created`, `user_deactivated`, `user_reactivated`, `password_reset` |
+    | Roles | `role_added`, `role_removed` |
+    | Profile | `username_changed`, `email_changed`, `full_name_changed`, `bot_changed`, `manager_changed` |
+    | API keys | `api_key_created`, `api_key_revoked` |
+
+  - **Period**, the date fields From and To, as in Activity: the days from 1
+    Jan 1970 to today, empty without a bound.
+- **The events**, as a timeline (`docs/design-system.md`, Timelines),
+  grouped by day, each day a level-two heading, such as "Friday, 4 Dec
+  2026". Each event shows its time, the icon of its kind, or
+  `circle-question-mark` for an event type that the pinned contract does not
+  list, and its sentence, which starts with its actor, a link to their page
+  with the preview of the user, or System without one, such as for an event
+  of the CLI (`docs/behaviors.md`, Representation of a User; Sentinel
+  `docs/features/identity/identity-audit-log.md`, Actor Contract). A
+  username that the event records, of the user or of their manager, shows
+  as `@` and that username, at weight 500, and neither links nor shows a
+  preview, as in the Audit log of a Ticket (`docs/screens/ticket.md`, Audit
+  log), and a role by its name (`docs/behaviors.md`, Representation of a
+  User, Roles). The sentence of each type, after the actor:
+
+  | Event type | Sentence after the actor |
+  |---|---|
+  | `user_created` | "created the account @asmith" |
+  | `user_deactivated` | "deactivated the account", followed by the reason of `detail` as a comment, such as " · deactivated by admin via API" |
+  | `user_reactivated` | "reactivated the account" |
+  | `password_reset` | "reset the password" |
+  | `role_added`, `role_removed` | "added the role Vulnerability analyst", "removed the role Admin"; for a role of an external group, followed by "through the external group SecurityTeam", from `mapping` |
+  | `username_changed` | "changed the username from @asmith to @alice.smith" |
+  | `email_changed` | "changed the email from alice.smith@example.com to alice@example.com" |
+  | `full_name_changed` | "changed the full name from “Alice Smith” to “Alice Smith-Jones”"; "set the full name to “…”" without an earlier one; "removed the full name “…”" without a new one |
+  | `bot_changed` | "marked the account as a bot account", "marked the account as not a bot account" |
+  | `manager_changed` | "set the manager to @jdoe"; "changed the manager from @jdoe to @bwilson"; "removed the manager @jdoe" |
+  | `api_key_created` | "created the API key ci.production" |
+  | `api_key_revoked` | "revoked the API key ci.production"; for a revocation as the user was deactivated, followed by ", as the account was deactivated" (Sentinel `docs/features/identity/identity-audit-log.md`, detail JSONB Schema Contract) |
+
+  The sentence of every other event of an external sync, without the group
+  of a role, ends with ", in an external sync", from the `source` of
+  `detail`. An event whose fields lack what its sentence needs says what its
+  fields hold, such as "added a role". An event type that the pinned
+  contract does not list shows its actor followed by its type as received,
+  with its time and none of its values (`docs/behaviors.md`, Unknown
+  Values). Sentinel never returns the events of the role mappings, which
+  affect no single user, for a user (same Sentinel section, List My Identity
+  Audit Events), so the kinds do not offer them, and one would show as an
+  event type that the pinned contract does not list.
+- **Pagination**, below the timeline, when the events have more than one
+  page, with the behavior of the pagination of the Audit log of a Ticket
+  (`docs/screens/ticket.md`, Audit log).
+
 ## Actions
 
 - **Create API key**, on the signed-in user's own page: Create API Key,
@@ -399,6 +500,18 @@ keys again when a read of the signed-in user changes `manage_users`, so that
 the new read replaces the refusal or the keys (`docs/behaviors.md`,
 Loading).
 
+The read of the events of Identity audit log has the loading, the
+announcements, the failures, and the focus of the read of the events of
+Activity, and the empty states "No events.", "No events match the filters.",
+with Clear filters, and "There are no events on this page.", with "Go to the
+first page" (`docs/behaviors.md`, Empty States). On the page of another
+user, a user without `manage_users` sees the refusal of List Identity Audit
+Events in place of the events, "You don't have permission to do this.", and
+the tab reads the events again when a read of the signed-in user changes
+`manage_users`, as API keys does. The tab handles no error code
+specifically (Sentinel `docs/features/identity/identity-audit-log.md`, List
+My Identity Audit Events; List Identity Audit Events).
+
 Create API key handles these codes at its fields, which take the focus
 (`docs/behaviors.md`, Where Errors Appear; Accessibility, Announcements):
 
@@ -435,8 +548,12 @@ Presentation by Status).
   API Keys; Revoke API Key
 - Sentinel `docs/features/tickets/ticket-audit-log.md` — List My Ticket
   Events
+- Sentinel `docs/features/identity/identity-audit-log.md` — Actor Contract;
+  IdentityAuditEventType Enum; detail JSONB Schema Contract; List Identity
+  Audit Events; List My Identity Audit Events; Service Contract
+- Sentinel `docs/features/identity/rbac.md` — Actor Identities
 - Sentinel `docs/api-spec.md` — User Identifier Resolution; User References
   in Responses; Pagination; Nullable Sort Field Ordering; Query Parameter
-  Length Limit; Inadmissible Characters in Request Input; Date Range
-  Interpretation
+  Length Limit; Inadmissible Characters in Request Input; Enum Filter
+  Validation; Date Range Interpretation
 - Sentinel `docs/conventions.md` — Username Format

@@ -43,7 +43,7 @@ import {
 } from "../components/filters";
 import { IconButton } from "../components/icon-button";
 import { Pagination } from "../components/pagination";
-import { dataShown, type Read } from "../components/read-view";
+import { dataShown, useShownSearch, type Read } from "../components/read-view";
 import {
   ResultAnnouncement,
   useChangedSinceOpened,
@@ -345,19 +345,6 @@ function resultText(list: KeysPage, search: ApiKeysSearch): string {
   const first = (meta.page - 1) * meta.per_page + 1;
   const last = first + data.length - 1;
   return `${COUNT.format(first)}–${COUNT.format(last)} of ${COUNT.format(meta.total)} API keys`;
-}
-
-// The search parameters of the data that the table shows, which stays while
-// other data loads, and which its empty state and its pagination keep.
-function useShownSearch(
-  read: { dataUpdatedAt: number; isPlaceholderData: boolean },
-  search: ApiKeysSearch,
-): ApiKeysSearch {
-  const [shown, setShown] = useState({ at: 0, search });
-  if (!read.isPlaceholderData && read.dataUpdatedAt !== shown.at) {
-    setShown({ at: read.dataUpdatedAt, search });
-  }
-  return shown.search;
 }
 
 // A key that Revoke revokes, with its place in the table, which the focus

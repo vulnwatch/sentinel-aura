@@ -493,6 +493,7 @@ that the code imports ship.
 | Copy | `copy` |
 | A link to another site | `external-link` |
 | The kinds of event of the timeline of a Ticket: Status, Assignment, Packages, CVE and CVSS, Priority, Confidentiality, References, Title and description | `circle-dot`, `user-check`, `package`, `gauge`, `flag`, `eye-off`, `link`, `letter-text` |
+| The kinds of event of the identity audit log of a user: Account, Roles, Profile, API keys | `circle-user-round`, `shield-user`, `id-card`, `key-round` |
 
 A need that the table does not list takes the Lucide icon that names it best,
 and the change adds its row.
