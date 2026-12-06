@@ -176,7 +176,8 @@ describe("Unlock", () => {
   });
 
   // Unlock handles no code specifically: Unlock User lists 404
-  // USER_NOT_FOUND alone (Sentinel docs/features/identity/user-management.md,
+  // USER_NOT_FOUND and 503 REDIS_UNAVAILABLE, after which the account may or
+  // may not be unlocked (Sentinel docs/features/identity/user-management.md,
   // Unlock User), and every failure has the presentation of its status.
   test.each<
     [
@@ -223,8 +224,8 @@ describe("Unlock", () => {
       true,
     ],
     [
-      "a 503, as a warning with its reference",
-      () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+      "503 REDIS_UNAVAILABLE, by its status, as a warning with its reference",
+      () => errorResponse(503, "REDIS_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       "warning",
       true,
@@ -284,7 +285,7 @@ describe("Unlock", () => {
     stub.unlock = () => {
       if (!failed) {
         failed = true;
-        return errorResponse(503, "SERVICE_UNAVAILABLE");
+        return errorResponse(503, "REDIS_UNAVAILABLE");
       }
       return response.promise;
     };
@@ -323,8 +324,8 @@ describe("Unlock", () => {
       "danger",
     ],
     [
-      "a 503, as a warning",
-      () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+      "503 REDIS_UNAVAILABLE, as a warning",
+      () => errorResponse(503, "REDIS_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       "warning",
     ],

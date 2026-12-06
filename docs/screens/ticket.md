@@ -115,7 +115,7 @@ Access Grants).
   | Parameter | Values | Without it |
   |---|---|---|
   | `search` | The search term, at most 500 characters, without surrounding whitespace and without U+0000 (Sentinel `docs/api-spec.md`, Query Parameter Length Limit; Inadmissible Characters in Request Input) | No search |
-  | `actor` | `system`, or the `id` of a user, a UUID in lower case, never the username, which can change and can be `system` (Sentinel `docs/features/tickets/ticket-audit-log.md`, List Ticket Events; Sentinel `docs/api-spec.md`, User Identifier Resolution) | Any actor |
+  | `actor` | `system`, or the `id` of a user, a UUID in lower case, never the username, which can change (Sentinel `docs/features/tickets/ticket-audit-log.md`, List Ticket Events; Sentinel `docs/api-spec.md`, User Identifier Resolution) | Any actor |
   | `kind` | One or more of `status`, `assignment`, `packages`, `cve`, `priority`, `confidentiality`, `references`, `text` (Audit log) | Every kind |
   | `from`, `to` | A date, such as `2026-11-08`, from 1 Jan 1970 to the last day that a date takes (`docs/behaviors.md`, Dates and Times, Input); `from` not after `to` | No bound |
   | `page` | A whole number from 1 to 2147483647 (Sentinel `docs/api-spec.md`, Pagination) | The first page |
