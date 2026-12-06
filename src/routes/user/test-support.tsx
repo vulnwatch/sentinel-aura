@@ -208,7 +208,8 @@ export function profileResponse(profile: UserData): Response {
 
 // The impact of a deactivation, as Get Deactivation Impact returns it: of an
 // active user who is not the last active administrator, with 2 sessions, 3
-// API keys, and 5 active Tickets, with the fields that a test sets.
+// API keys, and 5 Tickets in New, Analysis, and Analyzed, with the fields
+// that a test sets.
 export function impactOf(
   fields: Partial<DeactivationImpactData> = {},
 ): DeactivationImpactData {
@@ -571,7 +572,14 @@ export function resetPasswordDialog(screen: Screen, name = "Ana Garcia") {
   });
 }
 
-// The confirmation of Deactivate…, named by the user.
+// The confirmations of Unlock… and of Deactivate…, named by the user.
+export function unlockConfirmation(screen: Screen, name = "Ana Garcia") {
+  return screen.getByRole("dialog", {
+    name: `Unlock ${name}?`,
+    exact: true,
+  });
+}
+
 export function deactivateConfirmation(screen: Screen, name = "Ana Garcia") {
   return screen.getByRole("dialog", {
     name: `Deactivate ${name}?`,
@@ -649,6 +657,16 @@ export async function openResetPassword(
   const dialog = resetPasswordDialog(screen, titled);
   await expect.element(newPasswordField(dialog)).toHaveFocus();
   return dialog;
+}
+
+// Opens Unlock… from Actions and waits until Cancel of its confirmation has
+// the focus.
+export async function openUnlock(screen: Screen, name = "Ana Garcia") {
+  const menu = await openActions(screen, name);
+  await itemOf(menu, "Unlock…").click();
+  const confirmation = unlockConfirmation(screen, name);
+  await expect.element(buttonOf(confirmation, "Cancel")).toHaveFocus();
+  return confirmation;
 }
 
 // Opens Deactivate… from Actions and waits until its confirmation shows.

@@ -215,7 +215,7 @@ interface FirstFieldFocusProps {
 }
 
 // Content of a dialog whose first field, or first button, that is not
-// disabled takes the focus as the dialog opens (docs/behaviors.md,
+// disabled, nor a hidden input, takes the focus as the dialog opens (docs/behaviors.md,
 // Accessibility, Dialogs), such as the field of a form, the checkbox that
 // disables the field before it, or Cancel in a confirmation; a group of
 // radio buttons takes it on its chosen option, or on its first option
@@ -225,7 +225,7 @@ export function FirstFieldFocus({ children }: FirstFieldFocusProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>(
-      'input:not(:disabled), button:not(:disabled), [role="spinbutton"]:not([aria-disabled="true"])',
+      'input:not(:disabled):not([hidden]), button:not(:disabled), [role="spinbutton"]:not([aria-disabled="true"])',
     );
     if (first instanceof HTMLInputElement && first.type === "radio") {
       chosenOrFirstRadio(first.closest('[role="radiogroup"]'))?.focus();

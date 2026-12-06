@@ -539,7 +539,7 @@ describe("the field of a new password", () => {
     expect(iconOf(toggle)).toBe(eye);
   });
 
-  test("says Show password in the tooltip of its show button, and Hide password while the characters show", async () => {
+  test("shows the name of its show button in its tooltip, the same while the characters show", async () => {
     const screen = await render(
       <>
         <Button>Before</Button>
@@ -552,18 +552,48 @@ describe("the field of a new password", () => {
     await userEvent.keyboard("{Tab}{Tab}");
 
     await expect.element(showButton(screen)).toHaveFocus();
-    await expect
-      .element(screen.getByRole("tooltip", { name: "Show password" }))
-      .toBeVisible();
+    const tooltip = screen.getByRole("tooltip");
+    await expect.element(tooltip).toBeVisible();
+    expect(tooltip.element().textContent).toBe("Show new password");
     await userEvent.keyboard(" ");
     await expect
       .element(showButton(screen))
       .toHaveAttribute("aria-pressed", "true");
-    await userEvent.keyboard("{Shift>}{Tab}{/Shift}{Tab}");
+    // Away and back, so that the tooltip shows again.
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await expect.element(passwordControl(screen)).toHaveFocus();
+    await expect.element(tooltip).not.toBeInTheDocument();
+    await userEvent.keyboard("{Tab}");
     await expect.element(showButton(screen)).toHaveFocus();
+    await expect.element(tooltip).toBeVisible();
+    expect(tooltip.element().textContent).toBe("Show new password");
+  });
+
+  test("shows in the tooltip of its show button what the field holds, as its name says", async () => {
+    const screen = await render(
+      <>
+        <Button>Before</Button>
+        <PasswordField
+          label="Confirm new password"
+          holds="confirmed password"
+        />
+      </>,
+    );
+    await screen.getByRole("button", { name: "Before" }).click();
+
+    await userEvent.keyboard("{Tab}{Tab}");
+
     await expect
-      .element(screen.getByRole("tooltip", { name: "Hide password" }))
-      .toBeVisible();
+      .element(
+        screen.getByRole("button", {
+          name: "Show confirmed password",
+          exact: true,
+        }),
+      )
+      .toHaveFocus();
+    const tooltip = screen.getByRole("tooltip");
+    await expect.element(tooltip).toBeVisible();
+    expect(tooltip.element().textContent).toBe("Show confirmed password");
   });
 
   test("is 40 px high, and ends with its show button, 24 px square with its icon at 16 px in fg-muted, inside its control, where the text never runs, also with an error", async () => {

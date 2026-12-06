@@ -757,3 +757,34 @@ test.each([
     await expect.element(control).toHaveFocus();
   },
 );
+
+test("gives the focus as it opens to the first field after a hidden input, such as the username of the account of a new password", async () => {
+  const screen = await render(
+    <ModalDialog
+      isOpen
+      onClose={() => undefined}
+      width="form"
+      title="Fictional password"
+      buttons={<Button>Cancel</Button>}
+    >
+      <FirstFieldFocus>
+        <Form>
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value="fictional.user"
+            readOnly
+            hidden
+          />
+          <TextField label="Title" />
+        </Form>
+      </FirstFieldFocus>
+    </ModalDialog>,
+  );
+
+  const dialog = screen.getByRole("dialog", { name: "Fictional password" });
+  await expect
+    .element(dialog.getByRole("textbox", { name: "Title" }))
+    .toHaveFocus();
+});

@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { userEvent, type Locator } from "vitest/browser";
 import "../../styles.css";
-import { announcements } from "../../test-announcements";
+import {
+  announcementNode,
+  announcements,
+  timesAnnounced,
+} from "../../test-announcements";
 import { errorResponse, jsonResponse } from "../../test-api";
 import {
   areaMessage,
@@ -19,7 +23,12 @@ import {
   nextFrames,
   readText,
 } from "../user-api-keys/test-support";
-import { DEACTIVATED, impactItems } from "./deactivate";
+import {
+  DEACTIVATED,
+  impactItems,
+  impactSentences,
+  NOTHING_AFFECTED,
+} from "./deactivate";
 import {
   actionsButton,
   ANA,
@@ -60,13 +69,22 @@ import {
 prepareEachTest();
 
 const DEACTIVATED_TEXT = "Account deactivated.";
-const CANNOT_SIGN_IN =
-  "Ana Garcia can no longer sign in, and their API keys stop working.";
+const CANNOT_SIGN_IN = "Ana Garcia can no longer sign in.";
 const AT_ONCE = "At once, Sentinel:";
 const NOTHING_TO_DO =
-  "Sentinel finds no session to end, API key to revoke, or active Ticket to unassign.";
+  "Sentinel finds no session to end, API key to revoke, or Ticket in New, Analysis, or Analyzed to unassign.";
 const RESTORES_NONE = "Reactivating Ana Garcia restores none of this.";
 const ALREADY_INACTIVE = "Ana Garcia is already inactive.";
+// What Sentinel does at once by the impact of impactOf, as the list says it.
+const IMPACT_ITEMS = [
+  "ends 2 sessions",
+  "revokes 3 API keys",
+  "unassigns Ana Garcia from 5 Tickets in New, Analysis, and Analyzed",
+];
+// The impact of impactOf as the confirmation announces it, and that of an
+// impact whose counts are all zero.
+const SPOKEN_IMPACT = `${CANNOT_SIGN_IN} At once, Sentinel ends 2 sessions, revokes 3 API keys, unassigns Ana Garcia from 5 Tickets in New, Analysis, and Analyzed. ${RESTORES_NONE}`;
+const SPOKEN_NOTHING = `${CANNOT_SIGN_IN} ${NOTHING_TO_DO}`;
 const MESSAGE_EXTERNAL_STATUS =
   "This user is external: their identity provider decides whether they're active.";
 const MESSAGE_SELF_DEACTIVATION =
@@ -156,13 +174,9 @@ describe("the impact", () => {
       .element(confirmation.getByText(CANNOT_SIGN_IN, { exact: true }))
       .toBeVisible();
     expect(readText(confirmation.element())).toBe(
-      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${AT_ONCE} ends 2 sessions revokes 3 API keys unassigns Ana Garcia from 5 active Tickets ${RESTORES_NONE} Cancel Deactivate`,
+      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${AT_ONCE} ${IMPACT_ITEMS.join(" ")} ${RESTORES_NONE} Cancel Deactivate`,
     );
-    expect(itemsIn(confirmation)).toEqual([
-      "ends 2 sessions",
-      "revokes 3 API keys",
-      "unassigns Ana Garcia from 5 active Tickets",
-    ]);
+    expect(itemsIn(confirmation)).toEqual(IMPACT_ITEMS);
     expect(confirmation.getByRole("progressbar").elements()).toHaveLength(0);
     const action = buttonOf(confirmation, "Deactivate");
     await expect.element(action).toBeEnabled();
@@ -172,7 +186,7 @@ describe("the impact", () => {
     expect(changesOf(spy)).toEqual([]);
   });
 
-  test("says, when every count is zero, that Sentinel finds nothing to end, revoke, or unassign, without a list", async () => {
+  test("says, when every count is zero, that Sentinel finds nothing to end, revoke, or unassign, without a list and without saying that reactivating restores none of it", async () => {
     const { stub } = stubPage();
     stub.impact = () =>
       impactResponse(
@@ -183,13 +197,13 @@ describe("the impact", () => {
     const confirmation = await openWithImpact(screen);
 
     expect(readText(confirmation.element())).toBe(
-      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${NOTHING_TO_DO} ${RESTORES_NONE} Cancel Deactivate`,
+      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${NOTHING_TO_DO} Cancel Deactivate`,
     );
     expect(confirmation.getByRole("list").elements()).toHaveLength(0);
     await expect.element(buttonOf(confirmation, "Deactivate")).toBeEnabled();
   });
 
-  test("lists only the counts above zero, in the singular for one", async () => {
+  test("lists only the counts above zero, in the singular for one, and says that reactivating restores none of them", async () => {
     const { stub } = stubPage();
     stub.impact = () =>
       impactResponse(
@@ -200,6 +214,9 @@ describe("the impact", () => {
     const confirmation = await openWithImpact(screen);
 
     expect(itemsIn(confirmation)).toEqual(["revokes 1 API key"]);
+    expect(readText(confirmation.element())).toBe(
+      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${AT_ONCE} revokes 1 API key ${RESTORES_NONE} Cancel Deactivate`,
+    );
     expect(confirmation.getByText(NOTHING_TO_DO).query()).toBeNull();
   });
 
@@ -212,12 +229,65 @@ describe("the impact", () => {
     const confirmation = await openWithImpact(screen);
 
     expect(readText(confirmation.element())).toBe(
-      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${AT_ONCE} ends 2 sessions revokes 3 API keys unassigns Ana Garcia from 5 active Tickets ${RESTORES_NONE} Cancel Deactivate`,
+      `Deactivate Ana Garcia? ${CANNOT_SIGN_IN} ${AT_ONCE} ${IMPACT_ITEMS.join(" ")} ${RESTORES_NONE} Cancel Deactivate`,
     );
+    await expect.poll(() => announcements()).toContain(SPOKEN_IMPACT);
     await expect.element(buttonOf(confirmation, "Deactivate")).toBeEnabled();
   });
 
-  test("says that a user whom another administrator deactivated meanwhile is already inactive, keeps Deactivate disabled, and reads the user again, after which Actions offers Reactivate", async () => {
+  test.each<[string, Parameters<typeof impactOf>[0], string]>([
+    [
+      "what Sentinel does at once and that reactivating restores none of it",
+      {},
+      SPOKEN_IMPACT,
+    ],
+    [
+      "that Sentinel finds nothing to end, revoke, or unassign, when every count is zero",
+      { sessions_count: 0, api_keys_count: 0, tickets_count: 0 },
+      SPOKEN_NOTHING,
+    ],
+  ])(
+    "is announced as it arrives, while Cancel keeps the focus: %s",
+    async (_, fields, spoken) => {
+      const impact = later();
+      const { stub } = stubPage();
+      stub.impact = () => impact.promise;
+      const { screen } = await renderPage();
+      const confirmation = await openDeactivate(screen);
+      await expect
+        .element(confirmation.getByRole("progressbar", { name: "Loading" }))
+        .toBeVisible();
+      expect(announcementNode(spoken)).toBeNull();
+
+      impact.resolve(impactResponse(impactOf(fields)));
+
+      await expect.poll(() => announcements()).toContain(spoken);
+      expect(timesAnnounced(spoken)).toBe(1);
+      await expect.element(buttonOf(confirmation, "Cancel")).toHaveFocus();
+    },
+  );
+
+  test("is announced once, and not again while the confirmation stays open, also when the page reads the user again", async () => {
+    const { spy } = stubPage();
+    const { screen } = await renderPage();
+    const confirmation = await openWithImpact(screen);
+    await expect.poll(() => announcements()).toContain(SPOKEN_IMPACT);
+    const announced = announcementNode(SPOKEN_IMPACT);
+    const reads = readsOf(spy, userPath(ANA.username));
+
+    await returnToForeground();
+
+    await expect
+      .poll(() => readsOf(spy, userPath(ANA.username)))
+      .toBe(reads + 1);
+    await readsEnded();
+    await nextFrames();
+    expect(announcementNode(SPOKEN_IMPACT)).toBe(announced);
+    expect(timesAnnounced(SPOKEN_IMPACT)).toBe(1);
+    await expect.element(confirmation).toBeVisible();
+  });
+
+  test("says, and announces, that a user whom another administrator deactivated meanwhile is already inactive, keeps Deactivate disabled, and reads the user again, after which Actions offers Reactivate", async () => {
     const { spy, stub } = stubPage();
     const { screen } = await renderPage();
     await readsEnded();
@@ -232,6 +302,8 @@ describe("the impact", () => {
     expect(readText(confirmation.element())).toBe(
       `Deactivate Ana Garcia? ${ALREADY_INACTIVE} Cancel Deactivate`,
     );
+    await expect.poll(() => announcements()).toContain(ALREADY_INACTIVE);
+    expect(timesAnnounced(ALREADY_INACTIVE)).toBe(1);
     await expect.element(buttonOf(confirmation, "Deactivate")).toBeDisabled();
     await expect
       .poll(() => readsOf(spy, userPath(ANA.username)))
@@ -691,18 +763,14 @@ describe("Deactivate", () => {
 
     const menu = await openActions(screen, "John Doe");
 
-    await expect.element(itemOf(menu, "Unlock")).toBeVisible();
+    await expect.element(itemOf(menu, "Unlock…")).toBeVisible();
     expect(itemOf(menu, "Deactivate…").query()).toBeNull();
   });
 });
 
 describe("impactItems", () => {
-  test("lists what Sentinel ends, revokes, and unassigns at once, each count in the plural for more than one, naming the user", () => {
-    expect(impactItems("Ana Garcia", impactOf())).toEqual([
-      "ends 2 sessions",
-      "revokes 3 API keys",
-      "unassigns Ana Garcia from 5 active Tickets",
-    ]);
+  test("lists what Sentinel ends, revokes, and unassigns at once, each count in the plural for more than one, naming the user and the Tickets in New, Analysis, and Analyzed", () => {
+    expect(impactItems("Ana Garcia", impactOf())).toEqual(IMPACT_ITEMS);
   });
 
   test("puts a count of one in the singular", () => {
@@ -714,14 +782,14 @@ describe("impactItems", () => {
     ).toEqual([
       "ends 1 session",
       "revokes 1 API key",
-      "unassigns agarcia from 1 active Ticket",
+      "unassigns agarcia from 1 Ticket in New, Analysis, and Analyzed",
     ]);
   });
 
   test("leaves out each count of zero, and lists nothing when all are", () => {
     expect(impactItems("Ana Garcia", impactOf({ api_keys_count: 0 }))).toEqual([
       "ends 2 sessions",
-      "unassigns Ana Garcia from 5 active Tickets",
+      "unassigns Ana Garcia from 5 Tickets in New, Analysis, and Analyzed",
     ]);
     expect(
       impactItems(
@@ -740,6 +808,56 @@ describe("impactItems", () => {
   test("groups the thousands of a count with commas", () => {
     expect(
       impactItems("Ana Garcia", impactOf({ tickets_count: 1250 })),
-    ).toContain("unassigns Ana Garcia from 1,250 active Tickets");
+    ).toContain(
+      "unassigns Ana Garcia from 1,250 Tickets in New, Analysis, and Analyzed",
+    );
+  });
+});
+
+describe("impactSentences", () => {
+  test("says that the user can no longer sign in, what Sentinel does at once, and that reactivating them restores none of it", () => {
+    expect(impactSentences("Ana Garcia", impactOf())).toEqual({
+      intro: CANNOT_SIGN_IN,
+      items: IMPACT_ITEMS,
+      closing: RESTORES_NONE,
+    });
+    expect(impactSentences("agarcia", impactOf({ sessions_count: 0 }))).toEqual(
+      {
+        intro: "agarcia can no longer sign in.",
+        items: [
+          "revokes 3 API keys",
+          "unassigns agarcia from 5 Tickets in New, Analysis, and Analyzed",
+        ],
+        closing: "Reactivating agarcia restores none of this.",
+      },
+    );
+  });
+
+  test("says, when every count is zero, that Sentinel finds nothing to end, revoke, or unassign, rather than that reactivating restores none of it", () => {
+    expect(
+      impactSentences(
+        "Ana Garcia",
+        impactOf({ sessions_count: 0, api_keys_count: 0, tickets_count: 0 }),
+      ),
+    ).toEqual({ intro: CANNOT_SIGN_IN, items: [], closing: NOTHING_TO_DO });
+    expect(NOTHING_AFFECTED).toBe(NOTHING_TO_DO);
+  });
+
+  test("says only that a user already inactive is, whatever the counts", () => {
+    for (const impact of [
+      impactOf({ already_inactive: true }),
+      impactOf({
+        already_inactive: true,
+        sessions_count: 0,
+        api_keys_count: 0,
+        tickets_count: 0,
+      }),
+    ]) {
+      expect(impactSentences("Ana Garcia", impact)).toEqual({
+        intro: ALREADY_INACTIVE,
+        items: [],
+        closing: undefined,
+      });
+    }
   });
 });

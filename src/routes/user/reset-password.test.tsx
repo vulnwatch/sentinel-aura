@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { userEvent, type Locator } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import "../../styles.css";
 import { MESSAGE_PASSWORD_LENGTH } from "../../api/errors";
+import type { UserData } from "../../api/generated/model";
 import { takeReturnUrl } from "../../session";
 import {
   errorResponse,
@@ -10,6 +11,7 @@ import {
   validationError,
 } from "../../test-api";
 import { bodyConstraints } from "../../test-contract";
+import { animationsIn } from "../ticket-overview/test-support";
 import {
   areaMessage,
   backgroundBehind,
@@ -32,6 +34,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RESET,
+  PASSWORD_RESET_INACTIVE,
   resetConfirmation,
 } from "./reset-password";
 import {
@@ -77,10 +80,14 @@ const DESCRIPTION =
   "16 to 128 characters. Sentinel doesn't send it to Ana Garcia: give it to them yourself.";
 const OWN_DESCRIPTION = "16 to 128 characters.";
 const CONSEQUENCE =
-  "The sessions of Ana Garcia end at once, and their current password stops working. Their API keys keep working.";
+  "The sessions of Ana Garcia end at once, and their current password stops working. Their API keys keep working. This can't be undone.";
+const INACTIVE_CONSEQUENCE =
+  "The current password of Ana Garcia stops working. Ana Garcia is inactive, so the new one works once they're reactivated. This can't be undone.";
 const OWN_CONSEQUENCE =
-  "Your sessions end at once, this one included: Sentinel then asks you to sign in again, with the new password. Your API keys keep working.";
+  "Your sessions end at once, this one included: Sentinel then asks you to sign in again, with the new password. Your API keys keep working. This can't be undone.";
 const RESET = "Password reset. The account's sessions have ended.";
+const RESET_INACTIVE =
+  "Password reset. It works once the account is reactivated.";
 const MESSAGE_NO_PASSWORD = "Enter a password.";
 const MESSAGE_LENGTH = "Use 16 to 128 characters.";
 const MESSAGE_NO_CONFIRMATION = "Enter the password again.";
@@ -123,6 +130,23 @@ function buttonsOf(dialog: Locator): string[] {
     .map((button) => button.getAttribute("aria-label") ?? readText(button));
 }
 
+// The username that the form holds for the browser, so that a password
+// manager keeps the new password under the account whose password it is. It
+// is hidden: no user and no assistive technology reaches it, so no role,
+// accessible name, or visible text finds it. The test finds it as a password
+// manager does, among the controls of the form of the password, by its name.
+function accountOf(dialog: Locator): HTMLInputElement {
+  const field = newPasswordField(dialog).element();
+  if (!(field instanceof HTMLInputElement) || field.form === null) {
+    throw new Error("New password is in no form");
+  }
+  const account = field.form.elements.namedItem("username");
+  if (!(account instanceof HTMLInputElement)) {
+    throw new Error("The form holds no single control named username");
+  }
+  return account;
+}
+
 // Types the password in New password, and the confirmation, by default the
 // same, in Confirm new password.
 async function typePasswords(
@@ -149,9 +173,13 @@ async function submitAndConfirm(
 }
 
 // Answers Get User of Ana Garcia, once Reset User Password has answered,
-// with the response that the test gives.
-function rereadAfterReset(reread: () => Response | Promise<Response>) {
-  const stubbed = stubPage();
+// with the response that the test gives, from the complete profiles, by
+// default those of John Doe and of Ana Garcia, active.
+function rereadAfterReset(
+  reread: () => Response | Promise<Response>,
+  profiles: UserData[] = [JOHN_PROFILE, ANA_PROFILE],
+) {
+  const stubbed = stubPage({ profiles });
   const { stub } = stubbed;
   const { person, resetPassword } = stub;
   let changed = false;
@@ -216,6 +244,38 @@ describe("the dialog", () => {
       .element(newPasswordField(dialog))
       .toHaveAccessibleDescription(DESCRIPTION);
   });
+
+  test.each<[string, string, string, string, string]>([
+    ["the user", OTHER_PROFILE, "Ana Garcia", "Ana Garcia", ANA.username],
+    [
+      "the signed-in user on their own page",
+      OWN_PROFILE,
+      "John Doe",
+      "your password",
+      JOHN_PROFILE.username,
+    ],
+  ])(
+    "holds, hidden, the username of %s, as a username for the browser, which takes no input and which assistive technologies do not reach",
+    async (_, path, name, titled, username) => {
+      stubPage();
+      const { screen } = await renderPage(path, name);
+
+      const dialog = await openResetPassword(screen, name, titled);
+
+      const account = page.elementLocator(accountOf(dialog));
+      await expect.element(account).toHaveAttribute("type", "text");
+      await expect.element(account).toHaveAttribute("autocomplete", "username");
+      await expect.element(account).toHaveValue(username);
+      await expect.element(account).toHaveAttribute("readonly");
+      await expect.element(account).not.toBeVisible();
+      // The fields that assistive technologies reach are those of the
+      // passwords alone.
+      expect(dialog.getByRole("textbox").elements()).toEqual([
+        newPasswordField(dialog).element(),
+        confirmedPasswordField(dialog).element(),
+      ]);
+    },
+  );
 
   test("shows the characters of each field as typed with its own show button", async () => {
     stubPage();
@@ -464,20 +524,32 @@ describe("checked", () => {
 });
 
 describe("resetConfirmation", () => {
-  test("names the user, and says that their sessions end and their current password stops working, but not their API keys", () => {
-    expect(resetConfirmation("Ana Garcia", false)).toEqual({
+  test("names an active user, and says that their sessions end and their current password stops working, but not their API keys, and that it can't be undone", () => {
+    expect(resetConfirmation("Ana Garcia", false, true)).toEqual({
       title: CONFIRMATION,
       consequence: CONSEQUENCE,
     });
-    expect(resetConfirmation("agarcia", false)).toEqual({
+    expect(resetConfirmation("agarcia", false, true)).toEqual({
       title: "Reset the password of agarcia?",
       consequence:
-        "The sessions of agarcia end at once, and their current password stops working. Their API keys keep working.",
+        "The sessions of agarcia end at once, and their current password stops working. Their API keys keep working. This can't be undone.",
     });
   });
 
-  test("says on the signed-in user's own page that this session ends too, and that Sentinel then asks to sign in again", () => {
-    expect(resetConfirmation("John Doe", true)).toEqual({
+  test("names an inactive user, and says that their current password stops working and that the new one works once they're reactivated, without sessions or API keys, and that it can't be undone", () => {
+    expect(resetConfirmation("Ana Garcia", false, false)).toEqual({
+      title: CONFIRMATION,
+      consequence: INACTIVE_CONSEQUENCE,
+    });
+    expect(resetConfirmation("agarcia", false, false)).toEqual({
+      title: "Reset the password of agarcia?",
+      consequence:
+        "The current password of agarcia stops working. agarcia is inactive, so the new one works once they're reactivated. This can't be undone.",
+    });
+  });
+
+  test("says on the signed-in user's own page that this session ends too, that Sentinel then asks to sign in again, and that it can't be undone", () => {
+    expect(resetConfirmation("John Doe", true, true)).toEqual({
       title: OWN_CONFIRMATION,
       consequence: OWN_CONSEQUENCE,
     });
@@ -517,6 +589,21 @@ describe("the confirmation", () => {
     await expect
       .element(confirmation.getByText(OWN_CONSEQUENCE, { exact: true }))
       .toBeVisible();
+  });
+
+  test("says of an inactive user that their current password stops working and that the new one works once they're reactivated", async () => {
+    stubPage({ profiles: [JOHN_PROFILE, INACTIVE_ANA_PROFILE] });
+    const { screen } = await renderPage();
+    const dialog = await openResetPassword(screen);
+    await typePasswords(dialog);
+
+    await buttonOf(dialog, "Reset password").click();
+
+    const confirmation = confirmationOf(screen);
+    await expect.element(buttonOf(confirmation, "Cancel")).toHaveFocus();
+    expect(readText(confirmation.element())).toBe(
+      `${CONFIRMATION} ${INACTIVE_CONSEQUENCE} Cancel Reset password`,
+    );
   });
 
   test("is asked after Enter in a field, which submits the form", async () => {
@@ -562,7 +649,7 @@ describe("the confirmation", () => {
 });
 
 describe("the submission", () => {
-  test("sends the new password, with nothing else in the body, once confirmed, closes the dialog, returns the focus to Actions, and shows the outcome in the message area once the read of the user after it arrives", async () => {
+  test("sends the new password, with nothing else in the body, once confirmed, closes the dialog, returns the focus to Actions, and shows the outcome in the message area once the read of the user after it arrives, as a message that goes on its own", async () => {
     const reread = later();
     const { spy } = rereadAfterReset(() => reread.promise);
     const { screen } = await renderPage();
@@ -575,6 +662,7 @@ describe("the submission", () => {
 
     await expect.element(confirmation).not.toBeInTheDocument();
     await expect.element(dialog).not.toBeInTheDocument();
+    // Without the username that the form holds for the browser.
     expect(resets(spy)).toEqual([{ password: PASSWORD }]);
     await expectFocusSettledOn(actionsButton(screen));
     await expect
@@ -587,6 +675,12 @@ describe("the submission", () => {
     const message = areaMessage(screen, RESET);
     await expect.element(message).toBeVisible();
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
+    // The line of the time left of a message that goes on its own
+    // (docs/behaviors.md, Outcome of a Change; docs/design-system.md,
+    // Messages).
+    await expect
+      .poll(() => animationsIn(message.element()))
+      .toContain("countdown");
     expect(PASSWORD_RESET).toBe(RESET);
     expect(document.activeElement).toBe(actionsButton(screen).element());
   });
@@ -604,18 +698,54 @@ describe("the submission", () => {
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
   });
 
-  test("resets the password of an inactive user", async () => {
-    const { spy } = stubPage({
-      profiles: [JOHN_PROFILE, INACTIVE_ANA_PROFILE],
-    });
+  test("resets the password of an inactive user, and shows in the message area once the read of the user after it arrives, as a message that goes on its own, that the new password works once the account is reactivated", async () => {
+    const reread = later();
+    const { spy } = rereadAfterReset(
+      () => reread.promise,
+      [JOHN_PROFILE, INACTIVE_ANA_PROFILE],
+    );
+    const { screen } = await renderPage();
+    const dialog = await openResetPassword(screen);
+    await readsEnded();
+    const reads = readsOf(spy, userPath(ANA.username));
+    await typePasswords(dialog);
+
+    await submitAndConfirm(screen, dialog);
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(resets(spy)).toEqual([{ password: PASSWORD }]);
+    await expect
+      .poll(() => readsOf(spy, userPath(ANA.username)))
+      .toBe(reads + 1);
+    await nextFrames();
+    expect(areaMessage(screen, RESET_INACTIVE).query()).toBeNull();
+    reread.resolve(jsonResponse(200, { data: entryOf(INACTIVE_ANA_PROFILE) }));
+
+    const message = areaMessage(screen, RESET_INACTIVE);
+    await expect.element(message).toBeVisible();
+    expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
+    await expect
+      .poll(() => animationsIn(message.element()))
+      .toContain("countdown");
+    expect(areaMessage(screen, RESET).query()).toBeNull();
+    expect(PASSWORD_RESET_INACTIVE).toBe(RESET_INACTIVE);
+  });
+
+  test("shows the outcome of an inactive user in the message area when the read of the user after it fails", async () => {
+    rereadAfterReset(
+      () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+      [JOHN_PROFILE, INACTIVE_ANA_PROFILE],
+    );
     const { screen } = await renderPage();
     const dialog = await openResetPassword(screen);
     await typePasswords(dialog);
 
     await submitAndConfirm(screen, dialog);
 
-    await expect.element(areaMessage(screen, RESET)).toBeVisible();
-    expect(resets(spy)).toEqual([{ password: PASSWORD }]);
+    const message = areaMessage(screen, RESET_INACTIVE);
+    await expect.element(message).toBeVisible();
+    expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
+    expect(areaMessage(screen, RESET).query()).toBeNull();
   });
 
   test("is busy while the change is in progress, its fields read-only, sends one request, and cannot be closed", async () => {
@@ -874,31 +1004,43 @@ describe("the failures", () => {
     await expectFocusOnError(error);
   });
 
-  test.each<[string, () => Response, string, keyof typeof MESSAGE_TONES]>([
-    ["the outcome", actionDetailResponse, RESET, "success"],
+  test.each<
+    [string, () => Response, string, keyof typeof MESSAGE_TONES, UserData]
+  >([
+    ["the outcome", actionDetailResponse, RESET, "success", ANA_PROFILE],
+    [
+      "the outcome for an inactive user, that the new password works once the account is reactivated,",
+      actionDetailResponse,
+      RESET_INACTIVE,
+      "success",
+      INACTIVE_ANA_PROFILE,
+    ],
     [
       "422 USER_PASSWORD_POLICY_VIOLATION, in the words of its field",
       () => errorResponse(422, "USER_PASSWORD_POLICY_VIOLATION"),
       MESSAGE_LENGTH,
       "danger",
+      ANA_PROFILE,
     ],
     [
       "409 USER_EXTERNAL_PASSWORD_FORBIDDEN",
       () => errorResponse(409, "USER_EXTERNAL_PASSWORD_FORBIDDEN"),
       MESSAGE_EXTERNAL,
       "danger",
+      ANA_PROFILE,
     ],
     [
       "a 503, as a warning",
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       "warning",
+      ANA_PROFILE,
     ],
   ])(
     "shows %s of a reset that ends after the user left the page in the message area, naming the user, with a link to their Profile",
-    async (_, answer, message, tone) => {
+    async (_, answer, message, tone, profile) => {
       const response = later();
-      const { stub } = stubPage();
+      const { stub } = stubPage({ profiles: [JOHN_PROFILE, profile] });
       stub.resetPassword = () => response.promise;
       const { router, screen } = await renderPage();
       const dialog = await openResetPassword(screen);
