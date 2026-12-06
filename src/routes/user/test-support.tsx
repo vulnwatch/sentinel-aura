@@ -32,8 +32,7 @@ import { ADMIN, ANA, JOHN } from "../user-api-keys/test-support";
 // dialogs (src/routes/user/), share: the paths of the API, the users and
 // their complete profiles, the responses of the API to the page, which keep
 // what its changes change, its rendering, the elements of Actions and of its
-// dialogs, the reads that a test waits for, and the reads that a change
-// leaves to be read again.
+// dialogs, and the reads that a test counts or waits for.
 
 export const ME = "/api/v1/users/me";
 // The paths of Get User, below this one.
@@ -510,6 +509,20 @@ export function readsOf(spy: ReturnType<typeof stubApi>, path: string): number {
   ).length;
 }
 
+// How many reads the spy received of what the tab Profile of the page of a
+// user shows: the signed-in user, the user, by their username, and their
+// complete profile, by their id.
+export function profileTabReads(
+  spy: ReturnType<typeof stubApi>,
+  user: UserData,
+): { me: number; user: number; profile: number } {
+  return {
+    me: readsOf(spy, ME),
+    user: readsOf(spy, userPath(user.username)),
+    profile: readsOf(spy, profilePath(user.id)),
+  };
+}
+
 // The bodies of the requests of the spy with the method to the path.
 export function bodiesTo(
   spy: ReturnType<typeof stubApi>,
@@ -568,35 +581,6 @@ export async function readSignedInUserAgain() {
     queryKey: getGetCurrentUserProfileQueryKey(),
     exact: true,
   });
-}
-
-// The reads of other screens that the user saw before, which wait in the
-// cache, by the first element of their key: a list of users, such as that of
-// a picker of users; the list of the administration of users; the identity
-// events of the signed-in user and of a user; the Ticket list and a Ticket;
-// and the API keys of the signed-in user, which no change of a user affects.
-const WAITING_READS = {
-  users: ["/api/v1/users", { search: "ana" }],
-  adminUsers: ["/api/v1/admin/users", { page: 1 }],
-  myIdentityEvents: [MY_IDENTITY_EVENTS, { page: 1 }],
-  identityEvents: [ALL_IDENTITY_EVENTS, { page: 1, target_user: ANA.id }],
-  tickets: ["/api/v1/tickets", { page: 1 }],
-  ticket: ["/api/v1/tickets/SNTL-12"],
-  apiKeys: [MY_KEYS, { page: 1 }],
-} as const;
-
-// Puts the reads of WAITING_READS in the cache, where no screen shows them.
-export function seedWaitingReads() {
-  for (const key of Object.values(WAITING_READS)) {
-    client.setQueryData(key, {});
-  }
-}
-
-// The reads of WAITING_READS that are to be read again, by their names.
-export function invalidatedReads(): string[] {
-  return Object.entries(WAITING_READS)
-    .filter(([, key]) => client.getQueryState(key)?.isInvalidated === true)
-    .map(([name]) => name);
 }
 
 // Leaves the page for a screen that is not built yet, which shows Not found,

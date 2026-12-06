@@ -131,8 +131,6 @@ export const PROFILE_CHANGED = "Profile changed.";
 interface EditProfileDialogProps {
   // The user as the page shows them as the dialog opens.
   user: UserDirectoryData;
-  // Whether the page is the signed-in user's own.
-  own: boolean;
   record: MessageRecord;
   onClose: () => void;
   // Tells that Sentinel confirmed the change, while the dialog is on the
@@ -161,24 +159,18 @@ interface EditProfileDialogProps {
 // read-only.
 export function EditProfileDialog({
   user: shown,
-  own,
   record,
   onClose,
   onDone,
 }: EditProfileDialogProps) {
   const [user] = useState(() => shown);
   const name = displayName(user);
-  const readAfter = useReadAfterUserChange(own);
-  // Whether the change in progress marks a bot account, which unassigns the
-  // user from their Tickets, which the page then reads again too.
-  const marksBot = useRef(false);
+  const readAfter = useReadAfterUserChange();
   const change = useUpdateUserAdmin({
     mutation: useChangeOutcome(
       record,
       () => PROFILE_CHANGED,
-      () => {
-        readAfter(marksBot.current);
-      },
+      readAfter,
       () => {
         onDone(PROFILE_CHANGED);
       },
@@ -257,7 +249,6 @@ export function EditProfileDialog({
   };
 
   const send = async (data: AdminUserUpdateRequest) => {
-    marksBot.current = data.bot === true;
     try {
       await change.mutateAsync({ user: user.id, data });
     } catch (failed) {

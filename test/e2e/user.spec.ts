@@ -416,6 +416,8 @@ function profile(page: Page) {
 // definition of the same rank as the term, as each term has one.
 async function detail(page: Page, term: string) {
   const details = profile(page).getByRole("region", { name: "Details" });
+  // The terms show once the read of the profile has arrived.
+  await expect(details.getByRole("term")).toHaveCount(7);
   const terms = await details.getByRole("term").allTextContents();
   const index = terms.indexOf(term);
   expect(index, `the term ${term}`).toBeGreaterThanOrEqual(0);
@@ -476,6 +478,7 @@ test.describe("Profile", () => {
         .getByRole("menu", { name: "Actions of Eve Black" })
         .getByRole("menuitem"),
     ).toHaveText(["Edit profile…", "Edit roles…"]);
+    await expectScreenshot(page, "user-actions.png");
     await expectAccessible(page);
   });
 
@@ -494,11 +497,6 @@ test.describe("Profile", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Actions/ })).toHaveCount(0);
     await expectScreenshot(page, "user-profile-no-access.png");
-
-    await page.goto("/users/asmith");
-
-    await expect(page.getByRole("tablist")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Actions/ })).toHaveCount(0);
   });
 
   test(
@@ -519,6 +517,7 @@ test.describe("Profile", () => {
       await expect(heading(page, "Frank Editor")).toBeVisible();
       await expect(roles(page)).toHaveCount(0);
       await expect(profile(page).getByText("No roles.")).toBeVisible();
+      await expectAccessible(page);
 
       // Edit profile…
       await actionsOf(page, "Frank Editor").click();

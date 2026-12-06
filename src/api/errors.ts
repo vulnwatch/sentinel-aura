@@ -352,7 +352,7 @@ export function apiKeyExpiryError(failure: RequestFailure): string | undefined {
 // Business Rule 1).
 const MESSAGE_USER_EMAIL_TAKEN = "Another user has this email.";
 const MESSAGE_USER_EXTERNAL =
-  "This user is external: their identity provider manages their email, full name, and bot marker.";
+  "This user is external: their identity provider manages their email, their full name, and whether they're a bot account.";
 const MESSAGE_USER_SELF_ROLE_REMOVAL =
   "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it.";
 

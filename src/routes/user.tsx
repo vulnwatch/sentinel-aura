@@ -405,8 +405,8 @@ function UserRead({ address, identifier }: UserReadProps) {
           username={username ?? address}
           user={data?.data}
           actions={
-            data === undefined || own === undefined ? null : (
-              <UserActions user={data.data} identifier={identifier} own={own} />
+            data === undefined ? null : (
+              <UserActions user={data.data} identifier={identifier} />
             )
           }
           selected={selected}

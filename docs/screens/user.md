@@ -465,11 +465,14 @@ user after it arrives, or shows in the message area when that read fails; a
 change that ends after the user left the page shows its outcome in the
 message area, naming the user, with a link to their Profile
 (`docs/behaviors.md`, Outcome of a Change). After each change, whatever its
-outcome, the page reads again every read of users and of identity events,
-the signed-in user's own when the page is theirs, whose roles give their
-capabilities, and the Tickets when the change can unassign the user from
-some of them: marking a bot account or removing a role (Sentinel
+outcome, the UI reads again everything that it read: the user shows in most
+reads, as a user reference that carries their current name, bot marker, and
+picture, such as the assignee of a Ticket or the actor of an event (Sentinel
+`docs/api-spec.md`, User References in Responses); the signed-in user's
+roles give their capabilities when the change is theirs; and marking a bot
+account or removing a role can unassign the user from Tickets (Sentinel
 `docs/features/identity/user-management.md`, Bot Accounts; Set User Roles).
+Only what the screen shows is read at once, the rest when it shows.
 
 - **Edit profile…**: Update User (Admin), `PATCH /api/v1/admin/users/{user}`
   (Sentinel `docs/features/identity/user-management.md`, Update User
@@ -507,35 +510,42 @@ some of them: marking a bot account or removing a role (Sentinel
   at once the one that Profile has read, which it shares: until a read of it
   arrives, the loading indicator shows in place of the form, and its failure
   there, as the failure of a part (`docs/behaviors.md`, Where Errors Appear).
-  It then shows the profile as it first showed it until it closes:
+  It then shows:
   - **Roles**, a group of checkboxes (`docs/design-system.md`, Forms), one
     for each role that the pinned contract lists, in its order, checked for
     a role that the user holds from an administrator, the only origin that
     Set User Roles changes (Sentinel `docs/features/identity/rbac.md`, Role
-    Origins and Coexistence). Each has the name of its role, and as its
+    Origins and Coexistence), as the latest read of the profile says until
+    the user changes the checkbox, which then keeps the user's choice. Each
+    has the name of its role, and as its
     meaning what the role gives (same document, Predefined Roles; Business
     Rule 10): "Manages users, settings, and fetchers, and sets any track to
     Fixed. No Ticket work without an analyst role." for Admin; "Works on the
-    Tickets that aren't confidential, and can be their assignee." for
-    Restricted analyst; "Works on every Ticket, manages confidentiality, and
-    can be the assignee of every Ticket." for Vulnerability analyst. For a
+    Tickets that aren't confidential. A person who holds it can be their
+    assignee." for Restricted analyst; "Works on every Ticket and manages
+    confidentiality. A person who holds it can be the assignee of every
+    Ticket." for Vulnerability analyst. For a
     role that an external group grants too, the meaning adds such as "The
     external group SecurityTeam grants it too, so the user keeps it while in
     that group.". The first checkbox takes the focus as the form shows.
   - Cancel and Save, a primary button, disabled until the profile arrives.
 
-  Save closes the dialog without a request when the checkboxes are those
-  with which it opened; otherwise it sends as `add` the roles checked that
-  the user does not hold from an administrator, and as `remove` those
-  unchecked that they do. When it removes a role, it first asks for
+  Save closes the dialog without a request when the checkboxes show what the
+  latest read of the profile says, such as after a read that shows a role
+  that another administrator added meanwhile; otherwise it sends as `add`
+  the roles checked that the user does not hold from an administrator, and
+  as `remove` those unchecked that they do. When it removes a role, it first
+  asks for
   confirmation, since a removal can end the user's access
   (`docs/behaviors.md`, Confirmation): "Remove the role Admin from Alice
   Smith?", or "Remove 2 roles from Alice Smith?", "Alice Smith loses what the
-  role gives from their next request, and Sentinel unassigns Alice Smith from
-  the Tickets that they can no longer be the assignee of.", or "what the
-  roles give" for several, followed, for a role
-  that an external group grants too, by such as "Alice Smith keeps Admin
-  through the external group SecurityTeam.", Cancel, and Remove role, or
+  role gives at once, and Sentinel unassigns Alice Smith from the Tickets
+  that they can no longer be the assignee of.", or "what the roles give" for
+  several, followed, for a role that an external group grants too, by such
+  as "Alice Smith keeps Admin through the external group SecurityTeam.", and,
+  for the roles that the same Save adds, by such as "Alice Smith gains
+  Vulnerability analyst.", so that a change of role does not read as a loss
+  alone; then Cancel, and Remove role, or
   Remove roles, a danger button (Sentinel `docs/features/identity/rbac.md`,
   Business Rule 10). Remove role closes the confirmation and sends the
   change; Cancel returns to the form, with the focus where it was. The dialog
@@ -708,7 +718,7 @@ tone, since Sentinel then changed nothing:
 | Status | Code | Action | Where | Message |
 |---|---|---|---|---|
 | `409` | `USER_ALREADY_EXISTS` | Edit profile | Email, which takes the focus | "Another user has this email." |
-| `409` | `USER_EXTERNAL_FIELD_READONLY` | Edit profile | Top of the form | "This user is external: their identity provider manages their email, full name, and bot marker." |
+| `409` | `USER_EXTERNAL_FIELD_READONLY` | Edit profile | Top of the form | "This user is external: their identity provider manages their email, their full name, and whether they're a bot account." |
 | `409` | `USER_SELF_ROLE_REMOVAL` | Edit roles | Top of the form | "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it." |
 
 A field error of a `VALIDATION_ERROR` of Edit profile shows at Email or Full

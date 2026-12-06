@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import { isRequestFailure, presentEditRolesFailure } from "../../api/errors";
 import {
@@ -44,9 +44,9 @@ const ROLE_MEANINGS: Record<RoleValue, string> = {
   admin:
     "Manages users, settings, and fetchers, and sets any track to Fixed. No Ticket work without an analyst role.",
   restricted_analyst:
-    "Works on the Tickets that aren't confidential, and can be their assignee.",
+    "Works on the Tickets that aren't confidential. A person who holds it can be their assignee.",
   vulnerability_analyst:
-    "Works on every Ticket, manages confidentiality, and can be the assignee of every Ticket.",
+    "Works on every Ticket and manages confidentiality. A person who holds it can be the assignee of every Ticket.",
 };
 
 // The roles that the user holds from an administrator, the manual origin,
@@ -70,16 +70,38 @@ export function originsOf(profile: UserData): Origins {
   return { manual, groups };
 }
 
+// The choices of the user: the roles whose checkbox they changed, each with
+// whether it is checked. A role that they did not change shows whether the
+// user holds it from an administrator, as the latest read of the profile
+// says, so the form keeps no copy of the profile (docs/conventions.md, Data
+// Read from the API).
+export type Choices = ReadonlyMap<RoleValue, boolean>;
+
+// Whether the checkbox of a role is checked.
+export function isChecked(
+  role: RoleValue,
+  manual: ReadonlySet<string>,
+  choices: Choices,
+): boolean {
+  return choices.get(role) ?? manual.has(role);
+}
+
 // The request body: the roles checked that the user does not hold from an
 // administrator, and those unchecked that they do, in the order of ROLES. A
-// role that the pinned contract does not list is never sent.
+// role that the pinned contract does not list is never sent. A choice that a
+// later read of the profile already shows, such as a role that another
+// administrator added meanwhile, sends nothing.
 export function rolesBody(
   manual: ReadonlySet<string>,
-  checkedRoles: ReadonlySet<RoleValue>,
+  choices: Choices,
 ): Required<UserRolesUpdateRequest> {
   return {
-    add: ROLES.filter((role) => checkedRoles.has(role) && !manual.has(role)),
-    remove: ROLES.filter((role) => !checkedRoles.has(role) && manual.has(role)),
+    add: ROLES.filter(
+      (role) => choices.get(role) === true && !manual.has(role),
+    ),
+    remove: ROLES.filter(
+      (role) => choices.get(role) === false && manual.has(role),
+    ),
   };
 }
 
@@ -108,11 +130,17 @@ function meaningOf(role: RoleValue, groups: readonly string[] | undefined) {
   return `${meaning} ${grants.charAt(0).toUpperCase()}${grants.slice(1)} ${verb} it too, so the user keeps it while in ${place}.`;
 }
 
+// Role names in words, such as "Admin and Vulnerability analyst".
+function rolesInWords(roles: readonly RoleValue[]): string {
+  return GROUP_LIST.format(roles.map(roleName));
+}
+
 // The confirmation of a Save that removes roles (docs/behaviors.md,
-// Confirmation): its title, its consequence, and its action.
+// Confirmation): its title, its consequence, which names the roles that the
+// same Save adds, and its action.
 export function removalConfirmation(
   name: string,
-  removed: readonly RoleValue[],
+  { add, remove: removed }: Required<UserRolesUpdateRequest>,
   groups: ReadonlyMap<string, readonly string[]>,
 ) {
   const one = removed.length === 1;
@@ -126,9 +154,10 @@ export function removalConfirmation(
         ` ${name} keeps ${roleName(role)} through ${groupsInWords(groups.get(role) ?? [])}.`,
     )
     .join("");
+  const gained = add.length === 0 ? "" : ` ${name} gains ${rolesInWords(add)}.`;
   return {
     title,
-    consequence: `${name} loses what ${one ? "the role gives" : "the roles give"} from their next request, and Sentinel unassigns ${name} from the Tickets that they can no longer be the assignee of.${kept}`,
+    consequence: `${name} loses what ${one ? "the role gives" : "the roles give"} at once, and Sentinel unassigns ${name} from the Tickets that they can no longer be the assignee of.${kept}${gained}`,
     action: one ? "Remove role" : "Remove roles",
   };
 }
@@ -137,10 +166,10 @@ export function removalConfirmation(
 export const ROLES_CHANGED = "Roles changed.";
 
 interface RolesFormProps {
-  // The complete profile of the user as the dialog shows it.
+  // The complete profile of the user, as its latest read gives it.
   profile: UserData;
   formId: string;
-  checkedRoles: ReadonlySet<RoleValue>;
+  choices: Choices;
   onChange: (role: RoleValue, selected: boolean) => void;
   busy: boolean;
   error: DialogError | undefined;
@@ -154,13 +183,13 @@ interface RolesFormProps {
 function RolesForm({
   profile,
   formId,
-  checkedRoles,
+  choices,
   onChange,
   busy,
   error,
   onSubmit,
 }: RolesFormProps) {
-  const { groups } = originsOf(profile);
+  const { manual, groups } = originsOf(profile);
   return (
     <FirstFieldFocus>
       <Form
@@ -179,7 +208,7 @@ function RolesForm({
               <CheckboxField
                 key={role}
                 description={meaningOf(role, groups.get(role))}
-                isSelected={checkedRoles.has(role)}
+                isSelected={isChecked(role, manual, choices)}
                 onChange={(selected) => {
                   onChange(role, selected);
                 }}
@@ -198,8 +227,6 @@ function RolesForm({
 interface EditRolesDialogProps {
   // The user as the page shows them as the dialog opens.
   user: UserDirectoryData;
-  // Whether the page is the signed-in user's own.
-  own: boolean;
   record: MessageRecord;
   onClose: () => void;
   // Tells that Sentinel confirmed the change, while the dialog is on the
@@ -212,15 +239,16 @@ interface EditRolesDialogProps {
 // It reads the complete profile of the user, Get User (Admin), as it opens,
 // which tells the origin of each role, and shows the loading indicator
 // until it arrives, or its failure in its place; Profile shares the read
-// (src/routes/user-profile.tsx). It then shows the profile as it arrived,
-// until it closes: a checkbox for each role, checked for a role that the
-// user holds from an administrator, the only origin that Set User Roles
-// changes, whose meaning says, for a role that an external group grants too,
-// that the user keeps it; then Cancel and Save, a primary button. Save
-// closes the dialog without a request when the checkboxes are those with
-// which it opened; when it removes a role, it first asks for confirmation,
-// which says what the user loses and that Sentinel unassigns their Tickets
-// of which they can no longer be the assignee (docs/behaviors.md,
+// (src/routes/user-profile.tsx). It then shows a checkbox for each role,
+// checked for a role that the user holds from an administrator, the only
+// origin that Set User Roles changes, as the latest read says, until the
+// user changes it; its meaning says, for a role that an external group
+// grants too, that the user keeps it; then Cancel and Save, a primary
+// button. Save closes the dialog without a request when the checkboxes show
+// what the latest read says; when it removes a role, it first asks for
+// confirmation, which says what the user loses and gains and that Sentinel
+// unassigns their Tickets of which they can no longer be the assignee
+// (docs/behaviors.md,
 // Confirmation; Sentinel docs/features/identity/rbac.md, Business Rule 10).
 // Sentinel decides whether the signed-in administrator can remove their own
 // Admin role: its refusal shows at the top of the form, as every other
@@ -231,7 +259,6 @@ interface EditRolesDialogProps {
 // the checkboxes are read-only.
 export function EditRolesDialog({
   user: shown,
-  own,
   record,
   onClose,
   onDone,
@@ -239,29 +266,15 @@ export function EditRolesDialog({
   const [user] = useState(() => shown);
   const name = displayName(user);
   const read = useGetUserAdmin(user.id);
-  // The profile as it first arrived, which the form shows until it closes,
-  // so that a read does not change it under the user.
-  const [profile, setProfile] = useState<UserData>();
-  const arrived = read.data?.data;
-  if (profile === undefined && arrived !== undefined) {
-    setProfile(arrived);
-  }
-  const manual = profile === undefined ? undefined : originsOf(profile).manual;
-  const [checkedRoles, setCheckedRoles] = useState<ReadonlySet<RoleValue>>();
-  if (manual !== undefined && checkedRoles === undefined) {
-    setCheckedRoles(new Set(ROLES.filter((role) => manual.has(role))));
-  }
-  const readAfter = useReadAfterUserChange(own);
-  // Whether the change in progress removes a role, which can unassign the
-  // user from their Tickets, which the page then reads again too.
-  const removes = useRef(false);
+  const profile = read.data?.data;
+  const origins = profile === undefined ? undefined : originsOf(profile);
+  const [choices, setChoices] = useState<Choices>(new Map());
+  const readAfter = useReadAfterUserChange();
   const change = useSetUserRolesAdmin({
     mutation: useChangeOutcome(
       record,
       () => ROLES_CHANGED,
-      () => {
-        readAfter(removes.current);
-      },
+      readAfter,
       () => {
         onDone(ROLES_CHANGED);
       },
@@ -276,9 +289,7 @@ export function EditRolesDialog({
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
   const busy = change.isPending;
   const body =
-    manual === undefined || checkedRoles === undefined
-      ? undefined
-      : rolesBody(manual, checkedRoles);
+    origins === undefined ? undefined : rolesBody(origins.manual, choices);
   const changed =
     body !== undefined && body.add.length + body.remove.length > 0;
   const { close, question } = useDiscardQuestion({
@@ -291,7 +302,6 @@ export function EditRolesDialog({
   }
 
   const send = async (data: Required<UserRolesUpdateRequest>) => {
-    removes.current = data.remove.length > 0;
     setError(undefined);
     try {
       await change.mutateAsync({ user: user.id, data });
@@ -329,8 +339,8 @@ export function EditRolesDialog({
   };
 
   const confirmation =
-    body !== undefined && profile !== undefined && body.remove.length > 0
-      ? removalConfirmation(name, body.remove, originsOf(profile).groups)
+    body !== undefined && origins !== undefined && body.remove.length > 0
+      ? removalConfirmation(name, body, origins.groups)
       : undefined;
 
   return (
@@ -377,23 +387,15 @@ export function EditRolesDialog({
         </>
       }
     >
-      {profile === undefined || checkedRoles === undefined ? (
+      {profile === undefined ? (
         <PartRead read={read}>{() => null}</PartRead>
       ) : (
         <RolesForm
           profile={profile}
           formId={formId}
-          checkedRoles={checkedRoles}
+          choices={choices}
           onChange={(role, selected) => {
-            setCheckedRoles((current) => {
-              const next = new Set(current);
-              if (selected) {
-                next.add(role);
-              } else {
-                next.delete(role);
-              }
-              return next;
-            });
+            setChoices((current) => new Map(current).set(role, selected));
           }}
           busy={busy}
           error={error}

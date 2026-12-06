@@ -64,6 +64,7 @@ const FG_MUTED = "rgb(89, 99, 110)";
 
 const MESSAGE_UNAVAILABLE =
   "Sentinel isn't available right now. Try again later.";
+const MESSAGE_FORBIDDEN = "You don't have permission to do this.";
 
 let client: QueryClient;
 
@@ -905,6 +906,33 @@ describe("the tabs", () => {
       expect(router.state.location.href).toBe(path);
     },
   );
+
+  test("show Profile, selected, at its path on the signed-in user's own page to a user without manage_users, among the tabs of their own page, its panel showing the refusal of the read", async () => {
+    stubUser();
+
+    const { router, screen } = await renderUser(
+      "/users/jdoe/profile",
+      "John Doe",
+    );
+
+    await expect
+      .element(tabOf(screen, "Profile"))
+      .toHaveAttribute("aria-selected", "true");
+    expect(tabLabels(screen)).toEqual([
+      "Activity",
+      "Profile",
+      "API keys",
+      "Identity audit log",
+    ]);
+    await expect
+      .element(
+        screen
+          .getByRole("tabpanel", { name: "Profile" })
+          .getByText(MESSAGE_FORBIDDEN, { exact: true }),
+      )
+      .toBeVisible();
+    expect(router.state.location.href).toBe("/users/jdoe/profile");
+  });
 
   test("open API keys from its tab on the signed-in user's own page, and Activity from its own, each as a new entry of the browser history", async () => {
     stubUser();

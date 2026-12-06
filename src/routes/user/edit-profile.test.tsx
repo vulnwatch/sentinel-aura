@@ -36,19 +36,17 @@ import {
   heading,
   JOHN_PROFILE,
   leavePage,
-  ME,
   OTHER_PROFILE,
   OWN_PROFILE,
   openEditProfile,
   prepareEachTest,
   profileOf,
   profilePath,
+  profileTabReads,
   readsEnded,
   readsOf,
   renderPage,
   returnToForeground,
-  seedWaitingReads,
-  invalidatedReads,
   stubPage,
   toggle,
   userPath,
@@ -71,7 +69,7 @@ const MESSAGE_TOO_LONG = "Enter at most 255 characters.";
 const MESSAGE_INVALID = "This value isn't valid.";
 const MESSAGE_EMAIL_TAKEN = "Another user has this email.";
 const MESSAGE_EXTERNAL =
-  "This user is external: their identity provider manages their email, full name, and bot marker.";
+  "This user is external: their identity provider manages their email, their full name, and whether they're a bot account.";
 const REFERENCE = "Reference: 01890a5d-ac96-774b-bcce-b302099a8057";
 
 // Update User (Admin) of Ana Garcia and of John Doe.
@@ -862,100 +860,73 @@ describe("the reads after a change", () => {
       string,
       string,
       string,
+      UserData,
+      string,
       (dialog: Locator) => Promise<void>,
-      boolean,
-      string[],
     ]
   >([
     [
-      "of the email of another user reads again the reads of users and of identity events, but not the signed-in user or the Tickets",
+      "of the email of another user",
       OTHER_PROFILE,
       "Ana Garcia",
+      ANA_PROFILE,
+      ANA_PATH,
       async (dialog) => {
         await emailField(dialog).fill("ana@example.com");
       },
-      false,
-      ["users", "adminUsers", "myIdentityEvents", "identityEvents"],
     ],
     [
-      "that marks a bot account also reads the Tickets again, from which Sentinel unassigns it",
+      "that marks another user as a bot account",
       OTHER_PROFILE,
       "Ana Garcia",
+      ANA_PROFILE,
+      ANA_PATH,
       async (dialog) => {
         await toggle(dialog, "Bot account");
       },
-      false,
-      [
-        "users",
-        "adminUsers",
-        "myIdentityEvents",
-        "identityEvents",
-        "tickets",
-        "ticket",
-      ],
     ],
     [
-      "of the signed-in user's own profile also reads the signed-in user again",
+      "of the signed-in user's own profile",
       OWN_PROFILE,
       "John Doe",
+      JOHN_PROFILE,
+      JOHN_PATH,
       async (dialog) => {
         await fullNameField(dialog).fill("John Q. Doe");
       },
-      true,
-      ["users", "adminUsers", "myIdentityEvents", "identityEvents"],
     ],
-  ])("%s", async (_, path, name, change, own, invalidated) => {
-    const { spy } = stubPage();
-    const { screen } = await renderPage(path, name);
-    const dialog = await openEditProfile(screen, name);
-    await readsEnded();
-    const id = own ? JOHN_PROFILE.id : ANA.id;
-    const username = own ? "jdoe" : "agarcia";
-    const reads = {
-      me: readsOf(spy, ME),
-      user: readsOf(spy, userPath(username)),
-      profile: readsOf(spy, profilePath(id)),
-    };
-    seedWaitingReads();
+  ])(
+    "%s reads again what the page shows: the signed-in user, the user, and their complete profile",
+    async (_, path, name, profile, changed, change) => {
+      const { spy } = stubPage();
+      const { screen } = await renderPage(path, name);
+      const dialog = await openEditProfile(screen, name);
+      await readsEnded();
+      const before = profileTabReads(spy, profile);
 
-    await change(dialog);
-    await save(dialog);
+      await change(dialog);
+      await save(dialog);
 
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect
-      .poll(() => readsOf(spy, userPath(username)))
-      .toBe(reads.user + 1);
-    await expect
-      .poll(() => readsOf(spy, profilePath(id)))
-      .toBe(reads.profile + 1);
-    await readsEnded();
-    expect(readsOf(spy, ME)).toBe(reads.me + (own ? 1 : 0));
-    expect(invalidatedReads()).toEqual(invalidated);
-    expect(bodiesTo(spy, "PATCH", own ? JOHN_PATH : ANA_PATH)).toHaveLength(1);
-  });
+      await expect.element(dialog).not.toBeInTheDocument();
+      const after = {
+        me: before.me + 1,
+        user: before.user + 1,
+        profile: before.profile + 1,
+      };
+      await expect.poll(() => profileTabReads(spy, profile)).toEqual(after);
+      await readsEnded();
+      expect(profileTabReads(spy, profile)).toEqual(after);
+      expect(bodiesTo(spy, "PATCH", changed)).toHaveLength(1);
+    },
+  );
 
-  test("of a bot account that clears its bot marker does not read the Tickets again", async () => {
-    showingAna({ bot: true });
-    const { screen } = await renderPage();
-    const dialog = await openEditProfile(screen);
-    await readsEnded();
-    seedWaitingReads();
-
-    await toggle(dialog, "Bot account");
-    await save(dialog);
-
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect.poll(() => invalidatedReads()).toContain("users");
-    expect(invalidatedReads()).not.toContain("tickets");
-  });
-
-  test("that fails reads the users again too, and the Tickets for a bot marker that Sentinel may have set", async () => {
-    const { stub } = stubPage();
+  test("that fails reads again what the page shows too", async () => {
+    const { spy, stub } = stubPage();
     stub.update = () => errorResponse(503, "SERVICE_UNAVAILABLE");
     const { screen } = await renderPage();
     const dialog = await openEditProfile(screen);
     await readsEnded();
-    seedWaitingReads();
+    const before = profileTabReads(spy, ANA_PROFILE);
 
     await toggle(dialog, "Bot account");
     await save(dialog);
@@ -964,15 +935,12 @@ describe("the reads after a change", () => {
       .element(dialog.getByText(MESSAGE_UNCONFIRMED, { exact: true }))
       .toBeVisible();
     await expect
-      .poll(() => invalidatedReads())
-      .toEqual([
-        "users",
-        "adminUsers",
-        "myIdentityEvents",
-        "identityEvents",
-        "tickets",
-        "ticket",
-      ]);
+      .poll(() => profileTabReads(spy, ANA_PROFILE))
+      .toEqual({
+        me: before.me + 1,
+        user: before.user + 1,
+        profile: before.profile + 1,
+      });
   });
 
   test("shows the user as the read after the change gives them, in the heading row", async () => {

@@ -29,8 +29,6 @@ interface UserActionsProps {
   user: UserDirectoryData;
   // The identifier with which the page reads the user.
   identifier: string;
-  // Whether the page is the signed-in user's own.
-  own: boolean;
 }
 
 // Actions, named such as "Actions of Alice Smith", for a user who holds
@@ -45,7 +43,7 @@ interface UserActionsProps {
 // the user (docs/behaviors.md, Outcome of a Change). When the page no longer
 // offers Actions as its menu closes, as after a read of the signed-in user
 // took manage_users away, the focus moves to the screen's heading.
-export function UserActions({ user, identifier, own }: UserActionsProps) {
+export function UserActions({ user, identifier }: UserActionsProps) {
   const signedIn = useSignedInUser();
   const offered = signedIn?.capabilities.includes("manage_users") === true;
   const read = useGetUser(identifier, { query: { enabled: false } });
@@ -75,7 +73,6 @@ export function UserActions({ user, identifier, own }: UserActionsProps) {
   };
   const dialogProps = {
     user,
-    own,
     record,
     onClose: () => {
       setDialog(undefined);

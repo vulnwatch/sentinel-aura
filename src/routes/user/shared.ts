@@ -1,11 +1,6 @@
-import { useQueryClient, type Query } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { linkOptions } from "@tanstack/react-router";
 import { useCallback } from "react";
-import {
-  getListIdentityAuditEventsQueryKey,
-  getListMyIdentityAuditEventsQueryKey,
-} from "../../api/generated/identity-audit-log";
-import { getGetCurrentUserProfileQueryKey } from "../../api/generated/users";
 import type { MessageRecord } from "../../components/message-area";
 
 // What the tab Profile of the page of a user (src/routes/user-profile.tsx)
@@ -69,64 +64,20 @@ export function profileRecord(name: string, username: string): MessageRecord {
   };
 }
 
-// The first element of the key of a query, the path of its read.
-function pathOf(query: Query): string {
-  const [path] = query.queryKey;
-  return typeof path === "string" ? path : "";
-}
-
-// The path of the reads of the signed-in user's own data, and the start of
-// the paths under it, among the reads of users: the signed-in user, whose read the session keeps
-// (src/session-gate.tsx), and their own records, such as their actions on
-// Tickets, which a change of a user does not affect, but for their own
-// identity events.
-const OWN_PATH = getGetCurrentUserProfileQueryKey()[0];
-
-// Whether a query reads a user, a list of users, or identity events: the
-// directory entry and the complete profile of the user under each of their
-// identifiers, the lists in which they show, such as those of the pickers of
-// users, and the identity audit logs, where Sentinel records every change
-// (Sentinel docs/features/identity/identity-audit-log.md, Service
-// Contract).
-function readsUsers(query: Query): boolean {
-  const path = pathOf(query);
-  if (path === OWN_PATH || path.startsWith(`${OWN_PATH}/`)) {
-    return path === getListMyIdentityAuditEventsQueryKey()[0];
-  }
-  return (
-    path.startsWith("/api/v1/users") ||
-    path.startsWith("/api/v1/admin/users") ||
-    path.startsWith(getListIdentityAuditEventsQueryKey()[0])
-  );
-}
-
-// Whether a query reads Tickets, whose assignee a change of a user can clear.
-function readsTickets(query: Query): boolean {
-  return pathOf(query).startsWith("/api/v1/tickets");
-}
-
 // What a change of a user affects, which the page reads again whatever its
 // outcome (useChangeOutcome; docs/behaviors.md, Outcome of a Change): every
-// read of users and identity events (readsUsers); the signed-in user, when
-// the change is theirs, whose roles give their capabilities
-// (docs/behaviors.md, The Signed-in User); and the Tickets, when the change
-// can unassign the user from some of them, as marking a bot account and
-// removing a role can (Sentinel docs/features/identity/user-management.md,
-// Bot Accounts; Set User Roles).
-export function useReadAfterUserChange(own: boolean) {
+// read, since the user shows in most of them, as a user reference that
+// carries their current name, bot marker, and picture, such as the assignee
+// of a Ticket or the actor of an event (Sentinel docs/api-spec.md, User
+// References in Responses); the signed-in user, whose roles give their
+// capabilities when the change is theirs (docs/behaviors.md, The Signed-in
+// User); and the Tickets, whose assignee marking a bot account or removing
+// a role can clear (Sentinel docs/features/identity/user-management.md, Bot
+// Accounts; Set User Roles). Only the reads that a screen shows are sent
+// again; the others are read again when they show.
+export function useReadAfterUserChange() {
   const client = useQueryClient();
-  return useCallback(
-    (unassigns: boolean) => {
-      void client.invalidateQueries({ predicate: readsUsers });
-      if (own) {
-        void client.invalidateQueries({
-          queryKey: getGetCurrentUserProfileQueryKey(),
-        });
-      }
-      if (unassigns) {
-        void client.invalidateQueries({ predicate: readsTickets });
-      }
-    },
-    [client, own],
-  );
+  return useCallback(() => {
+    void client.invalidateQueries();
+  }, [client]);
 }

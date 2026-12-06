@@ -73,26 +73,19 @@ describe("useReadAfterUserChange", () => {
     await cleanup();
   });
 
-  // The reads that the cache holds, by name and key: the signed-in user; the
-  // directory entry of a user, and a list of users, such as that of a picker;
-  // the complete profile of a user and the list of the administration of
-  // users; the identity events of the signed-in user and of a user, and the
-  // signed-in user's actions on Tickets; the
-  // Ticket list, a Ticket, and its audit log; and reads of other records,
-  // which no change of a user affects, one of them with a key that does not
-  // start with the path of its request.
+  // The reads that the cache holds, by name and key, of every kind: the
+  // signed-in user and their own records, users and identity events,
+  // Tickets, and other records, which show a user as a user reference, or
+  // show none; and a read whose key does not start with the path of a
+  // request.
   const READS = {
     me: ["/api/v1/users/me"],
+    myTicketEvents: ["/api/v1/users/me/tickets/audit-log", { page: 1 }],
+    myIdentityEvents: ["/api/v1/users/me/audit-log", { page: 1 }],
     user: ["/api/v1/users/agarcia"],
-    // A user whose username starts with me, which is not the signed-in user.
-    userMe: ["/api/v1/users/melissa"],
     users: ["/api/v1/users", { search: "ana" }],
     profile: ["/api/v1/admin/users/00000000-0000-0000-0000-000000000005"],
     adminUsers: ["/api/v1/admin/users", { page: 1 }],
-    myIdentityEvents: ["/api/v1/users/me/audit-log", { page: 1 }],
-    // The signed-in user's own actions on Tickets, which no change of a user
-    // affects.
-    myTicketEvents: ["/api/v1/users/me/tickets/audit-log", { page: 1 }],
     identityEvents: ["/api/v1/admin/identity/audit-log", { page: 1 }],
     tickets: ["/api/v1/tickets", { page: 1 }],
     ticket: ["/api/v1/tickets/SNTL-12"],
@@ -100,74 +93,30 @@ describe("useReadAfterUserChange", () => {
     apiKeys: ["/api/v1/api-keys", { page: 1 }],
     adminApiKeys: ["/api/v1/admin/api-keys", { page: 1 }],
     cve: ["/api/v1/cves/CVE-2099-0001"],
-    // A read whose key does not start with the path of a request.
     other: [{ scope: "fictional" }, "/api/v1/users"],
   } as const;
 
-  // The reads of users and of identity events, which every change reads
-  // again.
-  const OF_USERS = [
-    "user",
-    "userMe",
-    "users",
-    "profile",
-    "adminUsers",
-    "myIdentityEvents",
-    "identityEvents",
-  ];
-  const OF_TICKETS = ["tickets", "ticket", "ticketEvents"];
+  test("leaves every read of the cache to be read again after a change, whatever its key", async () => {
+    const client = new QueryClient();
+    for (const key of Object.values(READS)) {
+      client.setQueryData(key, {});
+    }
+    const { result } = await renderHook(() => useReadAfterUserChange(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
 
-  test.each<[string, boolean, boolean, string[]]>([
-    [
-      "of another user that can unassign no Ticket, the reads of users and of identity events",
-      false,
-      false,
-      OF_USERS,
-    ],
-    [
-      "of the signed-in user, the signed-in user too",
-      true,
-      false,
-      ["me", ...OF_USERS],
-    ],
-    [
-      "that can unassign the user from Tickets, the Tickets too",
-      false,
-      true,
-      [...OF_USERS, ...OF_TICKETS],
-    ],
-    [
-      "of the signed-in user that can unassign them from Tickets, all of them",
-      true,
-      true,
-      ["me", ...OF_USERS, ...OF_TICKETS],
-    ],
-  ])(
-    "leaves to be read again after a change %s",
-    async (_, own, unassigns, invalidated) => {
-      const client = new QueryClient();
-      for (const key of Object.values(READS)) {
-        client.setQueryData(key, {});
-      }
-      const { result } = await renderHook(() => useReadAfterUserChange(own), {
-        wrapper: ({ children }) => (
-          <QueryClientProvider client={client}>{children}</QueryClientProvider>
-        ),
-      });
+    result.current();
 
-      result.current(unassigns);
-
-      await expect
-        .poll(() =>
-          Object.entries(READS)
-            .filter(
-              ([, key]) => client.getQueryState(key)?.isInvalidated === true,
-            )
-            .map(([name]) => name),
-        )
-        .toEqual(
-          Object.keys(READS).filter((name) => invalidated.includes(name)),
-        );
-    },
-  );
+    await expect
+      .poll(() =>
+        Object.entries(READS)
+          .filter(
+            ([, key]) => client.getQueryState(key)?.isInvalidated === true,
+          )
+          .map(([name]) => name),
+      )
+      .toEqual(Object.keys(READS));
+  });
 });
