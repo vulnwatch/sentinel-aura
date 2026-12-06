@@ -869,43 +869,31 @@ Sentinel did not confirm the change. A failure of Revoke shows at the top of
 the confirmation, which stays open (`docs/behaviors.md`, Default
 Presentation by Status).
 
-Edit profile and Edit roles handle these codes (Sentinel
+The actions of Actions handle these codes (Sentinel
 `docs/features/identity/user-management.md`, Update User (Admin); Set User
-Roles) where the table states, those at the top of the form in the `danger`
-tone, since Sentinel then changed nothing:
+Roles; Reset User Password; Deactivate User; Get Deactivation Impact;
+Reactivate User) where the table states, in the `danger` tone, since Sentinel
+then changed nothing:
 
 | Status | Code | Action | Where | Message |
 |---|---|---|---|---|
 | `409` | `USER_ALREADY_EXISTS` | Edit profile | Email, which takes the focus | "Another user has this email." |
 | `409` | `USER_EXTERNAL_FIELD_READONLY` | Edit profile | Top of the form | "This user is external: their identity provider manages their email, their full name, and whether they're a bot account." |
 | `409` | `USER_SELF_ROLE_REMOVAL` | Edit roles | Top of the form | "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it." |
-
-A field error of a `VALIDATION_ERROR` of Edit profile shows at Email or Full
-name by its `loc`; every other failure of either shows at the top of the
-form, which keeps the input, as a warning when Sentinel did not confirm the
-change. A failure that ends after the user left the page shows in the
-message area, naming the user, in the same words.
-
-Reset password, Deactivate, and Reactivate handle these codes (Sentinel
-`docs/features/identity/user-management.md`, Reset User Password; Deactivate
-User; Get Deactivation Impact; Reactivate User) where the table states, in
-the `danger` tone, since Sentinel then changed nothing:
-
-| Status | Code | Action | Where | Message |
-|---|---|---|---|---|
 | `422` | `USER_PASSWORD_POLICY_VIOLATION` | Reset password | New password, which takes the focus | "Use 16 to 128 characters." |
 | `409` | `USER_EXTERNAL_PASSWORD_FORBIDDEN` | Reset password | Top of the form | "This user is external: they sign in through their identity provider, so they have no password in Sentinel." |
 | `409` | `USER_EXTERNAL_STATUS_READONLY` | Deactivate, its impact, and Reactivate | Top of the confirmation; in place of the impact; the message area | "This user is external: their identity provider decides whether they're active." |
 | `409` | `USER_SELF_DEACTIVATION` | Deactivate and its impact | Top of the confirmation; in place of the impact | "You can't deactivate your own account. Another administrator can." |
 
-A field error of a `VALIDATION_ERROR` of Reset password shows at New password
-by its `loc`; every other failure shows at the top of the form, which keeps
-the input, as a warning when Sentinel did not confirm the change. A failure of
-Unlock or Deactivate shows at the top of its confirmation, which stays open,
-and a failure of Reactivate in the message area, each as a warning when
-Sentinel did not confirm the change (`docs/behaviors.md`, Retries and
-Unconfirmed Changes). A failure that ends after the user left the page shows
-in the message area, naming the user, in the same words.
+A field error of a `VALIDATION_ERROR` shows at its field by its `loc`: Email
+or Full name of Edit profile, and New password of Reset password. Every other
+failure shows at the top of the form of Edit profile, Edit roles, and Reset
+password, which keeps the input; at the top of the confirmation of Unlock and
+Deactivate, which stays open; and in the message area for Reactivate. Each
+shows as a warning when Sentinel did not confirm the change
+(`docs/behaviors.md`, Retries and Unconfirmed Changes). A failure that ends
+after the user left the page shows in the message area, naming the user, in
+the same words.
 
 ## Cross-references
 
