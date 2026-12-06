@@ -17,7 +17,11 @@ import {
   useMounted,
   useOutcomeAfterRead,
 } from "../../components/change-outcome";
-import { MENU_SEPARATOR, MenuAction } from "../../components/menu";
+import {
+  afterMenuCloses,
+  MENU_SEPARATOR,
+  MenuAction,
+} from "../../components/menu";
 import { useShowMessage } from "../../components/message-area";
 import {
   FocusHandOff,
@@ -161,16 +165,11 @@ export function UserActions({ user, identifier }: UserActionsProps) {
     focusHeadingAfterClose(() => button.current);
   };
 
-  // The dialog returns the focus, as it closes, to the element that has it
-  // as it opens, so it opens once the menu has closed and React Aria has
-  // returned the focus to Actions, in a later frame in some browsers, rather
-  // than on the item, which leaves the page with the menu.
+  // The dialog opens once the menu has closed (afterMenuCloses).
   const openDialog = (id: DialogId) => {
     setDialog({ id, open: false });
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setDialog({ id, open: true });
-      });
+    afterMenuCloses(() => {
+      setDialog({ id, open: true });
     });
   };
 

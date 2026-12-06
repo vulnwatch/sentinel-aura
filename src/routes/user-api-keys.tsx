@@ -6,14 +6,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { CircleX, Plus } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useListAllApiKeys, useListMyApiKeys } from "../api/generated/api-keys";
 import type {
@@ -26,7 +19,7 @@ import { AbsentValue } from "../components/absent-value";
 import { Button } from "../components/button";
 import { ButtonLink } from "../components/button-link";
 import { useMounted, useOutcomeAfterRead } from "../components/change-outcome";
-import { COUNT, counted } from "../components/count";
+import { pageResultText } from "../components/count";
 import {
   DataTable,
   EmptyState,
@@ -60,6 +53,7 @@ import {
 } from "../search-params";
 import { useSignedInUser } from "../session-gate";
 import { userRoute, useShownUser } from "./user";
+import { useManagesUsers } from "./user/shared";
 import { CreateDialog } from "./user-api-keys/create-dialog";
 import { RevokeDialog } from "./user-api-keys/revoke-dialog";
 import {
@@ -335,16 +329,11 @@ function emptyMessage({ meta }: KeysPage, search: ApiKeysSearch): string {
 // after another page, filter, or sorting (docs/behaviors.md, Accessibility,
 // Focus after a navigation).
 function resultText(list: KeysPage, search: ApiKeysSearch): string {
-  const { data, meta } = list;
-  if (data.length === 0) {
-    return emptyMessage(list, search);
-  }
-  if (meta.total <= meta.per_page) {
-    return counted(meta.total, { one: "API key", other: "API keys" });
-  }
-  const first = (meta.page - 1) * meta.per_page + 1;
-  const last = first + data.length - 1;
-  return `${COUNT.format(first)}–${COUNT.format(last)} of ${COUNT.format(meta.total)} API keys`;
+  return pageResultText(
+    list,
+    { one: "API key", other: "API keys" },
+    emptyMessage(list, search),
+  );
 }
 
 // A key that Revoke revokes, with its place in the table, which the focus
@@ -609,20 +598,11 @@ function OwnApiKeys({ user }: KeysProps) {
 // refusal of the earlier one (docs/behaviors.md, Loading).
 function OthersApiKeys({ user }: KeysProps) {
   const search = userApiKeysRoute.useSearch();
-  const manages =
-    useSignedInUser()?.capabilities.includes("manage_users") === true;
   const read = useListAllApiKeys(
     { ...paramsOf(search), owner: user.id },
     { query: { placeholderData: keepPreviousData } },
   );
-  const managedBefore = useRef(manages);
-  const { refetch } = read;
-  useEffect(() => {
-    if (managedBefore.current !== manages) {
-      managedBefore.current = manages;
-      void refetch();
-    }
-  }, [manages, refetch]);
+  const manages = useManagesUsers(read);
   return <ApiKeyList user={user} own={false} revokes={manages} read={read} />;
 }
 

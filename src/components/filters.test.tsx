@@ -11,6 +11,7 @@ import {
   FilterGroup,
   Filters,
   FilterSelect,
+  refinedBy,
   type FilterOption,
   type SelectOption,
 } from "./filters";
@@ -700,3 +701,15 @@ describe("Clear filters", () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 });
+
+test.each([
+  ["filters, with the search", 2, "openssl", "filters"],
+  ["filters alone", 1, undefined, "filters"],
+  ["the search alone", 0, "openssl", "search"],
+  ["nothing", 0, undefined, undefined],
+] as const)(
+  "tells that a list is refined by %s",
+  (_, filters, search, refined) => {
+    expect(refinedBy(filters, search)).toBe(refined);
+  },
+);

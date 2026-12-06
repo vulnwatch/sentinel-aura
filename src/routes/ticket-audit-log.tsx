@@ -8,16 +8,13 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { z } from "zod";
-import type { TicketAuditListResponse } from "../api/generated/model";
 import {
   useListTicketActors,
   useListTicketEvents,
 } from "../api/generated/ticket-audit-log";
 import { useGetTicket } from "../api/generated/tickets";
 import { ButtonLink } from "../components/button-link";
-import { COUNT, counted } from "../components/count";
 import { EmptyState } from "../components/data-table";
-import { LAST_DAY } from "../components/date-field";
 import { DateRangeFilter, instantsOf } from "../components/date-range-filter";
 import { dayOf } from "../components/date-time";
 import {
@@ -26,6 +23,7 @@ import {
   FilterGroup,
   Filters,
   FilterSelect,
+  refinedBy as refinedWith,
   type SelectOption,
 } from "../components/filters";
 import { Label } from "../components/label";
@@ -53,11 +51,16 @@ import {
   KINDS,
 } from "../components/ticket-event-kinds";
 import { timelineEventOf } from "../components/ticket-event-sentences";
-import { Timeline } from "../components/timeline";
+import {
+  emptyEventsMessage,
+  eventsResultText,
+  Timeline,
+} from "../components/timeline";
 import { Actor, type UserFields } from "../components/user";
 import {
-  dateParam,
+  FIRST_PERIOD_DAY,
   LAST_PAGE,
+  periodDateParam,
   SEARCH_MAX_LENGTH,
   searchRedirect,
   searchTermParam,
@@ -65,6 +68,7 @@ import {
   userIdParam,
   valueListParam,
   wholeNumberParam,
+  withoutFirstPageOrInvertedPeriod,
 } from "../search-params";
 import { useSignedInUser } from "../session-gate";
 import { ticketRoute } from "./ticket";
@@ -78,11 +82,6 @@ import { ticketRoute } from "./ticket";
 
 // The events of a page.
 const PER_PAGE = 50;
-// The first date of the period in the URL, and the first date that its
-// fields take until the screen has read the day of the first event
-// (docs/screens/ticket.md, Navigation; Audit log); its last date is the last
-// day of a date field (src/components/date-field.tsx).
-const FIRST_DAY = "1970-01-01";
 
 // --------------------------------------------------------------------------
 // The search parameters (docs/screens/ticket.md, Navigation).
@@ -91,8 +90,6 @@ const FIRST_DAY = "1970-01-01";
 // which can change (Sentinel docs/features/tickets/ticket-audit-log.md, List
 // Ticket Events).
 const actorParam = userIdParam("system");
-
-const periodDateParam = dateParam(FIRST_DAY, LAST_DAY.toString());
 
 const auditLogParams = z.object({
   search: searchTermParam,
@@ -105,21 +102,10 @@ const auditLogParams = z.object({
 
 type AuditLogSearch = z.output<typeof auditLogParams>;
 
-// The parameters in the form that the screen gives them: without the first
-// page, and without a range whose start follows its end (docs/behaviors.md,
-// Invalid Search Parameters).
-const auditLogSearch = auditLogParams.transform((search): AuditLogSearch => {
-  const inverted =
-    search.from !== undefined &&
-    search.to !== undefined &&
-    search.from > search.to;
-  return {
-    ...search,
-    from: inverted ? undefined : search.from,
-    to: inverted ? undefined : search.to,
-    page: search.page === 1 ? undefined : search.page,
-  };
-});
+// The parameters in the form that the screen gives them.
+const auditLogSearch = auditLogParams.transform((search): AuditLogSearch =>
+  withoutFirstPageOrInvertedPeriod(search),
+);
 
 // The number of the filters that apply.
 function filtersApplied(search: AuditLogSearch): number {
@@ -128,51 +114,13 @@ function filtersApplied(search: AuditLogSearch): number {
   ).length;
 }
 
-// What the user refined the events with: the search alone, filters, with or
-// without the search, or nothing.
-function refinedBy(search: AuditLogSearch): "search" | "filters" | undefined {
-  if (filtersApplied(search) > 0) {
-    return "filters";
-  }
-  return search.search === undefined ? undefined : "search";
+// What the user refined the events with (refinedBy).
+function refinedBy(search: AuditLogSearch) {
+  return refinedWith(filtersApplied(search), search.search);
 }
 
 // --------------------------------------------------------------------------
 // The screen.
-
-// The empty state of a page without events (docs/behaviors.md, Empty States).
-function emptyMessage(
-  { meta }: TicketAuditListResponse,
-  search: AuditLogSearch,
-): string {
-  if (meta.total > 0) {
-    return "There are no events on this page.";
-  }
-  switch (refinedBy(search)) {
-    case "search":
-      return "No events match the search.";
-    case "filters":
-      return "No events match the filters.";
-    default:
-      return "No events.";
-  }
-}
-
-// What the timeline shows, in words, which assistive technologies announce
-// after another page, search, or filter (docs/behaviors.md, Accessibility,
-// Focus after a navigation).
-function resultText(list: TicketAuditListResponse, search: AuditLogSearch) {
-  const { data, meta } = list;
-  if (data.length === 0) {
-    return emptyMessage(list, search);
-  }
-  if (meta.total <= meta.per_page) {
-    return counted(meta.total, { one: "event", other: "events" });
-  }
-  const first = (meta.page - 1) * meta.per_page + 1;
-  const last = first + data.length - 1;
-  return `${COUNT.format(first)}–${COUNT.format(last)} of ${COUNT.format(meta.total)} events`;
-}
 
 // The value of the actor filter without one.
 const ANY_ACTOR = "any";
@@ -285,7 +233,7 @@ function TicketAuditLog() {
   // first day, in the time zone of the browser (docs/screens/ticket.md, Audit
   // log; Sentinel docs/features/tickets/ticket-audit-log.md, Cross-Event
   // Ordering, Locking, and Rollback). Until a read of it succeeds, the period
-  // takes the days from FIRST_DAY, and its failure shows nowhere
+  // takes the days from FIRST_PERIOD_DAY, and its failure shows nowhere
   // (docs/behaviors.md, Where Errors Appear).
   // As its failure shows nowhere, the screen reads it again when the tab
   // returns to the foreground also without data (src/query-client.ts).
@@ -331,7 +279,7 @@ function TicketAuditLog() {
   const changed = useChangedSinceOpened(key);
   const announcement =
     changed && events.status === "success" && !events.isPlaceholderData
-      ? resultText(events.data, search)
+      ? eventsResultText(events.data, refinedBy(search))
       : "";
 
   const place = dataPlace(events);
@@ -371,7 +319,7 @@ function TicketAuditLog() {
             endLabel="To"
             applied={{ start: search.from, end: search.to }}
             startDefault={firstDay}
-            min={firstDay ?? FIRST_DAY}
+            min={firstDay ?? FIRST_PERIOD_DAY}
             max={lastDay}
             onApply={({ start, end }) => {
               refine({ from: start, to: end });
@@ -390,7 +338,10 @@ function TicketAuditLog() {
           // the focus off, rather than taking the content of the other.
           <FocusHandOff key="empty">
             <EmptyState
-              message={emptyMessage(data, shownSearch)}
+              message={emptyEventsMessage(
+                data.meta.total,
+                refinedBy(shownSearch),
+              )}
               action={
                 data.meta.total > 0 ? (
                   <ButtonLink href={pageHref(1)}>

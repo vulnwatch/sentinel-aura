@@ -9,7 +9,7 @@ import { AbsentValue } from "../../components/absent-value";
 import { Button } from "../../components/button";
 import { ButtonLink } from "../../components/button-link";
 import { ConfidentialMark } from "../../components/confidential-mark";
-import { COUNT, counted } from "../../components/count";
+import { pageResultText } from "../../components/count";
 import {
   DataTable,
   EmptyState,
@@ -181,16 +181,11 @@ function emptyMessage(
 // Accessibility, Focus after a navigation): the number of its Tickets, with
 // the range of the page when they take more than one, or its empty state.
 export function resultText(list: TicketListResponse, search: TicketListSearch) {
-  const { data, meta } = list;
-  if (data.length === 0) {
-    return emptyMessage(list, search);
-  }
-  if (meta.total <= meta.per_page) {
-    return counted(meta.total, { one: "Ticket", other: "Tickets" });
-  }
-  const first = (meta.page - 1) * meta.per_page + 1;
-  const last = first + data.length - 1;
-  return `${COUNT.format(first)}–${COUNT.format(last)} of ${COUNT.format(meta.total)} Tickets`;
+  return pageResultText(
+    list,
+    { one: "Ticket", other: "Tickets" },
+    emptyMessage(list, search),
+  );
 }
 
 interface TicketTableProps {

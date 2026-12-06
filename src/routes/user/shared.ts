@@ -1,12 +1,17 @@
 import { useQueryClient, type Query } from "@tanstack/react-query";
 import { linkOptions } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { MessageRecord } from "../../components/message-area";
+import { useSignedInUser } from "../../session-gate";
 
 // What the tab Profile of the page of a user (src/routes/user-profile.tsx)
 // and the actions of the administration of a user (src/routes/user/actions.tsx)
 // share: the names of the values of the complete profile, the record of the
-// outcome of a change, and the reads after a change.
+// outcome of a change, and the reads after a change; and what the tabs of
+// the page whose reads of another user need manage_users share
+// (src/routes/user-profile.tsx; src/routes/user-api-keys.tsx;
+// src/routes/user-identity-audit-log.tsx): the read again once a read of the
+// signed-in user changes that capability.
 
 // The origin of a role that an administrator assigned, through the API or the
 // CLI, rather than an external group (Sentinel
@@ -94,4 +99,24 @@ export function useReadAfterUserChange() {
   return useCallback(() => {
     void client.invalidateQueries({ predicate: readsAgain });
   }, [client]);
+}
+
+// Whether the signed-in user holds manage_users, which a read of another
+// user's profile, API keys, or identity events needs (Sentinel
+// docs/features/identity/rbac.md, Endpoint Permission Map). Once a
+// read of the signed-in user changes it, the tab sends that read again, and
+// the new read replaces the refusal or the data of the earlier one
+// (docs/behaviors.md, Loading).
+export function useManagesUsers(read: { refetch: () => Promise<unknown> }) {
+  const manages =
+    useSignedInUser()?.capabilities.includes("manage_users") === true;
+  const managedBefore = useRef(manages);
+  const { refetch } = read;
+  useEffect(() => {
+    if (managedBefore.current !== manages) {
+      managedBefore.current = manages;
+      void refetch();
+    }
+  }, [manages, refetch]);
+  return manages;
 }

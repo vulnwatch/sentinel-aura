@@ -379,6 +379,20 @@ interface ClearFiltersProps {
   onPress: () => void;
 }
 
+// What the user refined a list with: filters, with or without the search;
+// the search alone; or nothing. It decides the empty state of a page
+// without records (docs/behaviors.md, Empty States), and whether Clear
+// filters shows.
+export function refinedBy(
+  filtersApplied: number,
+  search: string | undefined,
+): "search" | "filters" | undefined {
+  if (filtersApplied > 0) {
+    return "filters";
+  }
+  return search === undefined ? undefined : "search";
+}
+
 // Clear filters at the end of the toolbar of a list, while a filter or a
 // search applies: a quiet button 32 px high with x, which comes last, so
 // that it moves no other control to another row as it appears

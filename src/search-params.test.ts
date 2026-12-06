@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import {
+  FIRST_PERIOD_DAY,
   LAST_PAGE,
   parseSearch,
+  periodDateParam,
   sameSearch,
   SEARCH_MAX_LENGTH,
   searchRedirect,
@@ -11,6 +13,7 @@ import {
   userIdParam,
   valueListParam,
   wholeNumberParam,
+  withoutFirstPageOrInvertedPeriod,
 } from "./search-params";
 import { queryConstraints } from "./test-contract";
 
@@ -269,6 +272,75 @@ describe("userIdParam", () => {
     ["no value", undefined],
   ])("reads %s as absent", (_, value) => {
     expect(schema.parse({ assignee: value }).assignee).toBeUndefined();
+  });
+});
+
+describe("periodDateParam", () => {
+  const schema = z.object({ from: periodDateParam });
+
+  test.each([
+    ["its first day, 1 Jan 1970", "1970-01-01"],
+    ["a day", "2026-11-08"],
+    ["the last day that a date field takes, 30 Dec 9999", "9999-12-30"],
+  ])("reads %s", (_, value) => {
+    expect(schema.parse({ from: value }).from).toBe(value);
+  });
+
+  test.each([
+    ["the day before its first day", "1969-12-31"],
+    ["the day after the last day that a date field takes", "9999-12-31"],
+    ["a day that does not exist", "2026-02-30"],
+  ])("reads %s as absent", (_, value) => {
+    expect(schema.parse({ from: value }).from).toBeUndefined();
+  });
+
+  test("starts on 1 Jan 1970", () => {
+    expect(FIRST_PERIOD_DAY).toBe("1970-01-01");
+  });
+});
+
+describe("withoutFirstPageOrInvertedPeriod", () => {
+  test("removes the first page, which is the default of a list", () => {
+    expect(
+      withoutFirstPageOrInvertedPeriod({ kind: ["status"], page: 1 }),
+    ).toStrictEqual({
+      kind: ["status"],
+      from: undefined,
+      to: undefined,
+      page: undefined,
+    });
+  });
+
+  test("keeps another page, and a period whose start comes before its end or on it", () => {
+    expect(
+      withoutFirstPageOrInvertedPeriod({
+        from: "2026-11-08",
+        to: "2026-11-08",
+        page: 2,
+      }),
+    ).toStrictEqual({ from: "2026-11-08", to: "2026-11-08", page: 2 });
+    expect(
+      withoutFirstPageOrInvertedPeriod({
+        from: "2026-11-01",
+        to: "2026-11-08",
+      }),
+    ).toStrictEqual({ from: "2026-11-01", to: "2026-11-08", page: undefined });
+  });
+
+  test("removes both ends of a period whose start follows its end, and keeps the other parameters", () => {
+    expect(
+      withoutFirstPageOrInvertedPeriod({
+        search: "openssl",
+        from: "2026-11-09",
+        to: "2026-11-08",
+        page: 3,
+      }),
+    ).toStrictEqual({
+      search: "openssl",
+      from: undefined,
+      to: undefined,
+      page: 3,
+    });
   });
 });
 
