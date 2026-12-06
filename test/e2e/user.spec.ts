@@ -5,6 +5,7 @@ import {
   expectAccessible,
   expectScreenshot,
   signIn,
+  submitSignIn,
   test,
 } from "./fixtures";
 
@@ -15,8 +16,8 @@ import {
 // docs/features/platform/example-dataset.md, Users; Tickets). The dataset
 // holds no API key (same document, Scope): a test tagged @changes-data
 // creates the keys that it shows, of a user whose keys no other test shows,
-// and the user whose profile and roles it changes (docs/conventions.md,
-// End-to-End Tests).
+// and the users whose profile, roles, password, lockout, and active status
+// it changes (docs/conventions.md, End-to-End Tests).
 
 function heading(page: Page, name: string) {
   return page.getByRole("heading", { level: 1, name, exact: true });
@@ -477,7 +478,12 @@ test.describe("Profile", () => {
       page
         .getByRole("menu", { name: "Actions of Eve Black" })
         .getByRole("menuitem"),
-    ).toHaveText(["Edit profile…", "Edit roles…"]);
+    ).toHaveText([
+      "Edit profile…",
+      "Edit roles…",
+      "Reset password…",
+      "Reactivate",
+    ]);
     await expectScreenshot(page, "user-actions.png");
     await expectAccessible(page);
   });
@@ -600,6 +606,286 @@ test.describe("Profile", () => {
       ).toBeVisible();
       await expect(
         identityEvent(page, "John Doe removed the role Admin"),
+      ).toBeVisible();
+    },
+  );
+});
+
+// The message area, named Messages, which floats over the content at the
+// bottom of the window (docs/design-system.md, Main Content).
+function messageArea(page: Page) {
+  return page.getByRole("region", { name: "Messages", exact: true });
+}
+
+// The items of the menu Actions of the page of the user, once it is open.
+function actionItems(page: Page, name: string) {
+  return page
+    .getByRole("menu", { name: `Actions of ${name}` })
+    .getByRole("menuitem");
+}
+
+test.describe("The administration of a user", () => {
+  test(
+    "resets the password of another user, after a confirmation",
+    { tag: "@changes-data" },
+    async ({ page, request }) => {
+      // A local user that the test creates, whom no other test shows.
+      await createUser(request, {
+        username: "fictional.reset",
+        email: "fiona.reset@example.com",
+        full_name: "Fiona Reset",
+      });
+      await signIn(page);
+      await page.goto("/users/fictional.reset");
+      await expect(heading(page, "Fiona Reset")).toBeVisible();
+
+      await actionsOf(page, "Fiona Reset").click();
+      await page.getByRole("menuitem", { name: "Reset password…" }).click();
+      const form = page.getByRole("dialog", {
+        name: "Reset the password of Fiona Reset",
+      });
+      const password = form.getByLabel("New password", { exact: true });
+      await expect(password).toBeFocused();
+      await expect(password).toHaveAttribute("type", "password");
+      await password.fill("fictional-new-password-1");
+      await form
+        .getByLabel("Confirm new password", { exact: true })
+        .fill("fictional-new-password-2");
+      await form.getByRole("button", { name: "Reset password" }).click();
+      await expect(
+        form.getByText("The passwords don't match.", { exact: true }),
+      ).toBeVisible();
+      await form
+        .getByLabel("Confirm new password", { exact: true })
+        .fill("fictional-new-password-1");
+      await form.getByRole("button", { name: "Show new password" }).click();
+      await expect(password).toHaveAttribute("type", "text");
+      await expectScreenshot(page, "user-reset-password.png");
+      await expectAccessible(page);
+      await form.getByRole("button", { name: "Reset password" }).click();
+
+      const confirmation = page.getByRole("dialog", {
+        name: "Reset the password of Fiona Reset?",
+      });
+      await expect(
+        confirmation.getByRole("button", { name: "Cancel" }),
+      ).toBeFocused();
+      await expectScreenshot(page, "user-reset-password-confirm.png");
+      await expectAccessible(page);
+      await confirmation
+        .getByRole("button", { name: "Reset password" })
+        .click();
+
+      await expect(form).toHaveCount(0);
+      await expect(
+        messageArea(page).getByText(
+          "Password reset. The account's sessions have ended.",
+        ),
+      ).toBeVisible();
+      await expect(actionsOf(page, "Fiona Reset")).toBeFocused();
+      expect(
+        (
+          await signInThroughApi(
+            request,
+            "fictional.reset",
+            "fictional-new-password-1",
+          )
+        ).status,
+      ).toBe(200);
+
+      await page.getByRole("tab", { name: "Identity audit log" }).click();
+      await expect(
+        identityEvent(page, "John Doe reset the password"),
+      ).toBeVisible();
+    },
+  );
+
+  test(
+    "resets the signed-in administrator's own password, which ends their session",
+    { tag: "@changes-data" },
+    async ({ page, request }) => {
+      // An administrator that the test creates, whose sessions no other
+      // test uses, unlike those of jdoe.
+      await createUser(
+        request,
+        {
+          username: "fictional.selfreset",
+          email: "sam.selfreset@example.com",
+          full_name: "Sam Selfreset",
+        },
+        ["admin"],
+      );
+      await page.goto("/login");
+      await submitSignIn(page, "fictional.selfreset", CREATED_PASSWORD);
+      await page.waitForURL("/tickets");
+      await page.goto("/users/fictional.selfreset");
+      await expect(page).toHaveURL("/users/fictional.selfreset/activity");
+
+      await actionsOf(page, "Sam Selfreset").click();
+      await page.getByRole("menuitem", { name: "Reset password…" }).click();
+      const form = page.getByRole("dialog", { name: "Reset your password" });
+      await form
+        .getByLabel("New password", { exact: true })
+        .fill("fictional-own-new-password");
+      await form
+        .getByLabel("Confirm new password", { exact: true })
+        .fill("fictional-own-new-password");
+      await form.getByRole("button", { name: "Reset password" }).click();
+      const confirmation = page.getByRole("dialog", {
+        name: "Reset your password?",
+      });
+      await expect(
+        confirmation.getByText(
+          "Your sessions end at once, this one included: Sentinel then asks you to sign in again, with the new password. Your API keys keep working.",
+        ),
+      ).toBeVisible();
+      await expectAccessible(page);
+      await confirmation
+        .getByRole("button", { name: "Reset password" })
+        .click();
+
+      await expect(page).toHaveURL("/login");
+      await expect(
+        page.getByText("Your session has expired. Sign in again."),
+      ).toBeVisible();
+      await expect(page.getByText("Password reset.")).toHaveCount(0);
+      await submitSignIn(
+        page,
+        "fictional.selfreset",
+        "fictional-own-new-password",
+      );
+      await expect(page).toHaveURL("/users/fictional.selfreset/activity");
+      await expect(heading(page, "Sam Selfreset")).toBeVisible();
+    },
+  );
+
+  test(
+    "unlocks an account that failed sign-ins locked",
+    { tag: "@changes-data" },
+    async ({ page, request }) => {
+      await createUser(request, {
+        username: "fictional.locked",
+        email: "lena.locked@example.com",
+        full_name: "Lena Locked",
+      });
+      // The default lockout: five failed attempts (Sentinel
+      // docs/features/identity/local-authentication.md, Account lockout).
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect(
+          (
+            await signInThroughApi(
+              request,
+              "fictional.locked",
+              "fictional-wrong-password",
+            )
+          ).status,
+        ).toBe(401);
+      }
+      expect(
+        (await signInThroughApi(request, "fictional.locked", CREATED_PASSWORD))
+          .status,
+      ).toBe(429);
+      await signIn(page);
+      await page.goto("/users/fictional.locked");
+      await expect(heading(page, "Lena Locked")).toBeVisible();
+
+      await actionsOf(page, "Lena Locked").click();
+      await page.getByRole("menuitem", { name: "Unlock" }).click();
+
+      await expect(
+        messageArea(page).getByText(
+          "Account unlocked. If failed sign-ins had locked it, it can sign in again now.",
+        ),
+      ).toBeVisible();
+      await expect(actionsOf(page, "Lena Locked")).toBeFocused();
+      expect(
+        (await signInThroughApi(request, "fictional.locked", CREATED_PASSWORD))
+          .status,
+      ).toBe(200);
+    },
+  );
+
+  test(
+    "deactivates a user after showing what it ends, and reactivates them",
+    { tag: "@changes-data" },
+    async ({ page, request }) => {
+      await createUser(request, {
+        username: "fictional.leaver",
+        email: "fred.leaver@example.com",
+        full_name: "Fred Leaver",
+      });
+      // A session of the user, with which they create an API key.
+      const { cookie } = await signInThroughApi(
+        request,
+        "fictional.leaver",
+        CREATED_PASSWORD,
+      );
+      const key = await request.post("/api/v1/api-keys", {
+        headers: { Cookie: cookie },
+        data: { name: "fictional-leaver-key" },
+      });
+      expect(key.status()).toBe(201);
+      await signIn(page);
+      await page.goto("/users/fictional.leaver");
+      await expect(heading(page, "Fred Leaver")).toBeVisible();
+
+      await actionsOf(page, "Fred Leaver").click();
+      await expect(actionItems(page, "Fred Leaver")).toHaveText([
+        "Edit profile…",
+        "Edit roles…",
+        "Reset password…",
+        "Unlock",
+        "Deactivate…",
+      ]);
+      await page.getByRole("menuitem", { name: "Deactivate…" }).click();
+      const confirmation = page.getByRole("dialog", {
+        name: "Deactivate Fred Leaver?",
+      });
+      await expect(confirmation.getByRole("listitem")).toHaveText([
+        "ends 1 session",
+        "revokes 1 API key",
+      ]);
+      await expect(
+        confirmation.getByRole("button", { name: "Cancel" }),
+      ).toBeFocused();
+      await expectScreenshot(page, "user-deactivate.png");
+      await expectAccessible(page);
+      await confirmation.getByRole("button", { name: "Deactivate" }).click();
+
+      await expect(confirmation).toHaveCount(0);
+      await expect(
+        page.getByRole("main").getByText("Inactive", { exact: true }).first(),
+      ).toBeVisible();
+      await expect(actionsOf(page, "Fred Leaver")).toBeFocused();
+
+      await actionsOf(page, "Fred Leaver").click();
+      await expect(actionItems(page, "Fred Leaver")).toHaveText([
+        "Edit profile…",
+        "Edit roles…",
+        "Reset password…",
+        "Reactivate",
+      ]);
+      await page.getByRole("menuitem", { name: "Reactivate" }).click();
+
+      await expect(
+        messageArea(page).getByText(
+          "Account reactivated. Its revoked API keys stay revoked, and its unassigned Tickets stay unassigned.",
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("main").getByText("Inactive", { exact: true }),
+      ).toHaveCount(0);
+
+      await page.getByRole("tab", { name: "API keys" }).click();
+      const row = keyRows(page).filter({ hasText: "fictional-leaver-key" });
+      await expect(row.getByRole("gridcell").first()).toHaveText("Revoked");
+
+      await page.getByRole("tab", { name: "Identity audit log" }).click();
+      await expect(
+        identityEvent(page, "John Doe deactivated the account"),
+      ).toBeVisible();
+      await expect(
+        identityEvent(page, "John Doe reactivated the account"),
       ).toBeVisible();
     },
   );
@@ -996,17 +1282,38 @@ async function sessionOf(request: APIRequestContext, username: string) {
   return cookie ?? "";
 }
 
-// Creates, through the API, a local user without roles, as jdoe, the
-// administrator of the dataset (Sentinel
+// The password of the users that the tests create.
+const CREATED_PASSWORD = "fictional-password-of-the-test";
+
+// Signs in, through the API, as the user with the password, and returns the
+// status of the sign-in and the cookie of the session, if any.
+async function signInThroughApi(
+  request: APIRequestContext,
+  username: string,
+  password: string,
+) {
+  const login = await request.post("/api/v1/auth/login", {
+    data: { username, password },
+  });
+  const cookie = login
+    .headersArray()
+    .find(({ name: header }) => header.toLowerCase() === "set-cookie")
+    ?.value.split(";")[0];
+  return { status: login.status(), cookie: cookie ?? "" };
+}
+
+// Creates, through the API, a local user, without roles unless the test
+// gives them, as jdoe, the administrator of the dataset (Sentinel
 // docs/features/identity/user-management.md, Create User (Admin)).
 async function createUser(
   request: APIRequestContext,
   user: { username: string; email: string; full_name: string },
+  manualRoles: readonly string[] = [],
 ) {
   const cookie = await sessionOf(request, "jdoe");
   const created = await request.post("/api/v1/admin/users", {
     headers: { Cookie: cookie },
-    data: { ...user, password: "fictional-password-of-the-test" },
+    data: { ...user, roles: manualRoles, password: CREATED_PASSWORD },
   });
   expect(created.status()).toBe(201);
 }
