@@ -334,17 +334,36 @@ describe("Actions after a read of the signed-in user", () => {
     await expectFocusSettledOn(heading(screen, "Ana Garcia"));
   });
 
-  test("shows once a read of the signed-in user gives them manage_users", async () => {
-    const { stub } = stubPage({ user: FICTIONAL_USER });
-    const { screen } = await renderPage("/users/agarcia");
-    await nextFrames();
-    expect(screen.getByRole("button", { name: /^Actions/ }).query()).toBeNull();
+  // On the page of another user, the path of the user then leads to Profile,
+  // which shows the heading row anew; on the signed-in user's own page, the
+  // page stays on Activity, with the same heading row.
+  test.each<[string, string, string]>([
+    [
+      "on the page of another user, whose path then leads to Profile",
+      "/users/agarcia",
+      "Ana Garcia",
+    ],
+    [
+      "on the signed-in user's own page, which stays on Activity",
+      "/users/jdoe/activity",
+      "John Doe",
+    ],
+  ])(
+    "shows once a read of the signed-in user gives them manage_users, %s",
+    async (_, path, name) => {
+      const { stub } = stubPage({ user: FICTIONAL_USER });
+      const { screen } = await renderPage(path, name);
+      await nextFrames();
+      expect(
+        screen.getByRole("button", { name: /^Actions/ }).query(),
+      ).toBeNull();
 
-    stub.user = ADMIN;
-    await readSignedInUserAgain();
+      stub.user = ADMIN;
+      await readSignedInUserAgain();
 
-    await expect.element(actionsButton(screen)).toBeVisible();
-  });
+      await expect.element(actionsButton(screen, name)).toBeVisible();
+    },
+  );
 });
 
 // Answers Get User of Ana Garcia, once Update User (Admin) has answered,

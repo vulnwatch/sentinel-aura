@@ -280,7 +280,7 @@ describe("the dialog", () => {
   });
 
   test("shows the profile as it arrived until it closes, also after a later read changes the roles", async () => {
-    const { stub } = stubPage();
+    const { spy, stub } = stubPage();
     const { screen } = await renderPage();
     const dialog = await openEditRoles(screen);
     stub.profiles = [
@@ -297,6 +297,11 @@ describe("the dialog", () => {
       ["Restricted analyst", false],
       ["Vulnerability analyst", true],
     ]);
+    // Save compares the checkboxes with the profile that the dialog shows,
+    // so that, unchanged, they close it without a request.
+    await buttonOf(dialog, "Save").click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(changesOf(spy)).toEqual([]);
   });
 
   test("offers no checkbox for a role that the pinned contract does not list, which it never sends", async () => {
@@ -703,6 +708,12 @@ describe("the failures", () => {
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
       await expectFocusOnError(error);
+      expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
+        roleBox(dialog, "Admin")
+          .element()
+          .closest("label")
+          ?.getBoundingClientRect().top ?? 0,
+      );
       if (referenced) {
         await expect
           .element(dialog.getByText(REFERENCE, { exact: true }))

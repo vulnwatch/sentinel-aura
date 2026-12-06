@@ -367,6 +367,13 @@ describe("Roles", () => {
     });
     await expect.element(origin).toBeVisible();
     expect(boxOf(origin).height).toBeGreaterThan(30);
+    // Each of its lines within its cell, the group name included, which has
+    // no place to break.
+    const cell = origin.element().closest('[role="gridcell"]');
+    if (cell === null) {
+      throw new Error("The origin is in no cell");
+    }
+    expect(boxOf(origin).right).toBeLessThanOrEqual(boxOf(cell).right);
     expect(boxOf(rolesTable(screen)).right).toBeLessThanOrEqual(
       boxOf(profilePanel(screen)).right,
     );
@@ -532,10 +539,20 @@ describe("the states", () => {
   });
 
   test("does not read the profile again after a read of the signed-in user that leaves manage_users as it was", async () => {
-    const { spy } = stubPage();
+    const { spy, stub } = stubPage();
     const { screen } = await renderProfile();
     const reads = readsOf(spy, profilePath(ANA.id));
 
+    // The read gives the signed-in user another role, and the capability that
+    // it gives, but manage_users still, so that the screen receives the
+    // signed-in user anew.
+    stub.user = {
+      data: {
+        ...ADMIN.data,
+        roles: ["admin", "vulnerability_analyst"],
+        capabilities: ["manage_users", "triage_ticket"],
+      },
+    };
     await readSignedInUserAgain();
 
     await readsEnded();

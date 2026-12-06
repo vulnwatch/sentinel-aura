@@ -267,12 +267,10 @@ export function EditProfileDialog({
     }
   };
 
-  // Enter in a field submits the form also while the change is in progress,
-  // so Save guards its submission itself.
+  // Save, which a busy submit button does not start: the form has more than
+  // one field, so Enter in one does not submit it then
+  // (src/components/button.tsx).
   const save = () => {
-    if (change.isPending) {
-      return;
-    }
     const data = updateBody(user, input);
     if (Object.keys(data).length === 0) {
       onClose();

@@ -310,10 +310,11 @@ export function EditRolesDialog({
     }
   };
 
-  // Enter on a checkbox submits the form also while the change is in
-  // progress, so Save guards its submission itself.
+  // Save, which a busy submit button does not start
+  // (src/components/button.tsx), nor before the profile arrives, which the
+  // form waits for.
   const save = () => {
-    if (busy || body === undefined) {
+    if (body === undefined) {
       return;
     }
     if (!changed) {
