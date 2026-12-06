@@ -236,6 +236,52 @@ test("names the button that keeps things as they are Keep editing before discard
     .toBeVisible();
 });
 
+test("disables its action while it cannot be confirmed yet, which a press does not confirm, and still gives Cancel the focus and closes on it", async () => {
+  const onConfirm = vi.fn();
+  const onCancel = vi.fn();
+  const screen = await render(
+    <ConfirmationDialog
+      isOpen
+      onCancel={onCancel}
+      title="Deactivate Carol White?"
+      action="Deactivate"
+      onConfirm={onConfirm}
+      isBusy={false}
+      actionDisabled
+      error={undefined}
+    >
+      Fictional consequence that is still read.
+    </ConfirmationDialog>,
+  );
+  const dialog = screen.getByRole("dialog", {
+    name: "Deactivate Carol White?",
+  });
+  const action = dialog.getByRole("button", { name: "Deactivate" });
+
+  await expect.element(action).toBeDisabled();
+  await expect
+    .element(dialog.getByRole("button", { name: "Cancel" }))
+    .toHaveFocus();
+  await action.click({ force: true });
+  action.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await nextFrames();
+  expect(onConfirm).not.toHaveBeenCalled();
+  // Still a danger button, at the opacity of a disabled one.
+  expect(getComputedStyle(action.element()).backgroundColor).toBe(DANGER_SOLID);
+  expect(getComputedStyle(action.element()).opacity).toBe("0.6");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(onCancel).toHaveBeenCalledOnce();
+});
+
+test("keeps its action enabled by default", async () => {
+  const { dialog } = await openConfirmation();
+
+  await expect
+    .element(dialog.getByRole("button", { name: "Revoke access" }))
+    .toBeEnabled();
+});
+
 test("cannot be closed while its action is in progress", async () => {
   const { dialog } = await openConfirmation({ isBusy: true });
 

@@ -7,6 +7,9 @@ import { App } from "../../app";
 import {
   RoleValue,
   type CurrentUserResponse,
+  type DeactivationImpactData,
+  type DeactivationImpactResponse,
+  type UserActionDetailResponse,
   type UserData,
   type UserDirectoryData,
   type UserManagerData,
@@ -37,8 +40,9 @@ import { ADMIN, ANA, JOHN } from "../user-api-keys/test-support";
 export const ME = "/api/v1/users/me";
 // The paths of Get User, below this one.
 const USERS = "/api/v1/users/";
-// The paths of Get User (Admin), Update User (Admin), and Set User Roles,
-// below this one.
+// The paths of Get User (Admin), Update User (Admin), Set User Roles, Reset
+// User Password, Unlock User, Deactivate User, Reactivate User, and Get
+// Deactivation Impact, below this one.
 const ADMIN_USERS = "/api/v1/admin/users/";
 // The reads of the other tabs of the page: List My Ticket Events, of
 // Activity, whose path starts as those of Get User; List My API Keys and List
@@ -59,6 +63,28 @@ export function profilePath(id: string): string {
 
 export function rolesPath(id: string): string {
   return `${profilePath(id)}/roles`;
+}
+
+// The paths of Reset User Password, Unlock User, Deactivate User, Reactivate
+// User, and Get Deactivation Impact of a user, by the user's id.
+export function passwordPath(id: string): string {
+  return `${profilePath(id)}/password`;
+}
+
+export function unlockPath(id: string): string {
+  return `${profilePath(id)}/unlock`;
+}
+
+export function deactivatePath(id: string): string {
+  return `${profilePath(id)}/deactivate`;
+}
+
+export function reactivatePath(id: string): string {
+  return `${profilePath(id)}/reactivate`;
+}
+
+export function impactPath(id: string): string {
+  return `${profilePath(id)}/deactivation-impact`;
 }
 
 // The path of Get User of a user, by the identifier of the address.
@@ -155,6 +181,9 @@ export const JOHN_PROFILE = profileOf(JOHN, {
   assignment_eligibility: "none",
 });
 
+// Ana Garcia once deactivated.
+export const INACTIVE_ANA_PROFILE: UserData = { ...ANA_PROFILE, active: false };
+
 // The directory entry of a complete profile, as Get User returns it: each
 // role once, in the order of the profile.
 export function entryOf(profile: UserData): UserDirectoryData {
@@ -174,6 +203,37 @@ export function entryOf(profile: UserData): UserDirectoryData {
 // The response of Get User (Admin) and of its changes.
 export function profileResponse(profile: UserData): Response {
   const body: UserResponse = { data: profile };
+  return jsonResponse(200, body);
+}
+
+// The impact of a deactivation, as Get Deactivation Impact returns it: of an
+// active user who is not the last active administrator, with 2 sessions, 3
+// API keys, and 5 active Tickets, with the fields that a test sets.
+export function impactOf(
+  fields: Partial<DeactivationImpactData> = {},
+): DeactivationImpactData {
+  return {
+    already_inactive: false,
+    is_last_active_admin: false,
+    sessions_count: 2,
+    api_keys_count: 3,
+    tickets_count: 5,
+    ...fields,
+  };
+}
+
+// The response of Get Deactivation Impact.
+export function impactResponse(impact: DeactivationImpactData): Response {
+  const body: DeactivationImpactResponse = { data: impact };
+  return jsonResponse(200, body);
+}
+
+// The response of Reset User Password and of Unlock User, whose detail the UI
+// does not show.
+export function actionDetailResponse(): Response {
+  const body: UserActionDetailResponse = {
+    data: { detail: "A fictional detail" },
+  };
   return jsonResponse(200, body);
 }
 
@@ -199,6 +259,15 @@ interface Stub {
   update: (id: string, body: unknown) => Response | Promise<Response>;
   // The response to Set User Roles, given the id and the body.
   setRoles: (id: string, body: unknown) => Response | Promise<Response>;
+  // The response to Reset User Password, given the id and the body.
+  resetPassword: (id: string, body: unknown) => Response | Promise<Response>;
+  // The response to Unlock User, given the id.
+  unlock: (id: string) => Response | Promise<Response>;
+  // The response to Deactivate User and to Reactivate User, given the id.
+  deactivate: (id: string) => Response | Promise<Response>;
+  reactivate: (id: string) => Response | Promise<Response>;
+  // The response to Get Deactivation Impact, given the id.
+  impact: (id: string) => Response | Promise<Response>;
 }
 
 // The profile that an update of Update User (Admin) gives a profile, as
@@ -302,11 +371,13 @@ export function prepareEachTest() {
 // administrator; Get User and Get User (Admin), from the complete profiles,
 // by default those of John Doe and Ana Garcia, Get User (Admin) with 403 to a
 // user without manage_users, as Sentinel answers it as the request arrives,
-// and both with 404 USER_NOT_FOUND for every other user; Update User (Admin)
-// and Set User Roles, which change the profile as Sentinel does; and the
-// reads of the other tabs without events or keys; as the test sets them; and
-// returns the stub, which a test can change, and the spy, whose calls name
-// the requests.
+// and both with 404 USER_NOT_FOUND for every other user; Update User (Admin),
+// Set User Roles, Deactivate User, and Reactivate User, which change the
+// profile as Sentinel does; Reset User Password and Unlock User, which change
+// nothing that a read returns; Get Deactivation Impact, with the impact of
+// impactOf, already inactive for an inactive user; and the reads of the other
+// tabs without events or keys; as the test sets them; and returns the stub,
+// which a test can change, and the spy, whose calls name the requests.
 export function stubPage(fields: Partial<Stub> = {}) {
   const stub: Stub = {
     user: ADMIN,
@@ -331,6 +402,26 @@ export function stubPage(fields: Partial<Stub> = {}) {
     update: (id, body) => change(id, (profile) => updated(profile, body)),
     setRoles: (id, body) =>
       change(id, (profile) => withRoles(profile, body, referenceOf(stub.user))),
+    resetPassword: (id) => detail(id),
+    unlock: (id) => detail(id),
+    deactivate: (id) =>
+      change(id, (profile) => ({
+        ...profile,
+        active: false,
+        updated_at: CHANGED_AT,
+      })),
+    reactivate: (id) =>
+      change(id, (profile) => ({
+        ...profile,
+        active: true,
+        updated_at: CHANGED_AT,
+      })),
+    impact: (id) => {
+      const profile = stub.profiles.find((each) => each.id === id);
+      return profile === undefined
+        ? errorResponse(404, "USER_NOT_FOUND")
+        : impactResponse(impactOf({ already_inactive: !profile.active }));
+    },
     ...fields,
   };
   const change = (id: string, next: (profile: UserData) => UserData) => {
@@ -344,6 +435,10 @@ export function stubPage(fields: Partial<Stub> = {}) {
     );
     return profileResponse(changed);
   };
+  const detail = (id: string) =>
+    stub.profiles.some((each) => each.id === id)
+      ? actionDetailResponse()
+      : errorResponse(404, "USER_NOT_FOUND");
   const noEvents = { data: [], meta: { total: 0, page: 1, per_page: 50 } };
   const noKeys = { data: [], meta: { total: 0, page: 1, per_page: 20 } };
   const spy = stubApi((request) => {
@@ -365,16 +460,32 @@ export function stubPage(fields: Partial<Stub> = {}) {
       return stub.person(decodeURIComponent(request.path.slice(USERS.length)));
     }
     if (request.path.startsWith(ADMIN_USERS)) {
-      const [id = "", roles] = request.path
+      const [id = "", action] = request.path
         .slice(ADMIN_USERS.length)
         .split("/");
-      if (roles === "roles" && request.method === "POST") {
+      const post = request.method === "POST";
+      if (action === "roles" && post) {
         return stub.setRoles(id, request.body);
       }
-      if (roles === undefined && request.method === "PATCH") {
+      if (action === "password" && post) {
+        return stub.resetPassword(id, request.body);
+      }
+      if (action === "unlock" && post) {
+        return stub.unlock(id);
+      }
+      if (action === "deactivate" && post) {
+        return stub.deactivate(id);
+      }
+      if (action === "reactivate" && post) {
+        return stub.reactivate(id);
+      }
+      if (action === "deactivation-impact" && request.method === "GET") {
+        return stub.impact(id);
+      }
+      if (action === undefined && request.method === "PATCH") {
         return stub.update(id, request.body);
       }
-      if (roles === undefined) {
+      if (action === undefined) {
         return stub.profile(id);
       }
     }
@@ -448,6 +559,26 @@ export function editRolesDialog(screen: Screen, name = "Ana Garcia") {
   });
 }
 
+// Reset password…, titled by the user, or "Reset your password" on the
+// signed-in user's own page.
+export function resetPasswordDialog(screen: Screen, name = "Ana Garcia") {
+  return screen.getByRole("dialog", {
+    name:
+      name === "your password"
+        ? "Reset your password"
+        : `Reset the password of ${name}`,
+    exact: true,
+  });
+}
+
+// The confirmation of Deactivate…, named by the user.
+export function deactivateConfirmation(screen: Screen, name = "Ana Garcia") {
+  return screen.getByRole("dialog", {
+    name: `Deactivate ${name}?`,
+    exact: true,
+  });
+}
+
 export function discardDialog(screen: Screen) {
   return screen.getByRole("dialog", { name: "Discard changes?", exact: true });
 }
@@ -465,6 +596,16 @@ export function fullNameField(dialog: Locator) {
 
 export function botBox(dialog: Locator) {
   return dialog.getByRole("checkbox", { name: "Bot account", exact: true });
+}
+
+// The fields of a new password of Reset password…, by their labels, whatever
+// their characters show.
+export function newPasswordField(dialog: Locator) {
+  return dialog.getByLabelText("New password", { exact: true });
+}
+
+export function confirmedPasswordField(dialog: Locator) {
+  return dialog.getByLabelText("Confirm new password", { exact: true });
 }
 
 // The checkbox of a role, by its name, such as Admin.
@@ -495,6 +636,30 @@ export async function openEditRoles(screen: Screen, name = "Ana Garcia") {
   return dialog;
 }
 
+// Opens Reset password… from Actions, named by the user, and waits until New
+// password has the focus; the dialog is titled as resetPasswordDialog names
+// it, by the user or, on the signed-in user's own page, by "your password".
+export async function openResetPassword(
+  screen: Screen,
+  name = "Ana Garcia",
+  titled = name,
+) {
+  const menu = await openActions(screen, name);
+  await itemOf(menu, "Reset password…").click();
+  const dialog = resetPasswordDialog(screen, titled);
+  await expect.element(newPasswordField(dialog)).toHaveFocus();
+  return dialog;
+}
+
+// Opens Deactivate… from Actions and waits until its confirmation shows.
+export async function openDeactivate(screen: Screen, name = "Ana Garcia") {
+  const menu = await openActions(screen, name);
+  await itemOf(menu, "Deactivate…").click();
+  const confirmation = deactivateConfirmation(screen, name);
+  await expect.element(confirmation).toBeVisible();
+  return confirmation;
+}
+
 // Checks or unchecks a checkbox with a press of its label, as the user does.
 export async function toggle(dialog: Locator, label: string) {
   await dialog.getByText(label, { exact: true }).click();
@@ -507,6 +672,12 @@ export function readsOf(spy: ReturnType<typeof stubApi>, path: string): number {
     ([input, init]) =>
       urlOf(input).pathname === path && (init?.method ?? "GET") === "GET",
   ).length;
+}
+
+// How many reads the spy received, of every path.
+export function everyRead(spy: ReturnType<typeof stubApi>): number {
+  return spy.mock.calls.filter(([, init]) => (init?.method ?? "GET") === "GET")
+    .length;
 }
 
 // How many reads the spy received of what the tab Profile of the page of a

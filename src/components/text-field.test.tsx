@@ -1,12 +1,13 @@
+import { Eye, EyeOff, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Form } from "react-aria-components";
 import { describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { Button } from "./button";
 import { Link } from "./link";
-import { TextAreaField, TextField } from "./text-field";
+import { PasswordField, TextAreaField, TextField } from "./text-field";
 
 // The colors of docs/design-system.md (Color Tokens; Tones) in the light
 // theme of the default color scheme.
@@ -421,6 +422,239 @@ test("shows an error that its form holds with a link, which names a record, afte
   expect(link.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
     field.element().getBoundingClientRect().bottom,
   );
+});
+
+interface NewPasswordFormProps {
+  description?: string;
+  // The error that the form holds, until the input changes.
+  error?: string;
+}
+
+// A form with the field of a new password, whose error the form holds until
+// the input changes.
+function NewPasswordForm({ description, error }: NewPasswordFormProps) {
+  const [value, setValue] = useState("");
+  const [held, setHeld] = useState(error);
+  return (
+    <Form
+      onSubmit={(event) => {
+        event.preventDefault();
+      }}
+    >
+      <PasswordField
+        label="New password"
+        name="password"
+        holds="new password"
+        description={description}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          setHeld(undefined);
+        }}
+        error={held}
+      />
+      <Button type="submit">Save</Button>
+    </Form>
+  );
+}
+
+// A field of a new password whose form focuses its control.
+function FocusedPassword() {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <PasswordField label="New password" holds="new password" inputRef={ref} />
+      <Button
+        onPress={() => {
+          ref.current?.focus();
+        }}
+      >
+        Focus the password
+      </Button>
+    </>
+  );
+}
+
+type Rendered = Awaited<ReturnType<typeof render>>;
+
+// The control of the field of a new password, by its label, whatever its
+// characters show.
+function passwordControl(screen: Rendered) {
+  return screen.getByLabelText("New password", { exact: true });
+}
+
+function showButton(screen: Rendered) {
+  return screen.getByRole("button", { name: "Show new password", exact: true });
+}
+
+// The drawing of the icon of a button, which a test compares with that of a
+// Lucide icon.
+function iconOf(button: Locator): string | undefined {
+  return button.element().querySelector("svg")?.innerHTML;
+}
+
+async function drawingOf(Icon: LucideIcon): Promise<string | undefined> {
+  const icon = await render(<Icon />);
+  return icon.container.querySelector("svg")?.innerHTML;
+}
+
+describe("the field of a new password", () => {
+  test("names its control with its label, above it, hides the characters typed, and states its purpose to the browser as a new password", async () => {
+    const screen = await render(<NewPasswordForm />);
+    const field = passwordControl(screen);
+
+    await field.fill("Fictional passphrase 2099");
+
+    await expect.element(field).toHaveValue("Fictional passphrase 2099");
+    await expect.element(field).toHaveAttribute("type", "password");
+    await expect.element(field).toHaveAttribute("autocomplete", "new-password");
+    expect(
+      screen
+        .getByText("New password", { exact: true })
+        .element()
+        .getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(field.element().getBoundingClientRect().top);
+  });
+
+  test("shows the characters as typed with its show button, a toggle named Show and what the field holds, with eye, read as pressed, with eye-off, while it shows them, and hides them again", async () => {
+    const screen = await render(<NewPasswordForm />);
+    const field = passwordControl(screen);
+    const toggle = showButton(screen);
+    await field.fill("Fictional passphrase 2099");
+    await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+    const eye = await drawingOf(Eye);
+    const eyeOff = await drawingOf(EyeOff);
+    expect(iconOf(toggle)).toBe(eye);
+
+    await toggle.click();
+
+    await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect.element(field).toHaveAttribute("type", "text");
+    await expect.element(field).toHaveValue("Fictional passphrase 2099");
+    expect(iconOf(toggle)).toBe(eyeOff);
+    await toggle.click();
+    await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect.element(field).toHaveAttribute("type", "password");
+    await expect.element(field).toHaveValue("Fictional passphrase 2099");
+    expect(iconOf(toggle)).toBe(eye);
+  });
+
+  test("says Show password in the tooltip of its show button, and Hide password while the characters show", async () => {
+    const screen = await render(
+      <>
+        <Button>Before</Button>
+        <NewPasswordForm />
+      </>,
+    );
+    await screen.getByRole("button", { name: "Before" }).click();
+
+    // To the control, then to its show button.
+    await userEvent.keyboard("{Tab}{Tab}");
+
+    await expect.element(showButton(screen)).toHaveFocus();
+    await expect
+      .element(screen.getByRole("tooltip", { name: "Show password" }))
+      .toBeVisible();
+    await userEvent.keyboard(" ");
+    await expect
+      .element(showButton(screen))
+      .toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}{Tab}");
+    await expect.element(showButton(screen)).toHaveFocus();
+    await expect
+      .element(screen.getByRole("tooltip", { name: "Hide password" }))
+      .toBeVisible();
+  });
+
+  test("is 40 px high, and ends with its show button, 24 px square with its icon at 16 px in fg-muted, inside its control, where the text never runs, also with an error", async () => {
+    const screen = await render(
+      <>
+        <NewPasswordForm />
+        <PasswordField
+          label="Confirm new password"
+          holds="confirmed password"
+          error="The passwords don't match."
+        />
+      </>,
+    );
+
+    for (const [control, toggle] of [
+      [passwordControl(screen), showButton(screen)],
+      [
+        screen.getByLabelText("Confirm new password", { exact: true }),
+        screen.getByRole("button", {
+          name: "Show confirmed password",
+          exact: true,
+        }),
+      ],
+    ] as const) {
+      const box = control.element().getBoundingClientRect();
+      const button = toggle.element().getBoundingClientRect();
+      const style = getComputedStyle(control.element());
+      expect(box.height).toBe(40);
+      expect([button.width, button.height]).toEqual([24, 24]);
+      expect(getComputedStyle(toggle.element()).color).toBe(FG_MUTED);
+      const icon = toggle
+        .element()
+        .querySelector("svg")
+        ?.getBoundingClientRect();
+      expect([icon?.width, icon?.height]).toEqual([16, 16]);
+      expect(button.left).toBeGreaterThanOrEqual(box.left);
+      expect(button.right).toBeLessThanOrEqual(box.right);
+      expect((button.top + button.bottom) / 2).toBeCloseTo(
+        (box.top + box.bottom) / 2,
+        0,
+      );
+      // Where the text of the control ends.
+      const textEnd =
+        box.right -
+        Number.parseFloat(style.borderRightWidth) -
+        Number.parseFloat(style.paddingRight);
+      expect(textEnd).toBeLessThanOrEqual(button.left);
+    }
+  });
+
+  test("states what it takes after its control, and an error that its form holds after both, read with the control, until the input changes", async () => {
+    const screen = await render(
+      <NewPasswordForm
+        description="16 to 128 characters."
+        error="Enter a password."
+      />,
+    );
+    const field = passwordControl(screen);
+    const error = screen.getByText("Enter a password.", { exact: true });
+
+    await expect.element(error).toBeVisible();
+    await expect.element(field).toBeInvalid();
+    await expect
+      .element(field)
+      .toHaveAccessibleDescription("16 to 128 characters. Enter a password.");
+    expect(getComputedStyle(field.element()).borderTopColor).toBe(DANGER_ICON);
+    expect(getComputedStyle(field.element()).borderTopWidth).toBe("2px");
+    expect(getComputedStyle(error.element()).color).toBe(DANGER_ON_SOFT);
+    expect(error.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      screen
+        .getByText("16 to 128 characters.", { exact: true })
+        .element()
+        .getBoundingClientRect().bottom,
+    );
+
+    await field.fill("Fictional passphrase 2099");
+
+    await expect.element(error).not.toBeInTheDocument();
+    await expect.element(field).not.toBeInvalid();
+    await expect
+      .element(field)
+      .toHaveAccessibleDescription("16 to 128 characters.");
+  });
+
+  test("lets the form reach its control", async () => {
+    const screen = await render(<FocusedPassword />);
+
+    await screen.getByRole("button", { name: "Focus the password" }).click();
+
+    await expect.element(passwordControl(screen)).toHaveFocus();
+  });
 });
 
 describe("a disabled field", () => {

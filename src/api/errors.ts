@@ -461,9 +461,23 @@ export function userStatusRefusal(failure: RequestFailure): string | undefined {
   return undefined;
 }
 
-// The presentation of a failure of Deactivate or Reactivate: a refusal of the
-// active status says so, as an error, since Sentinel changed nothing; every
-// other failure gets the presentation of a change.
+// The presentation of a failure of Reactivate: an external user says so, as
+// an error, since Sentinel changed nothing; every other failure gets the
+// presentation of a change, since Reactivate User refuses no other user
+// (Sentinel docs/features/identity/user-management.md, Reactivate User).
+export function presentReactivateFailure(
+  failure: RequestFailure,
+): ChangeFailurePresentation | undefined {
+  return failure instanceof ApiError &&
+    failure.status === 409 &&
+    failure.code === "USER_EXTERNAL_STATUS_READONLY"
+    ? refused(MESSAGE_USER_EXTERNAL_STATUS)
+    : presentChangeFailure(failure);
+}
+
+// The presentation of a failure of Deactivate: a refusal of the active
+// status says so, as an error, since Sentinel changed nothing; every other
+// failure gets the presentation of a change.
 export function presentUserStatusFailure(
   failure: RequestFailure,
 ): ChangeFailurePresentation | undefined {

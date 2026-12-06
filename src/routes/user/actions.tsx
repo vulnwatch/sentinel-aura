@@ -11,7 +11,7 @@ import { Separator } from "react-aria-components";
 import {
   isRequestFailure,
   presentChangeFailure,
-  presentUserStatusFailure,
+  presentReactivateFailure,
   type ChangeFailurePresentation,
   type RequestFailure,
 } from "../../api/errors";
@@ -165,7 +165,7 @@ export function UserActions({ user, identifier }: UserActionsProps) {
       () => {
         outcome.after(REACTIVATED, true);
       },
-      presentUserStatusFailure,
+      presentReactivateFailure,
     ),
   });
   const offered = manages ? actionsOf(user, own) : [];
@@ -207,7 +207,7 @@ export function UserActions({ user, identifier }: UserActionsProps) {
     const present: (
       failure: RequestFailure,
     ) => ChangeFailurePresentation | undefined =
-      action === "unlock" ? presentChangeFailure : presentUserStatusFailure;
+      action === "unlock" ? presentChangeFailure : presentReactivateFailure;
     try {
       await (action === "unlock" ? unlock : reactivate).mutateAsync({
         user: user.id,
