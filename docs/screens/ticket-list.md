@@ -363,11 +363,7 @@ Landing; Ticket List Views; Attention Summary).
   references, or CVSS assessments of a Ticket moves it, so the column names a
   modification of the Ticket, not its last activity.
 - **Pagination**, below the table, when the view has more than one page
-  (`docs/design-system.md`, Lists): Previous and Next are links to their
-  pages. When the one that holds the focus leads to the first or the last
-  page, where it is disabled, the focus moves to the other one
-  (`docs/behaviors.md`, Accessibility, Focus after an action). It goes with
-  the rows when an error takes their place.
+  (`docs/design-system.md`, Lists).
 
 ## Actions
 

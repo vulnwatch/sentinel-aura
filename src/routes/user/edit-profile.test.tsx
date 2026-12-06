@@ -63,7 +63,7 @@ prepareEachTest();
 const EMAIL_DESCRIPTION = "Sentinel keeps it in lower case.";
 const FULL_NAME_DESCRIPTION = "Without one, the user shows by their username.";
 const BOT_MEANING =
-  "An automation operates the account, not a person. A bot account is never the assignee of a Ticket, so marking it unassigns its Tickets in New, Analysis, and Analyzed, which unmarking it doesn't assign again.";
+  "An automation operates the account, not a person. A bot account has no profile picture and is never the assignee of a Ticket, so marking it removes its picture and unassigns its Tickets in New, Analysis, and Analyzed, which unmarking it doesn't assign again.";
 const MESSAGE_NO_EMAIL = "Enter an email.";
 const MESSAGE_TOO_LONG = "Enter at most 255 characters.";
 const MESSAGE_INVALID = "This value isn't valid.";

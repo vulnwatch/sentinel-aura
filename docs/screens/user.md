@@ -236,12 +236,12 @@ and the page of the URL (Navigation; Sentinel
   - **Kind**, a group of checkboxes, the kinds of the Audit log of a Ticket
     with their icons, each of which sends its event types as `event_type`
     (`docs/screens/ticket.md`, Audit log).
-  - **Period**, the date fields From and To, as in the Audit log of a Ticket
-    (`docs/screens/ticket.md`, Audit log), except that the fields take the
-    days from 1 Jan 1970 to today, and are empty without a bound: Sentinel
-    lists the events newest first only, so the tab does not read the first
-    one. A typed date outside those days says "Enter a date from 1 Jan 1970
-    to 5 Dec 2026.", with today as its last day.
+  - **Period**, the date fields From and To, each with its calendar
+    (`docs/design-system.md`, Lists), which send `from_date` and `to_date`
+    (Sentinel `docs/api-spec.md`, Date Range Interpretation) and take the
+    days from 1 Jan 1970 to today, empty without a bound: Sentinel lists the
+    events newest first only, so the tab does not read the first one, unlike
+    the Audit log of a Ticket (`docs/screens/ticket.md`, Audit log).
 - **The events**, as a timeline of the signed-in user's own actions
   (`docs/design-system.md`, Timelines): grouped by day, each day a
   level-two heading, such as "Friday, 4 Dec 2026", and within a day by
@@ -257,8 +257,7 @@ and the page of the URL (Navigation; Sentinel
   event type that the pinned contract does not list shows its time and none
   of its values (`docs/behaviors.md`, Unknown Values).
 - **Pagination**, below the timeline, when the events have more than one
-  page, with the behavior of the pagination of the Audit log of a Ticket
-  (`docs/screens/ticket.md`, Audit log).
+  page (`docs/design-system.md`, Lists; Timelines).
 
 ### Profile
 
@@ -447,8 +446,7 @@ actor, so the tab offers neither, on any page.
   a user (same Sentinel section, List My Identity Audit Events), so the
   kinds do not offer them, and one would show as an unknown type does.
 - **Pagination**, below the timeline, when the events have more than one
-  page, with the behavior of the pagination of the Audit log of a Ticket
-  (`docs/screens/ticket.md`, Audit log).
+  page (`docs/design-system.md`, Lists; Timelines).
 
 ## Actions
 
@@ -527,10 +525,12 @@ that a read returns (Sentinel `docs/features/identity/user-service.md`,
     Published Input Constraints).
   - **Bot account**, a checkbox that stands alone, whose meaning says before
     Save what marking a bot account does: "An automation operates the
-    account, not a person. A bot account is never the assignee of a Ticket,
-    so marking it unassigns its Tickets in New, Analysis, and Analyzed, which
-    unmarking it doesn't assign again." (Sentinel
-    `docs/features/identity/user-management.md`, Bot Accounts).
+    account, not a person. A bot account has no profile picture and is never
+    the assignee of a Ticket, so marking it removes its picture and unassigns
+    its Tickets in New, Analysis, and Analyzed, which unmarking it doesn't
+    assign again." (Sentinel `docs/features/identity/user-management.md`, Bot
+    Accounts; Sentinel `docs/features/identity/user-avatars.md`, Invariants
+    and Writers).
   - Cancel and Save, a primary button.
 
   Save closes the dialog without a request when no member would change;
@@ -917,6 +917,7 @@ the same words.
   Ownership; `reactivate_user()`; `unlock_user()`
 - Sentinel `docs/features/identity/local-authentication.md` — Admin Password
   Reset; Password validation; Account lockout; Security Considerations
+- Sentinel `docs/features/identity/user-avatars.md` — Invariants and Writers
 - Sentinel `docs/features/identity/identity-provisioning.md` — Status
 - Sentinel `docs/features/identity/authentication.md` — Get Current User;
   Frontend session behavior
