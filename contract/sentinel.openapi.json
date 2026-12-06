@@ -3,7 +3,7 @@
   "info": {
     "title": "Sentinel",
     "description": "Security update management platform for SUSE/openSUSE distributions",
-    "version": "0.31.0"
+    "version": "0.32.0"
   },
   "paths": {
     "/health": {
@@ -2106,6 +2106,16 @@
           },
           "500": {
             "description": "`INTERNAL_ERROR`: unhandled server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`REDIS_UNAVAILABLE`: the lockout counter could not be deleted because Redis is unavailable, or the completion of the deletion is uncertain. The account may still be locked; repeating the request is safe.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11856,7 +11866,7 @@
           "username": {
             "type": "string",
             "title": "Username",
-            "description": "Leading and trailing whitespace is trimmed and the value is lowercased before it is validated. The result has 1-64 characters, starts with a letter, contains only `a`-`z`, `0`-`9`, `.`, `_`, and `-`, and is not the reserved `me`; otherwise `422 VALIDATION_ERROR`.",
+            "description": "Leading and trailing whitespace is trimmed and the value is lowercased before it is validated. The result has 1-64 characters, starts with a letter, contains only `a`-`z`, `0`-`9`, `.`, `_`, and `-`, and is neither one of the reserved `me`, `none`, and `system` nor a UUID in the hyphenated 8-4-4-4-12 form, which user identifiers read as a user's `id`; otherwise `422 VALIDATION_ERROR`.",
             "examples": [
               "jdoe"
             ]
