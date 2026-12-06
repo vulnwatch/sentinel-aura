@@ -841,3 +841,27 @@ test("keeps in view the focus ring of the last field of its content, 4 px outsid
   expect(label.top - title.bottom).toBe(12);
   expect(cancel.top - field.bottom).toBe(20);
 });
+
+test("keeps in view the focus ring of the first element of its content, 4 px outside it, such as the error at the top of a form", async () => {
+  const screen = await render(
+    <ModalDialog
+      isOpen
+      onClose={() => undefined}
+      width="form-only"
+      title="Fictional error"
+      buttons={<Button>Cancel</Button>}
+    >
+      <Button>Fictional first</Button>
+      <TextField label="Title" />
+    </ModalDialog>,
+  );
+  const dialog = screen.getByRole("dialog", { name: "Fictional error" });
+  const first = dialog.getByRole("button", { name: "Fictional first" });
+  await userEvent.keyboard("{Tab}");
+  await expect.element(first).toHaveFocus();
+
+  const element = first.element().getBoundingClientRect();
+  const place = scrollingAround(first.element()).getBoundingClientRect();
+  expect(element.top - place.top).toBeGreaterThanOrEqual(4);
+  expect(element.left - place.left).toBeGreaterThanOrEqual(4);
+});
