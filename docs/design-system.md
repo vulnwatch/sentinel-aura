@@ -1778,10 +1778,10 @@ rather than on a record, such as their actions on Tickets on their own page
   assistive technologies read the label as its name and its meaning as its
   description. Read-only, as while the change that sends it is in progress,
   it keeps its look and the focus.
-- A group of checkboxes chooses several values among a few whose meanings
-  the user reads before choosing, such as the roles of a user: its label
-  above it, as a field's, then its options 12 px apart, each a checkbox that
-  stands alone (above), with its label and its meaning. Assistive
+- In a form, a group of checkboxes chooses several values among a few whose
+  meanings the user reads before choosing, such as the roles of a user: its
+  label above it, as a field's, then its options 12 px apart, each a checkbox
+  that stands alone (above), with its label and its meaning. Assistive
   technologies read the group by its label, and each option as a checkbox
   that stands alone.
 - A text field whose value another record can give instead, such as the

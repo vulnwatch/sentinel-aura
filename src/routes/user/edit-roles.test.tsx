@@ -24,7 +24,13 @@ import {
   press,
   readText,
 } from "../user-api-keys/test-support";
-import { isChecked, removalConfirmation, ROLES, rolesBody } from "./edit-roles";
+import {
+  isChecked,
+  manualRoles,
+  removalConfirmation,
+  ROLES,
+  rolesBody,
+} from "./edit-roles";
 import {
   actionsButton,
   ALICE,
@@ -73,7 +79,7 @@ prepareEachTest();
 // What each role gives, the meaning of its checkbox (docs/screens/user.md,
 // Actions).
 const ADMIN_MEANING =
-  "Manages users, settings, and fetchers, and sets any track to Fixed. No Ticket work without an analyst role.";
+  "Manages users, settings, and fetchers, sets any track to Fixed, and sees every Ticket, confidential included. Other Ticket work needs an analyst role.";
 const RESTRICTED_MEANING =
   "Works on the Tickets that aren't confidential. A person who holds it can be their assignee.";
 const ANALYST_MEANING =
@@ -81,12 +87,14 @@ const ANALYST_MEANING =
 
 // The consequence of the removal of roles of Ana Garcia.
 const LOSES_ONE =
-  "Ana Garcia loses what the role gives at once, and Sentinel unassigns Ana Garcia from the Tickets that they can no longer be the assignee of.";
+  "Ana Garcia loses what the role gives at once, and Sentinel unassigns Ana Garcia from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of.";
 const LOSES_SEVERAL =
-  "Ana Garcia loses what the roles give at once, and Sentinel unassigns Ana Garcia from the Tickets that they can no longer be the assignee of.";
+  "Ana Garcia loses what the roles give at once, and Sentinel unassigns Ana Garcia from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of.";
 
 const MESSAGE_SELF_REMOVAL =
   "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it.";
+const MESSAGE_UNAVAILABLE =
+  "Sentinel isn't available right now. Try again later.";
 const ROLES_CHANGED = "Roles changed.";
 const REFERENCE = "Reference: 01890a5d-ac96-774b-bcce-b302099a8057";
 
@@ -135,6 +143,25 @@ function confirmationOf(screen: Screen, title: string) {
   return screen.getByRole("dialog", { name: title, exact: true });
 }
 
+// The panel of Profile behind the dialogs, which keep it from assistive
+// technologies.
+function panelBehind(screen: Screen) {
+  return screen.getByRole("tabpanel", {
+    name: "Profile",
+    exact: true,
+    includeHidden: true,
+  });
+}
+
+// The roles of the rows of the table of Profile behind the dialogs, in their
+// order.
+function rolesBehind(screen: Screen): string[] {
+  return panelBehind(screen)
+    .getByRole("rowheader", { includeHidden: true })
+    .elements()
+    .map((cell) => readText(cell));
+}
+
 // Opens Edit roles… from Actions without waiting for its form.
 async function openWithoutForm(screen: Screen) {
   const menu = await openActions(screen);
@@ -161,10 +188,7 @@ async function saveAndConfirm(
 
 describe("the dialog", () => {
   test("shows a checkbox for each role in the order of the pinned contract, in a group named Roles, each with what it gives, checked for a role that the user holds from an administrator, then Cancel and Save, 488 px wide", async () => {
-    showingRoles([
-      assignment("admin", "SecurityTeam"),
-      assignment("vulnerability_analyst", MANUAL, ALICE),
-    ]);
+    stubPage();
     const { screen } = await renderPage();
 
     const dialog = await openEditRoles(screen);
@@ -176,9 +200,7 @@ describe("the dialog", () => {
     ]);
     await expect
       .element(roleBox(dialog, "Admin"))
-      .toHaveAccessibleDescription(
-        `${ADMIN_MEANING} The external group SecurityTeam grants it too, so the user keeps it while in that group.`,
-      );
+      .toHaveAccessibleDescription(ADMIN_MEANING);
     await expect
       .element(roleBox(dialog, "Restricted analyst"))
       .toHaveAccessibleDescription(RESTRICTED_MEANING);
@@ -194,32 +216,62 @@ describe("the dialog", () => {
     expect(dialog.element().getBoundingClientRect().width).toBe(488);
   });
 
-  test("says that several external groups grant a role too", async () => {
-    showingRoles([
+  test("shows a role that the user holds only through external groups unchecked, with what the role gives alone as its meaning, and sends it as add once checked, without a confirmation", async () => {
+    const { spy } = showingRoles([
       assignment("admin", "Admins"),
       assignment("admin", "SecurityTeam"),
-      assignment("restricted_analyst", "Auditors"),
-      assignment("restricted_analyst", "Contractors"),
-      assignment("restricted_analyst", "Partners"),
+      assignment("vulnerability_analyst", MANUAL, ALICE),
     ]);
     const { screen } = await renderPage();
-
     const dialog = await openEditRoles(screen);
-
+    expect(boxesOf(dialog)).toEqual([
+      ["Admin", false],
+      ["Restricted analyst", false],
+      ["Vulnerability analyst", true],
+    ]);
     await expect
       .element(roleBox(dialog, "Admin"))
-      .toHaveAccessibleDescription(
-        `${ADMIN_MEANING} The external groups Admins and SecurityTeam grant it too, so the user keeps it while in one of them.`,
-      );
-    await expect.element(roleBox(dialog, "Admin")).not.toBeChecked();
-    await expect
-      .element(roleBox(dialog, "Restricted analyst"))
-      .toHaveAccessibleDescription(
-        `${RESTRICTED_MEANING} The external groups Auditors, Contractors, and Partners grant it too, so the user keeps it while in one of them.`,
-      );
+      .toHaveAccessibleDescription(ADMIN_MEANING);
+
+    await toggle(dialog, "Admin");
+    await buttonOf(dialog, "Save").click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(changes(spy)).toEqual([{ add: ["admin"], remove: [] }]);
   });
 
-  test("reads the complete profile as it opens on another tab, with the loading indicator in place of the form and Save disabled until it arrives, then the form, whose first checkbox takes the focus", async () => {
+  test("shows a role that the user holds both from an administrator and through an external group checked, with what the role gives alone as its meaning, and sends it as remove once unchecked, after a confirmation that names no external group", async () => {
+    const { spy } = showingRoles([
+      assignment("restricted_analyst", MANUAL, ALICE),
+      assignment("restricted_analyst", "Auditors"),
+    ]);
+    const { screen } = await renderPage();
+    const dialog = await openEditRoles(screen);
+    expect(boxesOf(dialog)).toEqual([
+      ["Admin", false],
+      ["Restricted analyst", true],
+      ["Vulnerability analyst", false],
+    ]);
+    await expect
+      .element(roleBox(dialog, "Restricted analyst"))
+      .toHaveAccessibleDescription(RESTRICTED_MEANING);
+
+    await toggle(dialog, "Restricted analyst");
+    await buttonOf(dialog, "Save").click();
+
+    const confirmation = confirmationOf(
+      screen,
+      "Remove the role Restricted analyst from Ana Garcia?",
+    );
+    await expect
+      .element(confirmation.getByText(LOSES_ONE, { exact: true }))
+      .toBeVisible();
+    await buttonOf(confirmation, "Remove role").click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(changes(spy)).toEqual([{ add: [], remove: ["restricted_analyst"] }]);
+  });
+
+  test("reads the complete profile as it opens on another tab, holding the focus itself, with the loading indicator in place of the form and Save disabled until it arrives, then the form, whose first checkbox takes the focus", async () => {
     const profile = later();
     const { spy, stub } = stubPage();
     stub.profile = () => profile.promise;
@@ -233,6 +285,8 @@ describe("the dialog", () => {
       .toBeVisible();
     await expect.element(buttonOf(dialog, "Save")).toBeDisabled();
     expect(dialog.getByRole("checkbox").elements()).toHaveLength(0);
+    // Cancel, its one enabled button, does not take the focus.
+    await expectFocusSettledOn(dialog);
     expect(readsOf(spy, profilePath(ANA.id))).toBe(1);
 
     profile.resolve(profileResponse(ANA_PROFILE));
@@ -353,6 +407,49 @@ describe("the dialog", () => {
     expect(changesOf(spy)).toEqual([]);
     await expectFocusSettledOn(actionsButton(screen));
   });
+
+  test.each<[string, () => Response, string]>([
+    [
+      "a 503, after its retries",
+      () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+      `This couldn't be updated. ${MESSAGE_UNAVAILABLE}`,
+    ],
+    [
+      "a 403",
+      () => errorResponse(403, "AUTH_INSUFFICIENT_PERMISSION"),
+      MESSAGE_FORBIDDEN,
+    ],
+  ])(
+    "keeps the form with the user's choices and the last profile that arrived, without the failure, when a later read of the profile fails with %s, and Save still sends",
+    async (_, failure, shownBehind) => {
+      const { spy, stub } = stubPage();
+      const { screen } = await renderPage();
+      const dialog = await openEditRoles(screen);
+      await toggle(dialog, "Admin");
+      stub.profile = failure;
+
+      await returnToForeground();
+
+      // What Profile shows of the failure, behind the dialog.
+      await expect
+        .element(panelBehind(screen).getByText(shownBehind))
+        .toBeInTheDocument();
+      await nextFrames();
+      expect(boxesOf(dialog)).toEqual([
+        ["Admin", true],
+        ["Restricted analyst", false],
+        ["Vulnerability analyst", true],
+      ]);
+      expect(dialog.getByText(shownBehind).query()).toBeNull();
+      expect(dialog.getByRole("progressbar").elements()).toHaveLength(0);
+      await toggle(dialog, "Restricted analyst");
+      await buttonOf(dialog, "Save").click();
+      await expect.element(dialog).not.toBeInTheDocument();
+      expect(changes(spy)).toEqual([
+        { add: ["admin", "restricted_analyst"], remove: [] },
+      ]);
+    },
+  );
 
   test("offers no checkbox for a role that the pinned contract does not list, which it never sends", async () => {
     const { spy, stub } = stubPage();
@@ -565,37 +662,8 @@ describe("the submission", () => {
     ]);
   });
 
-  test("says in the confirmation that the user keeps a role that an external group grants too", async () => {
-    showingRoles([
-      assignment("admin", MANUAL, ALICE),
-      assignment("admin", "SecurityTeam"),
-      assignment("vulnerability_analyst", MANUAL, ALICE),
-    ]);
-    const { screen } = await renderPage();
-    const dialog = await openEditRoles(screen);
-    await toggle(dialog, "Admin");
-
-    await buttonOf(dialog, "Save").click();
-
-    const confirmation = confirmationOf(
-      screen,
-      "Remove the role Admin from Ana Garcia?",
-    );
-    await expect
-      .element(
-        confirmation.getByText(
-          `${LOSES_ONE} Ana Garcia keeps Admin through the external group SecurityTeam.`,
-          { exact: true },
-        ),
-      )
-      .toBeVisible();
-  });
-
-  test("names in the confirmation, after the roles that the user keeps, the roles that the same Save adds, and sends both once confirmed", async () => {
-    const { spy } = showingRoles([
-      assignment("admin", MANUAL, ALICE),
-      assignment("admin", "SecurityTeam"),
-    ]);
+  test("names in the confirmation the roles that the same Save adds, and sends both once confirmed", async () => {
+    const { spy } = showingRoles([assignment("admin", MANUAL, ALICE)]);
     const { screen } = await renderPage();
     const dialog = await openEditRoles(screen);
     await toggle(dialog, "Vulnerability analyst");
@@ -611,7 +679,7 @@ describe("the submission", () => {
     await expect
       .element(
         confirmation.getByText(
-          `${LOSES_ONE} Ana Garcia keeps Admin through the external group SecurityTeam. Ana Garcia gains Restricted analyst and Vulnerability analyst.`,
+          `${LOSES_ONE} Ana Garcia gains Restricted analyst and Vulnerability analyst.`,
           { exact: true },
         ),
       )
@@ -644,6 +712,55 @@ describe("the submission", () => {
       { add: ["admin"], remove: ["vulnerability_analyst"] },
     ]);
   });
+
+  test.each<[string, UserRoleAssignmentData[], string[]]>([
+    [
+      "took the role that it removes away and gave another",
+      [assignment("restricted_analyst", MANUAL, ALICE)],
+      ["Restricted analyst"],
+    ],
+    [
+      "gave the role that it adds",
+      [
+        assignment("admin", MANUAL, ALICE),
+        assignment("vulnerability_analyst", MANUAL, ALICE),
+      ],
+      ["Admin", "Vulnerability analyst"],
+    ],
+  ])(
+    "keeps the confirmation as Save found the change, and sends that change on Remove role, when a later read of the profile while it is open tells that another administrator %s",
+    async (_, roles, shownBehind) => {
+      const { spy, stub } = stubPage();
+      const { screen } = await renderPage();
+      const dialog = await openEditRoles(screen);
+      await toggle(dialog, "Vulnerability analyst");
+      await toggle(dialog, "Admin");
+      await buttonOf(dialog, "Save").click();
+      const confirmation = confirmationOf(
+        screen,
+        "Remove the role Vulnerability analyst from Ana Garcia?",
+      );
+      const consequence = confirmation.getByText(
+        `${LOSES_ONE} Ana Garcia gains Admin.`,
+        { exact: true },
+      );
+      await expect.element(consequence).toBeVisible();
+      stub.profiles = [JOHN_PROFILE, profileOf(ANA, { roles })];
+
+      await returnToForeground();
+
+      // The roles that Profile shows behind the dialogs, as the read gives
+      // them.
+      await expect.poll(() => rolesBehind(screen)).toEqual(shownBehind);
+      await nextFrames();
+      await expect.element(consequence).toBeVisible();
+      await buttonOf(confirmation, "Remove role").click();
+      await expect.element(dialog).not.toBeInTheDocument();
+      expect(changes(spy)).toEqual([
+        { add: ["admin"], remove: ["vulnerability_analyst"] },
+      ]);
+    },
+  );
 
   test("is busy while the change is in progress, its checkboxes read-only, sends one request, and cannot be closed", async () => {
     const response = later();
@@ -1096,53 +1213,29 @@ describe("the reads after a change", () => {
 });
 
 describe("removalConfirmation", () => {
-  test("names the role, or the number of roles, the user, and the action", () => {
+  test("names the role, or the number of roles, the user, and the action, and says that the user loses what they give and that Sentinel unassigns them from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of", () => {
     expect(
-      removalConfirmation(
-        "Ana Garcia",
-        { add: [], remove: ["restricted_analyst"] },
-        new Map(),
-      ),
+      removalConfirmation("Ana Garcia", {
+        add: [],
+        remove: ["restricted_analyst"],
+      }),
     ).toEqual({
       title: "Remove the role Restricted analyst from Ana Garcia?",
       consequence:
-        "Ana Garcia loses what the role gives at once, and Sentinel unassigns Ana Garcia from the Tickets that they can no longer be the assignee of.",
+        "Ana Garcia loses what the role gives at once, and Sentinel unassigns Ana Garcia from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of.",
       action: "Remove role",
     });
     expect(
-      removalConfirmation(
-        "Ana Garcia",
-        {
-          add: [],
-          remove: ["admin", "restricted_analyst", "vulnerability_analyst"],
-        },
-        new Map(),
-      ),
+      removalConfirmation("Ana Garcia", {
+        add: [],
+        remove: ["admin", "restricted_analyst", "vulnerability_analyst"],
+      }),
     ).toEqual({
       title: "Remove 3 roles from Ana Garcia?",
       consequence:
-        "Ana Garcia loses what the roles give at once, and Sentinel unassigns Ana Garcia from the Tickets that they can no longer be the assignee of.",
+        "Ana Garcia loses what the roles give at once, and Sentinel unassigns Ana Garcia from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of.",
       action: "Remove roles",
     });
-  });
-
-  test("says, in the order of the roles removed, which ones the user keeps through which external groups", () => {
-    const { consequence } = removalConfirmation(
-      "Ana Garcia",
-      {
-        add: [],
-        remove: ["admin", "restricted_analyst", "vulnerability_analyst"],
-      },
-      new Map([
-        ["vulnerability_analyst", ["Analysts"]],
-        ["admin", ["Admins", "SecurityTeam"]],
-        ["fictional_role", ["Others"]],
-      ]),
-    );
-
-    expect(consequence).toBe(
-      "Ana Garcia loses what the roles give at once, and Sentinel unassigns Ana Garcia from the Tickets that they can no longer be the assignee of. Ana Garcia keeps Admin through the external groups Admins and SecurityTeam. Ana Garcia keeps Vulnerability analyst through the external group Analysts.",
-    );
   });
 
   test.each<[string, RoleValue[], string]>([
@@ -1153,17 +1246,16 @@ describe("removalConfirmation", () => {
       "Admin and Restricted analyst",
     ],
   ])(
-    "names %s that the same Save adds, after the roles that the user keeps, without changing the title or the action",
+    "names %s that the same Save adds, after what the user loses, without changing the title or the action",
     (_, add, added) => {
       expect(
-        removalConfirmation(
-          "Ana Garcia",
-          { add, remove: ["vulnerability_analyst"] },
-          new Map([["vulnerability_analyst", ["Analysts"]]]),
-        ),
+        removalConfirmation("Ana Garcia", {
+          add,
+          remove: ["vulnerability_analyst"],
+        }),
       ).toEqual({
         title: "Remove the role Vulnerability analyst from Ana Garcia?",
-        consequence: `Ana Garcia loses what the role gives at once, and Sentinel unassigns Ana Garcia from the Tickets that they can no longer be the assignee of. Ana Garcia keeps Vulnerability analyst through the external group Analysts. Ana Garcia gains ${added}.`,
+        consequence: `Ana Garcia loses what the role gives at once, and Sentinel unassigns Ana Garcia from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of. Ana Garcia gains ${added}.`,
         action: "Remove role",
       });
     },
@@ -1175,6 +1267,24 @@ describe("removalConfirmation", () => {
       "restricted_analyst",
       "vulnerability_analyst",
     ]);
+  });
+});
+
+describe("manualRoles", () => {
+  test("gives the roles that the user holds from an administrator, also those that an external group grants too, and none that only an external group grants", () => {
+    expect(
+      manualRoles(
+        profileOf(ANA, {
+          roles: [
+            assignment("admin", "Admins"),
+            assignment("admin", "SecurityTeam"),
+            assignment("restricted_analyst", MANUAL, ALICE),
+            assignment("restricted_analyst", "Auditors"),
+            assignment("vulnerability_analyst"),
+          ],
+        }),
+      ),
+    ).toEqual(new Set(["restricted_analyst", "vulnerability_analyst"]));
   });
 });
 

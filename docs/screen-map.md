@@ -209,8 +209,8 @@ under the path of the screen, and its screen document records it.
   Views): no read can show it, and none refuses it, since List My Ticket
   Events returns the signed-in user's own actions whatever the page.
 - The signed-in user's own page is their account, to which the account menu
-  leads (Sidebar): a user changes nothing of their own profile or password,
-  which Sentinel leaves to an administrator (Sentinel
+  leads (Sidebar): a user without `manage_users` changes nothing of their own
+  profile or password, which Sentinel leaves to an administrator (Sentinel
   `docs/features/identity/user-management.md`, Update User (Admin); Sentinel
   `docs/features/identity/local-authentication.md`, Setting a password), so
   the UI has no screen of the account besides the page.

@@ -42,7 +42,7 @@ export const ROLES: readonly RoleValue[] = Object.values(RoleValue).toSorted();
 // docs/features/identity/rbac.md, Predefined Roles; Business Rule 10).
 const ROLE_MEANINGS: Record<RoleValue, string> = {
   admin:
-    "Manages users, settings, and fetchers, and sets any track to Fixed. No Ticket work without an analyst role.",
+    "Manages users, settings, and fetchers, sets any track to Fixed, and sees every Ticket, confidential included. Other Ticket work needs an analyst role.",
   restricted_analyst:
     "Works on the Tickets that aren't confidential. A person who holds it can be their assignee.",
   vulnerability_analyst:
@@ -50,24 +50,17 @@ const ROLE_MEANINGS: Record<RoleValue, string> = {
 };
 
 // The roles that the user holds from an administrator, the manual origin,
-// which the dialog changes; and, for each role, the external groups that
-// grant it too, which it never changes.
-interface Origins {
-  manual: ReadonlySet<string>;
-  groups: ReadonlyMap<string, readonly string[]>;
-}
-
-export function originsOf(profile: UserData): Origins {
-  const manual = new Set<string>();
-  const groups = new Map<string, string[]>();
-  for (const { role, group_name: group } of profile.roles) {
-    if (group === MANUAL_ORIGIN) {
-      manual.add(role);
-    } else {
-      groups.set(role, [...(groups.get(role) ?? []), group]);
-    }
-  }
-  return { manual, groups };
+// the only one that Set User Roles changes. The dialog says nothing of the
+// other origins, the groups of the external identity provider, which only
+// external provisioning grants (Sentinel
+// docs/features/identity/identity-provisioning.md, Status), and which
+// Profile shows.
+export function manualRoles(profile: UserData): ReadonlySet<string> {
+  return new Set(
+    profile.roles
+      .filter(({ group_name: group }) => group === MANUAL_ORIGIN)
+      .map(({ role }) => role),
+  );
 }
 
 // The choices of the user: the roles whose checkbox they changed, each with
@@ -105,59 +98,30 @@ export function rolesBody(
   };
 }
 
-// The external groups that grant a role, in words, such as "the external
-// group SecurityTeam" or "the external groups SecurityTeam, Admins, and
-// Auditors".
-const GROUP_LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
-
-function groupsInWords(groups: readonly string[]): string {
-  return groups.length === 1
-    ? `the external group ${groups[0] ?? ""}`
-    : `the external groups ${GROUP_LIST.format(groups)}`;
-}
-
-// The meaning of the checkbox of a role: what the role gives, and, for a
-// role that an external group grants too, that the user keeps it while they
-// are in that group, whatever the checkbox says.
-function meaningOf(role: RoleValue, groups: readonly string[] | undefined) {
-  const meaning = ROLE_MEANINGS[role];
-  if (groups === undefined) {
-    return meaning;
-  }
-  const grants = groupsInWords(groups);
-  const verb = groups.length === 1 ? "grants" : "grant";
-  const place = groups.length === 1 ? "that group" : "one of them";
-  return `${meaning} ${grants.charAt(0).toUpperCase()}${grants.slice(1)} ${verb} it too, so the user keeps it while in ${place}.`;
-}
-
 // Role names in words, such as "Admin and Vulnerability analyst".
+const ROLE_LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
+
 function rolesInWords(roles: readonly RoleValue[]): string {
-  return GROUP_LIST.format(roles.map(roleName));
+  return ROLE_LIST.format(roles.map(roleName));
 }
 
 // The confirmation of a Save that removes roles (docs/behaviors.md,
 // Confirmation): its title, its consequence, which names the roles that the
-// same Save adds, and its action.
+// same Save adds, and its action. Sentinel unassigns the user from the
+// Tickets in New, Analysis, and Analyzed of which they can no longer be the
+// assignee (Sentinel docs/features/identity/rbac.md, Business Rule 10).
 export function removalConfirmation(
   name: string,
   { add, remove: removed }: Required<UserRolesUpdateRequest>,
-  groups: ReadonlyMap<string, readonly string[]>,
 ) {
   const one = removed.length === 1;
   const title = one
     ? `Remove the role ${roleName(removed[0] ?? "")} from ${name}?`
     : `Remove ${removed.length} roles from ${name}?`;
-  const kept = removed
-    .filter((role) => groups.has(role))
-    .map(
-      (role) =>
-        ` ${name} keeps ${roleName(role)} through ${groupsInWords(groups.get(role) ?? [])}.`,
-    )
-    .join("");
   const gained = add.length === 0 ? "" : ` ${name} gains ${rolesInWords(add)}.`;
   return {
     title,
-    consequence: `${name} loses what ${one ? "the role gives" : "the roles give"} at once, and Sentinel unassigns ${name} from the Tickets that they can no longer be the assignee of.${kept}${gained}`,
+    consequence: `${name} loses what ${one ? "the role gives" : "the roles give"} at once, and Sentinel unassigns ${name} from the Tickets in New, Analysis, and Analyzed that they can no longer be the assignee of.${gained}`,
     action: one ? "Remove role" : "Remove roles",
   };
 }
@@ -189,7 +153,7 @@ function RolesForm({
   error,
   onSubmit,
 }: RolesFormProps) {
-  const { manual, groups } = originsOf(profile);
+  const manual = manualRoles(profile);
   return (
     <FirstFieldFocus>
       <Form
@@ -207,7 +171,7 @@ function RolesForm({
             {ROLES.map((role) => (
               <CheckboxField
                 key={role}
-                description={meaningOf(role, groups.get(role))}
+                description={ROLE_MEANINGS[role]}
                 isSelected={isChecked(role, manual, choices)}
                 onChange={(selected) => {
                   onChange(role, selected);
@@ -221,6 +185,41 @@ function RolesForm({
         </fieldset>
       </Form>
     </FirstFieldFocus>
+  );
+}
+
+interface RemovalConfirmationProps {
+  isOpen: boolean;
+  name: string;
+  // The change that Save found, which removes at least one role.
+  change: Required<UserRolesUpdateRequest>;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+// The confirmation of a Save that removes roles (removalConfirmation), with
+// Cancel, which takes the focus, and Remove role, or Remove roles, a danger
+// button.
+function RemovalConfirmation({
+  isOpen,
+  name,
+  change,
+  onCancel,
+  onConfirm,
+}: RemovalConfirmationProps) {
+  const { title, consequence, action } = removalConfirmation(name, change);
+  return (
+    <ConfirmationDialog
+      isOpen={isOpen}
+      onCancel={onCancel}
+      title={title}
+      action={action}
+      onConfirm={onConfirm}
+      isBusy={false}
+      error={undefined}
+    >
+      {consequence}
+    </ConfirmationDialog>
   );
 }
 
@@ -242,10 +241,9 @@ interface EditRolesDialogProps {
 // (src/routes/user-profile.tsx). It then shows a checkbox for each role,
 // checked for a role that the user holds from an administrator, the only
 // origin that Set User Roles changes, as the latest read says, until the
-// user changes it; its meaning says, for a role that an external group
-// grants too, that the user keeps it; then Cancel and Save, a primary
-// button. Save closes the dialog without a request when the checkboxes show
-// what the latest read says; when it removes a role, it first asks for
+// user changes it, with what the role gives as its meaning; then Cancel and
+// Save, a primary button. Save closes the dialog without a request when the
+// checkboxes show what the latest read says; when it removes a role, it first asks for
 // confirmation, which says what the user loses and gains and that Sentinel
 // unassigns their Tickets of which they can no longer be the assignee
 // (docs/behaviors.md,
@@ -267,7 +265,7 @@ export function EditRolesDialog({
   const name = displayName(user);
   const read = useGetUserAdmin(user.id);
   const profile = read.data?.data;
-  const origins = profile === undefined ? undefined : originsOf(profile);
+  const manual = profile === undefined ? undefined : manualRoles(profile);
   const [choices, setChoices] = useState<Choices>(new Map());
   const readAfter = useReadAfterUserChange();
   const change = useSetUserRolesAdmin({
@@ -284,12 +282,19 @@ export function EditRolesDialog({
   const mounted = useMounted();
   const formId = useId();
   const [error, setError] = useState<DialogError>();
-  const [confirming, setConfirming] = useState(false);
+  // The change that the confirmation asks for, as Save found it, which
+  // Remove role sends: a later read of the profile does not change what the
+  // user confirms.
+  const [confirming, setConfirming] =
+    useState<Required<UserRolesUpdateRequest>>();
+  // Whether the confirmation is open. It stays on the page once it has
+  // opened, so that React Aria returns the focus as it closes, before the
+  // dialog itself closes once Sentinel confirms the change.
+  const [confirmOpen, setConfirmOpen] = useState(false);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
   const busy = change.isPending;
-  const body =
-    origins === undefined ? undefined : rolesBody(origins.manual, choices);
+  const body = manual === undefined ? undefined : rolesBody(manual, choices);
   const changed =
     body !== undefined && body.add.length + body.remove.length > 0;
   const { close, question } = useDiscardQuestion({
@@ -332,16 +337,12 @@ export function EditRolesDialog({
       return;
     }
     if (body.remove.length > 0) {
-      setConfirming(true);
+      setConfirming(body);
+      setConfirmOpen(true);
       return;
     }
     void send(body);
   };
-
-  const confirmation =
-    body !== undefined && origins !== undefined && body.remove.length > 0
-      ? removalConfirmation(name, body, origins.groups)
-      : undefined;
 
   return (
     <ModalDialog
@@ -366,23 +367,19 @@ export function EditRolesDialog({
             Save
           </Button>
           {question}
-          {confirmation !== undefined && (
-            <ConfirmationDialog
-              isOpen={confirming}
+          {confirming !== undefined && (
+            <RemovalConfirmation
+              isOpen={confirmOpen}
+              name={name}
+              change={confirming}
               onCancel={() => {
-                setConfirming(false);
+                setConfirmOpen(false);
               }}
-              title={confirmation.title}
-              action={confirmation.action}
               onConfirm={() => {
-                setConfirming(false);
-                void send(body ?? { add: [], remove: [] });
+                setConfirmOpen(false);
+                void send(confirming);
               }}
-              isBusy={false}
-              error={undefined}
-            >
-              {confirmation.consequence}
-            </ConfirmationDialog>
+            />
           )}
         </>
       }

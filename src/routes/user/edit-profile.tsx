@@ -350,7 +350,7 @@ export function EditProfileDialog({
             inputRef={refs.full_name}
           />
           <CheckboxField
-            description="An automation operates the account, not a person. A bot account is never the assignee of a Ticket, so marking it unassigns its Tickets in New, Analysis, and Analyzed."
+            description="An automation operates the account, not a person. A bot account is never the assignee of a Ticket, so marking it unassigns its Tickets in New, Analysis, and Analyzed, which unmarking it doesn't assign again."
             isSelected={input.bot}
             onChange={(bot) => {
               setInput((current) => ({ ...current, bot }));
