@@ -88,8 +88,8 @@ const FIRST_DAY = "1970-01-01";
 // The search parameters (docs/screens/ticket.md, Navigation).
 
 // The actor: system, or the id of a user in lower case, never a username,
-// which can change and can be system (Sentinel
-// docs/features/tickets/ticket-audit-log.md, List Ticket Events).
+// which can change (Sentinel docs/features/tickets/ticket-audit-log.md, List
+// Ticket Events).
 const actorParam = userIdParam("system");
 
 const periodDateParam = dateParam(FIRST_DAY, LAST_DAY.toString());
