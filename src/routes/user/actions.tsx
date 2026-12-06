@@ -8,19 +8,9 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Separator } from "react-aria-components";
-import {
-  isRequestFailure,
-  presentChangeFailure,
-  presentReactivateFailure,
-  type ChangeFailurePresentation,
-  type RequestFailure,
-} from "../../api/errors";
+import { isRequestFailure, presentReactivateFailure } from "../../api/errors";
 import type { UserDirectoryData } from "../../api/generated/model";
-import {
-  useGetUser,
-  useReactivateUserAdmin,
-  useUnlockUserAdmin,
-} from "../../api/generated/users";
+import { useGetUser, useReactivateUserAdmin } from "../../api/generated/users";
 import { ScreenActionsMenu } from "../../components/actions-menu";
 import {
   useChangeOutcome,
@@ -40,6 +30,7 @@ import { EditProfileDialog } from "./edit-profile";
 import { EditRolesDialog } from "./edit-roles";
 import { ResetPasswordDialog } from "./reset-password";
 import { profileRecord, useReadAfterUserChange } from "./shared";
+import { UnlockDialog } from "./unlock";
 
 // Actions, the menu at the end of the heading row of the page of a user
 // (src/routes/user.tsx; docs/design-system.md, Detail Screens), with the
@@ -48,7 +39,7 @@ import { profileRecord, useReadAfterUserChange } from "./shared";
 // Level Requirements).
 
 // The actions of the menu, in its order: the edits of the profile and the
-// roles; then, apart, those of the sign-in, Reset password… and Unlock; then,
+// roles; then, apart, those of the sign-in, Reset password… and Unlock…; then,
 // apart, the change of the active status, Deactivate… or Reactivate.
 type ActionId =
   | "edit-profile"
@@ -59,14 +50,8 @@ type ActionId =
   | "reactivate";
 
 // The dialogs that an action opens.
-type DialogId = "edit-profile" | "edit-roles" | "reset-password" | "deactivate";
-
-// The text of the outcome of Unlock, which does not say that the account was
-// locked: Sentinel does not tell, and clears the count of failed sign-ins
-// whether or not it locks the account (Sentinel
-// docs/features/identity/user-management.md, Unlock User).
-export const UNLOCKED =
-  "Account unlocked. If failed sign-ins had locked it, it can sign in again now.";
+type DialogId =
+  "edit-profile" | "edit-roles" | "reset-password" | "unlock" | "deactivate";
 
 // The text of the outcome of Reactivate, which says what it does not restore
 // (Sentinel docs/features/identity/user-service.md, reactivate_user()).
@@ -77,8 +62,8 @@ export const REACTIVATED =
 // Reset password… for every user, the signed-in user and an inactive user
 // included, since Sentinel resets the password of an inactive user to
 // prepare a reactivation (Sentinel docs/features/identity/user-management.md,
-// Reset User Password); Unlock for an active user, the only one who can sign
-// in; Deactivate… for an active user other than the signed-in user, whom
+// Reset User Password); Unlock… for an active user, the only one who can
+// sign in; Deactivate… for an active user other than the signed-in user, whom
 // Sentinel does not let deactivate themselves (same document, Deactivate
 // User); and Reactivate for an inactive user.
 export function actionsOf(
@@ -108,20 +93,21 @@ interface UserActionsProps {
 // manage_users, and while it is open, its change is in progress, or a dialog
 // of one of its items is open, which keep it as it opened
 // (docs/behaviors.md, The Signed-in User). Edit profile…, Edit roles…, Reset
-// password…, and Deactivate… open their dialogs
+// password…, Unlock…, and Deactivate… open their dialogs
 // (src/routes/user/edit-profile.tsx; src/routes/user/edit-roles.tsx;
-// src/routes/user/reset-password.tsx; src/routes/user/deactivate.tsx); Unlock
-// and Reactivate apply at once, without confirmation (docs/behaviors.md,
-// Confirmation): while one is in progress, its item is busy, the other items
+// src/routes/user/reset-password.tsx; src/routes/user/unlock.tsx;
+// src/routes/user/deactivate.tsx); Reactivate applies at once, without
+// confirmation, since Deactivate… reverses it (docs/behaviors.md,
+// Confirmation): while it is in progress, its item is busy, the other items
 // are unavailable, and the menu cannot be closed; once Sentinel answers, the
 // menu closes and the focus returns to Actions. Once Sentinel confirms the
 // change of a dialog, the dialog closes and the focus returns to Actions.
 // The outcome of Edit profile, Edit roles, and Deactivate is announced once
 // the read of the user after it arrives, or shows in the message area when
 // that read fails; that of Reset password and Reactivate shows in the message
-// area once that read arrives, and that of Unlock at once, since what they
+// area once that read ends, and that of Unlock at once, since what they
 // change, or what their outcome says, does not show where the user acted. A
-// failure of Unlock or Reactivate shows in the message area. The outcome of
+// failure of Reactivate shows in the message area. The outcome of
 // a change that ends after the user left the page shows there too, naming
 // the user (docs/behaviors.md, Outcome of a Change). When the page no longer
 // offers Actions as its menu closes, as after a read of the signed-in user
@@ -145,18 +131,6 @@ export function UserActions({ user, identifier }: UserActionsProps) {
   const [offeredAtOpen, setOfferedAtOpen] = useState<readonly ActionId[]>([]);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  // Unlock changes nothing that a read returns, so nothing is read again
-  // (Sentinel docs/features/identity/user-service.md, unlock_user()).
-  const unlock = useUnlockUserAdmin({
-    mutation: useChangeOutcome(
-      record,
-      () => UNLOCKED,
-      () => undefined,
-      () => {
-        showMessage({ tone: "success", text: UNLOCKED, goesOnItsOwn: true });
-      },
-    ),
-  });
   const reactivate = useReactivateUserAdmin({
     mutation: useChangeOutcome(
       record,
@@ -172,7 +146,7 @@ export function UserActions({ user, identifier }: UserActionsProps) {
   if (uiFailure !== undefined) {
     throw uiFailure.error;
   }
-  const pending = unlock.isPending || reactivate.isPending;
+  const pending = reactivate.isPending;
   // The menu cannot be closed while a change is in progress, and a dialog
   // opens from an item of the menu, so the items that the menu offered as it
   // opened are never empty then.
@@ -200,18 +174,12 @@ export function UserActions({ user, identifier }: UserActionsProps) {
     });
   };
 
-  const run = async (action: "unlock" | "reactivate") => {
+  const runReactivate = async () => {
     if (pending) {
       return;
     }
-    const present: (
-      failure: RequestFailure,
-    ) => ChangeFailurePresentation | undefined =
-      action === "unlock" ? presentChangeFailure : presentReactivateFailure;
     try {
-      await (action === "unlock" ? unlock : reactivate).mutateAsync({
-        user: user.id,
-      });
+      await reactivate.mutateAsync({ user: user.id });
     } catch (failure) {
       if (!mounted.current) {
         return;
@@ -220,7 +188,7 @@ export function UserActions({ user, identifier }: UserActionsProps) {
         setUiFailure({ error: failure });
         return;
       }
-      const presentation = present(failure);
+      const presentation = presentReactivateFailure(failure);
       if (presentation !== undefined) {
         showMessage({
           tone: presentation.unconfirmed ? "warning" : "danger",
@@ -308,14 +276,12 @@ export function UserActions({ user, identifier }: UserActionsProps) {
             <MenuAction
               id="unlock"
               icon={LockKeyholeOpen}
-              busy={unlock.isPending ? "Unlocking." : undefined}
-              unavailable={pending && !unlock.isPending}
-              shouldCloseOnSelect={false}
+              unavailable={pending}
               onAction={() => {
-                void run("unlock");
+                openDialog("unlock");
               }}
             >
-              Unlock
+              Unlock…
             </MenuAction>
           )}
           {(shown.includes("deactivate") || shown.includes("reactivate")) && (
@@ -341,7 +307,7 @@ export function UserActions({ user, identifier }: UserActionsProps) {
               unavailable={pending && !reactivate.isPending}
               shouldCloseOnSelect={false}
               onAction={() => {
-                void run("reactivate");
+                void runReactivate();
               }}
             >
               Reactivate
@@ -363,6 +329,15 @@ export function UserActions({ user, identifier }: UserActionsProps) {
           onDone={(text) => {
             setDialog(undefined);
             outcome.after(text, true);
+          }}
+        />
+      )}
+      {dialog?.open === true && dialog.id === "unlock" && (
+        <UnlockDialog
+          {...dialogProps}
+          onDone={(text) => {
+            setDialog(undefined);
+            showMessage({ tone: "success", text, goesOnItsOwn: true });
           }}
         />
       )}

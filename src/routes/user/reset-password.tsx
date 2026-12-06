@@ -94,27 +94,39 @@ const NO_FAILURE: FormFailure = {
   form: undefined,
 };
 
-// The text of the outcome of a reset.
+// The text of the outcome of a reset: of an active user, whose sessions it
+// ends, and of an inactive user, who has none and signs in with the new
+// password once reactivated (Sentinel docs/features/identity/user-service.md,
+// Inactive User Management Principle).
 export const PASSWORD_RESET =
   "Password reset. The account's sessions have ended.";
+export const PASSWORD_RESET_INACTIVE =
+  "Password reset. It works once the account is reactivated.";
 
 // The confirmation of a reset (docs/behaviors.md, Confirmation): its title
-// and its consequence. A reset ends every session of the user, the caller's
-// own included when the user is the signed-in user, and revokes no API key
-// (Sentinel docs/features/identity/local-authentication.md, Security
-// Considerations, Session invalidation on password change; Password reset
-// does not revoke API keys).
-export function resetConfirmation(name: string, own: boolean) {
-  return own
-    ? {
-        title: "Reset your password?",
-        consequence:
-          "Your sessions end at once, this one included: Sentinel then asks you to sign in again, with the new password. Your API keys keep working.",
-      }
-    : {
-        title: `Reset the password of ${name}?`,
-        consequence: `The sessions of ${name} end at once, and their current password stops working. Their API keys keep working.`,
-      };
+// and its consequence, which says that it cannot be undone. A reset ends
+// every session of an active user, the caller's own included when the user
+// is the signed-in user, and revokes no API key (Sentinel
+// docs/features/identity/local-authentication.md, Security Considerations,
+// Session invalidation on password change; Password reset does not revoke API
+// keys); an inactive user has neither, since their deactivation ended their
+// sessions and revoked their keys, and signs in with the new password once
+// reactivated (Sentinel docs/features/identity/user-service.md,
+// deactivate_user(); Inactive User Management Principle).
+export function resetConfirmation(name: string, own: boolean, active: boolean) {
+  if (own) {
+    return {
+      title: "Reset your password?",
+      consequence:
+        "Your sessions end at once, this one included: Sentinel then asks you to sign in again, with the new password. Your API keys keep working. This can't be undone.",
+    };
+  }
+  return {
+    title: `Reset the password of ${name}?`,
+    consequence: active
+      ? `The sessions of ${name} end at once, and their current password stops working. Their API keys keep working. This can't be undone.`
+      : `The current password of ${name} stops working. ${name} is inactive, so the new one works once they're reactivated. This can't be undone.`,
+  };
 }
 
 interface ResetPasswordDialogProps {
@@ -154,14 +166,15 @@ export function ResetPasswordDialog({
 }: ResetPasswordDialogProps) {
   const [user] = useState(() => shown);
   const name = displayName(user);
+  const outcomeText = user.active ? PASSWORD_RESET : PASSWORD_RESET_INACTIVE;
   const readAfter = useReadAfterUserChange();
   const change = useResetUserPasswordAdmin({
     mutation: useChangeOutcome(
       record,
-      () => PASSWORD_RESET,
+      () => outcomeText,
       readAfter,
       () => {
-        onDone(PASSWORD_RESET);
+        onDone(outcomeText);
       },
       presentResetPasswordFailure,
     ),
@@ -271,7 +284,7 @@ export function ResetPasswordDialog({
     setInput((current) => ({ ...current, [field]: value }));
   };
 
-  const { title, consequence } = resetConfirmation(name, own);
+  const { title, consequence } = resetConfirmation(name, own, user.active);
   return (
     <ModalDialog
       isOpen
@@ -327,6 +340,18 @@ export function ResetPasswordDialog({
           {failure.form !== undefined && (
             <DialogErrorMessage error={failure.form} />
           )}
+          {/* The account of the password, hidden, so that a password manager
+              keeps the new password under the user whose password it is
+              rather than under the signed-in user (docs/design-system.md,
+              Forms). It takes no input and sends nothing. */}
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={user.username}
+            readOnly
+            hidden
+          />
           <PasswordField
             label="New password"
             name="password"

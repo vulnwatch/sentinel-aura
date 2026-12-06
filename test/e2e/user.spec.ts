@@ -655,6 +655,7 @@ test.describe("The administration of a user", () => {
       await expect(
         form.getByText("The passwords don't match.", { exact: true }),
       ).toBeVisible();
+      await expectAccessible(page);
       await form
         .getByLabel("Confirm new password", { exact: true })
         .fill("fictional-new-password-1");
@@ -790,7 +791,17 @@ test.describe("The administration of a user", () => {
       await expect(heading(page, "Lena Locked")).toBeVisible();
 
       await actionsOf(page, "Lena Locked").click();
-      await page.getByRole("menuitem", { name: "Unlock" }).click();
+      await page.getByRole("menuitem", { name: "Unlock…" }).click();
+      const confirmation = page.getByRole("dialog", {
+        name: "Unlock Lena Locked?",
+      });
+      await expect(
+        confirmation.getByRole("button", { name: "Cancel" }),
+      ).toBeFocused();
+      await expectAccessible(page);
+      await confirmation.getByRole("button", { name: "Unlock" }).click();
+
+      await expect(confirmation).toHaveCount(0);
 
       await expect(
         messageArea(page).getByText(
@@ -834,9 +845,11 @@ test.describe("The administration of a user", () => {
         "Edit profile…",
         "Edit roles…",
         "Reset password…",
-        "Unlock",
+        "Unlock…",
         "Deactivate…",
       ]);
+      await expectScreenshot(page, "user-actions-active.png");
+      await expectAccessible(page);
       await page.getByRole("menuitem", { name: "Deactivate…" }).click();
       const confirmation = page.getByRole("dialog", {
         name: "Deactivate Fred Leaver?",

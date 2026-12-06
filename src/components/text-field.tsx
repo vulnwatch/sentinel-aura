@@ -156,12 +156,12 @@ export type PasswordFieldProps = Omit<FieldProps, "type" | "autoComplete"> & {
 // The field of a new password, which a user sets for an account
 // (docs/design-system.md, Forms): a single-line field whose characters are
 // hidden, which states its purpose to the browser as a new password, so that
-// a password manager can propose and keep one (docs/behaviors.md,
-// Accessibility), and which ends with a quiet icon button 24 px square with
-// eye at 16 px in fg-muted, named "Show" and what the field holds, such as
-// "Show new password", a toggle that shows the characters as typed and that
-// assistive technologies read as pressed while it does, eye-off then; its
-// tooltip says "Show password" or "Hide password".
+// a password manager can propose and keep one (WCAG 2.2, 1.3.5 Identify Input
+// Purpose), and which ends with a quiet icon button 24 px square with eye at
+// 16 px in fg-muted, named "Show" and what the field holds, such as "Show new
+// password", which its tooltip shows: a toggle that shows the characters as
+// typed and that assistive technologies read as pressed while it does,
+// eye-off then.
 export function PasswordField({
   label,
   optional = false,
@@ -190,10 +190,7 @@ export function PasswordField({
           className={`h-10 w-full pe-10 data-invalid:pe-9.75 ${CONTROL}`}
         />
         <div className="absolute inset-y-0 end-2 flex items-center">
-          <Tooltip
-            text={shown ? "Hide password" : "Show password"}
-            placement="top"
-          >
+          <Tooltip text={`Show ${holds}`} placement="top">
             <ToggleButton
               aria-label={`Show ${holds}`}
               isSelected={shown}

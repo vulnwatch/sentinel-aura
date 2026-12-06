@@ -37,9 +37,11 @@ export const DEACTIVATED = "Account deactivated.";
 
 // What a deactivation ends, revokes, and unassigns at once, as the impact
 // counts it: the sessions, the API keys that are not revoked, expired ones
-// included, and the Tickets in an active status assigned to the user
-// (Sentinel docs/features/identity/user-management.md, Get Deactivation
-// Impact). Each count of zero is left out.
+// included, and the Tickets in New, Analysis, and Analyzed assigned to the
+// user, as the other actions of the page name them (Sentinel
+// docs/features/identity/user-management.md, Get Deactivation Impact;
+// Sentinel docs/conventions.md, Ticket Status Category Terminology). Each
+// count of zero is left out.
 export function impactItems(
   name: string,
   impact: DeactivationImpactData,
@@ -52,9 +54,43 @@ export function impactItems(
       ? `revokes ${counted(impact.api_keys_count, { one: "API key", other: "API keys" })}`
       : undefined,
     impact.tickets_count > 0
-      ? `unassigns ${name} from ${counted(impact.tickets_count, { one: "active Ticket", other: "active Tickets" })}`
+      ? `unassigns ${name} from ${counted(impact.tickets_count, { one: "Ticket", other: "Tickets" })} in New, Analysis, and Analyzed`
       : undefined,
   ].filter((item) => item !== undefined);
+}
+
+// The text that finds nothing to end, revoke, or unassign.
+export const NOTHING_AFFECTED =
+  "Sentinel finds no session to end, API key to revoke, or Ticket in New, Analysis, or Analyzed to unassign.";
+
+// The consequence that the impact states, in its sentences: that the user can
+// no longer sign in, and what Sentinel ends, revokes, and unassigns at once,
+// which a reactivation does not restore (Sentinel
+// docs/features/identity/user-service.md, reactivate_user()); or that the
+// user is already inactive.
+export function impactSentences(
+  name: string,
+  impact: DeactivationImpactData,
+): { intro: string; items: string[]; closing: string | undefined } {
+  if (impact.already_inactive) {
+    return {
+      intro: `${name} is already inactive.`,
+      items: [],
+      closing: undefined,
+    };
+  }
+  const items = impactItems(name, impact);
+  return items.length === 0
+    ? {
+        intro: `${name} can no longer sign in.`,
+        items,
+        closing: NOTHING_AFFECTED,
+      }
+    : {
+        intro: `${name} can no longer sign in.`,
+        items,
+        closing: `Reactivating ${name} restores none of this.`,
+      };
 }
 
 interface ImpactProps {
@@ -62,27 +98,26 @@ interface ImpactProps {
   impact: DeactivationImpactData;
 }
 
-// The consequence that the impact states: that the user can no longer sign
-// in, and what Sentinel ends, revokes, and unassigns at once, which a
-// reactivation does not restore (Sentinel
-// docs/features/identity/user-service.md, reactivate_user()); or that the
-// user is already inactive. is_last_active_admin does not show: through the
-// API it is always false, since the caller is an active administrator, whom
-// Sentinel does not let deactivate themselves.
+// The consequence that the impact states (impactSentences), which the
+// announcer of the page announces as it arrives, since the focus is on Cancel
+// by then (docs/behaviors.md, Accessibility, Announcements; Dialogs).
+// is_last_active_admin does not show: through the API it is always false,
+// since the caller is an active administrator, whom Sentinel does not let
+// deactivate themselves.
 function Impact({ name, impact }: ImpactProps) {
-  if (impact.already_inactive) {
-    return <p>{name} is already inactive.</p>;
-  }
-  const items = impactItems(name, impact);
+  const { intro, items, closing } = impactSentences(name, impact);
+  const spoken = [
+    intro,
+    items.length === 0 ? "" : `At once, Sentinel ${items.join(", ")}.`,
+    closing ?? "",
+  ]
+    .filter((part) => part !== "")
+    .join(" ");
   return (
     <div className="flex flex-col gap-3">
-      <p>{name} can no longer sign in, and their API keys stop working.</p>
-      {items.length === 0 ? (
-        <p>
-          Sentinel finds no session to end, API key to revoke, or active Ticket
-          to unassign.
-        </p>
-      ) : (
+      <Announcement>{spoken}</Announcement>
+      <p>{intro}</p>
+      {items.length > 0 && (
         <div>
           <p>At once, Sentinel:</p>
           <ul className="list-disc ps-5">
@@ -92,7 +127,7 @@ function Impact({ name, impact }: ImpactProps) {
           </ul>
         </div>
       )}
-      <p>Reactivating {name} restores none of this.</p>
+      {closing !== undefined && <p>{closing}</p>}
     </div>
   );
 }

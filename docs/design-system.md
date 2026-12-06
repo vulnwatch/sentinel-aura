@@ -1809,14 +1809,17 @@ rather than on a record, such as their actions on Tickets on their own page
 - The field of a new password, which a user sets for an account, such as
   the password that an administrator resets, hides its characters, states
   its purpose to the browser as a new password, so that a password manager
-  can propose and keep one, and takes pasting (`docs/behaviors.md`,
-  Accessibility). Its control ends with a quiet icon button 24 px square
+  can propose and keep one, and takes pasting (WCAG 2.2, 1.3.5 Identify Input
+  Purpose). A form of such a field that does not show the username of its
+  account holds it hidden, as a username for the browser, so that a password
+  manager keeps the password under that account rather than under the
+  signed-in user. The control ends with a quiet icon button 24 px square
   with `eye` at 16 px in `fg-muted`, as the calendar of a date field does,
-  named "Show" and what the field holds, such as "Show new password": a
-  toggle that shows the characters as typed, so that the user checks what
-  they typed or pasted, `eye-off` then, which assistive technologies read as
-  pressed while the characters show; its tooltip says "Show password" or
-  "Hide password". The text of the field never runs under the button.
+  named "Show" and what the field holds, such as "Show new password", which
+  its tooltip shows: a toggle that shows the characters as typed, so that the
+  user checks what they typed or pasted, `eye-off` then, which assistive
+  technologies read as pressed while the characters show. The text of the
+  field never runs under the button.
 - A field whose value users copy character by character, such as a CVSS
   vector, shows its value in monospace (Font).
 - A select of a value of a record within the line of the record, whose
