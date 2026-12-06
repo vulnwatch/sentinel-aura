@@ -852,6 +852,11 @@ describe("Reactivate", () => {
     await expect.element(message).toBeVisible();
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
     expect(REACTIVATED).toBe(REACTIVATED_TEXT);
+    // A message that goes on its own, which shows the time left as it runs
+    // (docs/screens/user.md, Actions; docs/design-system.md, Messages).
+    await expect
+      .poll(() => animationsIn(message.element()))
+      .toContain("countdown");
     expect(document.activeElement).toBe(actionsButton(screen).element());
     const again = await openActions(screen);
     expect(groupsOf(again)).toEqual(OF_ACTIVE_USER);

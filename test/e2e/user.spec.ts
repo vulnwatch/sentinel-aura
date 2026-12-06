@@ -798,6 +798,7 @@ test.describe("The administration of a user", () => {
       await expect(
         confirmation.getByRole("button", { name: "Cancel" }),
       ).toBeFocused();
+      await expectScreenshot(page, "user-unlock.png");
       await expectAccessible(page);
       await confirmation.getByRole("button", { name: "Unlock" }).click();
 

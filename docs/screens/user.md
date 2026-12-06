@@ -498,8 +498,7 @@ that read fails. The outcome of Reset password and Reactivate shows in the
 message area once that read ends, whether it arrives or fails, and that of
 Unlock at once, since what they change, or what their outcome says, does not
 show where the user acted (`docs/behaviors.md`, Outcome of a Change): each as
-a message that goes on its own, since what it says shows elsewhere too, in
-the identity audit log and in the API keys of the user. A change that ends after the user
+a message that goes on its own, since it confirms what the user did. A change that ends after the user
 left the page shows its outcome in the message area, naming the user, with a
 link to their Profile. After every change but Unlock, whatever its outcome,
 the UI reads again everything that it read, except what `docs/behaviors.md`
@@ -702,7 +701,8 @@ since Sentinel changes nothing that a read returns (Sentinel
   cannot deactivate themselves. Until the impact arrives, the loading
   indicator shows in its place, and its failure there, as the failure of a
   part (`docs/behaviors.md`, Where Errors Appear), with the message of an
-  external user or of the signed-in user's own account (States); an impact
+  external user or of the signed-in user's own account (States), which the
+  confirmation announces too; an impact
   that says that the user is already inactive shows, and announces, "Alice
   Smith is already inactive.", and the UI reads the user again. Then Cancel
   and Deactivate, a danger button, disabled until the impact arrives and for
