@@ -474,45 +474,45 @@ Icons by Need):
   `docs/features/identity/user-management.md`, Deactivate User); or
   **Reactivate**, with `power`, for an inactive user.
 
-The menu offers the actions whatever the type of the user, local or
-external: at the pinned version no user is external, since Sentinel's
-external provisioning is deferred (Sentinel
+The menu offers the actions whatever the type of the user, local or external:
+at the pinned version no user is external, since Sentinel's external
+provisioning is deferred (Sentinel
 `docs/features/identity/identity-provisioning.md`, Status), and Sentinel's
-refusal of an action on an external user shows its message (States).
-Edit profile…, Edit roles…, Reset password…, Unlock…, and Deactivate… open
-their dialogs once the menu has closed. Reactivate applies at once, without
+refusal of an action on an external user shows its message (States). Edit
+profile…, Edit roles…, Reset password…, Unlock…, and Deactivate… open their
+dialogs once the menu has closed. Reactivate applies at once, without
 confirmation, since Deactivate… reverses it (`docs/behaviors.md`,
 Confirmation): while it is in progress, its item is busy, read
 "Reactivating.", the other items are unavailable, and the menu cannot be
 closed; once Sentinel answers, the menu closes and the focus returns to
-Actions (`docs/design-system.md`, Menus, Popovers, and Tooltips). While the menu, its change, or one of its
-dialogs is open, Actions stays with the items that it offered as it opened,
-also when a read of the signed-in user takes `manage_users` away
-(`docs/behaviors.md`, The Signed-in User); once the menu closes without
-Actions, the focus moves to the screen's heading. Once Sentinel confirms the
-change of a dialog, the dialog closes and the focus returns to Actions.
-The outcome of Edit profile, Edit roles, and Deactivate, "Profile changed.",
-"Roles changed.", or "Account deactivated.", is announced once the read of
-the user after it arrives, which shows it, or shows in the message area when
-that read fails. The outcome of Reset password and Reactivate shows in the
-message area once that read ends, whether it arrives or fails, and that of
-Unlock at once, since what they change, or what their outcome says, does not
-show where the user acted (`docs/behaviors.md`, Outcome of a Change): each as
-a message that goes on its own, since it confirms what the user did. A change that ends after the user
-left the page shows its outcome in the message area, naming the user, with a
-link to their Profile. After every change but Unlock, whatever its outcome,
-the UI reads again everything that it read, except what `docs/behaviors.md`
-(Loading) reads once, such as what the preview of a user reads as it shows:
-the user shows in most reads, as a user reference that carries their
-current name, bot marker, and picture, such as the assignee of a Ticket or
-the actor of an event (Sentinel `docs/api-spec.md`, User References in
-Responses); the signed-in user's roles give their capabilities when the
-change is theirs; and marking a bot account, removing a role, and a
+Actions (`docs/design-system.md`, Menus, Popovers, and Tooltips). While the
+menu, its change, or one of its dialogs is open, Actions stays with the items
+that it offered as it opened, also when a read of the signed-in user takes
+`manage_users` away (`docs/behaviors.md`, The Signed-in User); once the menu
+closes without Actions, the focus moves to the screen's heading. Once Sentinel
+confirms the change of a dialog, the dialog closes and the focus returns to
+Actions. The outcome of Edit profile, Edit roles, and Deactivate, "Profile
+changed.", "Roles changed.", or "Account deactivated.", is announced once the
+read of the user after it arrives, which shows it, or shows in the message
+area when that read fails. The outcome of Reset password and Reactivate shows
+in the message area once that read ends, whether it arrives or fails, and that
+of Unlock at once, since what they change, or what their outcome says, does
+not show where the user acted (`docs/behaviors.md`, Outcome of a Change): each
+as a message that goes on its own, since it confirms what the user did. A
+change that ends after the user left the page shows its outcome in the message
+area, naming the user, with a link to their Profile. After every change but
+Unlock, whatever its outcome, the UI reads again everything that it read,
+except what `docs/behaviors.md` (Loading) reads once, such as what the preview
+of a user reads as it shows: the user shows in most reads, as a user reference
+that carries their current name, bot marker, and picture, such as the assignee
+of a Ticket or the actor of an event (Sentinel `docs/api-spec.md`, User
+References in Responses); the signed-in user's roles give their capabilities
+when the change is theirs; and marking a bot account, removing a role, and a
 deactivation can unassign the user from Tickets (Sentinel
 `docs/features/identity/user-management.md`, Bot Accounts; Set User Roles;
-Deactivate User). Unlock reads nothing again,
-since Sentinel changes nothing that a read returns (Sentinel
-`docs/features/identity/user-service.md`, `unlock_user()`).
+Deactivate User). Unlock reads nothing again, since Sentinel changes nothing
+that a read returns (Sentinel `docs/features/identity/user-service.md`,
+`unlock_user()`).
 
 - **Edit profile…**: Update User (Admin), `PATCH /api/v1/admin/users/{user}`
   (Sentinel `docs/features/identity/user-management.md`, Update User
@@ -686,29 +686,28 @@ since Sentinel changes nothing that a read returns (Sentinel
   open, except with Try again of its failure (same Sentinel document, Get
   Deactivation Impact): "Alice Smith can no longer sign in."; then "At once,
   Sentinel:" and a list of what it does, each count above zero, such as "ends
-  2 sessions", "revokes 3 API keys", and "unassigns Alice Smith from 5
-  Tickets in New, Analysis, and Analyzed", as the other actions of the page
-  name those Tickets, followed by "Reactivating Alice Smith restores none of
-  this." (Sentinel `docs/features/identity/user-service.md`,
-  `reactivate_user()`); or, when every count is zero, "Sentinel finds no
-  session to end, API key to revoke, or Ticket in New, Analysis, or Analyzed
-  to unassign.". Since the focus is on Cancel by the time the impact arrives,
-  the confirmation announces it (`docs/behaviors.md`, Accessibility,
-  Announcements). The counts are what Sentinel observes as the confirmation
-  opens: a deactivation also affects what is created afterwards. Whether the
-  user is the last active administrator does not show: through the API it is
-  always false, since the administrator who confirms is an active one and
-  cannot deactivate themselves. Until the impact arrives, the loading
-  indicator shows in its place, and its failure there, as the failure of a
-  part (`docs/behaviors.md`, Where Errors Appear), with the message of an
-  external user or of the signed-in user's own account (States), which the
-  confirmation announces too; an impact
-  that says that the user is already inactive shows, and announces, "Alice
-  Smith is already inactive.", and the UI reads the user again. Then Cancel
-  and Deactivate, a danger button, disabled until the impact arrives and for
-  a user already inactive. Once the read after the deactivation arrives, the
-  heading shows the user with the label Inactive, and Actions offers
-  Reactivate.
+  2 sessions", "revokes 3 API keys", and "unassigns Alice Smith from 5 Tickets
+  in New, Analysis, and Analyzed", as the other actions of the page name those
+  Tickets, followed by "Reactivating Alice Smith restores none of this."
+  (Sentinel `docs/features/identity/user-service.md`, `reactivate_user()`);
+  or, when every count is zero, "Sentinel finds no session to end, API key to
+  revoke, or Ticket in New, Analysis, or Analyzed to unassign.". Since the
+  focus is on Cancel by the time the impact arrives, the confirmation
+  announces it (`docs/behaviors.md`, Accessibility, Announcements). The counts
+  are what Sentinel observes as the confirmation opens: a deactivation also
+  affects what is created afterwards. Whether the user is the last active
+  administrator does not show: through the API it is always false, since the
+  administrator who confirms is an active one and cannot deactivate
+  themselves. Until the impact arrives, the loading indicator shows in its
+  place, and its failure there, as the failure of a part (`docs/behaviors.md`,
+  Where Errors Appear), with the message of an external user or of the
+  signed-in user's own account (States), which the confirmation announces too;
+  an impact that says that the user is already inactive shows, and announces,
+  "Alice Smith is already inactive.", and the UI reads the user again. Then
+  Cancel and Deactivate, a danger button, disabled until the impact arrives
+  and for a user already inactive. Once the read after the deactivation
+  arrives, the heading shows the user with the label Inactive, and Actions
+  offers Reactivate.
 - **Reactivate**: Reactivate User,
   `POST /api/v1/admin/users/{user}/reactivate` (Sentinel
   `docs/features/identity/user-management.md`, Reactivate User). Its
@@ -899,14 +898,14 @@ the `danger` tone, since Sentinel then changed nothing:
 | `409` | `USER_EXTERNAL_STATUS_READONLY` | Deactivate, its impact, and Reactivate | Top of the confirmation; in place of the impact; the message area | "This user is external: their identity provider decides whether they're active." |
 | `409` | `USER_SELF_DEACTIVATION` | Deactivate and its impact | Top of the confirmation; in place of the impact | "You can't deactivate your own account. Another administrator can." |
 
-A field error of a `VALIDATION_ERROR` of Reset password shows at New
-password by its `loc`; every other failure shows at the top of the form,
-which keeps the input, as a warning when Sentinel did not confirm the
-change. A failure of Unlock or Deactivate shows at the top of its
-confirmation, which stays open, and a failure of Reactivate in the message
-area, each as a warning when Sentinel did not confirm the change
-(`docs/behaviors.md`, Retries and Unconfirmed Changes). A failure that ends after the user left
-the page shows in the message area, naming the user, in the same words.
+A field error of a `VALIDATION_ERROR` of Reset password shows at New password
+by its `loc`; every other failure shows at the top of the form, which keeps
+the input, as a warning when Sentinel did not confirm the change. A failure of
+Unlock or Deactivate shows at the top of its confirmation, which stays open,
+and a failure of Reactivate in the message area, each as a warning when
+Sentinel did not confirm the change (`docs/behaviors.md`, Retries and
+Unconfirmed Changes). A failure that ends after the user left the page shows
+in the message area, naming the user, in the same words.
 
 ## Cross-references
 
