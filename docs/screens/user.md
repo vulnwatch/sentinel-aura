@@ -22,9 +22,11 @@ yesterday, on a Ticket that they no longer remember, also once the Ticket is
 resolved; manages their API keys, with which their scripts and the
 operators of a bot account use Sentinel's API; and reviews the identity
 events of their account, such as a change of their roles, and who made each,
-so that they know whom to ask. An administrator reviews and revokes the API
-keys of every user, and reviews the identity events of every user, on their
-pages (`docs/screen-map.md`, Users and Frequent Tasks).
+so that they know whom to ask. An administrator reviews the complete profile
+of every user, corrects their email and full name, marks a bot account, and
+assigns and removes their roles; reviews and revokes the API keys of every
+user; and reviews the identity events of every user, on their pages
+(`docs/screen-map.md`, Users and Frequent Tasks).
 
 ## Access
 
@@ -40,6 +42,11 @@ Screens) states:
   List My Ticket Events). It needs no capability: a user without a role
   lists the events that they recorded while they held one. Its path on the
   page of another user leads away (Navigation).
+- **Profile** shows on every page, the signed-in user's own included, to a
+  user who holds `manage_users`, who reads the complete profile of every user
+  (Sentinel `docs/features/identity/user-management.md`, Access Level
+  Requirements; Get User (Admin)). Elsewhere it is hidden, except at its own
+  path, as API keys is.
 - **API keys** shows on the signed-in user's own page, who lists, creates,
   and revokes their keys, and on every page to a user who holds
   `manage_users`, who lists and revokes the keys of that user but creates
@@ -57,21 +64,23 @@ Screens) states:
   as the same events (Sentinel `docs/features/identity/identity-audit-log.md`,
   List Identity Audit Events; List My Identity Audit Events). Elsewhere it is
   hidden, except at its own path, as API keys is.
-- Profile and the administration of a user are not built yet: the tab
-  Profile does not show, and a user who holds `manage_users` sees the page
-  of another user as the table below states.
+- **Actions**, the menu of the administration of a user at the end of the
+  heading row (Actions), shows on every page, the signed-in user's own
+  included, to a user who holds `manage_users`, which every administrator
+  operation of Sentinel requires (Sentinel
+  `docs/features/identity/user-management.md`, Access Level Requirements).
 
 | Signed-in user | Their own page | The page of another user |
 |---|---|---|
-| Every user | Activity; API keys: listed, created, and revoked; Identity audit log | The heading alone; the paths of API keys and Identity audit log show the refusal |
-| With `manage_users` | Activity; API keys: listed, created, and revoked; Identity audit log | API keys: listed and revoked; Identity audit log |
+| Every user | Activity; API keys: listed, created, and revoked; Identity audit log; the path of Profile shows the refusal | The heading alone; the paths of Profile, API keys, and Identity audit log show the refusal |
+| With `manage_users` | Actions; Activity; Profile; API keys: listed, created, and revoked; Identity audit log | Actions; Profile; API keys: listed and revoked; Identity audit log |
 
 ## Navigation
 
 - Path: `/users/{username}` (`docs/screen-map.md`, Areas and Screens).
-  Activity is at `/users/{username}/activity`, API keys at
-  `/users/{username}/api-keys`, and Identity audit log at
-  `/users/{username}/identity-audit-log`.
+  Activity is at `/users/{username}/activity`, Profile at
+  `/users/{username}/profile`, API keys at `/users/{username}/api-keys`, and
+  Identity audit log at `/users/{username}/identity-audit-log`.
 - The page reads the user of the address with the address in lower case,
   when it is a username in Sentinel's format, 1 to 64 characters, starting
   with a letter, of letters, digits, dots, hyphens, and underscores (Sentinel
@@ -163,8 +172,9 @@ Screens) states:
   history, before it reads anything (`docs/behaviors.md`, Invalid Search
   Parameters). A change of the filters and a page are each an entry of the
   browser history (`docs/design-system.md`, Lists).
-- The path of Profile, `/users/{username}/profile`, shows Not found, as a
-  screen that is not built yet does.
+- Profile accepts no search parameter: it removes every one from its URL, in
+  place of the URL in the browser history, and keeps its anchor, before it
+  reads anything (`docs/behaviors.md`, Invalid Search Parameters).
 - Account in the account menu leads to the signed-in user's page, and API
   keys to its path `/users/{username}/api-keys`, both built from the user's
   current username (`docs/screen-map.md`, Sidebar). A user whom a screen
@@ -185,12 +195,16 @@ Accessibility, Focus after a navigation).
 (`docs/design-system.md`, Representation of a User), the display name as
 the level-one heading, with the email, `email`, and the roles, `roles`, of
 the entry (`docs/behaviors.md`, Representation of a User, Roles). The
-assignment eligibility of the entry does not show. Until the user arrives,
-the row shows the heading "User" alone, without the avatar or its place,
-and keeps its height, so that the tabs do not move.
+assignment eligibility of the entry does not show. Actions ends the row,
+36 px high, centered on the avatar, or goes below the user, at the end of
+the row, where the row is too narrow for both (Actions). Until the user
+arrives, the row shows the heading "User" alone, without the avatar or its
+place, and without Actions, and keeps its height, so that the tabs do not
+move.
 
 **Tabs**, named "User" for assistive technologies, 12 px below the heading
-row: Activity, API keys, and Identity audit log, where each shows (Access).
+row: Activity, Profile, API keys, and Identity audit log, where each shows
+(Access).
 Which tabs show is known before the user arrives, from the address, which
 names the signed-in user by their username or id, or another user, and from
 the capabilities of the signed-in user, so that the tabs show at once
@@ -243,6 +257,48 @@ and the page of the URL (Navigation; Sentinel
 - **Pagination**, below the timeline, when the events have more than one
   page, with the behavior of the pagination of the Audit log of a Ticket
   (`docs/screens/ticket.md`, Audit log).
+
+### Profile
+
+The complete profile of the user, from Get User (Admin),
+`GET /api/v1/admin/users/{user}`, read with the user's `id`, which does not
+change as a username can (Sentinel `docs/features/identity/user-management.md`,
+Get User (Admin)): what the heading does not show, in two parts
+(`docs/design-system.md`, Detail Screens).
+
+- **Details**, a description list at most 560 px wide:
+  - **Type**: `source`, Local or External, by how the user signs in, or as
+    received for a type that the pinned contract does not list
+    (`docs/behaviors.md`, Domain Terms; Unknown Values).
+  - **External ID**: `external_id`, the identifier of the user at the
+    external identity provider, in monospace, which breaks at any character
+    where its line is too narrow, or an absent value for a local user.
+  - **Manager**: `manager`, in the full form at the small size with the
+    username, a link to their page with the preview of the user
+    (`docs/behaviors.md`, Representation of a User), or an absent value.
+    Only an external user has a manager (Sentinel
+    `docs/features/identity/user-service.md`, External User Data Ownership).
+  - **Assignee of**: `assignment_eligibility`, for which Tickets the user
+    can be the assignee, in the words of the meaning that Sentinel gives each
+    value, which names none: "Every Ticket" for `all`, "Tickets that aren't
+    confidential" for `non_confidential`, and "No Ticket" for `none` (Sentinel
+    `docs/features/identity/rbac.md`, Assignment Eligibility Wire Format), or
+    the value as received for one that the pinned contract does not list.
+  - **Last sign-in**: `last_login_at`, or "Never" in `fg-muted`.
+  - **Created** and **Updated**: `created_at` and `updated_at`.
+- **Roles**: the roles of the user, as a table named "Roles"
+  (`docs/design-system.md`, Tables), in the order of Sentinel, by role and
+  then by origin, a row for each origin of a role (Sentinel
+  `docs/features/identity/rbac.md`, Role Wire Format; Role Origins and
+  Coexistence): **Role**, by its name (`docs/behaviors.md`, Representation
+  of a User, Roles); **Origin**, "Manual" for a role that an administrator
+  assigned, `_manual`, or "External group" and the name of the group that
+  grants it, which breaks where it is longer than the column; **Assigned
+  by**, `assigned_by`, in the full form at the small size with a link to
+  their page and the preview of the user, or System when Sentinel records no
+  user, as for a role of the CLI or of an external group (Sentinel
+  `docs/features/identity/user-management.md`, Get User (Admin)); and
+  **Assigned**, `created_at`. A user without roles shows "No roles.".
 
 ### API keys
 
@@ -394,6 +450,122 @@ actor, so the tab offers neither, on any page.
 
 ## Actions
 
+**Actions**, the menu at the end of the heading row (`docs/design-system.md`,
+Detail Screens), named such as "Actions of Alice Smith", for a user who holds
+`manage_users` (Access), holds the actions of the administration of the
+user: **Edit profile…**, with `id-card`, and **Edit roles…**, with
+`shield-user`, the icons of the kinds Profile and Roles of Identity audit log
+(`docs/design-system.md`, Icons by Need). Each opens its dialog once the menu
+has closed. While the menu or one of its dialogs is open, Actions stays, also
+when a read of the signed-in user takes `manage_users` away
+(`docs/behaviors.md`, The Signed-in User); once the menu closes without
+Actions, the focus moves to the screen's heading. Once Sentinel confirms a
+change of Edit profile or Edit roles, the dialog closes, the focus returns
+to Actions, and the outcome, "Profile changed." or "Roles changed.", is
+announced once the read of the user after it arrives, or shows in the
+message area when that read fails; a change that ends after the user left
+the page shows its outcome in the message area, naming the user, with a link
+to their Profile (`docs/behaviors.md`, Outcome of a Change). After a change
+of Edit profile or Edit roles, whatever its outcome, the UI reads again
+everything that it read, except what `docs/behaviors.md` (Loading) reads
+once, such as what the preview of a user reads as it shows: the user shows
+in most reads, as a user reference
+that carries their current name, bot marker, and picture, such as the
+assignee of a Ticket or the actor of an event (Sentinel `docs/api-spec.md`,
+User References in Responses); the signed-in user's roles give their
+capabilities when the change is theirs; and marking a bot account or
+removing a role can unassign the user from Tickets (Sentinel
+`docs/features/identity/user-management.md`, Bot Accounts; Set User Roles).
+
+- **Edit profile…**: Update User (Admin), `PATCH /api/v1/admin/users/{user}`
+  (Sentinel `docs/features/identity/user-management.md`, Update User
+  (Admin)), in a dialog whose content is a form alone
+  (`docs/design-system.md`, Dialogs; Forms), titled such as "Edit the profile
+  of Alice Smith", which shows the user as it opened until it closes:
+  - **Email**, which takes the focus as the dialog opens, described "Sentinel
+    keeps it in lower case."; before sending, "Enter an email." without one.
+  - **Full name** (optional), described "Without one, the user shows by their
+    username."; before sending, "Enter at most 255 characters." for a longer
+    name, counted as Sentinel counts it (Sentinel `docs/api-spec.md`,
+    Published Input Constraints).
+  - **Bot account**, a checkbox that stands alone, whose meaning says before
+    Save what marking a bot account does: "An automation operates the
+    account, not a person. A bot account is never the assignee of a Ticket,
+    so marking it unassigns its Tickets in New, Analysis, and Analyzed, which
+    unmarking it doesn't assign again." (Sentinel
+    `docs/features/identity/user-management.md`, Bot Accounts).
+  - Cancel and Save, a primary button.
+
+  Save closes the dialog without a request when no member would change;
+  otherwise it sends only the members that change (Sentinel
+  `docs/api-spec.md`, Partial Update Semantics): the email as typed, which
+  Sentinel trims and turns to lower case, the full name as typed, or `null`
+  for a field empty or of whitespace alone, and the bot marker. It asks for
+  no confirmation (`docs/behaviors.md`, Confirmation): another edit reverses
+  the email, the full name, and the marker, and the Tickets that marking a
+  bot account unassigns take more than one action to assign again. With
+  changed input, Cancel, Escape, and every navigation of the UI ask "Discard
+  changes?" first, with "The profile of Alice Smith isn't changed.". While
+  the change is in progress, the fields are read-only.
+- **Edit roles…**: Set User Roles, `POST /api/v1/admin/users/{user}/roles`
+  (Sentinel `docs/features/identity/user-management.md`, Set User Roles), in
+  a dialog whose content is a form alone, titled such as "Edit the roles of
+  Alice Smith". It reads the complete profile of the user as it opens,
+  since only the complete profile tells the origin of each role, and shows
+  at once the one that Profile has read, which it shares: until a read of it
+  arrives, the dialog takes the focus itself, and the loading indicator
+  shows in place of the form, and its failure there, as the failure of a
+  part (`docs/behaviors.md`, Where Errors Appear; Accessibility, Dialogs). It
+  then shows:
+  - **Roles**, a group of checkboxes in a form (`docs/design-system.md`,
+    Forms), one for each role that the pinned contract lists, in the order
+    in which Sentinel returns roles (Sentinel
+    `docs/features/identity/rbac.md`, Role Wire Format), checked for a role
+    that the user holds from an administrator, the only origin that Set User
+    Roles changes (same document, Role Origins and Coexistence), as the
+    latest read of the profile says until the user changes the checkbox,
+    which then keeps the user's choice. A later read that fails changes
+    nothing in the dialog, which keeps the profile of the last read that
+    arrived, as a read that gives a field its initial value does
+    (`docs/behaviors.md`, Where Errors Appear). Each checkbox has the
+    name of its role, and as its meaning what the role gives (same Sentinel
+    document, Predefined Roles; Business Rule 10): "Manages users, settings,
+    and fetchers, sets any track to Fixed, and sees every Ticket,
+    confidential included. Other Ticket work needs an analyst role." for
+    Admin; "Works on the Tickets that aren't confidential. A person who holds
+    it can be their assignee." for Restricted analyst; "Works on every Ticket
+    and manages confidentiality. A person who holds it can be the assignee
+    of every Ticket." for Vulnerability analyst. The dialog says nothing of
+    the other origins of a role, the groups of an external identity
+    provider, which only external provisioning grants (Sentinel
+    `docs/features/identity/identity-provisioning.md`, Status) and which
+    Profile shows. The first checkbox takes the focus as the form shows.
+  - Cancel and Save, a primary button, disabled until the profile arrives.
+
+  Save closes the dialog without a request when the checkboxes show what the
+  latest read of the profile says, such as after a read that shows a role
+  that another administrator added meanwhile; otherwise it sends as `add`
+  the roles checked that the user does not hold from an administrator, and
+  as `remove` those unchecked that they do. When it removes a role, it first
+  asks for confirmation, since a removal can end the user's access
+  (`docs/behaviors.md`, Confirmation), for the change that Save found: "Remove
+  the role Admin from Alice Smith?", or "Remove 2 roles from Alice Smith?",
+  "Alice Smith loses what the role gives at once, and Sentinel unassigns
+  Alice Smith from the Tickets in New, Analysis, and Analyzed that they can
+  no longer be the assignee of.", or "what the roles give" for several,
+  followed, for the roles that the same Save adds, by such as "Alice Smith
+  gains Vulnerability analyst.", so that a change of role does not read as a
+  loss alone; then Cancel, and Remove role, or Remove roles, a danger button
+  (Sentinel `docs/features/identity/rbac.md`, Business Rule 10). Remove role
+  closes the confirmation and sends that change; Cancel returns to the form,
+  with the focus where it was. The dialog does not anticipate whether
+  Sentinel lets the signed-in administrator remove their own Admin role:
+  Sentinel decides (same document, Business Rule 1), and its refusal shows
+  at the top of the form (States). With changed checkboxes, Cancel, Escape,
+  and every navigation of the UI ask "Discard changes?" first, with "The
+  roles of Alice Smith aren't changed.". While the change is in progress,
+  the checkboxes are read-only.
+
 - **Create API key**, on the signed-in user's own page: Create API Key,
   `POST /api/v1/api-keys` (Sentinel
   `docs/features/identity/api-key-management.md`, Create API Key), in a
@@ -496,6 +668,15 @@ of its actors, and of its first event: the events show, or their failure,
 as soon as they arrive. The tab handles no error code specifically (Sentinel
 `docs/features/tickets/ticket-audit-log.md`, List My Ticket Events).
 
+The read of the complete profile of Profile is the read of a part: its
+loading, its failure, and the warning of a later read that fails show in
+the panel of the tab, and the rest of the page stays usable
+(`docs/behaviors.md`, Where Errors Appear). A user without `manage_users`
+sees there the refusal of Get User (Admin), "You don't have permission to do
+this.", and the tab reads the profile again when a read of the signed-in
+user changes `manage_users`, as API keys does. The tab handles no error code
+specifically.
+
 The read of the keys is the read of a part: its loading, its failure, and
 the warning of a later read that fails show inside the frame of the table
 and above it, and the rest of the page stays usable (`docs/behaviors.md`,
@@ -539,20 +720,42 @@ Sentinel did not confirm the change. A failure of Revoke shows at the top of
 the confirmation, which stays open (`docs/behaviors.md`, Default
 Presentation by Status).
 
+Edit profile and Edit roles handle these codes (Sentinel
+`docs/features/identity/user-management.md`, Update User (Admin); Set User
+Roles) where the table states, those at the top of the form in the `danger`
+tone, since Sentinel then changed nothing:
+
+| Status | Code | Action | Where | Message |
+|---|---|---|---|---|
+| `409` | `USER_ALREADY_EXISTS` | Edit profile | Email, which takes the focus | "Another user has this email." |
+| `409` | `USER_EXTERNAL_FIELD_READONLY` | Edit profile | Top of the form | "This user is external: their identity provider manages their email, their full name, and whether they're a bot account." |
+| `409` | `USER_SELF_ROLE_REMOVAL` | Edit roles | Top of the form | "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it." |
+
+A field error of a `VALIDATION_ERROR` of Edit profile shows at Email or Full
+name by its `loc`; every other failure of either shows at the top of the
+form, which keeps the input, as a warning when Sentinel did not confirm the
+change. A failure that ends after the user left the page shows in the
+message area, naming the user, in the same words.
+
 ## Cross-references
 
 - `docs/screen-map.md` — Users and Frequent Tasks; Areas and Screens;
   Sidebar; Links Between Areas; Browser History; Contract URLs; Roles
-- `docs/behaviors.md` — Errors; Links to Other Sites; Loading and Empty
-  States; Dates and Times; Confirmations and Outcomes; Accessibility;
-  Wording; Unknown Values; Invalid Search Parameters; Representation of a
-  User
+- `docs/behaviors.md` — The Signed-in User; Errors; Links to Other Sites;
+  Loading and Empty States; Dates and Times; Confirmations and Outcomes;
+  Accessibility; Wording; Unknown Values; Invalid Search Parameters;
+  Representation of a User
 - `docs/design-system.md` — Labels; Icons by Need; Confidential Tickets;
-  Detail Screens; Main Content; Lists; Tables; Timelines; Forms; Dialogs;
-  Representation of a User; Avatar
+  Detail Screens; Main Content; Buttons and Links; Lists; Tables; Timelines;
+  Forms; Dialogs; Menus, Popovers, and Tooltips; Representation of a User;
+  Avatar
 - `docs/screens/ticket.md` — Audit log; States
-- Sentinel `docs/features/identity/user-management.md` — Access Level
-  Requirements; Get User; Deactivate User
+- Sentinel `docs/features/identity/user-management.md` — Bot Accounts;
+  Access Level Requirements; Get User; Get User (Admin); Update User (Admin);
+  Set User Roles; Deactivate User
+- Sentinel `docs/features/identity/user-service.md` — External User Data
+  Ownership
+- Sentinel `docs/features/identity/identity-provisioning.md` — Status
 - Sentinel `docs/features/identity/authentication.md` — Get Current User
 - Sentinel `docs/features/identity/api-key-management.md` — Key Format and
   Visibility; API Key Name Rule; Expiration; Derived Status; Lifecycle and
@@ -563,9 +766,12 @@ Presentation by Status).
 - Sentinel `docs/features/identity/identity-audit-log.md` — Actor Contract;
   IdentityAuditEventType Enum; detail JSONB Schema Contract; List Identity
   Audit Events; List My Identity Audit Events; Service Contract
-- Sentinel `docs/features/identity/rbac.md` — Actor Identities
+- Sentinel `docs/features/identity/rbac.md` — Predefined Roles; Actor
+  Identities; Business Rules; Assignment Eligibility Wire Format; Role Wire
+  Format; Role Origins and Coexistence
 - Sentinel `docs/api-spec.md` — User Identifier Resolution; User References
-  in Responses; Pagination; Nullable Sort Field Ordering; Query Parameter
+  in Responses; Partial Update Semantics; Published Input Constraints;
+  Pagination; Nullable Sort Field Ordering; Query Parameter
   Length Limit; Inadmissible Characters in Request Input; Enum Filter
   Validation; Date Range Interpretation
 - Sentinel `docs/conventions.md` — Username Format

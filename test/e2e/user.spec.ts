@@ -8,13 +8,15 @@ import {
   test,
 } from "./fixtures";
 
-// The page of a user, User, and its tabs Activity, API keys, and Identity
-// audit log (docs/screens/user.md), against a backend loaded with Sentinel's example
-// dataset, whose users and their actions on Tickets these tests show
-// (Sentinel docs/features/platform/example-dataset.md, Users; Tickets). The
-// dataset holds no API key (same document, Scope): a test tagged
-// @changes-data creates the keys that it shows, of a user whose keys no other
-// test shows (docs/conventions.md, End-to-End Tests).
+// The page of a user, User, its tabs Activity, Profile, API keys, and
+// Identity audit log, and its Actions (docs/screens/user.md), against a
+// backend loaded with Sentinel's example dataset, whose users and their
+// actions on Tickets these tests show (Sentinel
+// docs/features/platform/example-dataset.md, Users; Tickets). The dataset
+// holds no API key (same document, Scope): a test tagged @changes-data
+// creates the keys that it shows, of a user whose keys no other test shows,
+// and the user whose profile and roles it changes (docs/conventions.md,
+// End-to-End Tests).
 
 function heading(page: Page, name: string) {
   return page.getByRole("heading", { level: 1, name, exact: true });
@@ -306,28 +308,27 @@ test.describe("Activity", () => {
   });
 });
 
-test("leads from the path of another user to API keys for a user who holds manage_users", async ({
+test("leads from the path of another user to Profile for a user who holds manage_users", async ({
   page,
 }) => {
   await signIn(page);
 
   await page.goto("/users/bwilson");
 
-  await expect(page).toHaveURL("/users/bwilson/api-keys");
+  await expect(page).toHaveURL("/users/bwilson/profile");
   await expect(heading(page, "Bob Wilson")).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "User" });
   await expect(tabs.getByRole("tab")).toHaveText([
+    "Profile",
     "API keys",
     "Identity audit log",
   ]);
-  await expect(tabs.getByRole("tab", { name: "API keys" })).toHaveAttribute(
+  await expect(tabs.getByRole("tab", { name: "Profile" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await expect(
-    page
-      .getByRole("tabpanel", { name: "API keys" })
-      .getByText("Only the owner of an API key can create it."),
+    profile(page).getByRole("heading", { level: 2, name: "Details" }),
   ).toBeVisible();
 });
 
@@ -404,6 +405,204 @@ test("shows Not found for a user who does not exist", async ({ page }) => {
   await expect(heading(page, "Not found")).toBeVisible();
   await expect(page).toHaveURL("/users/nobody");
   await expect(page.getByRole("tab")).toHaveCount(0);
+});
+
+// The panel of the tab Profile.
+function profile(page: Page) {
+  return page.getByRole("tabpanel", { name: "Profile" });
+}
+
+// The value of a field of the details of Profile, by its term: the
+// definition of the same rank as the term, as each term has one.
+async function detail(page: Page, term: string) {
+  const details = profile(page).getByRole("region", { name: "Details" });
+  // The terms show once the read of the profile has arrived.
+  await expect(details.getByRole("term")).toHaveCount(7);
+  const terms = await details.getByRole("term").allTextContents();
+  const index = terms.indexOf(term);
+  expect(index, `the term ${term}`).toBeGreaterThanOrEqual(0);
+  return details.getByRole("definition").nth(index);
+}
+
+// Checks or unchecks a checkbox of a dialog with a press of its label, as a
+// user does: its box covers its input.
+async function pressCheckbox(dialog: Locator, name: string) {
+  await dialog.getByText(name, { exact: true }).click();
+}
+
+// The rows of the table of the roles of Profile, without its header row.
+function roleRows(page: Page) {
+  return profile(page)
+    .getByRole("grid", { name: "Roles" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader") });
+}
+
+// The menu Actions of the heading row of the page of the user.
+function actionsOf(page: Page, name: string) {
+  return page.getByRole("button", { name: `Actions of ${name}` });
+}
+
+test.describe("Profile", () => {
+  test("shows the complete profile of another user to a user who holds manage_users, with Actions", async ({
+    page,
+  }) => {
+    // jdoe creates eblack with the role Vulnerability analyst, then
+    // deactivates eblack, who never signs in (Sentinel
+    // docs/features/platform/example-dataset.md, Users; Tickets); no test
+    // signs in as eblack, so that the last sign-in stays Never.
+    await signIn(page);
+
+    await page.goto("/users/eblack");
+
+    await expect(page).toHaveURL("/users/eblack/profile");
+    await expect(heading(page, "Eve Black")).toBeVisible();
+    await expect(await detail(page, "Type")).toHaveText("Local");
+    await expect(await detail(page, "External ID")).toHaveText("–Not set");
+    await expect(await detail(page, "Manager")).toHaveText("–Not set");
+    await expect(await detail(page, "Assignee of")).toHaveText("No Ticket");
+    await expect(await detail(page, "Last sign-in")).toHaveText("Never");
+    await expect(roleRows(page)).toHaveCount(1);
+    const row = roleRows(page).first();
+    await expect(row.getByRole("rowheader")).toHaveText(
+      "Vulnerability analyst",
+    );
+    await expect(row.getByRole("gridcell").first()).toHaveText("Manual");
+    await expect(row.getByRole("link", { name: "John Doe" })).toBeVisible();
+    await expect(actionsOf(page, "Eve Black")).toBeVisible();
+    await expectScreenshot(page, "user-profile.png");
+
+    await actionsOf(page, "Eve Black").click();
+    await expect(
+      page
+        .getByRole("menu", { name: "Actions of Eve Black" })
+        .getByRole("menuitem"),
+    ).toHaveText(["Edit profile…", "Edit roles…"]);
+    await expectScreenshot(page, "user-actions.png");
+    await expectAccessible(page);
+  });
+
+  test("hides Profile and Actions on the page of another user to a user without manage_users, and shows the refusal of the API at its path", async ({
+    page,
+  }) => {
+    await signIn(page, "dbrown");
+
+    await page.goto("/users/asmith/profile");
+
+    await expect(heading(page, "Alice Smith")).toBeVisible();
+    const tabs = page.getByRole("tablist", { name: "User" });
+    await expect(tabs.getByRole("tab")).toHaveText(["Profile"]);
+    await expect(
+      profile(page).getByText("You don't have permission to do this."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Actions/ })).toHaveCount(0);
+    await expectScreenshot(page, "user-profile-no-access.png");
+  });
+
+  test(
+    "edits the profile and the roles of a user, asking for confirmation before a role is removed",
+    { tag: "@changes-data" },
+    async ({ page, request }) => {
+      // A local user that the test creates, whom no other test shows.
+      await createUser(request, {
+        username: "fictional.editor",
+        email: "frank.editor@example.com",
+        full_name: "Frank Editor",
+      });
+      await signIn(page);
+
+      await page.goto("/users/fictional.editor");
+
+      await expect(page).toHaveURL("/users/fictional.editor/profile");
+      await expect(heading(page, "Frank Editor")).toBeVisible();
+      await expect(roles(page)).toHaveCount(0);
+      await expect(profile(page).getByText("No roles.")).toBeVisible();
+      await expectAccessible(page);
+
+      // Edit profile…
+      await actionsOf(page, "Frank Editor").click();
+      await page.getByRole("menuitem", { name: "Edit profile…" }).click();
+      const editProfile = page.getByRole("dialog", {
+        name: "Edit the profile of Frank Editor",
+      });
+      const email = editProfile.getByRole("textbox", { name: "Email" });
+      await expect(email).toBeFocused();
+      await editProfile
+        .getByRole("textbox", { name: "Full name" })
+        .fill("Frank Editor-Bot");
+      await pressCheckbox(editProfile, "Bot account");
+      await expect(
+        editProfile.getByRole("checkbox", { name: "Bot account" }),
+      ).toBeChecked();
+      await expectScreenshot(page, "user-edit-profile.png");
+      await expectAccessible(page);
+      await editProfile.getByRole("button", { name: "Save" }).click();
+
+      await expect(editProfile).toHaveCount(0);
+      await expect(heading(page, "Frank Editor-Bot")).toBeVisible();
+      await expect(
+        page.getByRole("main").getByText("Bot", { exact: true }).first(),
+      ).toBeVisible();
+      await expect(actionsOf(page, "Frank Editor-Bot")).toBeFocused();
+
+      // Edit roles…: add Admin, which makes no user an assignee.
+      await actionsOf(page, "Frank Editor-Bot").click();
+      await page.getByRole("menuitem", { name: "Edit roles…" }).click();
+      const editRoles = page.getByRole("dialog", {
+        name: "Edit the roles of Frank Editor-Bot",
+      });
+      const admin = editRoles.getByRole("checkbox", { name: "Admin" });
+      await expect(admin).toBeFocused();
+      await pressCheckbox(editRoles, "Admin");
+      await expect(admin).toBeChecked();
+      await expectScreenshot(page, "user-edit-roles.png");
+      await expectAccessible(page);
+      await editRoles.getByRole("button", { name: "Save" }).click();
+
+      await expect(editRoles).toHaveCount(0);
+      await expect(roles(page)).toHaveText(["Admin"]);
+      await expect(roleRows(page)).toHaveCount(1);
+      await expect(
+        roleRows(page).first().getByRole("gridcell").first(),
+      ).toHaveText("Manual");
+
+      // Edit roles…: remove Admin, after the confirmation.
+      await actionsOf(page, "Frank Editor-Bot").click();
+      await page.getByRole("menuitem", { name: "Edit roles…" }).click();
+      await expect(admin).toBeChecked();
+      await pressCheckbox(editRoles, "Admin");
+      await expect(admin).not.toBeChecked();
+      await editRoles.getByRole("button", { name: "Save" }).click();
+      const confirmation = page.getByRole("dialog", {
+        name: "Remove the role Admin from Frank Editor-Bot?",
+      });
+      await expect(
+        confirmation.getByRole("button", { name: "Cancel" }),
+      ).toBeFocused();
+      await expectScreenshot(page, "user-edit-roles-remove.png");
+      await expectAccessible(page);
+      await confirmation.getByRole("button", { name: "Remove role" }).click();
+
+      await expect(editRoles).toHaveCount(0);
+      await expect(profile(page).getByText("No roles.")).toBeVisible();
+      await expect(
+        page.getByRole("main").getByText("No roles", { exact: true }),
+      ).toBeVisible();
+
+      // The identity events of the changes.
+      await page.getByRole("tab", { name: "Identity audit log" }).click();
+
+      await expect(
+        identityEvent(page, "John Doe marked the account as a bot account"),
+      ).toBeVisible();
+      await expect(
+        identityEvent(page, "John Doe added the role Admin"),
+      ).toBeVisible();
+      await expect(
+        identityEvent(page, "John Doe removed the role Admin"),
+      ).toBeVisible();
+    },
+  );
 });
 
 // The rows of the table of the API keys.
@@ -739,7 +938,7 @@ test.describe("Identity audit log", () => {
     await expect(heading(page, "Eve Black")).toBeVisible();
     await expect(
       page.getByRole("tablist", { name: "User" }).getByRole("tab"),
-    ).toHaveText(["API keys", "Identity audit log"]);
+    ).toHaveText(["Profile", "API keys", "Identity audit log"]);
     await expect(
       identityAuditLog(page).getByText(
         "The changes to this user's account and who made them. Sign-ins don't show here.",
@@ -782,15 +981,9 @@ test.describe("Identity audit log", () => {
   });
 });
 
-// Creates, through the API, an API key of the dataset user with the name, as
-// a script of that user would, with a session of their own: Sentinel creates
-// a key only for the user who requests it (Sentinel
-// docs/features/identity/api-key-management.md, Create API Key).
-async function createKeyOf(
-  request: APIRequestContext,
-  username: string,
-  name: string,
-) {
+// Signs in, through the API, as the dataset user, and returns the cookie of
+// the session.
+async function sessionOf(request: APIRequestContext, username: string) {
   const login = await request.post("/api/v1/auth/login", {
     data: { username, password: DATASET_PASSWORD },
   });
@@ -800,8 +993,36 @@ async function createKeyOf(
     .find(({ name: header }) => header.toLowerCase() === "set-cookie")
     ?.value.split(";")[0];
   expect(cookie).toBeDefined();
+  return cookie ?? "";
+}
+
+// Creates, through the API, a local user without roles, as jdoe, the
+// administrator of the dataset (Sentinel
+// docs/features/identity/user-management.md, Create User (Admin)).
+async function createUser(
+  request: APIRequestContext,
+  user: { username: string; email: string; full_name: string },
+) {
+  const cookie = await sessionOf(request, "jdoe");
+  const created = await request.post("/api/v1/admin/users", {
+    headers: { Cookie: cookie },
+    data: { ...user, password: "fictional-password-of-the-test" },
+  });
+  expect(created.status()).toBe(201);
+}
+
+// Creates, through the API, an API key of the dataset user with the name, as
+// a script of that user would, with a session of their own: Sentinel creates
+// a key only for the user who requests it (Sentinel
+// docs/features/identity/api-key-management.md, Create API Key).
+async function createKeyOf(
+  request: APIRequestContext,
+  username: string,
+  name: string,
+) {
+  const cookie = await sessionOf(request, username);
   const created = await request.post("/api/v1/api-keys", {
-    headers: { Cookie: cookie ?? "" },
+    headers: { Cookie: cookie },
     data: { name },
   });
   expect(created.status()).toBe(201);

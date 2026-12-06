@@ -198,7 +198,6 @@ describe("Not found", () => {
     // route (src/routes/unbuilt.ts), and the address of a CVE.
     ...[
       "/my-packages",
-      "/users/jdoe/profile",
       "/fetchers",
       "/fetchers/fictional-fetcher",
       "/fetchers/fictional-fetcher/runs/00000000-0000-0000-0000-000000000003",
