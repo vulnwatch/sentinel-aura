@@ -197,7 +197,11 @@ export function ModalDialog({
             >
               {title}
             </Heading>
-            <div className="-mx-1 mt-3 min-h-0 overflow-y-auto px-1">
+            {/* 4 px of space on each side, which the margins take back, so that
+                the content keeps its place and the focus ring of a field at
+                its edge, 4 px outside the field, stays inside the part that
+                scrolls rather than cut by it. */}
+            <div className="-mx-1 mt-2 -mb-1 min-h-0 overflow-y-auto px-1 py-1">
               {children}
             </div>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
