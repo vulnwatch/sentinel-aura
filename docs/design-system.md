@@ -495,6 +495,9 @@ that the code imports ship.
 | The kinds of event of the timeline of a Ticket: Status, Assignment, Packages, CVE and CVSS, Priority, Confidentiality, References, Title and description | `circle-dot`, `user-check`, `package`, `gauge`, `flag`, `eye-off`, `link`, `letter-text` |
 | The kinds of event of the identity audit log of a user: Account, Roles, Profile, API keys | `circle-user-round`, `shield-user`, `id-card`, `key-round` |
 | Edit the profile and edit the roles of a user, as the kinds Profile and Roles of the identity audit log do | `id-card`, `shield-user` |
+| Reset the password of a user, unlock a user | `rectangle-ellipsis`, `lock-keyhole-open` |
+| Deactivate and reactivate a user | `power-off`, `power` |
+| Show the characters of a password, and hide them again | `eye`, `eye-off` |
 
 A need that the table does not list takes the Lucide icon that names it best,
 and the change adds its row.
@@ -1803,6 +1806,20 @@ rather than on a record, such as their actions on Tickets on their own page
   condition of its own: the error of an empty field names the checkbox,
   such as "Enter a title, or use the title of CVE-2099-0027.", shows at the
   field alone, and goes once the checkbox is checked.
+- The field of a new password, which a user sets for an account, such as
+  the password that an administrator resets, hides its characters, states
+  its purpose to the browser as a new password, so that a password manager
+  can propose and keep one, and takes pasting (WCAG 2.2, 1.3.5 Identify Input
+  Purpose). A form of such a field that does not show the username of its
+  account holds it hidden, as a username for the browser, so that a password
+  manager keeps the password under that account rather than under the
+  signed-in user. The control ends with a quiet icon button 24 px square
+  with `eye` at 16 px in `fg-muted`, as the calendar of a date field does,
+  named "Show" and what the field holds, such as "Show new password", which
+  its tooltip shows: a toggle that shows the characters as typed, so that the
+  user checks what they typed or pasted, `eye-off` then, which assistive
+  technologies read as pressed while the characters show. The text of the
+  field never runs under the button.
 - A field whose value users copy character by character, such as a CVSS
   vector, shows its value in monospace (Font).
 - A select of a value of a record within the line of the record, whose

@@ -197,7 +197,11 @@ export function ModalDialog({
             >
               {title}
             </Heading>
-            <div className="-mx-1 mt-3 min-h-0 overflow-y-auto px-1">
+            {/* 4 px of space on each side, which the margins take back, so that
+                the content keeps its place and the focus ring of a field at
+                its edge, 4 px outside the field, stays inside the part that
+                scrolls rather than cut by it. */}
+            <div className="-mx-1 mt-2 -mb-1 min-h-0 overflow-y-auto px-1 py-1">
               {children}
             </div>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
@@ -215,8 +219,8 @@ interface FirstFieldFocusProps {
 }
 
 // Content of a dialog whose first field, or first button, that is not
-// disabled takes the focus as the dialog opens (docs/behaviors.md,
-// Accessibility, Dialogs), such as the field of a form, the checkbox that
+// disabled, nor a hidden input, takes the focus as the dialog opens
+// (docs/behaviors.md, Accessibility, Dialogs), such as the field of a form, the checkbox that
 // disables the field before it, or Cancel in a confirmation; a group of
 // radio buttons takes it on its chosen option, or on its first option
 // without a choice, and a date field on its first part
@@ -225,7 +229,7 @@ export function FirstFieldFocus({ children }: FirstFieldFocusProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>(
-      'input:not(:disabled), button:not(:disabled), [role="spinbutton"]:not([aria-disabled="true"])',
+      'input:not(:disabled):not([hidden]), button:not(:disabled), [role="spinbutton"]:not([aria-disabled="true"])',
     );
     if (first instanceof HTMLInputElement && first.type === "radio") {
       chosenOrFirstRadio(first.closest('[role="radiogroup"]'))?.focus();
@@ -293,6 +297,9 @@ interface ConfirmationDialogProps {
   onConfirm: () => void;
   // Whether the confirmed action is in progress.
   isBusy: boolean;
+  // Whether the action cannot be confirmed yet, as while what its
+  // consequence states is read.
+  actionDisabled?: boolean;
   // The error of the action, or undefined.
   error: DialogError | undefined;
 }
@@ -300,9 +307,10 @@ interface ConfirmationDialogProps {
 // A confirmation (docs/behaviors.md, Confirmation): a dialog at most 400 px
 // wide, its title the question, its text the consequence in fg-muted, then
 // Cancel, or Keep editing, a secondary button, which takes the focus as the
-// dialog opens, and the action, a danger button. While the action is in
-// progress, its button is busy, and the dialog cannot be closed. An error of the action shows at
-// the top of the dialog, which stays open.
+// dialog opens, and the action, a danger button, which can be disabled, as
+// until what the consequence states has been read. While the action is in
+// progress, its button is busy, and the dialog cannot be closed. An error of
+// the action shows at the top of the dialog, which stays open.
 export function ConfirmationDialog({
   isOpen,
   onCancel,
@@ -312,6 +320,7 @@ export function ConfirmationDialog({
   cancelLabel = "Cancel",
   onConfirm,
   isBusy,
+  actionDisabled = false,
   error,
 }: ConfirmationDialogProps) {
   return (
@@ -332,6 +341,7 @@ export function ConfirmationDialog({
             size="large"
             variant="danger"
             isBusy={isBusy}
+            isDisabled={actionDisabled}
             onPress={onConfirm}
           >
             {action}

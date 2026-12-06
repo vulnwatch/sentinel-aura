@@ -236,6 +236,52 @@ test("names the button that keeps things as they are Keep editing before discard
     .toBeVisible();
 });
 
+test("disables its action while it cannot be confirmed yet, which a press does not confirm, and still gives Cancel the focus and closes on it", async () => {
+  const onConfirm = vi.fn();
+  const onCancel = vi.fn();
+  const screen = await render(
+    <ConfirmationDialog
+      isOpen
+      onCancel={onCancel}
+      title="Deactivate Carol White?"
+      action="Deactivate"
+      onConfirm={onConfirm}
+      isBusy={false}
+      actionDisabled
+      error={undefined}
+    >
+      Fictional consequence that is still read.
+    </ConfirmationDialog>,
+  );
+  const dialog = screen.getByRole("dialog", {
+    name: "Deactivate Carol White?",
+  });
+  const action = dialog.getByRole("button", { name: "Deactivate" });
+
+  await expect.element(action).toBeDisabled();
+  await expect
+    .element(dialog.getByRole("button", { name: "Cancel" }))
+    .toHaveFocus();
+  await action.click({ force: true });
+  action.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await nextFrames();
+  expect(onConfirm).not.toHaveBeenCalled();
+  // Still a danger button, at the opacity of a disabled one.
+  expect(getComputedStyle(action.element()).backgroundColor).toBe(DANGER_SOLID);
+  expect(getComputedStyle(action.element()).opacity).toBe("0.6");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(onCancel).toHaveBeenCalledOnce();
+});
+
+test("keeps its action enabled by default", async () => {
+  const { dialog } = await openConfirmation();
+
+  await expect
+    .element(dialog.getByRole("button", { name: "Revoke access" }))
+    .toBeEnabled();
+});
+
 test("cannot be closed while its action is in progress", async () => {
   const { dialog } = await openConfirmation({ isBusy: true });
 
@@ -711,3 +757,111 @@ test.each([
     await expect.element(control).toHaveFocus();
   },
 );
+
+test("gives the focus as it opens to the first field after a hidden input, such as the username of the account of a new password", async () => {
+  const screen = await render(
+    <ModalDialog
+      isOpen
+      onClose={() => undefined}
+      width="form"
+      title="Fictional password"
+      buttons={<Button>Cancel</Button>}
+    >
+      <FirstFieldFocus>
+        <Form>
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value="fictional.user"
+            readOnly
+            hidden
+          />
+          <TextField label="Title" />
+        </Form>
+      </FirstFieldFocus>
+    </ModalDialog>,
+  );
+
+  const dialog = screen.getByRole("dialog", { name: "Fictional password" });
+  await expect
+    .element(dialog.getByRole("textbox", { name: "Title" }))
+    .toHaveFocus();
+});
+
+// The nearest element around the element that scrolls its content, which
+// cuts what passes its edges.
+function scrollingAround(element: Element): Element {
+  let around = element.parentElement;
+  while (around !== null && getComputedStyle(around).overflowY !== "auto") {
+    around = around.parentElement;
+  }
+  if (around === null) {
+    throw new Error("No element around scrolls");
+  }
+  return around;
+}
+
+test("keeps in view the focus ring of the last field of its content, 4 px outside the field, and keeps the content 12 px below the title and 20 px above the buttons", async () => {
+  const screen = await render(
+    <ModalDialog
+      isOpen
+      onClose={() => undefined}
+      width="form-only"
+      title="Fictional password"
+      buttons={<Button>Cancel</Button>}
+    >
+      <Form className="flex flex-col gap-3">
+        <TextField label="First" />
+        <TextField label="Last" />
+      </Form>
+    </ModalDialog>,
+  );
+  const dialog = screen.getByRole("dialog", { name: "Fictional password" });
+  const last = dialog.getByRole("textbox", { name: "Last" });
+  await userEvent.click(dialog.getByRole("textbox", { name: "First" }));
+  await userEvent.keyboard("{Tab}");
+  await expect.element(last).toHaveFocus();
+
+  const field = last.element().getBoundingClientRect();
+  const place = scrollingAround(last.element()).getBoundingClientRect();
+  // The ring: 2 px of offset and 2 px of line on each side of the field.
+  expect(field.left - place.left).toBeGreaterThanOrEqual(4);
+  expect(place.right - field.right).toBeGreaterThanOrEqual(4);
+  expect(place.bottom - field.bottom).toBeGreaterThanOrEqual(4);
+  const title = dialog
+    .getByRole("heading", { name: "Fictional password" })
+    .element()
+    .getBoundingClientRect();
+  const label = dialog.getByText("First").element().getBoundingClientRect();
+  const cancel = dialog
+    .getByRole("button", { name: "Cancel" })
+    .element()
+    .getBoundingClientRect();
+  expect(label.top - title.bottom).toBe(12);
+  expect(cancel.top - field.bottom).toBe(20);
+});
+
+test("keeps in view the focus ring of the first element of its content, 4 px outside it, such as the error at the top of a form", async () => {
+  const screen = await render(
+    <ModalDialog
+      isOpen
+      onClose={() => undefined}
+      width="form-only"
+      title="Fictional error"
+      buttons={<Button>Cancel</Button>}
+    >
+      <Button>Fictional first</Button>
+      <TextField label="Title" />
+    </ModalDialog>,
+  );
+  const dialog = screen.getByRole("dialog", { name: "Fictional error" });
+  const first = dialog.getByRole("button", { name: "Fictional first" });
+  await userEvent.keyboard("{Tab}");
+  await expect.element(first).toHaveFocus();
+
+  const element = first.element().getBoundingClientRect();
+  const place = scrollingAround(first.element()).getBoundingClientRect();
+  expect(element.top - place.top).toBeGreaterThanOrEqual(4);
+  expect(element.left - place.left).toBeGreaterThanOrEqual(4);
+});

@@ -1,12 +1,24 @@
-import { IdCard, ShieldUser, type LucideIcon } from "lucide-react";
+import {
+  IdCard,
+  LockKeyholeOpen,
+  Power,
+  PowerOff,
+  RectangleEllipsis,
+  ShieldUser,
+  type LucideIcon,
+} from "lucide-react";
 import { describe, expect, test } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../styles.css";
-import type { CurrentUserResponse } from "../../api/generated/model";
+import type {
+  CurrentUserResponse,
+  UserDirectoryData,
+} from "../../api/generated/model";
 import { announcements } from "../../test-announcements";
 import { errorResponse, FICTIONAL_USER, jsonResponse } from "../../test-api";
 import { pointerAwayFrom } from "../../test-pointer";
+import { animationsIn, interactOutside } from "../ticket-overview/test-support";
 import {
   areaMessage,
   backgroundBehind,
@@ -14,9 +26,14 @@ import {
   frames,
   later,
   mainContent,
+  MESSAGE_CONFLICT,
+  MESSAGE_GONE,
+  MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
+  MESSAGE_UNCONFIRMED,
   nextFrames,
 } from "../user-api-keys/test-support";
+import { actionsOf, REACTIVATED } from "./actions";
 import {
   ADMIN,
   ANA,
@@ -24,52 +41,93 @@ import {
   actionsButton,
   actionsMenu,
   buttonOf,
+  changesOf,
+  deactivateConfirmation,
   editProfileDialog,
   editRolesDialog,
   emailField,
   entryOf,
   heading,
+  INACTIVE_ANA_PROFILE,
   itemOf,
   JOHN_PROFILE,
   leavePage,
   ME,
+  newPasswordField,
   openActions,
+  openDeactivate,
   openEditProfile,
   openEditRoles,
+  openResetPassword,
+  openUnlock,
   OTHER_PROFILE,
   OWN_PROFILE,
   prepareEachTest,
+  profileResponse,
+  profileTabReads,
+  reactivatePath,
   readEnded,
+  readsEnded,
   readSignedInUserAgain,
   readsOf,
   renderApp,
   renderPage,
+  resetPasswordDialog,
   roleBox,
   stubPage,
+  unlockConfirmation,
   userPath,
   type Screen,
 } from "./test-support";
 
 // Actions, the menu of the administration of a user at the end of the
 // heading row of the page of a user (src/routes/user/actions.tsx;
-// docs/screens/user.md, Access; Content; Actions), at the browser's default
-// text size, in the light theme. Its dialogs have their own tests
+// docs/screens/user.md, Access; Content; Actions; States), at the browser's
+// default text size, in the light theme, with Reactivate, which applies at
+// once. Its dialogs have their own tests
 // (src/routes/user/edit-profile.test.tsx;
-// src/routes/user/edit-roles.test.tsx).
+// src/routes/user/edit-roles.test.tsx;
+// src/routes/user/reset-password.test.tsx; src/routes/user/unlock.test.tsx;
+// src/routes/user/deactivate.test.tsx).
 
 prepareEachTest();
 
 const PROFILE_CHANGED = "Profile changed.";
+const MESSAGE_EXTERNAL_STATUS =
+  "This user is external: their identity provider decides whether they're active.";
+const REFERENCE = "Reference: 01890a5d-ac96-774b-bcce-b302099a8057";
 
 // The colors of a secondary button in the light theme (docs/design-system.md,
 // Buttons and Links): its surface fill and its border-strong boundary.
 const SURFACE = "rgb(255, 255, 255)";
 const BORDER_STRONG = "rgb(129, 139, 152)";
 
+// The icon of each item (docs/design-system.md, Icons by Need).
 const ICONS: Record<string, LucideIcon> = {
   "Edit profile…": IdCard,
   "Edit roles…": ShieldUser,
+  "Reset password…": RectangleEllipsis,
+  "Unlock…": LockKeyholeOpen,
+  "Deactivate…": PowerOff,
+  Reactivate: Power,
 };
+
+// The groups of items that the menu offers to an active user other than the
+// signed-in user, to the signed-in user, and to an inactive user.
+const OF_ACTIVE_USER = [
+  ["Edit profile…", "Edit roles…"],
+  ["Reset password…", "Unlock…"],
+  ["Deactivate…"],
+];
+const OF_SIGNED_IN_USER = [
+  ["Edit profile…", "Edit roles…"],
+  ["Reset password…", "Unlock…"],
+];
+const OF_INACTIVE_USER = [
+  ["Edit profile…", "Edit roles…"],
+  ["Reset password…"],
+  ["Reactivate"],
+];
 
 // The names of the items of the menu, in their order.
 function itemsOf(menu: Locator): (string | null)[] {
@@ -77,6 +135,23 @@ function itemsOf(menu: Locator): (string | null)[] {
     .getByRole("menuitem")
     .elements()
     .map((item) => item.textContent);
+}
+
+// The names of the items of the menu in their groups, which the lines of the
+// menu separate, in their order.
+function groupsOf(menu: Locator): string[][] {
+  const separators = menu.getByRole("separator").elements();
+  const groups: string[][] = [];
+  for (const item of menu.getByRole("menuitem").elements()) {
+    const before = separators.filter(
+      (separator) =>
+        (separator.compareDocumentPosition(item) &
+          Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0,
+    ).length;
+    groups[before] = [...(groups[before] ?? []), item.textContent ?? ""];
+  }
+  return groups;
 }
 
 // The rectangle of an element on the screen.
@@ -156,19 +231,48 @@ describe("Actions", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   });
 
-  test.each<[string, string, string]>([
-    ["the page of another user", OTHER_PROFILE, "Ana Garcia"],
-    ["the signed-in user's own page", OWN_PROFILE, "John Doe"],
+  test.each<[string, string, string, boolean, string[][]]>([
+    [
+      "the page of another user who is active, offering Deactivate…",
+      OTHER_PROFILE,
+      "Ana Garcia",
+      true,
+      OF_ACTIVE_USER,
+    ],
+    [
+      "the signed-in user's own page, offering Unlock… but not Deactivate…",
+      OWN_PROFILE,
+      "John Doe",
+      true,
+      OF_SIGNED_IN_USER,
+    ],
+    [
+      "the page of an inactive user, offering Reset password… and Reactivate, but neither Unlock… nor Deactivate…",
+      OTHER_PROFILE,
+      "Ana Garcia",
+      false,
+      OF_INACTIVE_USER,
+    ],
   ])(
-    "shows on %s to a user who holds manage_users, offering Edit profile… and Edit roles…, in this order, each with its icon",
-    async (_, path, name) => {
-      stubPage();
+    "shows on %s to a user who holds manage_users, its items in their order and their groups, apart by lines, each with its icon",
+    async (_, path, name, active, groups) => {
+      stubPage({
+        profiles: [JOHN_PROFILE, active ? ANA_PROFILE : INACTIVE_ANA_PROFILE],
+      });
       const { screen } = await renderPage(path, name);
 
       const menu = await openActions(screen, name);
 
-      expect(itemsOf(menu)).toEqual(["Edit profile…", "Edit roles…"]);
-      for (const [item, Icon] of Object.entries(ICONS)) {
+      expect(itemsOf(menu)).toEqual(groups.flat());
+      expect(groupsOf(menu)).toEqual(groups);
+      expect(menu.getByRole("separator").elements()).toHaveLength(
+        groups.length - 1,
+      );
+      for (const item of groups.flat()) {
+        const Icon = ICONS[item];
+        if (Icon === undefined) {
+          throw new Error(`No icon for ${item}`);
+        }
         const icon = await render(<Icon />);
         expect(
           itemOf(menu, item).element().querySelector("svg")?.innerHTML,
@@ -241,6 +345,75 @@ describe("the items", () => {
     await expectFocusSettledOn(actionsButton(screen));
   });
 
+  test("open Reset password… once the menu has closed, New password taking the focus, and the focus returns to Actions as the dialog closes on Cancel", async () => {
+    stubPage();
+    const { screen } = await renderPage();
+
+    const menu = await openActions(screen);
+    await itemOf(menu, "Reset password…").click();
+
+    const dialog = resetPasswordDialog(screen);
+    await expect.element(newPasswordField(dialog)).toHaveFocus();
+    expect(menu.query()).toBeNull();
+    await buttonOf(dialog, "Cancel").click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expectFocusSettledOn(actionsButton(screen));
+  });
+
+  test("open Unlock… once the menu has closed, without a request, its Cancel taking the focus, and the focus returns to Actions as the confirmation closes on Cancel", async () => {
+    const { spy } = stubPage();
+    const { screen } = await renderPage();
+
+    const menu = await openActions(screen);
+    await itemOf(menu, "Unlock…").click();
+
+    const confirmation = unlockConfirmation(screen);
+    await expect.element(buttonOf(confirmation, "Cancel")).toHaveFocus();
+    expect(menu.query()).toBeNull();
+    expect(changesOf(spy)).toEqual([]);
+    await buttonOf(confirmation, "Cancel").click();
+
+    await expect.element(confirmation).not.toBeInTheDocument();
+    await expectFocusSettledOn(actionsButton(screen));
+    expect(changesOf(spy)).toEqual([]);
+  });
+
+  test("open Deactivate… once the menu has closed, its Cancel taking the focus, and the focus returns to Actions as Escape closes the confirmation", async () => {
+    stubPage();
+    const { screen } = await renderPage();
+
+    const menu = await openActions(screen);
+    await itemOf(menu, "Deactivate…").click();
+
+    const confirmation = deactivateConfirmation(screen);
+    await expect.element(buttonOf(confirmation, "Cancel")).toHaveFocus();
+    expect(menu.query()).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(confirmation).not.toBeInTheDocument();
+    await expectFocusSettledOn(actionsButton(screen));
+  });
+
+  test("move from one group to the next with the arrow keys, past the lines between them", async () => {
+    stubPage();
+    const { screen } = await renderPage();
+    actionsButton(screen).element().focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = actionsMenu(screen);
+    await expect.element(itemOf(menu, "Edit profile…")).toHaveFocus();
+
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect.element(itemOf(menu, "Reset password…")).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect.element(itemOf(menu, "Deactivate…")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .element(buttonOf(deactivateConfirmation(screen), "Cancel"))
+      .toHaveFocus();
+  });
+
   test("open their dialogs from the keyboard, the menu opening on Edit profile…", async () => {
     stubPage();
     const { screen } = await renderPage();
@@ -271,7 +444,7 @@ describe("Actions after a read of the signed-in user", () => {
 
     await nextFrames();
     await expect.element(menu).toBeVisible();
-    expect(itemsOf(menu)).toEqual(["Edit profile…", "Edit roles…"]);
+    expect(itemsOf(menu)).toEqual(OF_ACTIVE_USER.flat());
     await userEvent.keyboard("{Escape}");
 
     await expect.element(menu).not.toBeInTheDocument();
@@ -302,6 +475,9 @@ describe("Actions after a read of the signed-in user", () => {
   test.each([
     ["Edit profile…", openEditProfile, editProfileDialog],
     ["Edit roles…", openEditRoles, editRolesDialog],
+    ["Reset password…", openResetPassword, resetPasswordDialog],
+    ["Unlock…", openUnlock, unlockConfirmation],
+    ["Deactivate…", openDeactivate, deactivateConfirmation],
   ])(
     "keeps Actions while the dialog of %s is open after a read of the signed-in user takes manage_users away, then goes as the dialog closes, and the focus moves to the screen's heading",
     async (_, open, dialogOf) => {
@@ -321,6 +497,32 @@ describe("Actions after a read of the signed-in user", () => {
       await expectFocusSettledOn(heading(screen, "Ana Garcia"));
     },
   );
+
+  test("keeps the menu busy while Reactivate is in progress after a read of the signed-in user takes manage_users away, then goes once Sentinel answers, and the focus moves to the screen's heading", async () => {
+    const response = later();
+    const { stub } = stubPage({
+      profiles: [JOHN_PROFILE, INACTIVE_ANA_PROFILE],
+    });
+    stub.reactivate = () => response.promise;
+    const { screen } = await renderPage();
+    const menu = await openActions(screen);
+    await itemOf(menu, "Reactivate").click();
+    await expect
+      .element(itemOf(menu, "Reactivate"))
+      .toHaveAccessibleDescription("Reactivating.");
+
+    await loseManageUsers(stub);
+
+    await nextFrames();
+    await expect
+      .element(itemOf(menu, "Reactivate"))
+      .toHaveAccessibleDescription("Reactivating.");
+    response.resolve(profileResponse(ANA_PROFILE));
+
+    await expect.element(menu).not.toBeInTheDocument();
+    await expect.element(actionsButton(screen)).not.toBeInTheDocument();
+    await expectFocusSettledOn(heading(screen, "Ana Garcia"));
+  });
 
   test("goes when a read of the signed-in user takes manage_users away while it holds the focus, and the focus moves to the screen's heading", async () => {
     const { stub } = stubPage();
@@ -493,4 +695,340 @@ describe("the outcome of a change", () => {
     await expect.poll(() => announcements()).toContain(PROFILE_CHANGED);
     expect(readsOf(spy, userPath(ANA.username))).toBe(before + 1);
   });
+});
+
+// The outcome of Reactivate (docs/screens/user.md, Actions).
+const REACTIVATED_TEXT =
+  "Account reactivated. Its revoked API keys stay revoked, and its unassigned Tickets stay unassigned.";
+
+// The message area, and a text that it shows, such as the message of a
+// failure, followed by its reference.
+function messageArea(screen: Screen) {
+  return screen.getByRole("region", { name: "Messages", exact: true });
+}
+
+function areaText(screen: Screen, text: string) {
+  return messageArea(screen).getByText(text, { exact: true });
+}
+
+// The failures of Reactivate that it does not handle specifically, as the
+// message area shows them: the response, its message, its tone, and whether
+// it shows its reference.
+type AreaFailure = [
+  string,
+  () => Response | Promise<Response>,
+  string,
+  keyof typeof MESSAGE_TONES,
+  boolean,
+];
+
+const UNHANDLED_FAILURES: AreaFailure[] = [
+  [
+    "404 USER_NOT_FOUND, as an error",
+    () => errorResponse(404, "USER_NOT_FOUND"),
+    MESSAGE_GONE,
+    "danger",
+    false,
+  ],
+  [
+    "a 409 with a code that the pinned contract does not list, as an error",
+    () => errorResponse(409, "FICTIONAL_CODE"),
+    MESSAGE_CONFLICT,
+    "danger",
+    false,
+  ],
+  [
+    "a status and a code that the pinned contract does not list, as an error",
+    () => errorResponse(418, "FICTIONAL_CODE"),
+    MESSAGE_NOT_ACCEPTED,
+    "danger",
+    false,
+  ],
+  [
+    "a 503, as a warning with its reference",
+    () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+    MESSAGE_UNCONFIRMED,
+    "warning",
+    true,
+  ],
+  [
+    "a network failure, as a warning",
+    () => Promise.reject(new TypeError("Failed to fetch")),
+    MESSAGE_UNCONFIRMED,
+    "warning",
+    false,
+  ],
+];
+
+// Checks the failure that the message area shows, in its tone, with or
+// without its reference.
+async function expectAreaFailure(
+  screen: Screen,
+  message: string,
+  tone: keyof typeof MESSAGE_TONES,
+  referenced: boolean,
+) {
+  const shown = areaText(screen, message);
+  await expect.element(shown).toBeVisible();
+  expect(backgroundBehind(shown.element())).toBe(MESSAGE_TONES[tone]);
+  if (referenced) {
+    await expect.element(areaText(screen, REFERENCE)).toBeVisible();
+  } else {
+    expect(
+      messageArea(screen)
+        .getByText(/^Reference:/)
+        .query(),
+    ).toBeNull();
+  }
+}
+
+// Answers for Ana Garcia, inactive, Reactivate User with the response that
+// the test gives, by default as Sentinel does, and Get User of Ana Garcia,
+// once Reactivate User has answered, with the response that the test gives,
+// by default from her profile.
+function reactivating(
+  answer?: () => Response | Promise<Response>,
+  reread?: () => Response | Promise<Response>,
+) {
+  const stubbed = stubPage({ profiles: [JOHN_PROFILE, INACTIVE_ANA_PROFILE] });
+  const { stub } = stubbed;
+  const { person, reactivate } = stub;
+  let changed = false;
+  stub.reactivate = (id) => {
+    changed = true;
+    return answer === undefined ? reactivate(id) : answer();
+  };
+  stub.person = (identifier) =>
+    changed && identifier === ANA.username && reread !== undefined
+      ? reread()
+      : person(identifier);
+  return stubbed;
+}
+
+describe("Reactivate", () => {
+  test("applies at once, its item busy and the others unavailable while the menu stays open, then closes the menu, returns the focus to Actions, and shows the outcome in the message area once the read of the user after it arrives", async () => {
+    const response = later();
+    const reread = later();
+    const { spy } = reactivating(
+      () => response.promise,
+      () => reread.promise,
+    );
+    const { screen } = await renderPage();
+    const menu = await openActions(screen);
+    await readsEnded();
+    const reads = readsOf(spy, userPath(ANA.username));
+    const item = itemOf(menu, "Reactivate");
+
+    await item.click();
+
+    await expect.element(item).toHaveAccessibleDescription("Reactivating.");
+    expect(animationsIn(item.element())).toEqual(["spin"]);
+    for (const other of ["Edit profile…", "Edit roles…", "Reset password…"]) {
+      await expect
+        .element(itemOf(menu, other))
+        .toHaveAttribute("aria-disabled", "true");
+    }
+    expect(changesOf(spy)).toEqual([`POST ${reactivatePath(ANA.id)}`]);
+    await userEvent.keyboard("{Escape}");
+    interactOutside();
+    await nextFrames();
+    await expect.element(menu).toBeVisible();
+    await item.click();
+    await nextFrames();
+    expect(changesOf(spy)).toHaveLength(1);
+
+    response.resolve(profileResponse(ANA_PROFILE));
+
+    await expect.element(menu).not.toBeInTheDocument();
+    await expectFocusSettledOn(actionsButton(screen));
+    await expect
+      .poll(() => readsOf(spy, userPath(ANA.username)))
+      .toBe(reads + 1);
+    await nextFrames();
+    expect(messageArea(screen).query()).toBeNull();
+    reread.resolve(jsonResponse(200, { data: entryOf(ANA_PROFILE) }));
+
+    const message = areaMessage(screen, REACTIVATED_TEXT);
+    await expect.element(message).toBeVisible();
+    expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
+    expect(REACTIVATED).toBe(REACTIVATED_TEXT);
+    // A message that goes on its own, which shows the time left as it runs
+    // (docs/screens/user.md, Actions; docs/design-system.md, Messages).
+    await expect
+      .poll(() => animationsIn(message.element()))
+      .toContain("countdown");
+    expect(document.activeElement).toBe(actionsButton(screen).element());
+    const again = await openActions(screen);
+    expect(groupsOf(again)).toEqual(OF_ACTIVE_USER);
+  });
+
+  test("shows the outcome in the message area when the read of the user after it fails", async () => {
+    reactivating(undefined, () => errorResponse(503, "SERVICE_UNAVAILABLE"));
+    const { screen } = await renderPage();
+    const menu = await openActions(screen);
+
+    await itemOf(menu, "Reactivate").click();
+
+    const message = areaMessage(screen, REACTIVATED_TEXT);
+    await expect.element(message).toBeVisible();
+    expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
+  });
+
+  test.each<[string, (() => Response) | undefined, string]>([
+    ["that Sentinel confirms", undefined, REACTIVATED_TEXT],
+    [
+      "that fails",
+      () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+      MESSAGE_UNCONFIRMED,
+    ],
+  ])(
+    "%s reads again what the page shows: the signed-in user, the user, and their complete profile",
+    async (_, answer, message) => {
+      const { spy } = reactivating(answer);
+      const { screen } = await renderPage();
+      const menu = await openActions(screen);
+      await readsEnded();
+      const before = profileTabReads(spy, INACTIVE_ANA_PROFILE);
+
+      await itemOf(menu, "Reactivate").click();
+
+      await expect.element(areaText(screen, message)).toBeVisible();
+      const after = {
+        me: before.me + 1,
+        user: before.user + 1,
+        profile: before.profile + 1,
+      };
+      await expect
+        .poll(() => profileTabReads(spy, INACTIVE_ANA_PROFILE))
+        .toEqual(after);
+      await readsEnded();
+      expect(profileTabReads(spy, INACTIVE_ANA_PROFILE)).toEqual(after);
+    },
+  );
+
+  test.each<AreaFailure>([
+    [
+      "409 USER_EXTERNAL_STATUS_READONLY, which says that the identity provider decides whether the user is active, as an error",
+      () => errorResponse(409, "USER_EXTERNAL_STATUS_READONLY"),
+      MESSAGE_EXTERNAL_STATUS,
+      "danger",
+      false,
+    ],
+    [
+      "USER_EXTERNAL_STATUS_READONLY with another status, by its status, as an error",
+      () => errorResponse(422, "USER_EXTERNAL_STATUS_READONLY"),
+      MESSAGE_NOT_ACCEPTED,
+      "danger",
+      false,
+    ],
+    [
+      "409 USER_SELF_DEACTIVATION, which Reactivate does not handle specifically, by its status, as an error",
+      () => errorResponse(409, "USER_SELF_DEACTIVATION"),
+      MESSAGE_CONFLICT,
+      "danger",
+      false,
+    ],
+    ...UNHANDLED_FAILURES,
+  ])(
+    "shows %s in the message area, closes the menu, and returns the focus to Actions",
+    async (_, failure, message, tone, referenced) => {
+      reactivating(failure);
+      const { screen } = await renderPage();
+      const menu = await openActions(screen);
+
+      await itemOf(menu, "Reactivate").click();
+
+      await expectAreaFailure(screen, message, tone, referenced);
+      await expect.element(menu).not.toBeInTheDocument();
+      await expectFocusSettledOn(actionsButton(screen));
+      expect(areaMessage(screen, REACTIVATED_TEXT).query()).toBeNull();
+    },
+  );
+
+  test.each<[string, () => Response, string, keyof typeof MESSAGE_TONES]>([
+    [
+      "the outcome",
+      () => profileResponse(ANA_PROFILE),
+      REACTIVATED_TEXT,
+      "success",
+    ],
+    [
+      "409 USER_EXTERNAL_STATUS_READONLY, as an error",
+      () => errorResponse(409, "USER_EXTERNAL_STATUS_READONLY"),
+      MESSAGE_EXTERNAL_STATUS,
+      "danger",
+    ],
+    [
+      "a 503, as a warning",
+      () => errorResponse(503, "SERVICE_UNAVAILABLE"),
+      MESSAGE_UNCONFIRMED,
+      "warning",
+    ],
+  ])(
+    "shows %s of a Reactivate that ends after the user left the page in the message area, once, naming the user, with a link to their Profile",
+    async (_, answer, message, tone) => {
+      const response = later();
+      reactivating(() => response.promise);
+      const { router, screen } = await renderPage();
+      const menu = await openActions(screen);
+      await itemOf(menu, "Reactivate").click();
+      await expect
+        .element(itemOf(menu, "Reactivate"))
+        .toHaveAccessibleDescription("Reactivating.");
+
+      await leavePage(router, screen);
+      response.resolve(answer());
+
+      const shown = areaText(screen, `Ana Garcia: ${message}`);
+      await expect.element(shown).toBeVisible();
+      expect(backgroundBehind(shown.element())).toBe(MESSAGE_TONES[tone]);
+      await expect
+        .element(
+          messageArea(screen).getByRole("link", {
+            name: "Ana Garcia",
+            exact: true,
+          }),
+        )
+        .toHaveAttribute("href", OTHER_PROFILE);
+      // Once: the page that the user left shows no message of its own.
+      await nextFrames();
+      expect(messageArea(screen).getByRole("group").elements()).toHaveLength(1);
+    },
+  );
+});
+
+describe("actionsOf", () => {
+  test.each<[string, boolean, boolean, string[]]>([
+    [
+      "an active user other than the signed-in user, with Unlock… and Deactivate…",
+      true,
+      false,
+      ["edit-profile", "edit-roles", "reset-password", "unlock", "deactivate"],
+    ],
+    [
+      "the signed-in user, with Unlock…, but not Deactivate…",
+      true,
+      true,
+      ["edit-profile", "edit-roles", "reset-password", "unlock"],
+    ],
+    [
+      "an inactive user, with Reactivate, but neither Unlock… nor Deactivate…",
+      false,
+      false,
+      ["edit-profile", "edit-roles", "reset-password", "reactivate"],
+    ],
+    [
+      "an inactive user also as the signed-in user, with Reactivate",
+      false,
+      true,
+      ["edit-profile", "edit-roles", "reset-password", "reactivate"],
+    ],
+  ])(
+    "offers to %s the edits and Reset password…, in the order of the menu",
+    (_, active, own, actions) => {
+      const user: UserDirectoryData = { ...ANA, active };
+
+      expect(actionsOf(user, own)).toEqual(actions);
+    },
+  );
 });

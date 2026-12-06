@@ -84,9 +84,10 @@ function readsAgain(query: Query): boolean {
 // of a Ticket or the actor of an event (Sentinel docs/api-spec.md, User
 // References in Responses); the signed-in user, whose roles give their
 // capabilities when the change is theirs (docs/behaviors.md, The Signed-in
-// User); and the Tickets, whose assignee marking a bot account or removing
-// a role can clear (Sentinel docs/features/identity/user-management.md, Bot
-// Accounts; Set User Roles). Only the reads that a screen shows are sent
+// User); and the Tickets, whose assignee marking a bot account, removing a
+// role, or a deactivation can clear (Sentinel
+// docs/features/identity/user-management.md, Bot Accounts; Set User Roles;
+// Deactivate User). Only the reads that a screen shows are sent
 // again; the others are read again when they show (readsAgain).
 export function useReadAfterUserChange() {
   const client = useQueryClient();

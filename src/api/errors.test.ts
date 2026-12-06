@@ -14,7 +14,9 @@ import {
   isRequestFailure,
   MESSAGE_API_KEY_EXPIRY_PAST,
   MESSAGE_DUPLICATE_OF_ITSELF,
+  MESSAGE_PASSWORD_LENGTH,
   packageNameError,
+  passwordPolicyError,
   presentAddPackageFailure,
   presentAssociateCveFailure,
   presentChangeFailure,
@@ -31,10 +33,14 @@ import {
   presentMarkDuplicateFailure,
   presentMarkerConflict,
   presentRefetchFailure,
+  presentResetPasswordFailure,
   presentSetSeverityFailure,
   presentSignInFailure,
+  presentReactivateFailure,
+  presentUserStatusFailure,
   referenceAddressError,
   userEmailError,
+  userStatusRefusal,
   validationErrorFields,
   type ChangeFailurePresentation,
   type FailurePresentation,
@@ -915,6 +921,302 @@ describe("presentEditRolesFailure", () => {
   test("presents no message for a 401", () => {
     expect(
       presentEditRolesFailure(errorResponse(401, "AUTH_NOT_AUTHENTICATED")),
+    ).toBeUndefined();
+  });
+});
+
+// The messages of Reset password, Deactivate, and Reactivate of the page of a
+// user (docs/screens/user.md, States).
+const PASSWORD_LENGTH = "Use 16 to 128 characters.";
+const EXTERNAL_PASSWORD =
+  "This user is external: they sign in through their identity provider, so they have no password in Sentinel.";
+const EXTERNAL_STATUS =
+  "This user is external: their identity provider decides whether they're active.";
+const SELF_DEACTIVATION =
+  "You can't deactivate your own account. Another administrator can.";
+
+describe("passwordPolicyError", () => {
+  test("states the error of the new password of 422 USER_PASSWORD_POLICY_VIOLATION", () => {
+    expect(
+      passwordPolicyError(errorResponse(422, "USER_PASSWORD_POLICY_VIOLATION")),
+    ).toBe(PASSWORD_LENGTH);
+    expect(MESSAGE_PASSWORD_LENGTH).toBe(PASSWORD_LENGTH);
+  });
+
+  test.each([
+    [
+      "USER_PASSWORD_POLICY_VIOLATION with another status",
+      errorResponse(400, "USER_PASSWORD_POLICY_VIOLATION"),
+    ],
+    [
+      "the 409 of an external user",
+      errorResponse(409, "USER_EXTERNAL_PASSWORD_FORBIDDEN"),
+    ],
+    ["a VALIDATION_ERROR", errorResponse(422, "VALIDATION_ERROR")],
+    [
+      "a 422 with a code that the pinned contract does not list",
+      errorResponse(422, "FICTIONAL_CODE"),
+    ],
+    [
+      "a status that the pinned contract does not list",
+      errorResponse(418, "FICTIONAL_CODE"),
+    ],
+    ["an error without a code", errorResponse(422)],
+    [
+      "a network failure",
+      new NetworkError({ cause: new TypeError("Failed to fetch") }),
+    ],
+    [
+      "a response that the UI cannot read",
+      new UnreadableResponseError(200, REQUEST_ID, {
+        cause: new SyntaxError("Unexpected token"),
+      }),
+    ],
+  ])("leaves %s to the form", (_, failure) => {
+    expect(passwordPolicyError(failure)).toBeUndefined();
+  });
+});
+
+describe("presentResetPasswordFailure", () => {
+  test.each([
+    [
+      "that an external user has no password in Sentinel after 409 USER_EXTERNAL_PASSWORD_FORBIDDEN",
+      409,
+      "USER_EXTERNAL_PASSWORD_FORBIDDEN",
+      EXTERNAL_PASSWORD,
+    ],
+    [
+      "the policy after 422 USER_PASSWORD_POLICY_VIOLATION, in the words of its field, for a failure that ends after the user left the page",
+      422,
+      "USER_PASSWORD_POLICY_VIOLATION",
+      PASSWORD_LENGTH,
+    ],
+  ])(
+    "says %s, without a reference, as a failure whose outcome is known",
+    (_, status, code, message) => {
+      expect(presentResetPasswordFailure(errorResponse(status, code))).toEqual({
+        message,
+        reference: undefined,
+        unconfirmed: false,
+      });
+    },
+  );
+
+  test.each(CHANGE_FAILURES)(
+    "presents %s as any other change",
+    (_, failure, presentation) => {
+      expect(presentResetPasswordFailure(failure)).toEqual(presentation);
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "USER_EXTERNAL_PASSWORD_FORBIDDEN with another status",
+      errorResponse(503, "USER_EXTERNAL_PASSWORD_FORBIDDEN"),
+      { message: UNCONFIRMED, reference: REQUEST_ID, unconfirmed: true },
+    ],
+    [
+      "USER_PASSWORD_POLICY_VIOLATION with another status",
+      errorResponse(400, "USER_PASSWORD_POLICY_VIOLATION"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "the 409 of the active status of an external user",
+      errorResponse(409, "USER_EXTERNAL_STATUS_READONLY"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 without a code",
+      errorResponse(409),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a VALIDATION_ERROR",
+      validationError([entry(["body", "password"])]),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "404 USER_NOT_FOUND",
+      errorResponse(404, "USER_NOT_FOUND"),
+      { message: GONE, reference: undefined, unconfirmed: false },
+    ],
+  ])("presents %s by its status", (_, failure, presentation) => {
+    expect(presentResetPasswordFailure(failure)).toEqual(presentation);
+  });
+
+  test("presents no message for a 401", () => {
+    expect(
+      presentResetPasswordFailure(errorResponse(401, "AUTH_NOT_AUTHENTICATED")),
+    ).toBeUndefined();
+  });
+});
+
+describe("userStatusRefusal", () => {
+  test.each([
+    [
+      "that the identity provider of an external user decides whether they're active",
+      "USER_EXTERNAL_STATUS_READONLY",
+      EXTERNAL_STATUS,
+    ],
+    [
+      "that the signed-in administrator can't deactivate their own account",
+      "USER_SELF_DEACTIVATION",
+      SELF_DEACTIVATION,
+    ],
+  ])("says after 409 %s", (_, code, message) => {
+    expect(userStatusRefusal(errorResponse(409, code))).toBe(message);
+  });
+
+  test.each([
+    [
+      "USER_EXTERNAL_STATUS_READONLY with another status",
+      errorResponse(422, "USER_EXTERNAL_STATUS_READONLY"),
+    ],
+    [
+      "USER_SELF_DEACTIVATION with another status",
+      errorResponse(403, "USER_SELF_DEACTIVATION"),
+    ],
+    [
+      "the 409 of the password of an external user",
+      errorResponse(409, "USER_EXTERNAL_PASSWORD_FORBIDDEN"),
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+    ],
+    [
+      "a status that the pinned contract does not list",
+      errorResponse(418, "FICTIONAL_CODE"),
+    ],
+    ["a 409 without a code", errorResponse(409)],
+    ["a 500", errorResponse(500, "INTERNAL_ERROR")],
+    [
+      "a network failure",
+      new NetworkError({ cause: new TypeError("Failed to fetch") }),
+    ],
+    [
+      "a response that the UI cannot read",
+      new UnreadableResponseError(200, REQUEST_ID, {
+        cause: new SyntaxError("Unexpected token"),
+      }),
+    ],
+  ])("leaves %s to the presentation of its status", (_, failure) => {
+    expect(userStatusRefusal(failure)).toBeUndefined();
+  });
+});
+
+describe("presentReactivateFailure", () => {
+  test("says that the identity provider decides after 409 USER_EXTERNAL_STATUS_READONLY, without a reference, as a failure whose outcome is known", () => {
+    expect(
+      presentReactivateFailure(
+        errorResponse(409, "USER_EXTERNAL_STATUS_READONLY"),
+      ),
+    ).toEqual({
+      message: EXTERNAL_STATUS,
+      reference: undefined,
+      unconfirmed: false,
+    });
+  });
+
+  test.each(CHANGE_FAILURES)(
+    "presents %s as any other change",
+    (_, failure, presentation) => {
+      expect(presentReactivateFailure(failure)).toEqual(presentation);
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "409 USER_SELF_DEACTIVATION, which Reactivate User never returns",
+      errorResponse(409, "USER_SELF_DEACTIVATION"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "USER_EXTERNAL_STATUS_READONLY with another status",
+      errorResponse(422, "USER_EXTERNAL_STATUS_READONLY"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+  ])("presents %s by its status", (_, failure, presentation) => {
+    expect(presentReactivateFailure(failure)).toEqual(presentation);
+  });
+
+  test("presents no message for a 401", () => {
+    expect(
+      presentReactivateFailure(errorResponse(401, "AUTH_NOT_AUTHENTICATED")),
+    ).toBeUndefined();
+  });
+});
+
+describe("presentUserStatusFailure", () => {
+  test.each([
+    ["USER_EXTERNAL_STATUS_READONLY", EXTERNAL_STATUS],
+    ["USER_SELF_DEACTIVATION", SELF_DEACTIVATION],
+  ])(
+    "says why Sentinel refused after 409 %s, without a reference, as a failure whose outcome is known",
+    (code, message) => {
+      expect(presentUserStatusFailure(errorResponse(409, code))).toEqual({
+        message,
+        reference: undefined,
+        unconfirmed: false,
+      });
+    },
+  );
+
+  test.each(CHANGE_FAILURES)(
+    "presents %s as any other change",
+    (_, failure, presentation) => {
+      expect(presentUserStatusFailure(failure)).toEqual(presentation);
+    },
+  );
+
+  test.each<[string, RequestFailure, ChangeFailurePresentation]>([
+    [
+      "USER_EXTERNAL_STATUS_READONLY with another status",
+      errorResponse(500, "USER_EXTERNAL_STATUS_READONLY"),
+      { message: UNCONFIRMED, reference: REQUEST_ID, unconfirmed: true },
+    ],
+    [
+      "USER_SELF_DEACTIVATION with another status",
+      errorResponse(422, "USER_SELF_DEACTIVATION"),
+      { message: NOT_ACCEPTED, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "the 409 of the password of an external user",
+      errorResponse(409, "USER_EXTERNAL_PASSWORD_FORBIDDEN"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 with a code that the pinned contract does not list",
+      errorResponse(409, "FICTIONAL_CODE"),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "a 409 without a code",
+      errorResponse(409),
+      { message: CONFLICT, reference: undefined, unconfirmed: false },
+    ],
+    [
+      "404 USER_NOT_FOUND",
+      errorResponse(404, "USER_NOT_FOUND"),
+      { message: GONE, reference: undefined, unconfirmed: false },
+    ],
+  ])("presents %s by its status", (_, failure, presentation) => {
+    expect(presentUserStatusFailure(failure)).toEqual(presentation);
+  });
+
+  test("presents no message for a 401", () => {
+    expect(
+      presentUserStatusFailure(errorResponse(401, "AUTH_NOT_AUTHENTICATED")),
     ).toBeUndefined();
   });
 });
