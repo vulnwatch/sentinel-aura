@@ -293,6 +293,9 @@ interface ConfirmationDialogProps {
   onConfirm: () => void;
   // Whether the confirmed action is in progress.
   isBusy: boolean;
+  // Whether the action cannot be confirmed yet, as while what its
+  // consequence states is read.
+  actionDisabled?: boolean;
   // The error of the action, or undefined.
   error: DialogError | undefined;
 }
@@ -300,9 +303,10 @@ interface ConfirmationDialogProps {
 // A confirmation (docs/behaviors.md, Confirmation): a dialog at most 400 px
 // wide, its title the question, its text the consequence in fg-muted, then
 // Cancel, or Keep editing, a secondary button, which takes the focus as the
-// dialog opens, and the action, a danger button. While the action is in
-// progress, its button is busy, and the dialog cannot be closed. An error of the action shows at
-// the top of the dialog, which stays open.
+// dialog opens, and the action, a danger button, which can be disabled, as
+// until what the consequence states has been read. While the action is in
+// progress, its button is busy, and the dialog cannot be closed. An error of
+// the action shows at the top of the dialog, which stays open.
 export function ConfirmationDialog({
   isOpen,
   onCancel,
@@ -312,6 +316,7 @@ export function ConfirmationDialog({
   cancelLabel = "Cancel",
   onConfirm,
   isBusy,
+  actionDisabled = false,
   error,
 }: ConfirmationDialogProps) {
   return (
@@ -332,6 +337,7 @@ export function ConfirmationDialog({
             size="large"
             variant="danger"
             isBusy={isBusy}
+            isDisabled={actionDisabled}
             onPress={onConfirm}
           >
             {action}

@@ -397,6 +397,82 @@ export function presentEditRolesFailure(
     : presentChangeFailure(failure);
 }
 
+// The messages of Reset password, Deactivate, and Reactivate of the page of a
+// user (docs/screens/user.md, States): a password outside the policy, 422
+// USER_PASSWORD_POLICY_VIOLATION, at the new password (Sentinel
+// docs/features/identity/local-authentication.md, Password validation); an
+// external user, who has no password in Sentinel, 409
+// USER_EXTERNAL_PASSWORD_FORBIDDEN, or whose active status their identity
+// provider manages, 409 USER_EXTERNAL_STATUS_READONLY; and the signed-in
+// administrator's own account, 409 USER_SELF_DEACTIVATION (Sentinel
+// docs/features/identity/user-management.md, Reset User Password; Deactivate
+// User; Get Deactivation Impact; Reactivate User).
+export const MESSAGE_PASSWORD_LENGTH = "Use 16 to 128 characters.";
+const MESSAGE_USER_EXTERNAL_PASSWORD =
+  "This user is external: they sign in through their identity provider, so they have no password in Sentinel.";
+const MESSAGE_USER_EXTERNAL_STATUS =
+  "This user is external: their identity provider decides whether they're active.";
+const MESSAGE_USER_SELF_DEACTIVATION =
+  "You can't deactivate your own account. Another administrator can.";
+
+// The error of the new password of Reset password that a failure states, or
+// undefined for a failure of the form.
+export function passwordPolicyError(
+  failure: RequestFailure,
+): string | undefined {
+  return failure instanceof ApiError &&
+    failure.status === 422 &&
+    failure.code === "USER_PASSWORD_POLICY_VIOLATION"
+    ? MESSAGE_PASSWORD_LENGTH
+    : undefined;
+}
+
+// The presentation of a failure of Reset password: an external user says so,
+// as an error, since Sentinel changed nothing; a password outside the policy,
+// as its field says it, for a failure that ends after the user left the page;
+// and every other failure gets the presentation of a change.
+export function presentResetPasswordFailure(
+  failure: RequestFailure,
+): ChangeFailurePresentation | undefined {
+  if (
+    failure instanceof ApiError &&
+    failure.status === 409 &&
+    failure.code === "USER_EXTERNAL_PASSWORD_FORBIDDEN"
+  ) {
+    return refused(MESSAGE_USER_EXTERNAL_PASSWORD);
+  }
+  const policy = passwordPolicyError(failure);
+  return policy === undefined ? presentChangeFailure(failure) : refused(policy);
+}
+
+// The message of a refusal of the active status of a user, Deactivate User,
+// Get Deactivation Impact, or Reactivate User, or undefined for another
+// failure: an external user, or the signed-in administrator's own account.
+export function userStatusRefusal(failure: RequestFailure): string | undefined {
+  if (!(failure instanceof ApiError) || failure.status !== 409) {
+    return undefined;
+  }
+  if (failure.code === "USER_EXTERNAL_STATUS_READONLY") {
+    return MESSAGE_USER_EXTERNAL_STATUS;
+  }
+  if (failure.code === "USER_SELF_DEACTIVATION") {
+    return MESSAGE_USER_SELF_DEACTIVATION;
+  }
+  return undefined;
+}
+
+// The presentation of a failure of Deactivate or Reactivate: a refusal of the
+// active status says so, as an error, since Sentinel changed nothing; every
+// other failure gets the presentation of a change.
+export function presentUserStatusFailure(
+  failure: RequestFailure,
+): ChangeFailurePresentation | undefined {
+  const refusal = userStatusRefusal(failure);
+  return refusal === undefined
+    ? presentChangeFailure(failure)
+    : refused(refusal);
+}
+
 // A failure after which Sentinel changed nothing, with its message, as an
 // error without a reference.
 function refused(message: string): ChangeFailurePresentation {

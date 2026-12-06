@@ -1,5 +1,5 @@
-import { CircleAlert } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { useState, type ReactNode, type Ref } from "react";
 import {
   FieldError,
   Input,
@@ -7,9 +7,11 @@ import {
   Text,
   TextArea,
   TextField as AriaTextField,
+  ToggleButton,
   type TextFieldProps as AriaTextFieldProps,
 } from "react-aria-components";
 import { FOCUS_RING } from "./focus-ring";
+import { Tooltip } from "./tooltip";
 
 type FieldProps = Omit<
   AriaTextFieldProps,
@@ -135,6 +137,78 @@ export function TextField({
         ref={inputRef}
         className={`h-10 ${monospace ? "font-mono" : ""} ${CONTROL}`}
       />
+      <FieldDescription text={description} />
+      <FieldErrorMessage error={error} />
+    </AriaTextField>
+  );
+}
+
+export type PasswordFieldProps = Omit<FieldProps, "type" | "autoComplete"> & {
+  // The input element, which a form focuses when the field has an error.
+  inputRef?: Ref<HTMLInputElement>;
+  // What the field holds, which names its button after Show, such as "new
+  // password" for "Show new password".
+  holds: string;
+  // The error of the field, which the form holds, or undefined (TextFieldProps).
+  error?: ReactNode;
+};
+
+// The field of a new password, which a user sets for an account
+// (docs/design-system.md, Forms): a single-line field whose characters are
+// hidden, which states its purpose to the browser as a new password, so that
+// a password manager can propose and keep one (docs/behaviors.md,
+// Accessibility), and which ends with a quiet icon button 24 px square with
+// eye at 16 px in fg-muted, named "Show" and what the field holds, such as
+// "Show new password", a toggle that shows the characters as typed and that
+// assistive technologies read as pressed while it does, eye-off then; its
+// tooltip says "Show password" or "Hide password".
+export function PasswordField({
+  label,
+  optional = false,
+  description,
+  inputRef,
+  holds,
+  error,
+  ...props
+}: PasswordFieldProps) {
+  const [shown, setShown] = useState(false);
+  return (
+    <AriaTextField
+      {...props}
+      {...heldError(error)}
+      type={shown ? "text" : "password"}
+      autoComplete="new-password"
+      className="flex flex-col gap-1.5"
+    >
+      <FieldLabel label={label} optional={optional} />
+      <div className="relative flex">
+        <Input
+          ref={inputRef}
+          spellCheck={false}
+          autoCapitalize="none"
+          autoCorrect="off"
+          className={`h-10 w-full pe-10 data-invalid:pe-9.75 ${CONTROL}`}
+        />
+        <div className="absolute inset-y-0 end-2 flex items-center">
+          <Tooltip
+            text={shown ? "Hide password" : "Show password"}
+            placement="top"
+          >
+            <ToggleButton
+              aria-label={`Show ${holds}`}
+              isSelected={shown}
+              onChange={setShown}
+              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md text-fg-muted data-hovered:bg-surface-hover ${FOCUS_RING}`}
+            >
+              {shown ? (
+                <EyeOff aria-hidden className="size-4" />
+              ) : (
+                <Eye aria-hidden className="size-4" />
+              )}
+            </ToggleButton>
+          </Tooltip>
+        </div>
+      </div>
       <FieldDescription text={description} />
       <FieldErrorMessage error={error} />
     </AriaTextField>
