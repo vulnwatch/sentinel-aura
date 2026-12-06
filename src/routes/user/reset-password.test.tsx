@@ -11,6 +11,7 @@ import {
   validationError,
 } from "../../test-api";
 import { bodyConstraints } from "../../test-contract";
+import { nextFrames } from "../../test-frames";
 import { animationsIn } from "../ticket-overview/test-support";
 import {
   areaMessage,
@@ -25,7 +26,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   press,
   readText,
 } from "../user-api-keys/test-support";

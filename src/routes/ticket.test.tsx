@@ -17,6 +17,7 @@ import type {
 import { focusScreenHeading } from "../components/screen-heading";
 import { createQueryClient } from "../query-client";
 import { createAppRouter } from "../router";
+import { nextFrames } from "../test-frames";
 import { useShownTicket } from "./ticket";
 import {
   actorsResponse,
@@ -228,12 +229,6 @@ function later() {
     resolve = done;
   });
   return { promise, resolve };
-}
-
-// Waits until the browser has rendered two more frames.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // A date and time of the API that lies the duration from now.

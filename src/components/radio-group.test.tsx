@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import {
   chosenOrFirstRadio,
   RadioGroupField,
@@ -113,13 +114,6 @@ function buttonOf(screen: Screen, label: string): Element {
 function centerOf(button: Element): Element {
   const { left, top, width, height } = button.getBoundingClientRect();
   return document.elementFromPoint(left + width / 2, top + height / 2)!;
-}
-
-// Waits until the browser has rendered two more frames, after which what a
-// press set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 test("is a group of radio buttons named by its label, each option a radio button named by its label and described by its meaning, in their order", async () => {

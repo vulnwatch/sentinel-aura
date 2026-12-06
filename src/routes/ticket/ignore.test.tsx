@@ -16,6 +16,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ACTORS,
@@ -38,7 +39,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   prepareEachTest,
   readEnded,
   readsOf,

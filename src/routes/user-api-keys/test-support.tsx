@@ -34,6 +34,7 @@ import {
   stubApi,
   urlOf,
 } from "../../test-api";
+import { focusSettledFrames } from "../../test-frames";
 
 // What the test files of the tab API keys of the page of a user
 // (src/routes/user-api-keys.tsx) and of its dialogs
@@ -41,7 +42,7 @@ import {
 // signed-in users, the users of the pages, the keys of the tests and the
 // responses of the API, the rendering of the tab, the elements of the table
 // and of the dialogs, the reads again of the signed-in user, and the waits
-// for its reads and its frames.
+// for its reads and for its focus to settle.
 
 const ME = "/api/v1/users/me";
 const USERS = "/api/v1/users/";
@@ -712,29 +713,11 @@ export function focused(): Element | null {
   return document.activeElement;
 }
 
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what an event before them set and run the effects of that render.
-export async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
-
-// Waits until the browser has rendered more frames than the tab waits at
-// most for a row to leave the table before it moves the focus, after which
-// the focus has settled.
-export async function frames() {
-  for (let frame = 0; frame < 15; frame += 1) {
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve);
-    });
-  }
-}
-
 // Waits until the element has the focus, and checks that it keeps it once the
 // table has settled, as React Aria's table moves the focus itself.
 export async function expectFocusSettledOn(locator: Locator) {
   await expect.element(locator).toHaveFocus();
-  await frames();
+  await focusSettledFrames();
   expect(focused()).toBe(locator.element());
 }
 

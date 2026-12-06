@@ -21,6 +21,7 @@ import {
   ticketPage,
   unauthorized,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 
 // The frame of every screen (docs/screen-map.md, Sidebar;
@@ -83,13 +84,6 @@ function stubSession(
 // A path that requires a session and matches no screen, so that it shows Not
 // found to a signed-in user.
 const SCREEN = "/fictional/path";
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 async function renderApp(path: string) {
   const router = createAppRouter({

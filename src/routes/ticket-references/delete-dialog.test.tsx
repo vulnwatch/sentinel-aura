@@ -4,6 +4,7 @@ import "../../styles.css";
 import type { TicketReferenceResponse } from "../../api/generated/model";
 import { errorResponse, requestsTo } from "../../test-api";
 import { timesAnnounced } from "../../test-announcements";
+import { focusSettledFrames } from "../../test-frames";
 import {
   addButton,
   ADVISORY,
@@ -17,7 +18,6 @@ import {
   expectFocusOnError,
   expectFocusSettledOn,
   focused,
-  frames,
   heading,
   ISSUE,
   later,
@@ -164,7 +164,7 @@ describe("Delete", () => {
       .element(panelOf(screen).getByText("No references.", { exact: true }))
       .toBeVisible();
     await expect.element(addButton(screen)).toHaveFocus();
-    await frames();
+    await focusSettledFrames();
     expect(focused()).toBe(addButton(screen).element());
   });
 
@@ -241,7 +241,7 @@ describe("Delete", () => {
           rowOf(screen, ADVISORY).element().contains(document.activeElement),
         )
         .toBe(true);
-      await frames();
+      await focusSettledFrames();
       expect(
         rowOf(screen, ADVISORY).element().contains(document.activeElement),
       ).toBe(true);
@@ -273,7 +273,7 @@ describe("Delete", () => {
       reread.resolve(referencesResponse([NVD, PATCH, ISSUE, POST]));
 
       await expect.poll(() => rowOf(screen, ADVISORY).query()).toBeNull();
-      await frames();
+      await focusSettledFrames();
       expect(focused()).toBe(filters.element());
     });
   });
@@ -365,7 +365,7 @@ describe("Delete", () => {
 
     await expect.element(message).toBeVisible();
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
-    await frames();
+    await focusSettledFrames();
     // The message alone announces it.
     expect(timesAnnounced(text)).toBe(1);
   });

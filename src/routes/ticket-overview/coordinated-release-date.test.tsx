@@ -24,6 +24,7 @@ import {
   validationError,
 } from "../../test-api";
 import { timesAnnounced } from "../../test-announcements";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ACTORS,
@@ -37,7 +38,6 @@ import {
   expectFocusSettledOn,
   expectSuccessMessage,
   FG_MUTED,
-  frames,
   later,
   leaveForTickets,
   leftInvalidated,
@@ -48,7 +48,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   prepareEachTest,
   REFERENCE,
   region,
@@ -1105,7 +1104,7 @@ describe("Save", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await expectFocusSettledOn(pencilOf(screen));
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
-    await frames();
+    await focusSettledFrames();
     expect(announcements()).not.toContain("Coordinated Release Date");
     // The read shows the deadlines that Sentinel derived from the date.
     reread.resolve(

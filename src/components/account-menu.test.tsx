@@ -33,6 +33,7 @@ import {
   unauthorized,
   type ApiResponder,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { screenshot } from "../test-screenshot";
 import {
   applyThemePreference,
@@ -78,14 +79,6 @@ function readTickets() {
       queryFn: ({ signal }) => apiRequest(TICKETS, { method: "GET", signal }),
     })
     .catch(() => undefined);
-}
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what the outcome of the sign-out set and run the effects of that
-// render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Follows the sign-out in progress, and returns the function that waits until

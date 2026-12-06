@@ -15,6 +15,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   ACTORS,
   announcements,
@@ -36,7 +37,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   prepareEachTest,
   readEnded,
   readsOf,

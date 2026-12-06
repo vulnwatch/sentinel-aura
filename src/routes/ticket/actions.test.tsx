@@ -33,6 +33,7 @@ import {
   ticketResponse,
   urlOf,
 } from "../../test-api";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ACTORS,
@@ -49,7 +50,6 @@ import {
   expectStays,
   expectSuccessMessage,
   fakeMessageClock,
-  frames,
   interactOutside,
   later,
   leaveForTickets,
@@ -62,7 +62,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   ON_FAKE_CLOCK,
   prepareEachTest,
   readEnded,
@@ -955,7 +954,7 @@ describe("Reopen and Revert duplicate", () => {
       await expect.element(menu).not.toBeInTheDocument();
       await expect.element(actionsButton(screen)).toHaveFocus();
       await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
-      await frames();
+      await focusSettledFrames();
       expect(announcements()).not.toContain(done);
       // The read shows the Ticket as a later change left it: the outcome
       // states the Ticket as Sentinel returned it after this one.
@@ -1221,7 +1220,7 @@ describe("Ignore as not shipped by SUSE", () => {
     for (const name of others) {
       await itemOf(menu, name).click({ force: true });
     }
-    await frames();
+    await focusSettledFrames();
     await expect.element(menu).toBeVisible();
     for (const name of ["Ignore SNTL-12", "Mark SNTL-12 as a duplicate"]) {
       expect(screen.getByRole("dialog", { name }).query()).toBeNull();
@@ -1233,7 +1232,7 @@ describe("Ignore as not shipped by SUSE", () => {
     await expect.element(menu).not.toBeInTheDocument();
     await expect.element(actionsButton(screen)).toHaveFocus();
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
-    await frames();
+    await focusSettledFrames();
     expect(announcements()).not.toContain("Ignored");
     // The read shows the Ticket as a later change left it: the outcome
     // states the Ticket as Sentinel returned it after this one.
@@ -1504,7 +1503,7 @@ describe("Rerun convergence", () => {
     for (const name of IN_NEW) {
       await itemOf(menu, name).click({ force: true });
     }
-    await frames();
+    await focusSettledFrames();
     await expect.element(menu).toBeVisible();
     for (const name of ["Ignore SNTL-12", "Mark SNTL-12 as a duplicate"]) {
       expect(screen.getByRole("dialog", { name }).query()).toBeNull();
@@ -1555,7 +1554,7 @@ describe("Rerun convergence", () => {
     for (const name of corrections) {
       await itemOf(menu, name).click({ force: true });
     }
-    await frames();
+    await focusSettledFrames();
     await expect.element(menu).toBeVisible();
     for (const name of [
       "Set the severity of SNTL-12",
@@ -1586,7 +1585,7 @@ describe("Rerun convergence", () => {
     const item = itemOf(menu, "Make confidential…");
     await expect.element(item).toHaveAttribute("aria-disabled", "true");
     await item.click({ force: true });
-    await frames();
+    await focusSettledFrames();
     await expect.element(menu).toBeVisible();
     expect(
       screen
@@ -2004,7 +2003,7 @@ describe("Mark as duplicate…", () => {
     await expect
       .element(dialog.getByRole("combobox", { name: "Original", exact: true }))
       .toHaveFocus();
-    await frames();
+    await focusSettledFrames();
     expect(document.activeElement).toBe(
       dialog.getByRole("combobox", { name: "Original", exact: true }).element(),
     );

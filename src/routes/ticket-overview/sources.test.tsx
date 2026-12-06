@@ -27,6 +27,7 @@ import {
   announcementNode,
   announcements,
 } from "../../test-announcements";
+import { nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import { screenshot } from "../../test-screenshot";
 import {
@@ -49,7 +50,6 @@ import {
   mainContent,
   MAINTAINER,
   MESSAGE_TONES,
-  nextFrames,
   ON_FAKE_CLOCK,
   packagesPart,
   prepareEachTest,

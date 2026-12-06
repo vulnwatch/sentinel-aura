@@ -19,6 +19,7 @@ import {
   urlOf,
 } from "../../test-api";
 import { timesAnnounced } from "../../test-announcements";
+import { nextFrames } from "../../test-frames";
 import {
   ACTORS,
   animationsIn,
@@ -36,7 +37,6 @@ import {
   MAINTAINER,
   ME,
   MESSAGE_TONES,
-  nextFrames,
   prepareEachTest,
   readEnded,
   readsOf,

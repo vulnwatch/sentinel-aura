@@ -11,6 +11,7 @@ import {
 } from "../test-api";
 import { timesAnnounced } from "../test-announcements";
 import { queryConstraints } from "../test-contract";
+import { focusSettledFrames, nextFrames } from "../test-frames";
 import { STATUSES } from "./user-api-keys/shared";
 import {
   adminRevokedResponse,
@@ -29,7 +30,6 @@ import {
   expectFocusSettledOn,
   fictionalKey,
   focused,
-  frames,
   heading,
   JOHN,
   keyReads,
@@ -44,7 +44,6 @@ import {
   nameField,
   nameOf,
   namesOf,
-  nextFrames,
   OTHER_PATH,
   OWN_PATH,
   panelOf,
@@ -921,7 +920,7 @@ describe("the announcements", () => {
     const { screen } = await renderTab(`${OWN_PATH}?status=active&page=2`);
 
     expect(rowsOf(screen)).toHaveLength(5);
-    await frames();
+    await focusSettledFrames();
     expect(announcementsOf()).toEqual([]);
   });
 
@@ -984,7 +983,7 @@ describe("the announcements", () => {
     await expect
       .poll(() => keyReads(spy, MY_KEYS).at(-1))
       .toBe(readOf("status=active"));
-    await frames();
+    await focusSettledFrames();
     expect(namesOf(screen)).toEqual(EVERY_KEY.map(nameOf));
     expect(announcementsOf()).toEqual([]);
 
@@ -1056,7 +1055,7 @@ describe("Revoke", () => {
 
     await expect.element(confirmation).not.toBeInTheDocument();
     await expect.element(revokeOf(screen, PRODUCTION)).toHaveFocus();
-    await frames();
+    await focusSettledFrames();
     expect(announcementsOf()).toEqual([]);
     expect(cellsOf(screen)[0]?.[1]).toBe("Active");
 
@@ -1172,7 +1171,7 @@ describe("Revoke", () => {
       .poll(() => cellsOf(screen)[0]?.[3])
       .toBe(formatDateTime(usedAt));
     await expect.poll(() => rereads).toHaveLength(2);
-    await frames();
+    await focusSettledFrames();
     expect(focused()).toBe(revokeOf(screen, PRODUCTION).element());
 
     rereads[1]?.resolve(
@@ -1223,7 +1222,7 @@ describe("Revoke", () => {
       await expect.element(message).toBeVisible();
       expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
       expect(panelOf(screen).element().contains(message.element())).toBe(false);
-      await frames();
+      await focusSettledFrames();
       expect(timesAnnounced("API key ci.production revoked.")).toBe(1);
     });
 
@@ -1332,7 +1331,7 @@ describe("Revoke", () => {
     );
 
     await expect.poll(() => cellsOf(screen)[0]?.[1]).toBe("Revoked");
-    await frames();
+    await focusSettledFrames();
     expect(focused()).toBe(filters.element());
   });
 
@@ -1358,7 +1357,7 @@ describe("Revoke", () => {
     const message = areaMessage(screen, text);
     await expect.element(message).toBeVisible();
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
-    await frames();
+    await focusSettledFrames();
     expect(timesAnnounced(text)).toBe(1);
   });
 

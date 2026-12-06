@@ -11,6 +11,7 @@ import {
   urlOf,
   type stubApi,
 } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   ALL_PAGE,
   ANALYST,
@@ -118,13 +119,6 @@ async function openMenu(screen: Screen) {
   await openFilters(screen);
   await fieldOf(screen).click();
   await expect.element(searchOf(screen)).toHaveFocus();
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// field has rendered the term that settled, and a read of it has started.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 describe("the assignee filter", () => {

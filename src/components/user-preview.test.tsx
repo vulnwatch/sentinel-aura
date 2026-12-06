@@ -35,6 +35,7 @@ import {
   usersPage,
 } from "../test-api";
 import { inReach } from "../test-announcements";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import { screenshot } from "../test-screenshot";
 import { Button } from "./button";
@@ -178,13 +179,6 @@ function stubUsers(
     }
     return errorResponse(404, "RESOURCE_NOT_FOUND");
   });
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run, and what they set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // A response that the test gives when it chooses.

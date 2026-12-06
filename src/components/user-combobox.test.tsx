@@ -15,6 +15,7 @@ import {
   urlOf,
   usersPage,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { SEARCH_DELAY_MS } from "./search-combobox";
 import { UserComboBox } from "./user-combobox";
 
@@ -85,13 +86,6 @@ async function renderField(props: FieldProps = {}) {
     </QueryClientProvider>,
   );
   return { screen, field: screen.getByRole("combobox", { name: "User" }) };
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// field has rendered the term that settled, and a search of it has started.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // The searches of the directory, as their queries.

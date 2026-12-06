@@ -11,6 +11,7 @@ import {
   ticketResponse,
   validationError,
 } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   ALL_PAGE,
   ATTENTION,
@@ -211,13 +212,6 @@ async function expectFocusOnError(error: Locator) {
       error.element().closest("[tabindex]")?.contains(document.activeElement),
     )
     .toBe(true);
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run, and what they set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // A message of the message area, by its words (src/components/message-area.tsx).

@@ -46,6 +46,7 @@ import {
   urlOf,
   type ApiResponder,
 } from "./test-api";
+import { nextFrames } from "./test-frames";
 
 const ME = "/api/v1/users/me";
 const TICKETS = "/api/v1/tickets";
@@ -146,13 +147,6 @@ async function readsEnded() {
 
 function savedUrl() {
   return window.sessionStorage.getItem(RETURN_URL_KEY);
-}
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what the screen received and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Another read of the screen, observed as a screen observes it until it has

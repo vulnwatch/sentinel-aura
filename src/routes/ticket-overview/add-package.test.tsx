@@ -25,6 +25,7 @@ import {
   validationError,
 } from "../../test-api";
 import { bodyConstraints } from "../../test-contract";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import { NAME_MAX_LENGTH, NAME_PATTERN } from "./add-package";
 import {
@@ -41,7 +42,6 @@ import {
   expectGoesOnItsOwn,
   expectStays,
   fakeMessageClock,
-  frames,
   later,
   leaveForTickets,
   leftInvalidated,
@@ -55,7 +55,6 @@ import {
   MESSAGE_TONES,
   MESSAGE_UNAVAILABLE,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   NOT_APPLICABLE,
   ON_FAKE_CLOCK,
   packageAdditionResponse,
@@ -1387,7 +1386,7 @@ describe("the outcome of Add package", () => {
 
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(addButton(screen)).toHaveFocus();
-    await frames();
+    await focusSettledFrames();
     expect(message.query()).toBeNull();
     reread.resolve(
       ticketResponse(fictionalTicketDetail({ packages: [fictionalPackage()] })),

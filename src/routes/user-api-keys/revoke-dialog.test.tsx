@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import "../../styles.css";
 import type { ApiKeyData } from "../../api/generated/model";
 import { errorResponse } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   backgroundBehind,
   confirmationOf,
@@ -15,7 +16,6 @@ import {
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
   MY_KEYS,
-  nextFrames,
   pathsWith,
   prepareEachTest,
   PRODUCTION,

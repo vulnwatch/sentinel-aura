@@ -13,6 +13,7 @@ import {
 } from "../api/generated/model";
 import { formatDate } from "../components/date-time";
 import { announcements } from "../test-announcements";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import {
   cvssResponse,
@@ -312,13 +313,6 @@ function later() {
     resolve = done;
   });
   return { promise, resolve };
-}
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what an event before them set and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // The tab returns to the foreground after being hidden, once no read is in

@@ -5,7 +5,8 @@ import type { UserData } from "../api/generated/model";
 import { formatDateTime } from "../components/date-time";
 import { announcements } from "../test-announcements";
 import { errorResponse, FICTIONAL_USER, jsonResponse } from "../test-api";
-import { later, nextFrames, readText } from "./user-api-keys/test-support";
+import { nextFrames } from "../test-frames";
+import { later, readText } from "./user-api-keys/test-support";
 import {
   ADMIN,
   ALICE,

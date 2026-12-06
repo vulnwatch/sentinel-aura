@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { Button } from "./button";
 import { Tooltip, TOOLTIP_DELAY_MS } from "./tooltip";
 
@@ -36,13 +37,6 @@ afterEach(async () => {
   vi.runAllTimers();
   vi.useRealTimers();
 });
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what the test set off and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 // A control with a tooltip after another control, which the tests use first:
 // React Aria shows a tooltip on hover only once the user works with a

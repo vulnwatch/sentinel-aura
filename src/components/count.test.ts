@@ -26,23 +26,19 @@ test.each([
   expect(counted(count, TICKETS)).toBe(text);
 });
 
-describe("pageResultText", () => {
-  const page = (
-    count: number,
-    {
-      page,
-      per_page,
-      total,
-    }: { page: number; per_page: number; total: number },
-  ) => ({
-    data: Array.from({ length: count }),
-    meta: { page, per_page, total },
-  });
+// A page of a list with that many records and that pagination.
+function pageOf(
+  count: number,
+  meta: { page: number; per_page: number; total: number },
+) {
+  return { data: Array.from({ length: count }), meta };
+}
 
+describe("pageResultText", () => {
   test("states the empty state of a page without records", () => {
     expect(
       pageResultText(
-        page(0, { page: 3, per_page: 20, total: 25 }),
+        pageOf(0, { page: 3, per_page: 20, total: 25 }),
         TICKETS,
         "There are no Tickets on this page.",
       ),
@@ -57,7 +53,7 @@ describe("pageResultText", () => {
     (total, text) => {
       expect(
         pageResultText(
-          page(total, { page: 1, per_page: 20, total }),
+          pageOf(total, { page: 1, per_page: 20, total }),
           TICKETS,
           "",
         ),
@@ -74,7 +70,7 @@ describe("pageResultText", () => {
     (current, count, text) => {
       expect(
         pageResultText(
-          page(count, { page: current, per_page: 20, total: 1250 }),
+          pageOf(count, { page: current, per_page: 20, total: 1250 }),
           TICKETS,
           "",
         ),

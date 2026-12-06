@@ -17,13 +17,13 @@ import type {
 } from "../../api/generated/model";
 import { announcements } from "../../test-announcements";
 import { errorResponse, FICTIONAL_USER, jsonResponse } from "../../test-api";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import { animationsIn, interactOutside } from "../ticket-overview/test-support";
 import {
   areaMessage,
   backgroundBehind,
   expectFocusSettledOn,
-  frames,
   later,
   mainContent,
   MESSAGE_CONFLICT,
@@ -31,7 +31,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
 } from "../user-api-keys/test-support";
 import { actionsOf, REACTIVATED } from "./actions";
 import {
@@ -463,7 +462,7 @@ describe("Actions after a read of the signed-in user", () => {
 
     const dialog = editProfileDialog(screen);
     await expect.element(emailField(dialog)).toHaveFocus();
-    await frames();
+    await focusSettledFrames();
     expect(document.activeElement).toBe(emailField(dialog).element());
     await buttonOf(dialog, "Cancel").click();
 

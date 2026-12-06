@@ -18,6 +18,7 @@ import {
   validationError,
 } from "../../test-api";
 import { bodyConstraints } from "../../test-contract";
+import { nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ACTORS,
@@ -41,7 +42,6 @@ import {
   MESSAGE_TONES,
   MESSAGE_UNAVAILABLE,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   prepareEachTest,
   readEnded,
   REFERENCE,

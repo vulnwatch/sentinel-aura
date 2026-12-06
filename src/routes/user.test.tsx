@@ -30,6 +30,7 @@ import {
   stubApi,
   urlOf,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { userIdentifier, useShownUser } from "./user";
 
 // The page of a user, User (docs/screens/user.md): its heading row, its tabs,
@@ -278,13 +279,6 @@ function later() {
     resolve = done;
   });
   return { promise, resolve };
-}
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what a navigation set and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // The tab returns to the foreground after being hidden, once no read is in
