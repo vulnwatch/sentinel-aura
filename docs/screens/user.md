@@ -467,7 +467,9 @@ message area when that read fails; a change that ends after the user left
 the page shows its outcome in the message area, naming the user, with a link
 to their Profile (`docs/behaviors.md`, Outcome of a Change). After a change
 of Edit profile or Edit roles, whatever its outcome, the UI reads again
-everything that it read: the user shows in most reads, as a user reference
+everything that it read, except what `docs/behaviors.md` (Loading) reads
+once, such as what the preview of a user reads as it shows: the user shows
+in most reads, as a user reference
 that carries their current name, bot marker, and picture, such as the
 assignee of a Ticket or the actor of an event (Sentinel `docs/api-spec.md`,
 User References in Responses); the signed-in user's roles give their
@@ -524,7 +526,8 @@ removing a role can unassign the user from Tickets (Sentinel
     latest read of the profile says until the user changes the checkbox,
     which then keeps the user's choice. A later read that fails changes
     nothing in the dialog, which keeps the profile of the last read that
-    arrived (`docs/behaviors.md`, The Signed-in User). Each checkbox has the
+    arrived, as a read that gives a field its initial value does
+    (`docs/behaviors.md`, Where Errors Appear). Each checkbox has the
     name of its role, and as its meaning what the role gives (same Sentinel
     document, Predefined Roles; Business Rule 10): "Manages users, settings,
     and fetchers, sets any track to Fixed, and sees every Ticket,

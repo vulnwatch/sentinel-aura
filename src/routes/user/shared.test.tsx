@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { afterEach, describe, expect, test } from "vitest";
 import { cleanup, renderHook } from "vitest-browser-react";
 import {
@@ -119,4 +123,48 @@ describe("useReadAfterUserChange", () => {
       )
       .toEqual(Object.keys(READS));
   });
+
+  test.each([
+    ["that a popover reads as it opens", { refetchOnWindowFocus: false }],
+    ["whose result depends only on what it sends", { staleTime: Infinity }],
+  ])(
+    "leaves a read %s as it is, while a screen shows it, and every other read to be read again",
+    async (_, options) => {
+      const client = new QueryClient();
+      const once = ["/api/v1/users/agarcia"] as const;
+      const shown = ["/api/v1/tickets", { page: 1 }] as const;
+      client.setQueryData(once, {});
+      client.setQueryData(shown, {});
+      const onceObserver = new QueryObserver(client, {
+        queryKey: once,
+        queryFn: () => ({}),
+        enabled: false,
+        ...options,
+      });
+      const shownObserver = new QueryObserver(client, {
+        queryKey: shown,
+        queryFn: () => ({}),
+        enabled: false,
+      });
+      const unsubscribe = [
+        onceObserver.subscribe(() => undefined),
+        shownObserver.subscribe(() => undefined),
+      ];
+      const { result } = await renderHook(() => useReadAfterUserChange(), {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      });
+
+      result.current();
+
+      await expect
+        .poll(() => client.getQueryState(shown)?.isInvalidated)
+        .toBe(true);
+      expect(client.getQueryState(once)?.isInvalidated).toBe(false);
+      for (const each of unsubscribe) {
+        each();
+      }
+    },
+  );
 });

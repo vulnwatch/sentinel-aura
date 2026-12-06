@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type Query } from "@tanstack/react-query";
 import { linkOptions } from "@tanstack/react-router";
 import { useCallback } from "react";
 import type { MessageRecord } from "../../components/message-area";
@@ -64,6 +64,19 @@ export function profileRecord(name: string, username: string): MessageRecord {
   };
 }
 
+// Whether a read is read again after a change: not one that its screen
+// reads once, such as what a popover or the preview of a user reads as it
+// opens, which is not read again while it stays open, and which its
+// observers mark by not reading it again on the return of the tab; nor one
+// whose result depends only on what it sends, such as the Base score of a
+// CVSS vector, which never goes stale (docs/behaviors.md, Loading).
+function readsAgain(query: Query): boolean {
+  return query.observers.every(
+    ({ options }) =>
+      options.refetchOnWindowFocus !== false && options.staleTime !== Infinity,
+  );
+}
+
 // What a change of a user affects, which the page reads again whatever its
 // outcome (useChangeOutcome; docs/behaviors.md, Outcome of a Change): every
 // read, since the user shows in most of them, as a user reference that
@@ -74,10 +87,10 @@ export function profileRecord(name: string, username: string): MessageRecord {
 // User); and the Tickets, whose assignee marking a bot account or removing
 // a role can clear (Sentinel docs/features/identity/user-management.md, Bot
 // Accounts; Set User Roles). Only the reads that a screen shows are sent
-// again; the others are read again when they show.
+// again; the others are read again when they show (readsAgain).
 export function useReadAfterUserChange() {
   const client = useQueryClient();
   return useCallback(() => {
-    void client.invalidateQueries();
+    void client.invalidateQueries({ predicate: readsAgain });
   }, [client]);
 }
