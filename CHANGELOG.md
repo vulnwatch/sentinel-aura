@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.14.0...v0.15.0) (2026-12-06)
+
+
+### Features
+
+* manage the API keys on the page of a user ([#412](https://github.com/vulnwatch/sentinel-aura/issues/412)) ([de26aeb](https://github.com/vulnwatch/sentinel-aura/commit/de26aeba36b5775424c5118b2aedba816b79ce34))
+* open the popover of a user wherever a user shows ([#408](https://github.com/vulnwatch/sentinel-aura/issues/408)) ([87ef280](https://github.com/vulnwatch/sentinel-aura/commit/87ef280d161dd493b173c324704722af94a08edf))
+* preview a user on hover and link to their page ([#411](https://github.com/vulnwatch/sentinel-aura/issues/411)) ([53dcc34](https://github.com/vulnwatch/sentinel-aura/commit/53dcc34f83427934c6fa149fcb428e1df3b6db53))
+* show the identity audit log on the page of a user ([#414](https://github.com/vulnwatch/sentinel-aura/issues/414)) ([abf1c06](https://github.com/vulnwatch/sentinel-aura/commit/abf1c060c65ae5c986071ea1040947e79bc33209))
+* show the page of a user with its Overview ([#405](https://github.com/vulnwatch/sentinel-aura/issues/405)) ([23163f8](https://github.com/vulnwatch/sentinel-aura/commit/23163f8563cef4caa86bdb45dd894dd705282490))
+* show the profile of a user and edit their profile and roles ([#415](https://github.com/vulnwatch/sentinel-aura/issues/415)) ([07bec88](https://github.com/vulnwatch/sentinel-aura/commit/07bec883db5618e5d81af6774731af92fc66ae04))
+* show the user's Ticket activity as the first tab of their page ([#413](https://github.com/vulnwatch/sentinel-aura/issues/413)) ([f9a7fc0](https://github.com/vulnwatch/sentinel-aura/commit/f9a7fc07c6bdcd92f836ddd9f1a72ba6196e3dfe))
+
 ## [0.14.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.13.0...v0.14.0) (2026-12-03)
 
 
