@@ -159,10 +159,9 @@ export function DeactivateDialog({
     throw uiFailure.error;
   }
 
+  // Deactivate, which a busy button does not start
+  // (src/components/button.tsx).
   const confirm = async () => {
-    if (change.isPending) {
-      return;
-    }
     setError(undefined);
     try {
       await change.mutateAsync({ user: user.id });

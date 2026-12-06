@@ -776,7 +776,7 @@ async function expectAreaFailure(
 }
 
 describe("Unlock", () => {
-  test("applies at once, its item busy and the others unavailable while the menu stays open, then closes the menu, returns the focus to Actions, and shows the outcome in the message area at once, reading nothing again", async () => {
+  test("applies at once, its item busy and the others unavailable while the menu stays open, then closes the menu, returns the focus to Actions, and shows the outcome in the message area at once, as a message that goes on its own, reading nothing again", async () => {
     const response = later();
     const { spy, stub } = stubPage();
     stub.unlock = () => response.promise;
@@ -816,6 +816,12 @@ describe("Unlock", () => {
     const message = areaMessage(screen, UNLOCKED_TEXT);
     await expect.element(message).toBeVisible();
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
+    // The line of the time left of a message that goes on its own
+    // (docs/behaviors.md, Outcome of a Change; docs/design-system.md,
+    // Messages).
+    await expect
+      .poll(() => animationsIn(message.element()))
+      .toContain("countdown");
     expect(UNLOCKED).toBe(UNLOCKED_TEXT);
     // Once the frames in which a read that the change sent would have been
     // sent.
@@ -878,7 +884,7 @@ describe("Unlock", () => {
       "warning",
     ],
   ])(
-    "shows %s of an Unlock that ends after the user left the page in the message area, naming the user, with a link to their Profile",
+    "shows %s of an Unlock that ends after the user left the page in the message area, once, naming the user, with a link to their Profile",
     async (_, answer, message, tone) => {
       const response = later();
       const { stub } = stubPage();
@@ -904,6 +910,9 @@ describe("Unlock", () => {
           }),
         )
         .toHaveAttribute("href", OTHER_PROFILE);
+      // Once: the page that the user left shows no message of its own.
+      await nextFrames();
+      expect(messageArea(screen).getByRole("group").elements()).toHaveLength(1);
     },
   );
 });
@@ -1086,7 +1095,7 @@ describe("Reactivate", () => {
       "warning",
     ],
   ])(
-    "shows %s of a Reactivate that ends after the user left the page in the message area, naming the user, with a link to their Profile",
+    "shows %s of a Reactivate that ends after the user left the page in the message area, once, naming the user, with a link to their Profile",
     async (_, answer, message, tone) => {
       const response = later();
       reactivating(() => response.promise);
@@ -1111,6 +1120,9 @@ describe("Reactivate", () => {
           }),
         )
         .toHaveAttribute("href", OTHER_PROFILE);
+      // Once: the page that the user left shows no message of its own.
+      await nextFrames();
+      expect(messageArea(screen).getByRole("group").elements()).toHaveLength(1);
     },
   );
 });

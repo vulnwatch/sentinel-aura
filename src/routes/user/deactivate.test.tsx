@@ -360,7 +360,7 @@ describe("the impact", () => {
     expect(readsOf(spy, ANA_IMPACT)).toBe(4);
   });
 
-  test("is not read again while the confirmation stays open, when the tab returns to the foreground or after a deactivation that fails, and is read again when it opens again", async () => {
+  test("is not read again while the confirmation stays open, when the tab returns to the foreground or after a deactivation that fails, and is read again when it opens again, with the loading indicator until it arrives", async () => {
     const { spy, stub } = stubPage();
     stub.deactivate = () => errorResponse(500, "INTERNAL_ERROR");
     const { screen } = await renderPage();
@@ -392,10 +392,22 @@ describe("the impact", () => {
       .toBeVisible();
     await buttonOf(confirmation, "Cancel").click();
     await expect.element(confirmation).not.toBeInTheDocument();
+    const impact = later();
+    stub.impact = () => impact.promise;
 
-    await openWithImpact(screen);
+    const again = await openDeactivate(screen);
 
+    // Not the impact that it read as it opened before.
+    await expect
+      .element(again.getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    expect(again.getByText(CANNOT_SIGN_IN).query()).toBeNull();
+    await expect.element(buttonOf(again, "Deactivate")).toBeDisabled();
     expect(readsOf(spy, ANA_IMPACT)).toBe(2);
+    impact.resolve(impactResponse(impactOf()));
+    await expect
+      .element(again.getByText(CANNOT_SIGN_IN, { exact: true }))
+      .toBeVisible();
   });
 });
 
