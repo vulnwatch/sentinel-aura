@@ -597,4 +597,10 @@ test("states what a page of events shows, or its empty state", () => {
       "search",
     ),
   ).toBe("No events match the search.");
+  expect(
+    eventsResultText(
+      { data: [], meta: { page: 3, per_page: 50, total: 75 } },
+      "search",
+    ),
+  ).toBe("There are no events on this page.");
 });
