@@ -43,7 +43,13 @@ function resolvingAvatarUrls(base: string) {
 
 // An error response of the API, or any other error response that a request
 // receives, such as one produced before the request reaches Sentinel.
+//
+// Each error class of a request declares its name as a literal, which also
+// makes its type distinct: TypeScript compares classes by their members, so
+// without it NetworkError would match any Error, and ApiError and
+// UnreadableResponseError would match NetworkError.
 export class ApiError extends Error {
+  override readonly name = "ApiError";
   // The HTTP status of the response.
   readonly status: number;
   // Sentinel's error code, when the response provides one (Sentinel
@@ -67,7 +73,6 @@ export class ApiError extends Error {
         ? `API request failed with status ${status}`
         : `API request failed with status ${status} and code ${code}`,
     );
-    this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.body = body;
@@ -80,15 +85,17 @@ export class ApiError extends Error {
 // request that its caller cancels fails with the browser's own error
 // instead, such as an AbortError.
 export class NetworkError extends Error {
+  override readonly name = "NetworkError";
+
   constructor(options: ErrorOptions) {
     super("API request received no response", options);
-    this.name = "NetworkError";
   }
 }
 
 // A successful response whose body the UI cannot read because it is not
 // JSON.
 export class UnreadableResponseError extends Error {
+  override readonly name = "UnreadableResponseError";
   // The HTTP status of the response.
   readonly status: number;
   // The identifier of the request, when the response carries one.
@@ -100,7 +107,6 @@ export class UnreadableResponseError extends Error {
     options: ErrorOptions,
   ) {
     super(`API response with status ${status} cannot be read`, options);
-    this.name = "UnreadableResponseError";
     this.status = status;
     this.requestId = requestId;
   }
