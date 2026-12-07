@@ -341,10 +341,8 @@ TypeScript lets the API types be generated from the pinned OpenAPI document
 (Backend Contract). The native compiler, stable since July 2026, type-checks
 about ten times faster than TypeScript 6. It ships without a programmatic API
 until a later minor version, so tools that need that API, such as
-typescript-eslint and openapi-typescript, cannot run on it. The chosen static
-checks do not need it, and the API client generator takes it from its own
-copies of TypeScript 6, which npm installs beside TypeScript 7 (API Client
-Generation): TypeScript 6 can run beside TypeScript 7, as Microsoft documents.
+typescript-eslint and openapi-typescript, cannot run on it. Neither the chosen
+static checks nor the API client generator need it (API Client Generation).
 
 #### Build Tool, Package Manager, and Node.js
 
@@ -748,7 +746,7 @@ Response Format).
 
 | Option | Impact |
 |---|---|
-| **Orval** (chosen) | Generates the types, the requests, and the query hooks, and runs beside the native TypeScript compiler: its packages that use the TypeScript API depend on their own copies of TypeScript 6, which npm installs beside the project's TypeScript 7. Released several times a month by several maintainers. Adds no runtime dependency besides TanStack Query; used only at build time, where it brings about 110 packages, published without provenance attestations |
+| **Orval** (chosen) | Generates the types, the requests, and the query hooks, and runs beside the native TypeScript compiler, without the TypeScript API. Released several times a month by several maintainers. Adds no runtime dependency besides TanStack Query; used only at build time, where it brings about 135 packages, of which npm installs about 90 on one platform, its own published without provenance attestations |
 | openapi-typescript with openapi-fetch | Types and a minimal client, the smallest footprint. Requires the TypeScript 5 API and cannot be installed with TypeScript 7; no release since February 2026 |
 | Hey API | Pre-1.0, with breaking changes in minor releases, and one main maintainer |
 | Kubb | Active, with smaller adoption and one main maintainer |
