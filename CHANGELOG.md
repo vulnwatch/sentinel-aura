@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.15.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.14.0...v0.15.0) (2026-12-07)
+
+
+### Features
+
+* **deps:** pin Sentinel 0.32.0 ([#418](https://github.com/vulnwatch/sentinel-aura/issues/418)) ([c6540a4](https://github.com/vulnwatch/sentinel-aura/commit/c6540a4f32ee7282e6ed2355e9755c4b0d2607b0))
+* manage the API keys on the page of a user ([#412](https://github.com/vulnwatch/sentinel-aura/issues/412)) ([de26aeb](https://github.com/vulnwatch/sentinel-aura/commit/de26aeba36b5775424c5118b2aedba816b79ce34))
+* open the popover of a user wherever a user shows ([#408](https://github.com/vulnwatch/sentinel-aura/issues/408)) ([87ef280](https://github.com/vulnwatch/sentinel-aura/commit/87ef280d161dd493b173c324704722af94a08edf))
+* preview a user on hover and link to their page ([#411](https://github.com/vulnwatch/sentinel-aura/issues/411)) ([53dcc34](https://github.com/vulnwatch/sentinel-aura/commit/53dcc34f83427934c6fa149fcb428e1df3b6db53))
+* reset, unlock, deactivate, and reactivate a user ([#416](https://github.com/vulnwatch/sentinel-aura/issues/416)) ([98e4e63](https://github.com/vulnwatch/sentinel-aura/commit/98e4e63a3a330e4388b6bc4a58632dc6c01762f7))
+* show the identity audit log on the page of a user ([#414](https://github.com/vulnwatch/sentinel-aura/issues/414)) ([abf1c06](https://github.com/vulnwatch/sentinel-aura/commit/abf1c060c65ae5c986071ea1040947e79bc33209))
+* show the page of a user with its Overview ([#405](https://github.com/vulnwatch/sentinel-aura/issues/405)) ([23163f8](https://github.com/vulnwatch/sentinel-aura/commit/23163f8563cef4caa86bdb45dd894dd705282490))
+* show the profile of a user and edit their profile and roles ([#415](https://github.com/vulnwatch/sentinel-aura/issues/415)) ([07bec88](https://github.com/vulnwatch/sentinel-aura/commit/07bec883db5618e5d81af6774731af92fc66ae04))
+* show the user's Ticket activity as the first tab of their page ([#413](https://github.com/vulnwatch/sentinel-aura/issues/413)) ([f9a7fc0](https://github.com/vulnwatch/sentinel-aura/commit/f9a7fc07c6bdcd92f836ddd9f1a72ba6196e3dfe))
+
+
+### Bug Fixes
+
+* consolidate what the work items of the user page copied ([#420](https://github.com/vulnwatch/sentinel-aura/issues/420)) ([a220411](https://github.com/vulnwatch/sentinel-aura/commit/a220411828dc323898a27841714836edeadb8076))
+
+
+### Dependencies
+
+* **deps:** Lock file maintenance ([#364](https://github.com/vulnwatch/sentinel-aura/issues/364)) ([0355a10](https://github.com/vulnwatch/sentinel-aura/commit/0355a10f2b0fed5040d757680cc96a2089cbdd17))
+* **deps:** update npm minor and patch dependencies ([#422](https://github.com/vulnwatch/sentinel-aura/issues/422)) ([95d9cf5](https://github.com/vulnwatch/sentinel-aura/commit/95d9cf5930b548cb0a7b1fec7e2121f2e277fd14))
+
 ## [0.14.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.13.0...v0.14.0) (2026-12-03)
 
 
