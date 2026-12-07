@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import "../../styles.css";
 import { errorResponse, ticketPage } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   ALL_PAGE,
   ANALYST,
@@ -226,8 +227,7 @@ describe("the attention summary", () => {
     router.history.push("/tickets?view=new&page=2");
 
     await expect.poll(reads).toBe(4);
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
+    await nextFrames();
     expect(failed.element().textContent).toBe("– Active P1 not available");
 
     pending.resolve(countOf(new URLSearchParams(ATTENTION["Active P1"])));

@@ -667,8 +667,7 @@ describe("Sign out", () => {
     await expect.element(item).toHaveFocus();
     // The menu cannot be closed while Sign out is in progress.
     await userEvent.keyboard("{Escape}");
-    await new Promise((done) => requestAnimationFrame(done));
-    await new Promise((done) => requestAnimationFrame(done));
+    await nextFrames();
     await expect.element(menu).toBeVisible();
     answer(new Response(null, { status: 204 }));
     await expect

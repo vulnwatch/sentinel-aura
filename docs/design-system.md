@@ -1257,18 +1257,18 @@ A list screen, such as the Ticket list, shows from top to bottom:
      disables the days after the applied end, and that of the end the days
      before the applied start, while that other date is a day that its own
      field takes, so that a calendar always enables a day; these are days that
-     the fields still take when typed: a range whose start follows its end is
-     not applied, and its end shows the error of a field (Forms), "This date
-     is before the start.", until the user changes either date, or until the
-     focus leaves both fields, which return to the applied range, as a typed
-     value that is not applied does. A typed date outside the days that its
-     field takes is not applied either, and shows "Enter a date from 8 Nov
-     2026 to 12 Nov 2026.", with the first and the last of those days, until
-     the field returns to the applied date as the focus leaves it; a date with
-     only some of its parts says so (`docs/behaviors.md`, Dates and Times,
-     Input). A screen document states only the days that its fields take. The
-     calendar is part of its field: the focus in it has not left the field,
-     and Escape closes the calendar alone, not Filters.
+     the fields still take when typed. Enter in a date field that the user
+     emptied removes its bound. A range whose start follows its end is not
+     applied, and its end shows the error of a field (Forms), "This date is
+     before the start."; a typed date outside the days that its field takes
+     is not applied either, and its field shows "Enter a date from 8 Nov 2026
+     to 12 Nov 2026.", with the first and the last of those days; and a date
+     with only some of its parts says so (`docs/behaviors.md`, Dates and
+     Times, Input). Each of these errors shows until the user changes either
+     date, or until the focus leaves both fields, which return to the applied
+     range, as a typed value that is not applied does. The calendar is part
+     of its field: the focus in it has not left the field, and Escape closes
+     the calendar alone, not Filters.
    - Clear filters, a quiet button 32 px high with `x`, removes the search and
      the filters, and keeps the view and the sorting of the list.
 3. The table (Tables), 16 px below.

@@ -46,7 +46,7 @@ function rowOf(
 }
 
 // How many frames the focus waits at most for the table to take a row away.
-const REMOVAL_FRAMES = 10;
+export const REMOVAL_FRAMES = 10;
 
 // The focus of a row that stays after an action that took away its control,
 // such as Revoke of an API key, which a revoked key no longer shows: once the

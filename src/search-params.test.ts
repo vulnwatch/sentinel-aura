@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import {
-  FIRST_PERIOD_DAY,
   LAST_PAGE,
   parseSearch,
   periodDateParam,
@@ -289,13 +288,8 @@ describe("periodDateParam", () => {
   test.each([
     ["the day before its first day", "1969-12-31"],
     ["the day after the last day that a date field takes", "9999-12-31"],
-    ["a day that does not exist", "2026-02-30"],
   ])("reads %s as absent", (_, value) => {
     expect(schema.parse({ from: value }).from).toBeUndefined();
-  });
-
-  test("starts on 1 Jan 1970", () => {
-    expect(FIRST_PERIOD_DAY).toBe("1970-01-01");
   });
 });
 

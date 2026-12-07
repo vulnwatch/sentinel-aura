@@ -1,3 +1,5 @@
+import type { PaginationMeta } from "../api/generated/model";
+
 // A count as the UI writes it (docs/behaviors.md, Wording, Style): its
 // thousands grouped with commas, such as "1,250", and the noun that follows
 // it in the singular or the plural, such as "1 Ticket" and "2 Tickets".
@@ -19,10 +21,10 @@ export function counted(count: number, { one, other }: Noun): string {
 }
 
 // A page of a list as Sentinel returns it: its records and its pagination
-// (Sentinel docs/api-spec.md, Pagination).
+// (Sentinel docs/api-spec.md, Response Format; Pagination).
 interface ListPage {
   data: readonly unknown[];
-  meta: { page: number; per_page: number; total: number };
+  meta: PaginationMeta;
 }
 
 // What a page of a list shows, in words, which assistive technologies

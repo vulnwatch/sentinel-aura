@@ -929,18 +929,14 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
     Whenever the fields apply the period, a From on the day of the first
     event, typed, chosen, or unchanged from the URL, is no bound: it sends no
     `from_date` and leaves the URL without `from`, so it does not count among
-    the filters that apply. Enter in a field that the user emptied removes its
-    bound, and a From so emptied shows the day of the first event again once
-    the focus leaves both fields. Until a read of the first event succeeds,
-    while it loads, when it fails, and when it returns no event, From stays
-    empty and the fields take the days from 1 Jan 1970 to today, and a failure
-    shows nowhere (`docs/behaviors.md`, Where Errors Appear); a day that
-    arrives while the focus is in the period shows in From once the focus
-    leaves both fields. A date of the URL that the fields do not take, such as
-    a day after today, applies and shows in its field as it is, without an
-    error. A typed date outside the days that the fields take, a start after
-    the end, and a date with only some of its parts show their errors and do
-    not apply (`docs/design-system.md`, Lists).
+    the filters that apply. A From that the user emptied shows the day of the
+    first event again once the focus leaves both fields. Until a read of the
+    first event succeeds, while it loads, when it fails, and when it returns
+    no event, From stays empty and the fields take the days from 1 Jan 1970
+    to today, and a failure shows nowhere (`docs/behaviors.md`, Where Errors
+    Appear); a day that arrives while the focus is in the period shows in
+    From once the focus leaves both fields. Otherwise the fields are the
+    range of dates of a list (`docs/design-system.md`, Lists).
 - **The events**, grouped by day, each day a level-two heading. Each event
   shows its time, the icon of its kind, or `circle-question-mark` for an
   event type that the pinned contract does not list, and its sentence, which

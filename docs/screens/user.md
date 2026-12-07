@@ -539,8 +539,11 @@ that a read returns (Sentinel `docs/features/identity/user-service.md`,
   Sentinel trims and turns to lower case, the full name as typed, or `null`
   for a field empty or of whitespace alone, and the bot marker. It asks for
   no confirmation (`docs/behaviors.md`, Confirmation): another edit reverses
-  the email, the full name, and the marker, and the Tickets that marking a
-  bot account unassigns take more than one action to assign again. With
+  the email, the full name, and the marker, the Tickets that marking a bot
+  account unassigns take more than one action to assign again, and Sentinel's
+  lookup of the pictures gives the account its picture again once it is no
+  longer a bot account (Sentinel `docs/features/identity/user-avatars.md`,
+  Invariants and Writers). With
   changed input, Cancel, Escape, and every navigation of the UI ask "Discard
   changes?" first, with "The profile of Alice Smith isn't changed.". While
   the change is in progress, the fields are read-only.

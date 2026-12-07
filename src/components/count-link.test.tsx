@@ -12,6 +12,7 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { parseSearch, stringifySearch } from "../search-params";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import { CountLink } from "./count-link";
 import { RouterLinks, type ScreenHref } from "./router-links";
@@ -356,8 +357,7 @@ describe("a count without an address", () => {
       await userEvent.hover(count);
 
       // The pointer rests on it, which changes nothing.
-      await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
+      await nextFrames();
       expect(getComputedStyle(box).backgroundColor).toBe(SURFACE);
     },
   );

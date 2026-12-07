@@ -52,6 +52,7 @@ import {
   announcementNode,
   announcements,
 } from "../test-announcements";
+import { nextFrames } from "../test-frames";
 
 // The Ticket list (docs/screens/ticket-list.md), at the browser's default
 // text size, in the light theme.
@@ -420,8 +421,7 @@ describe("the views", () => {
     await screen.getByRole("tab", { name: "Analyzed 3" }).click();
 
     await expect.poll(analysisCounts).toBe(4);
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
+    await nextFrames();
     expect(analysis.element().textContent).toBe("Analysis –Not available");
 
     pending.resolve(ticketPage([], { total: 5, perPage: 1 }));
