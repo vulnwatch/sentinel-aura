@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import "../../styles.css";
 import { errorResponse, jsonResponse, requestsTo, urlOf } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   ANALYST,
   client,
@@ -64,8 +65,7 @@ function needinfoQueries(spy: ReturnType<typeof stubTickets>["spy"]) {
 // (docs/conventions.md, Tests).
 async function settled() {
   await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await nextFrames();
 }
 
 // The error that the browser's fetch raises when no response arrives.
@@ -216,8 +216,7 @@ describe("the Bugzilla needinfo count", () => {
 
     // Not available while it is read again.
     await expect.poll(() => requestsTo(spy, NEEDINFO)).toBe(4);
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
+    await nextFrames();
     expect(textOf(screen)).toBe("– Bugzilla needinfo not available");
 
     pending.resolve(needinfoCount());

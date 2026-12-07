@@ -17,6 +17,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { z } from "zod";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { Button } from "./button";
 import { useDiscardQuestion } from "./discard-question";
 import { ModalDialog } from "./modal-dialog";
@@ -201,13 +202,6 @@ function unload(): boolean {
   const event = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(event);
   return event.defaultPrevented;
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 test("closes without a question when the dialog holds no input", async () => {

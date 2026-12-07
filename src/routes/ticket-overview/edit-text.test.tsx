@@ -19,6 +19,7 @@ import {
   validationError,
 } from "../../test-api";
 import { timesAnnounced } from "../../test-announcements";
+import { nextFrames } from "../../test-frames";
 import {
   ACTORS,
   animationsIn,
@@ -44,7 +45,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   prepareEachTest,
   readsOf,
   REFERENCE,

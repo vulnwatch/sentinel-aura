@@ -20,6 +20,7 @@ import {
   ticketWorkResponse,
 } from "../../test-api";
 import { announcements } from "../../test-announcements";
+import { nextFrames } from "../../test-frames";
 import { screenshot } from "../../test-screenshot";
 import {
   backgroundBehind,
@@ -41,7 +42,6 @@ import {
   LINK,
   MAINTAINER,
   NEUTRAL_SOFT,
-  nextFrames,
   NOT_APPLICABLE,
   packagesPart,
   prepareEachTest,

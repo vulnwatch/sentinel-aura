@@ -12,11 +12,11 @@ import {
   ticketPage,
   ticketResponse,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import {
   boxOf,
   heading,
   later,
-  nextFrames,
   prepareEachTest,
   region,
   renderTicket,

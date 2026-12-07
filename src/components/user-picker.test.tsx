@@ -12,6 +12,7 @@ import {
   urlOf,
   usersPage,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import type { UserFields } from "./user";
 import { SEARCH_DELAY_MS } from "./search-combobox";
 import { UserPicker } from "./user-picker";
@@ -183,13 +184,6 @@ function groupsOf(
         .map((option) => option.textContent),
     )
     .filter((names) => names.length > 0);
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// field has rendered the term that settled, and a read of it has started.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 test("lists the first 20 users of the eligibility at once, by username, without a term", async () => {

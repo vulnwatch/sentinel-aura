@@ -16,6 +16,7 @@ import {
   announcementNode,
   inReach,
 } from "../test-announcements";
+import { focusSettledFrames } from "../test-frames";
 import {
   addButton,
   ADDED,
@@ -37,7 +38,6 @@ import {
   fictionalReference,
   fieldOf,
   focused,
-  frames,
   heading,
   ISSUE,
   later,
@@ -677,7 +677,7 @@ describe("the filters", () => {
     stubReferences();
     const { router, screen } = await renderTab();
     const dialog = await openFilters(screen);
-    await frames();
+    await focusSettledFrames();
     expect(announcementsOf()).toEqual([]);
     expect(
       dialog
@@ -1034,7 +1034,7 @@ describe("the announcements of the filters", () => {
 
     await openFilters(screen);
 
-    await frames();
+    await focusSettledFrames();
     expect(announcementsOf()).toEqual([]);
   });
 
@@ -1134,7 +1134,7 @@ describe("the announcements of the filters", () => {
       await expect
         .poll(() => announcementsOf())
         .toEqual(["1 reference", outcome]);
-      await frames();
+      await focusSettledFrames();
       expect(announcementsOf()).toEqual(["1 reference", outcome]);
     },
   );
@@ -1633,7 +1633,7 @@ describe("the focus after a read", () => {
     await returnToForeground();
 
     await expect.poll(() => namesOf(screen)).toHaveLength(4);
-    await frames();
+    await focusSettledFrames();
     expect(focused()).toBe(document.body);
   });
 
@@ -1651,7 +1651,7 @@ describe("the focus after a read", () => {
     await returnToForeground();
 
     await expect.poll(() => namesOf(screen)).toHaveLength(4);
-    await frames();
+    await focusSettledFrames();
     expect(focused()).toBe(document.body);
   });
 });
@@ -1699,7 +1699,7 @@ describe("a change that ends after the user left the tab", () => {
         ),
       )
       .toBeVisible();
-    await frames();
+    await focusSettledFrames();
     expect(
       mainContent(screen)
         .getByText(/added\.$/)
@@ -1762,7 +1762,7 @@ describe("a change that ends after the user left the tab", () => {
       }
       // The read that it waited for adds nothing.
       reread.resolve(referencesResponse([...EVERY_REFERENCE, ADDED]));
-      await frames();
+      await focusSettledFrames();
       expect(
         mainContent(screen)
           .getByText(/added\.$/)

@@ -14,6 +14,7 @@ import {
   timesAnnounced,
 } from "../../test-announcements";
 import { bodyConstraints } from "../../test-contract";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import {
   ADDRESS_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
@@ -39,7 +40,6 @@ import {
   fakeMessageClock,
   fictionalReference,
   fieldOf,
-  frames,
   heading,
   ISSUE,
   later,
@@ -95,13 +95,6 @@ function statusTexts(dialog: Locator): string[] {
     .getByRole("status")
     .elements()
     .map((status) => status.textContent ?? "");
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run, and what they set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Submits the form of a dialog with its button from the keyboard, for values
@@ -294,7 +287,7 @@ describe("Add reference", () => {
       await submit(dialog, "Add reference");
 
       await expect.element(dialog).not.toBeInTheDocument();
-      await frames();
+      await focusSettledFrames();
       expect(screen.getByText(text, { exact: true }).query()).toBeNull();
       reread.resolve(response());
 
@@ -302,7 +295,7 @@ describe("Add reference", () => {
       expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
       expect(panelOf(screen).element().contains(message.element())).toBe(false);
       expect(screen.getByText(/^SNTL-12:/).query()).toBeNull();
-      await frames();
+      await focusSettledFrames();
       // The message alone announces it.
       expect(timesAnnounced(text)).toBe(1);
       expect(
@@ -421,7 +414,7 @@ describe("Add reference", () => {
     expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
     expect(panelOf(screen).element().contains(message.element())).toBe(false);
     expect(screen.getByText(/^SNTL-12:/).query()).toBeNull();
-    await frames();
+    await focusSettledFrames();
     // The message alone announces it.
     expect(timesAnnounced(text)).toBe(1);
     expect(
@@ -1250,7 +1243,7 @@ describe("Edit reference", () => {
         const message = mainContent(screen).getByText(text, { exact: true });
         await expect.element(message).toBeVisible();
         expect(backgroundBehind(message.element())).toBe(MESSAGE_TONES.success);
-        await frames();
+        await focusSettledFrames();
         // The message alone announces it.
         expect(announcementsOf()).toEqual([text]);
         expect(

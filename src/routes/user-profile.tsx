@@ -1,5 +1,4 @@
 import { createRoute, redirect } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
 import { z } from "zod";
 import type { UserData, UserRoleAssignmentData } from "../api/generated/model";
 import { useGetUserAdmin } from "../api/generated/users";
@@ -15,9 +14,13 @@ import { PartRead } from "../components/read-view";
 import { Actor, roleName } from "../components/user";
 import { UserLink } from "../components/user-preview";
 import { searchRedirect } from "../search-params";
-import { useSignedInUser } from "../session-gate";
 import { userRoute, useShownUser } from "./user";
-import { eligibilityName, originName, typeName } from "./user/shared";
+import {
+  eligibilityName,
+  originName,
+  typeName,
+  useManagesUsers,
+} from "./user/shared";
 
 // The tab Profile of the page of a user (docs/screens/user.md, Profile): the
 // complete profile of the user, from Get User (Admin), for a user who holds
@@ -160,17 +163,8 @@ function Profile({ profile }: { profile: UserData }) {
 // path of the tab, in place of the profile.
 function UserProfile() {
   const user = useShownUser();
-  const manages =
-    useSignedInUser()?.capabilities.includes("manage_users") === true;
   const read = useGetUserAdmin(user.id);
-  const managedBefore = useRef(manages);
-  const { refetch } = read;
-  useEffect(() => {
-    if (managedBefore.current !== manages) {
-      managedBefore.current = manages;
-      void refetch();
-    }
-  }, [manages, refetch]);
+  useManagesUsers(read);
   return (
     <PartRead read={read}>
       {(response) => <Profile profile={response.data} />}

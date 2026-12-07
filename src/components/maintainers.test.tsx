@@ -19,6 +19,7 @@ import {
   requestsTo,
   stubApi,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { screenshot, type Screenshot } from "../test-screenshot";
 import { Maintainers } from "./maintainers";
 import { RouterLinks } from "./router-links";
@@ -332,8 +333,7 @@ test("closes the preview of a maintainer alone with a press of the pointer outsi
   // Once React has rendered what the press set, in the next two frames,
   // checked once, without the retries of expect.element, which move the
   // fake clock as they wait.
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
+  await nextFrames();
   expect(preview.query()).toBeNull();
   vi.runAllTimers();
   vi.useRealTimers();

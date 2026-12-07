@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../styles.css";
 import { errorResponse } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import { animationsIn, interactOutside } from "../ticket-overview/test-support";
 import {
   areaMessage,
@@ -14,7 +15,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   readText,
 } from "../user-api-keys/test-support";
 import { UNLOCKED, unlockConsequence } from "./unlock";

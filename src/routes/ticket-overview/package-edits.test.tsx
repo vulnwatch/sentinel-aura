@@ -24,6 +24,7 @@ import {
   urlOf,
 } from "../../test-api";
 import { timesAnnounced } from "../../test-announcements";
+import { nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ACTORS,
@@ -50,7 +51,6 @@ import {
   mainContent,
   MAINTAINER,
   MESSAGE_TONES,
-  nextFrames,
   NOT_APPLICABLE,
   ON_FAKE_CLOCK,
   packageMarkerResponse,

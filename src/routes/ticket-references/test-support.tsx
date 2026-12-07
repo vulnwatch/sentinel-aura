@@ -31,14 +31,15 @@ import {
   ticketResponse,
   urlOf,
 } from "../../test-api";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 
 // What the test files of the tab References (src/routes/ticket-references.tsx)
 // and of its dialogs (src/routes/ticket-references/) share: the paths and the
 // messages, the signed-in user, the references of the tests and the responses
 // of the API, the rendering of the tab, the elements of the table and of the
-// dialogs, the waits for its reads and its frames, and the clock of the
-// countdown of its messages.
+// dialogs, the waits for its reads and for its focus to settle, and the clock
+// of the countdown of its messages.
 
 export const ME = "/api/v1/users/me";
 const TICKETS = "/api/v1/tickets";
@@ -579,22 +580,11 @@ export function focused(): Element | null {
   return document.activeElement;
 }
 
-// Waits until the browser has rendered more frames than the tab waits at
-// most for a row to leave the table before it moves the focus, after which
-// the focus has settled.
-export async function frames() {
-  for (let frame = 0; frame < 15; frame += 1) {
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve);
-    });
-  }
-}
-
 // Waits until the element has the focus, and checks that it keeps it once the
 // table has settled, as React Aria's table moves the focus itself.
 export async function expectFocusSettledOn(locator: Locator) {
   await expect.element(locator).toHaveFocus();
-  await frames();
+  await focusSettledFrames();
   expect(focused()).toBe(locator.element());
 }
 
@@ -622,13 +612,6 @@ export async function fakeMessageClock(screen: Screen) {
 }
 
 export const ON_FAKE_CLOCK = { interval: 0 };
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run, and what they set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 // The state of the line of the time left of a message, which runs while its
 // countdown runs and is paused while it waits, or undefined without one

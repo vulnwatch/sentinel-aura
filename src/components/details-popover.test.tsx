@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import { DescriptionItem, DescriptionList } from "./description-list";
 import { DetailsName, DetailsValue, ValueRecords } from "./details-popover";
@@ -287,8 +288,7 @@ test("stays open while the change of one of its actions is in progress, on Escap
       new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0 }),
     );
   }
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
+  await nextFrames();
 
   await expect.element(popover).toBeVisible();
 

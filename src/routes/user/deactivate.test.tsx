@@ -7,12 +7,12 @@ import {
   timesAnnounced,
 } from "../../test-announcements";
 import { errorResponse, jsonResponse } from "../../test-api";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import {
   areaMessage,
   backgroundBehind,
   expectFocusOnError,
   expectFocusSettledOn,
-  frames,
   later,
   mainContent,
   MESSAGE_CONFLICT,
@@ -20,7 +20,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   readText,
 } from "../user-api-keys/test-support";
 import {
@@ -542,7 +541,7 @@ describe("Deactivate", () => {
     await expect
       .poll(() => readsOf(spy, userPath(ANA.username)))
       .toBe(reads + 1);
-    await frames();
+    await focusSettledFrames();
     expect(announcements()).not.toContain(DEACTIVATED_TEXT);
     reread.resolve(jsonResponse(200, { data: entryOf(INACTIVE_ANA_PROFILE) }));
 

@@ -7,6 +7,7 @@ import { UNTYPED, type Typed } from "../../components/date-field";
 import { formatUtcDateTime, timeZoneName } from "../../components/date-time";
 import { errorResponse, validationError } from "../../test-api";
 import { bodyConstraints } from "../../test-contract";
+import { nextFrames } from "../../test-frames";
 import {
   expirationOf,
   NAME_MAX_LENGTH,
@@ -39,7 +40,6 @@ import {
   nameOf,
   namesOf,
   NEW_LISTED,
-  nextFrames,
   openCreate,
   OWN_PATH,
   panelOf,

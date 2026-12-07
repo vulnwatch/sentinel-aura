@@ -19,6 +19,7 @@ import {
   OTHER_USER,
   requestsTo,
 } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   ACCESS,
   accessGrantsButton,
@@ -44,7 +45,6 @@ import {
   ME,
   MESSAGE_CONFLICT,
   MESSAGE_TONES,
-  nextFrames,
   ON_FAKE_CLOCK,
   participantNames,
   prepareEachTest,

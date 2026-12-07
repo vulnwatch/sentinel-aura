@@ -8,6 +8,7 @@ import type {
 } from "../../api/generated/model";
 import { announcements } from "../../test-announcements";
 import { errorResponse, validationError } from "../../test-api";
+import { nextFrames } from "../../test-frames";
 import {
   backgroundBehind,
   expectFocusOnError,
@@ -20,7 +21,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   press,
   readText,
 } from "../user-api-keys/test-support";

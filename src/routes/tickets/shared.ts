@@ -14,6 +14,7 @@ import type {
   TicketSortField,
 } from "../../api/generated/model";
 import { useListTickets } from "../../api/generated/tickets";
+import { refinedBy as refinedWith } from "../../components/filters";
 import { PHASE_NAMES as REMEDIATION_PHASE_NAMES } from "../../components/phases";
 import {
   LAST_PAGE,
@@ -460,15 +461,10 @@ export function filtersApplied(search: TicketListSearch): number {
   ].filter((values) => values !== undefined).length;
 }
 
-// What the user refined the view with: the search alone, filters, with or
-// without the search, or nothing.
-export function refinedBy(
-  search: TicketListSearch,
-): "search" | "filters" | undefined {
-  if (filtersApplied(search) > 0) {
-    return "filters";
-  }
-  return search.search === undefined ? undefined : "search";
+// What the user refined the view with (src/components/filters.tsx,
+// refinedBy).
+export function refinedBy(search: TicketListSearch) {
+  return refinedWith(filtersApplied(search), search.search);
 }
 
 // The names of the phases (src/components/phases.ts), and Done, the current

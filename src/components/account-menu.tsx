@@ -31,7 +31,7 @@ import { themePreference, type ThemePreference } from "../theme";
 import { AboutDialog } from "./about-dialog";
 import { Avatar } from "./avatar";
 import { FOCUS_RING } from "./focus-ring";
-import { MENU_SEPARATOR, MenuAction as Item } from "./menu";
+import { afterMenuCloses, MENU_SEPARATOR, MenuAction as Item } from "./menu";
 import { useShowMessage } from "./message-area";
 import { Tooltip } from "./tooltip";
 import { compactName, StackedUser, User } from "./user";
@@ -180,15 +180,10 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
     throw uiFailure.error;
   }
 
-  // The dialog returns the focus, as it closes, to the element that has it
-  // as it opens, so it opens once the menu has closed and React Aria has
-  // returned the focus to the account button, in a later frame in some
-  // browsers, rather than on the item, which leaves the page with the menu.
+  // The dialog opens once the menu has closed (afterMenuCloses).
   const openAbout = () => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setAboutOpenedAt(href);
-      });
+    afterMenuCloses(() => {
+      setAboutOpenedAt(href);
     });
   };
   // As it closes, the dialog leaves the page at once, and the account button

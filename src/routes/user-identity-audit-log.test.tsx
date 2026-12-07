@@ -26,6 +26,7 @@ import {
   stubApi,
   urlOf,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { at, toggleKind, typesOf } from "./ticket-audit-log/test-support";
 import {
   ADMIN,
@@ -34,7 +35,6 @@ import {
   JOHN,
   later,
   MESSAGE_FORBIDDEN,
-  nextFrames,
   prepareEachTest,
   readSignedInUserAgain,
   readText,

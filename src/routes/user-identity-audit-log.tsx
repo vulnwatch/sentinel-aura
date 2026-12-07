@@ -6,7 +6,6 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
 import { z } from "zod";
 import {
   useListIdentityAuditEvents,
@@ -14,9 +13,7 @@ import {
 } from "../api/generated/identity-audit-log";
 import type { PaginationMeta, UserDirectoryData } from "../api/generated/model";
 import { ButtonLink } from "../components/button-link";
-import { COUNT, counted } from "../components/count";
 import { EmptyState } from "../components/data-table";
-import { LAST_DAY } from "../components/date-field";
 import { DateRangeFilter, instantsOf } from "../components/date-range-filter";
 import {
   ClearFilters,
@@ -32,17 +29,24 @@ import {
   useChangedSinceOpened,
 } from "../components/result-announcement";
 import { FocusHandOff } from "../components/screen-heading";
-import { Timeline } from "../components/timeline";
 import {
-  dateParam,
+  emptyEventsMessage,
+  eventsResultText,
+  Timeline,
+} from "../components/timeline";
+import {
+  FIRST_PERIOD_DAY,
   LAST_PAGE,
+  periodDateParam,
   searchRedirect,
   stringifySearch,
   valueListParam,
   wholeNumberParam,
+  withoutFirstPageOrInvertedPeriod,
 } from "../search-params";
 import { useSignedInUser } from "../session-gate";
 import { userRoute, useShownUser } from "./user";
+import { useManagesUsers } from "./user/shared";
 import {
   KIND_IDS,
   KIND_OPTIONS,
@@ -62,15 +66,10 @@ import {
 
 // The events of a page.
 const PER_PAGE = 50;
-// The first date of the period, in the URL and in its fields
-// (docs/screens/user.md, Navigation; Identity audit log); its last date in
-// the URL is the last day of a date field (src/components/date-field.tsx).
-const FIRST_DAY = "1970-01-01";
 
 // --------------------------------------------------------------------------
-// The search parameters (docs/screens/user.md, Navigation).
-
-const periodDateParam = dateParam(FIRST_DAY, LAST_DAY.toString());
+// The search parameters (docs/screens/user.md, Navigation): the period from
+// its first day, in the URL and in its fields (Identity audit log).
 
 const identityAuditLogParams = z.object({
   kind: valueListParam(KIND_IDS),
@@ -81,22 +80,9 @@ const identityAuditLogParams = z.object({
 
 type IdentityAuditLogSearch = z.output<typeof identityAuditLogParams>;
 
-// The parameters in the form that the tab gives them: without the first
-// page, and without a range whose start follows its end (docs/behaviors.md,
-// Invalid Search Parameters).
+// The parameters in the form that the tab gives them.
 const identityAuditLogSearch = identityAuditLogParams.transform(
-  (search): IdentityAuditLogSearch => {
-    const inverted =
-      search.from !== undefined &&
-      search.to !== undefined &&
-      search.from > search.to;
-    return {
-      ...search,
-      from: inverted ? undefined : search.from,
-      to: inverted ? undefined : search.to,
-      page: search.page === 1 ? undefined : search.page,
-    };
-  },
+  (search): IdentityAuditLogSearch => withoutFirstPageOrInvertedPeriod(search),
 );
 
 // The number of the filters that apply.
@@ -126,33 +112,10 @@ interface EventsPage {
   meta: PaginationMeta;
 }
 
-// The empty state of a page without events (docs/behaviors.md, Empty States).
-function emptyMessage(
-  { meta }: EventsPage,
-  search: IdentityAuditLogSearch,
-): string {
-  if (meta.total > 0) {
-    return "There are no events on this page.";
-  }
-  return filtersApplied(search) > 0
-    ? "No events match the filters."
-    : "No events.";
-}
-
-// What the timeline shows, in words, which assistive technologies announce
-// after another page or filter (docs/behaviors.md, Accessibility, Focus after
-// a navigation).
-function resultText(list: EventsPage, search: IdentityAuditLogSearch): string {
-  const { data, meta } = list;
-  if (data.length === 0) {
-    return emptyMessage(list, search);
-  }
-  if (meta.total <= meta.per_page) {
-    return counted(meta.total, { one: "event", other: "events" });
-  }
-  const first = (meta.page - 1) * meta.per_page + 1;
-  const last = first + data.length - 1;
-  return `${COUNT.format(first)}–${COUNT.format(last)} of ${COUNT.format(meta.total)} events`;
+// What the user refined the events with: filters or nothing, since the tab
+// has no search (emptyEventsMessage).
+function refinedBy(search: IdentityAuditLogSearch) {
+  return filtersApplied(search) > 0 ? "filters" : undefined;
 }
 
 interface EventLogProps {
@@ -204,7 +167,7 @@ function EventLog({ username, own, read }: EventLogProps) {
     read.status === "success" &&
     !read.isPlaceholderData &&
     read.data !== undefined
-      ? resultText(read.data, search)
+      ? eventsResultText(read.data, refinedBy(search))
       : "";
 
   const place = dataPlace(read);
@@ -231,7 +194,7 @@ function EventLog({ username, own, read }: EventLogProps) {
             startLabel="From"
             endLabel="To"
             applied={{ start: search.from, end: search.to }}
-            min={FIRST_DAY}
+            min={FIRST_PERIOD_DAY}
             max={lastDay}
             onApply={({ start, end }) => {
               refine({ from: start, to: end });
@@ -250,7 +213,10 @@ function EventLog({ username, own, read }: EventLogProps) {
           // the focus off, rather than taking the content of the other.
           <FocusHandOff key="empty">
             <EmptyState
-              message={emptyMessage(data, shownSearch)}
+              message={emptyEventsMessage(
+                data.meta.total,
+                refinedBy(shownSearch),
+              )}
               action={
                 data.meta.total > 0 ? (
                   <ButtonLink href={pageHref(1)}>
@@ -307,20 +273,11 @@ function OwnEvents({ user }: EventsProps) {
 // the earlier one (docs/behaviors.md, Loading).
 function OthersEvents({ user }: EventsProps) {
   const search = userIdentityAuditLogRoute.useSearch();
-  const manages =
-    useSignedInUser()?.capabilities.includes("manage_users") === true;
   const read = useListIdentityAuditEvents(
     { ...paramsOf(search), target_user: user.id },
     { query: { placeholderData: keepPreviousData } },
   );
-  const managedBefore = useRef(manages);
-  const { refetch } = read;
-  useEffect(() => {
-    if (managedBefore.current !== manages) {
-      managedBefore.current = manages;
-      void refetch();
-    }
-  }, [manages, refetch]);
+  useManagesUsers(read);
   return <EventLog username={user.username} own={false} read={read} />;
 }
 

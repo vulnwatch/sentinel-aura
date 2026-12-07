@@ -15,6 +15,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import {
   ACCESS,
   ACTORS,
@@ -27,7 +28,6 @@ import {
   EVENTS,
   expectFocusOnError,
   expectFocusSettledOn,
-  frames,
   later,
   leaveForTickets,
   leftInvalidated,
@@ -38,7 +38,6 @@ import {
   MESSAGE_NOT_ACCEPTED,
   MESSAGE_TONES,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   prepareEachTest,
   readEnded,
   readsOf,
@@ -459,7 +458,7 @@ describe("confirming a change of the confidentiality", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await expectFocusSettledOn(actionsButton(screen));
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
-    await frames();
+    await focusSettledFrames();
     expect(announcements()).not.toContain("Made confidential");
     reread.resolve(
       ticketIn("analyzed", { is_confidential: true, assignee: YOU }),
@@ -754,7 +753,7 @@ describe("the reads after a change of the confidentiality", () => {
     await confirm(screen, true);
 
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
-    await frames();
+    await focusSettledFrames();
     expect(readsOf(spy, ACCESS)).toBe(0);
     reread.resolve(new Response(null, { status: 204 }));
 

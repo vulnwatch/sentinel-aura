@@ -63,6 +63,7 @@ import {
   ticketWorkResponse,
   urlOf,
 } from "../../test-api";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 
 declare module "vitest/browser" {
@@ -594,14 +595,6 @@ export async function readEnded(path: string) {
   });
 }
 
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run, and what they set has rendered,
-// such as an announcement that an effect sets once the data of a read show.
-export async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
-
 // A response that the test gives when it chooses.
 export function later() {
   let resolve!: (response: Response) => void;
@@ -1075,22 +1068,11 @@ export async function expectFocusOnError(error: Locator) {
     .toBe(true);
 }
 
-// Waits until the browser has rendered more frames than the part waits at
-// most for a row to leave the table before it moves the focus, after which
-// the focus has settled.
-export async function frames() {
-  for (let frame = 0; frame < 15; frame += 1) {
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve);
-    });
-  }
-}
-
 // Waits until the element has the focus, and checks that it keeps it once the
 // table has settled, as React Aria's table moves the focus itself.
 export async function expectFocusSettledOn(locator: Locator) {
   await expect.element(locator).toHaveFocus();
-  await frames();
+  await focusSettledFrames();
   expect(document.activeElement).toBe(locator.element());
 }
 

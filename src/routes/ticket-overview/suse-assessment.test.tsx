@@ -11,6 +11,7 @@ import type {
 } from "../../api/generated/model";
 import { LOADING_DELAY_MS } from "../../components/loading";
 import { bodyConstraints, queryConstraints } from "../../test-contract";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { SCORE_DELAY_MS, VECTOR_MAX_LENGTH } from "./suse-assessment";
 import {
   cvssResponse,
@@ -53,7 +54,6 @@ import {
   expectSuccessMessage,
   FG,
   FG_MUTED,
-  frames,
   later,
   layoutWidth,
   leaveForTickets,
@@ -67,7 +67,6 @@ import {
   MESSAGE_TONES,
   MESSAGE_UNAVAILABLE,
   MESSAGE_UNCONFIRMED,
-  nextFrames,
   NVD_V31_VECTOR,
   NVD_V40,
   prepareEachTest,
@@ -1691,7 +1690,7 @@ describe("the SUSE assessment", () => {
       expect(tooltip.element().textContent).toBe(DEFAULT_VERSION_TEXT);
       await userEvent.keyboard("{Escape}");
       await expect.element(tooltip).not.toBeInTheDocument();
-      await frames();
+      await focusSettledFrames();
       await expect.element(dialog).toBeVisible();
       await expect.element(markedTab(dialog, "3.1")).toHaveFocus();
 
@@ -4048,7 +4047,7 @@ describe("the SUSE assessment", () => {
         await submitOf(dialog).click();
 
         await expect.element(dialog).not.toBeInTheDocument();
-        await frames();
+        await focusSettledFrames();
         expect(announcements()).toEqual([]);
         expect(screen.getByText(/added\.$/).elements()).toHaveLength(0);
         reread.resolve(response());
@@ -4087,7 +4086,7 @@ describe("the SUSE assessment", () => {
         await expect
           .element(suseDialog(screen, "Edit SUSE assessment v3.1"))
           .not.toBeInTheDocument();
-        await frames();
+        await focusSettledFrames();
         expect(announcements()).toEqual([]);
         expect(screen.getByText(/changed\.$/).elements()).toHaveLength(0);
         reread.resolve(response());
@@ -4124,7 +4123,7 @@ describe("the SUSE assessment", () => {
         const confirmation = await confirmDelete(screen);
 
         await expect.element(confirmation).not.toBeInTheDocument();
-        await frames();
+        await focusSettledFrames();
         expect(announcements()).toEqual([]);
         expect(screen.getByText(/deleted\.$/).elements()).toHaveLength(0);
         reread.resolve(response());
@@ -4892,7 +4891,7 @@ describe("the SUSE assessment", () => {
         await expect
           .poll(() => row.element().contains(document.activeElement))
           .toBe(true);
-        await frames();
+        await focusSettledFrames();
         expect(row.element().contains(document.activeElement)).toBe(true);
         // Meanwhile another analyst deleted it, or Sentinel had.
         phase = "gone";

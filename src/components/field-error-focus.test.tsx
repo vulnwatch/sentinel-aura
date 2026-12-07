@@ -4,6 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { Button } from "./button";
 import { useFieldErrorFocus } from "./field-error-focus";
 import { TextField } from "./text-field";
@@ -92,13 +93,6 @@ function NativeForm() {
 }
 
 type Screen = Awaited<ReturnType<typeof render>>;
-
-// Waits for the two animation frames in which React renders what the
-// submission set and runs the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 function field(screen: Screen, name: string) {
   return screen.getByRole("textbox", { name, exact: true });

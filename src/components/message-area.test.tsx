@@ -20,6 +20,7 @@ import {
   announcements,
   inReach,
 } from "../test-announcements";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import { screenshot } from "../test-screenshot";
 import { applyThemePreference } from "../theme";
@@ -364,13 +365,6 @@ function createTestRouter(path: string, expanded: boolean): AnyRouter {
     defaultNotFoundComponent: NotFound,
     notFoundMode: "root",
   });
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Sets the size of the window, then waits until the page has it and for the

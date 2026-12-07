@@ -31,6 +31,18 @@ export const MENU_FOCUS_RING = `rounded-md ${INSIDE_FOCUS_RING}`;
 // The line that separates the groups of a menu.
 export const MENU_SEPARATOR = "-mx-1 my-1 border-t border-border";
 
+// Runs what opens a dialog from an item of a menu, such as setting the state
+// that shows the dialog, once the menu has closed and React Aria has returned
+// the focus to the menu's button, in a later frame in some browsers: the
+// dialog returns the focus, as it closes, to the element that has it as it
+// opens, which is then that button rather than the item, which leaves the
+// page with the menu.
+export function afterMenuCloses(open: () => void) {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(open);
+  });
+}
+
 // loader-circle at 16 px in fg-muted, turning, in place of the icon or of the
 // check of an item whose change is in progress; it stands still under reduced
 // motion (docs/design-system.md, Focus and Motion).

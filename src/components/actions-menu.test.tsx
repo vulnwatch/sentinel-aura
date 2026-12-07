@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import { ActionsMenu, ScreenActionsMenu } from "./actions-menu";
 import { MenuAction } from "./menu";
@@ -100,13 +101,6 @@ test("shows the focus ring inside the menu when the menu holds the focus itself,
   ]);
   expect(ring.outlineColor).toBe("rgb(9, 105, 218)");
 });
-
-// Waits until the browser has rendered two more frames, after which what a
-// key or a press set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 interface ScreenMenuProps {
   busy?: boolean;

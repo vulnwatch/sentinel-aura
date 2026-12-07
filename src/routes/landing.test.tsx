@@ -22,6 +22,7 @@ import {
   stubApi,
   ticketPage,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { LandingRedirect } from "./landing";
 
 // The landing, to which / leads (docs/screen-map.md, Landing): the Ticket
@@ -106,13 +107,6 @@ describe.each([
     expect(router.history.length).toBe(1);
   });
 });
-
-// Waits until the browser has rendered two more frames, in which the screen
-// has rendered and run its effects, which would start a navigation or a read.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 // While the session ends, the read of the signed-in user is discarded before
 // the screen leaves the page (src/session-gate.tsx, useSignedInUser): / then

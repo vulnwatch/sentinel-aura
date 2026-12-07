@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LAST_DAY } from "./components/date-field";
 
 // How the router reads and writes the search parameters of a URL
 // (docs/conventions.md, Routes): as the browser's URLSearchParams do, each
@@ -202,6 +203,38 @@ export function dateParam(first: string, last: string) {
     .refine((value) => isDateWithin(value, first, last))
     .optional()
     .catch(undefined);
+}
+
+// The first day of a period in a URL, such as that of a timeline, and the
+// first day that its fields take where the screen knows no later one.
+export const FIRST_PERIOD_DAY = "1970-01-01";
+
+// A search parameter that is a date of a period, from its first day to the
+// last day that a date field takes (docs/behaviors.md, Dates and Times,
+// Input).
+export const periodDateParam = dateParam(FIRST_PERIOD_DAY, LAST_DAY.toString());
+
+// The search parameters of a list with a period and pages, as a schema's
+// transform gives them: without the first page, which is the list's default,
+// and without a period whose start follows its end (docs/behaviors.md,
+// Invalid Search Parameters).
+export function withoutFirstPageOrInvertedPeriod<
+  T extends {
+    from?: string | undefined;
+    to?: string | undefined;
+    page?: number | undefined;
+  },
+>(search: T): T {
+  const inverted =
+    search.from !== undefined &&
+    search.to !== undefined &&
+    search.from > search.to;
+  return {
+    ...search,
+    from: inverted ? undefined : search.from,
+    to: inverted ? undefined : search.to,
+    page: search.page === 1 ? undefined : search.page,
+  };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

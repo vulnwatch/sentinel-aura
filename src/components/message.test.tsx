@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { screenshot } from "../test-screenshot";
 import { Button } from "./button";
 import { MESSAGE_TIMEOUT_MS } from "./message-area";
@@ -11,12 +12,6 @@ import { applyThemePreference } from "../theme";
 afterEach(() => {
   applyThemePreference("system");
 });
-
-// Waits until the browser has rendered two more frames.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 // The colors of a success message in the light theme: its soft background,
 // and the on-soft color of its text, its icon, and its line of the time left

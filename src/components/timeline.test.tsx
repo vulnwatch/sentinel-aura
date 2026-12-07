@@ -5,6 +5,8 @@ import { render } from "vitest-browser-react";
 import "../styles.css";
 import { screenshot } from "../test-screenshot";
 import {
+  emptyEventsMessage,
+  eventsResultText,
   Timeline,
   TimelineObject,
   type TimelineEvent,
@@ -546,4 +548,59 @@ test.each([
   const heading = screen.getByRole("heading", { level: 3 });
   await expect.element(heading).toBeVisible();
   expect(heading.element().textContent).toBe("SNTL-21");
+});
+
+test.each([
+  [
+    "a page beyond the last",
+    75,
+    undefined,
+    "There are no events on this page.",
+  ],
+  [
+    "a page beyond the last, refined",
+    75,
+    "filters",
+    "There are no events on this page.",
+  ],
+  ["no events", 0, undefined, "No events."],
+  [
+    "no events that match the search",
+    0,
+    "search",
+    "No events match the search.",
+  ],
+  [
+    "no events that match the filters",
+    0,
+    "filters",
+    "No events match the filters.",
+  ],
+] as const)("states the empty state of %s", (_, total, refined, text) => {
+  expect(emptyEventsMessage(total, refined)).toBe(text);
+});
+
+test("states what a page of events shows, or its empty state", () => {
+  const meta = { page: 2, per_page: 50, total: 75 };
+  expect(
+    eventsResultText({ data: Array.from({ length: 25 }), meta }, undefined),
+  ).toBe("51–75 of 75 events");
+  expect(
+    eventsResultText(
+      { data: [{}], meta: { page: 1, per_page: 50, total: 1 } },
+      undefined,
+    ),
+  ).toBe("1 event");
+  expect(
+    eventsResultText(
+      { data: [], meta: { page: 1, per_page: 50, total: 0 } },
+      "search",
+    ),
+  ).toBe("No events match the search.");
+  expect(
+    eventsResultText(
+      { data: [], meta: { page: 3, per_page: 50, total: 75 } },
+      "search",
+    ),
+  ).toBe("There are no events on this page.");
 });

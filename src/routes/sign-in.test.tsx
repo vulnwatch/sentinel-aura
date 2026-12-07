@@ -21,6 +21,7 @@ import {
   validationError,
   type ApiRequest,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 
 const LOGIN = "/api/v1/auth/login";
 const ME = "/api/v1/users/me";
@@ -109,13 +110,6 @@ function statusTexts(screen: Screen): string[] {
     .getByRole("status")
     .elements()
     .map((status) => status.textContent ?? "");
-}
-
-// Waits until the browser has rendered two more frames, after which the
-// effects of the commits before have run, and what they set has rendered.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Expects the focus on the message at the top of the form that holds the

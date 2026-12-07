@@ -11,6 +11,7 @@ import { SIDEBAR_STORAGE_KEY } from "../preferences";
 import { createAppRouter } from "../router";
 import { SESSION_RECORD_KEY } from "../session";
 import { FICTIONAL_USER, jsonResponse, stubApi, ticketPage } from "../test-api";
+import { nextFrames } from "../test-frames";
 
 // The sidebar (docs/screen-map.md, Sidebar; docs/design-system.md, Sidebar),
 // at the browser's default text size, in the light theme.
@@ -76,13 +77,6 @@ function sidebarOf(screen: Awaited<ReturnType<typeof renderApp>>["screen"]) {
 
 function widthOf(element: Element): number {
   return element.getBoundingClientRect().width;
-}
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what the focus set and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 describe("expanded", () => {

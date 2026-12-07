@@ -1257,21 +1257,32 @@ A list screen, such as the Ticket list, shows from top to bottom:
      disables the days after the applied end, and that of the end the days
      before the applied start, while that other date is a day that its own
      field takes, so that a calendar always enables a day; these are days that
-     the fields still take when typed: a range whose start follows its end is
-     not applied, and its end shows the error of a field (Forms) until the user
-     changes either date, or until the focus leaves both fields, which return
-     to the applied range, as a typed value that is not applied does. The
-     calendar is part of its field: the focus in it has not left the field, and
-     Escape closes the calendar alone, not Filters.
+     the fields still take when typed. Enter in a date field that the user
+     emptied removes its bound. A range whose start follows its end is not
+     applied, and its end shows the error of a field (Forms), "This date is
+     before the start."; a typed date outside the days that its field takes
+     is not applied either, and its field shows "Enter a date from 8 Nov 2026
+     to 12 Nov 2026.", with the first and the last of those days; and a date
+     with only some of its parts says so (`docs/behaviors.md`, Dates and
+     Times, Input). Each of these errors shows until the user changes either
+     date, or until the focus leaves both fields, which return to the applied
+     range, as a typed value that is not applied does. The calendar is part
+     of its field: the focus in it has not left the field, and Escape closes
+     the calendar alone, not Filters.
    - Clear filters, a quiet button 32 px high with `x`, removes the search and
      the filters, and keeps the view and the sorting of the list.
 3. The table (Tables), 16 px below.
 4. The pagination, 16 px below, at the end of the line, when the list has
    more than one page: the range, such as "1–20 of 25", in `text-14` and
-   `fg-muted`, then Previous and Next as secondary buttons 32 px high.
-   Previous is disabled on the first page, and Next on the last. On a page
-   beyond the last, the empty state takes the place of the rows and of the
-   pagination (`docs/behaviors.md`, Empty States).
+   `fg-muted`, then Previous and Next, the links to their pages, as secondary
+   buttons 32 px high. Previous is disabled on the first page, and Next on
+   the last; when the one that holds the focus leads to the first or the last
+   page, where it is disabled, the focus moves to the other one
+   (`docs/behaviors.md`, Accessibility, Focus after an action). The
+   pagination goes when an error takes the place of the records (Errors in
+   Place of Content), and on a page beyond the last the empty state takes the
+   place of the rows and of the pagination (`docs/behaviors.md`, Empty
+   States).
 
 A change of the search, a filter, or the sorting of a list opens its first
 page, as a new entry of the browser history (`docs/screen-map.md`, Browser

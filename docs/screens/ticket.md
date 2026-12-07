@@ -929,21 +929,14 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
     Whenever the fields apply the period, a From on the day of the first
     event, typed, chosen, or unchanged from the URL, is no bound: it sends no
     `from_date` and leaves the URL without `from`, so it does not count among
-    the filters that apply. Enter in a field that the user emptied removes its
-    bound, and a From so emptied shows the day of the first event again once
-    the focus leaves both fields. Until a read of the first event succeeds,
-    while it loads, when it fails, and when it returns no event, From stays
-    empty and the fields take the days from 1 Jan 1970 to today, and a failure
-    shows nowhere (`docs/behaviors.md`, Where Errors Appear); a day that
-    arrives while the focus is in the period shows in From once the focus
-    leaves both fields. A date of the URL that the fields do not take, such as
-    a day after today, applies and shows in its field as it is, without an
-    error. A field with only some of its parts says so (`docs/behaviors.md`,
-    Dates and Times, Input), a typed date outside the days that the field
-    takes "Enter a date from 8 Nov 2026 to 12 Nov 2026.", with its first and
-    its last day, and a start after the end "This date is before the start."
-    at To; none of them applies, and each goes as its field returns to the
-    applied date when the focus leaves it (`docs/design-system.md`, Lists).
+    the filters that apply. A From that the user emptied shows the day of the
+    first event again once the focus leaves both fields. Until a read of the
+    first event succeeds, while it loads, when it fails, and when it returns
+    no event, From stays empty and the fields take the days from 1 Jan 1970
+    to today, and a failure shows nowhere (`docs/behaviors.md`, Where Errors
+    Appear); a day that arrives while the focus is in the period shows in
+    From once the focus leaves both fields. Otherwise the fields are the
+    range of dates of a list (`docs/design-system.md`, Lists).
 - **The events**, grouped by day, each day a level-two heading. Each event
   shows its time, the icon of its kind, or `circle-question-mark` for an
   event type that the pinned contract does not list, and its sentence, which
@@ -1009,10 +1002,7 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
   resolution` of a package added by the system, follows the sentence
   (`docs/design-system.md`, Timelines).
 - **Pagination**, below the timeline, when the events have more than one
-  page (`docs/design-system.md`, Lists), with the behavior of the pagination
-  of the Ticket list: when Previous or Next holds the focus and becomes
-  disabled, the focus moves to the other one, and the pagination goes with
-  the events when an error takes their place.
+  page (`docs/design-system.md`, Lists; Timelines).
 
 ## Actions
 

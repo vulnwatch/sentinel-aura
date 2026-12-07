@@ -1,11 +1,47 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { pageResultText } from "./count";
 import { dayOf, formatTime } from "./date-time";
 import { Actor, type UserFields } from "./user";
 import { UserLink } from "./user-preview";
 
 // The audit log of one record as a timeline, or the signed-in user's own
 // actions on many records (docs/design-system.md, Timelines).
+
+// The empty state of a page of a timeline without events
+// (docs/behaviors.md, Empty States): a page beyond the last of the events,
+// or no events at all, or none that match what the user refined them with
+// (refinedBy).
+export function emptyEventsMessage(
+  total: number,
+  refined: "search" | "filters" | undefined,
+): string {
+  if (total > 0) {
+    return "There are no events on this page.";
+  }
+  switch (refined) {
+    case "search":
+      return "No events match the search.";
+    case "filters":
+      return "No events match the filters.";
+    default:
+      return "No events.";
+  }
+}
+
+// What a page of a timeline shows, in words, after another page, search, or
+// filter, such as "3 events" or "51–75 of 75 events", or its empty state
+// (pageResultText).
+export function eventsResultText(
+  list: Parameters<typeof pageResultText>[0],
+  refined: "search" | "filters" | undefined,
+): string {
+  return pageResultText(
+    list,
+    { one: "event", other: "events" },
+    emptyEventsMessage(list.meta.total, refined),
+  );
+}
 
 // The record of an event of a timeline of the signed-in user's own actions,
 // under whose heading the consecutive events of the record within a day

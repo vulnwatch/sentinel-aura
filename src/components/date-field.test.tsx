@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { DateField, firstPart, type Typed } from "./date-field";
 
 // A date and time field of a form, with its calendar (docs/design-system.md,
@@ -120,13 +121,6 @@ async function typeInto(screen: Screen, digits: string) {
     day.focus();
   }
   await userEvent.keyboard(digits);
-}
-
-// Waits until the browser has rendered two more frames, after which React
-// has rendered what an event set and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // The calendar that is open.

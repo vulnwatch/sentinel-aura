@@ -21,6 +21,7 @@ import {
   stubApi,
   type ApiResponder,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 
 // About Sentinel, which the account menu opens (docs/screen-map.md, Sidebar;
@@ -87,13 +88,6 @@ async function renderApp() {
 }
 
 type Screen = Awaited<ReturnType<typeof renderApp>>;
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what a cause set and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
 
 // The account button of the sidebar beside the content, or of the sidebar
 // opened over it.

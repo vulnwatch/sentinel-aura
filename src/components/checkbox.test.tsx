@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { Checkbox, CheckboxField } from "./checkbox";
 import { ClampedText } from "./clamped-text";
 
@@ -217,13 +218,6 @@ function fieldBoxOf(
   const { left } = screen.container.getBoundingClientRect();
   const { top, height } = label.element().getBoundingClientRect();
   return document.elementFromPoint(left + 1, top + height / 2)!;
-}
-
-// Waits until the browser has rendered two more frames, after which React
-// has rendered what an event set.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 describe("a checkbox that stands alone in a form", () => {

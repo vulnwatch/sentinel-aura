@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { Button } from "./button";
 import { CheckboxField } from "./checkbox";
 import { FramedTable, type TableColumn } from "./data-table";
@@ -410,14 +411,6 @@ test("returns the focus to the button that opened it when React Aria has not aft
     .toHaveFocus();
 });
 
-// Waits for the frames in which the focus returns once a dialog has closed:
-// React Aria returns it in the next frame, and the dialog checks it in the
-// frame after.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
-}
-
 interface FictionalRow {
   id: string;
   name: string;
@@ -603,6 +596,9 @@ test("moves the focus to the dialog that held the element that opened it when th
 
   await expect.element(confirmation).not.toBeInTheDocument();
   await expect.element(grants).toHaveFocus();
+  // The frames in which the focus returns once a dialog has closed: React
+  // Aria returns it in the next frame, and the dialog checks it in the frame
+  // after.
   await nextFrames();
   expect(document.activeElement).toBe(grants.element());
 });

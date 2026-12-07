@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { Button } from "./button";
 import { DialogTabs, type DialogTab } from "./dialog-tabs";
 import { TOOLTIP_DELAY_MS } from "./tooltip";
@@ -52,13 +53,6 @@ function Versions({ onSelect = () => undefined }: VersionsProps) {
       </DialogTabs>
     </>
   );
-}
-
-// Waits until the browser has rendered two more frames, in which React has
-// rendered what the test set off and run the effects of that render.
-async function nextFrames() {
-  await new Promise((done) => requestAnimationFrame(done));
-  await new Promise((done) => requestAnimationFrame(done));
 }
 
 // Renders the tabs, and gives the pointer its first use, as React Aria
