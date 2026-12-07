@@ -342,7 +342,7 @@ TypeScript lets the API types be generated from the pinned OpenAPI document
 about ten times faster than TypeScript 6. It ships without a programmatic API
 until a later minor version, so tools that need that API, such as
 typescript-eslint and openapi-typescript, cannot run on it. Neither the chosen
-static checks nor the API client generator need it (API Client Generation).
+static checks nor the API client generator needs it (API Client Generation).
 
 #### Build Tool, Package Manager, and Node.js
 
