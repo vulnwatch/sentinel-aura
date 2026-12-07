@@ -540,10 +540,10 @@ that a read returns (Sentinel `docs/features/identity/user-service.md`,
   for a field empty or of whitespace alone, and the bot marker. It asks for
   no confirmation (`docs/behaviors.md`, Confirmation): another edit reverses
   the email, the full name, and the marker, the Tickets that marking a bot
-  account unassigns take more than one action to assign again, and Sentinel's
-  lookup of the pictures gives the account its picture again once it is no
+  account unassigns take more than one action to assign again, and the next
+  daily lookup of the pictures looks the account up again once it is no
   longer a bot account (Sentinel `docs/features/identity/user-avatars.md`,
-  Invariants and Writers). With
+  Fetcher: `sync_slack_avatars`, Algorithm). With
   changed input, Cancel, Escape, and every navigation of the UI ask "Discard
   changes?" first, with "The profile of Alice Smith isn't changed.". While
   the change is in progress, the fields are read-only.
@@ -920,7 +920,8 @@ the same words.
   Ownership; `reactivate_user()`; `unlock_user()`
 - Sentinel `docs/features/identity/local-authentication.md` — Admin Password
   Reset; Password validation; Account lockout; Security Considerations
-- Sentinel `docs/features/identity/user-avatars.md` — Invariants and Writers
+- Sentinel `docs/features/identity/user-avatars.md` — Invariants and Writers;
+  Fetcher: `sync_slack_avatars`, Algorithm
 - Sentinel `docs/features/identity/identity-provisioning.md` — Status
 - Sentinel `docs/features/identity/authentication.md` — Get Current User;
   Frontend session behavior
