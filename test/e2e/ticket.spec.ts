@@ -1932,8 +1932,9 @@ test.describe("for an analyst", () => {
       await expectOverviewShown(page);
 
       // An exclusion while Show hidden is off hides the track: its outcome
-      // shows in the message area, and the focus moves to the menu of the
-      // next track of its package.
+      // shows in the message area, and the focus moves to the first element
+      // of the tree after the track, the phases of the next track of its
+      // package (docs/behaviors.md, Accessibility, Focus after an action).
       await button(
         "Actions of fictional-curl, SUSE:FLES-15-SP7:Update",
       ).click();
@@ -1953,7 +1954,9 @@ test.describe("for an analyst", () => {
         button("Actions of fictional-curl, SUSE:FLES-15-SP7:Update"),
       ).toHaveCount(0);
       await expect(
-        button("Actions of fictional-curl, fles-16.0"),
+        packages.getByRole("button", {
+          name: /^Phases of fictional-curl, fles-16\.0: /,
+        }),
       ).toBeFocused();
 
       // With Show hidden on, the track shows in gray with its label.
@@ -2096,10 +2099,16 @@ test.describe("for an analyst", () => {
           name: /^Affectedness of/,
         }),
       ).toHaveCount(0);
-      // The select that held the focus left the page: the focus moves to the
-      // screen's heading (docs/behaviors.md, Accessibility, Focus after an
-      // action).
-      await expect(heading(page, "SNTL-26")).toBeFocused();
+      // The select that held the focus left the page, and its track stays:
+      // the focus moves to the first element of the tree after the select,
+      // the Product of the track (docs/behaviors.md, Accessibility, Focus
+      // after an action).
+      await expect(
+        part(page, "Packages").getByRole("button", {
+          name: "Fictional Linux Enterprise Server 15 SP7",
+          exact: true,
+        }),
+      ).toBeFocused();
     },
   );
 
@@ -2156,7 +2165,8 @@ test.describe("for an analyst", () => {
 
       // Excluded while Show hidden is off, it hides its track and its
       // package, the last that showed: the outcome shows in the message area,
-      // and the focus moves to Show hidden.
+      // and the tree leaves with them, so the focus moves to the screen's
+      // heading (docs/behaviors.md, Accessibility, Focus after an action).
       await ltss.click();
       await product
         .getByRole("menuitem", { name: "Exclude from this track" })
@@ -2170,12 +2180,12 @@ test.describe("for an analyst", () => {
       await expect(
         packages.getByText("All packages are hidden.", { exact: true }),
       ).toBeVisible();
-      const switchHidden = page.getByRole("switch", { name: /^Show hidden/ });
-      await expect(switchHidden).toBeFocused();
+      await expect(heading(page, "SNTL-16")).toBeFocused();
       await expectAccessible(page);
 
       // With Show hidden on, it shows in gray with its label, and Restore
       // includes it again.
+      await page.getByRole("switch", { name: /^Show hidden/ }).focus();
       await page.keyboard.press("Space");
       await expect(page).toHaveURL("/tickets/SNTL-16?hidden=shown#packages");
       await ltss.click();
@@ -2683,7 +2693,7 @@ test.describe("for an analyst", () => {
   });
 
   test(
-    "adds the SUSE assessment of a CVE once Sentinel accepts its vector, which assigns the Ticket and moves it to Analysis, staying open on the other version that holds input, then edits it and deletes it, after which the focus moves to Add SUSE assessment",
+    "adds the SUSE assessment of a CVE once Sentinel accepts its vector, which assigns the Ticket and moves it to Analysis, staying open on the other version that holds input, then edits it and deletes it, after which the table moves the focus to the row before it",
     { tag: "@changes-data" },
     async ({ page }) => {
       // SNTL-24, New and unassigned, without packages, whose CVE-2099-0022
@@ -2853,8 +2863,13 @@ test.describe("for an analyst", () => {
       await expect(
         cvssStatus(page, "SUSE assessment v3.1 deleted."),
       ).toHaveCount(1);
-      // No row follows the deleted one.
-      await expect(add).toBeFocused();
+      // No row follows the deleted one: the table moves the focus to the
+      // same cell of the row before it, the cell of the actions, which holds
+      // no control on the row of NVD (docs/behaviors.md, Accessibility, Focus
+      // after an action).
+      await expect(
+        assessmentRow(page, "NVD", "3.1").getByRole("gridcell").last(),
+      ).toBeFocused();
     },
   );
 
@@ -4107,7 +4122,7 @@ test.describe("the references", () => {
   });
 
   test(
-    "adds a reference that the filters hide, with its outcome in the message area, then edits it and deletes it, after which the focus moves to Add reference",
+    "adds a reference that the filters hide, with its outcome in the message area, then edits it and deletes it, after which the focus moves to the screen's heading",
     { tag: "@changes-data" },
     async ({ page }) => {
       // SNTL-17, Ignored, has no reference, and no other test of this
@@ -4224,8 +4239,9 @@ test.describe("the references", () => {
       await expect(
         referencesStatus(page, "Reference “Fictional advisory” deleted."),
       ).toHaveCount(1);
-      // No row follows the deleted one (docs/screens/ticket.md, Actions).
-      await expect(add).toBeFocused();
+      // The table leaves with its last row, so the focus moves to the
+      // screen's heading (docs/screens/ticket.md, Actions).
+      await expect(heading(page, "SNTL-17")).toBeFocused();
     },
   );
 });

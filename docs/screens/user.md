@@ -795,10 +795,10 @@ that a read returns (Sentinel `docs/features/identity/user-service.md`,
   Revoke, and the tab announces "API key ci.production revoked."; when the
   status filter hides a revoked key, the outcome shows in the message area
   instead (`docs/behaviors.md`, Outcome of a Change). The focus then stays in
-  the row of the key, where the table moves it as Revoke leaves, such as to
-  who revoked it, or, when the filter hides the key, moves where the table
-  moves it as the row leaves (`docs/behaviors.md`, Accessibility, Focus after
-  an action).
+  the row of the key: where the table moves it as Revoke leaves, such as to
+  who revoked it, or on the row itself where the table moves it nowhere; or,
+  when the filter hides the key, it moves where the table moves it as the
+  row leaves (`docs/behaviors.md`, Accessibility, Focus after an action).
 
 After each change, whatever its outcome, the tab reads the keys again.
 

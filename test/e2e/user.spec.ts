@@ -1069,7 +1069,16 @@ test.describe("API keys", () => {
       await expect(
         row.getByRole("button", { name: "Revoke API key ci.production" }),
       ).toHaveCount(0);
-      await expect(row).toBeFocused();
+      // The focus stays in the row of the key: in Chromium, React Aria's
+      // table moves it as Revoke leaves to the link of who revoked it, and in
+      // Firefox, where the table leaves no element with it, the row takes it
+      // (docs/screens/user.md, Actions; docs/behaviors.md, Accessibility,
+      // Focus after an action).
+      await expect(
+        browserName === "chromium"
+          ? row.getByRole("link", { name: "Grace Hill", exact: true })
+          : row,
+      ).toBeFocused();
       await expectScreenshot(page, "user-api-keys-revoked.png");
     },
   );
