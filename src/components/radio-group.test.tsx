@@ -1,4 +1,4 @@
-import { createRef, useState } from "react";
+import { useState } from "react";
 import { Form } from "react-aria-components";
 import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -273,23 +273,6 @@ test("keeps the option chosen while it is read-only, from a press and from the a
   await expect.element(radioOf(screen, "Courier")).toBeChecked();
   await expect.element(radioOf(screen, "Post")).not.toBeChecked();
   await expect.element(radioOf(screen, "Pickup")).not.toBeChecked();
-});
-
-test("gives the form its group, in which the form finds the buttons that take the focus with an error", async () => {
-  const group = createRef<HTMLDivElement>();
-  const screen = await render(
-    <RadioGroupField
-      label="Delivery"
-      name="delivery"
-      options={DELIVERIES}
-      value={undefined}
-      onChange={() => undefined}
-      groupRef={group}
-    />,
-  );
-
-  await expect.element(groupOf(screen)).toBeVisible();
-  expect(group.current).toBe(groupOf(screen).element());
 });
 
 test("shows each radio button round, 16 px, with a border-strong boundary on surface, and the one chosen with an accent fill and a dot of 6 px in on-accent, 8 px before its label", async () => {

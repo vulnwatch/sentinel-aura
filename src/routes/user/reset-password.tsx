@@ -1,11 +1,4 @@
-import {
-  createRef,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -20,7 +13,10 @@ import { useResetUserPasswordAdmin } from "../../api/generated/users";
 import { Button } from "../../components/button";
 import { useChangeOutcome, useMounted } from "../../components/change-outcome";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import type { MessageRecord } from "../../components/message-area";
 import {
   ConfirmationDialog,
@@ -189,35 +185,20 @@ export function ResetPasswordDialog({
   const [confirming, setConfirming] = useState<boolean>();
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [refs] = useState(() => ({
-    password: createRef<HTMLInputElement>(),
-    confirmation: createRef<HTMLInputElement>(),
-  }));
   const busy = change.isPending;
-  // After a failure with errors of fields alone, the first of them takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements). It moves once for each submission that fails.
-  const focusPending = useRef(false);
-  const { focusField, region } = useFieldErrorFocus(
-    failure.password !== undefined || failure.confirmation !== undefined,
-  );
-  useEffect(() => {
-    if (!focusPending.current) {
-      return;
-    }
-    focusPending.current = false;
-    if (failure.form !== undefined) {
-      return;
-    }
-    const field = (["password", "confirmation"] as const).find(
-      (each) => failure[each] !== undefined,
+  // After a failure, the errors of the fields are announced, and the error
+  // of the form announces itself, while the focus stays where it was
+  // (docs/behaviors.md, Accessibility, Announcements).
+  const { announce, announcement } = useErrorAnnouncement();
+  const failWith = (failed: FormFailure) => {
+    setFailure(failed);
+    announce(
+      fieldErrorsText([
+        ["New password", failed.password],
+        ["Confirm new password", failed.confirmation],
+      ]),
     );
-    const error = field === undefined ? undefined : failure[field];
-    if (field !== undefined && error !== undefined) {
-      focusField(refs[field].current, error);
-    }
-  }, [failure, refs, focusField]);
+  };
   const { close, question } = useDiscardQuestion({
     held: (input.password !== "" || input.confirmation !== "") && !busy,
     consequence: own
@@ -234,16 +215,15 @@ export function ResetPasswordDialog({
       setUiFailure({ error });
       return;
     }
-    focusPending.current = true;
     const atPassword = passwordPolicyError(error);
     if (atPassword !== undefined) {
-      setFailure({ ...NO_FAILURE, password: atPassword });
+      failWith({ ...NO_FAILURE, password: atPassword });
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, [
       "password",
     ] as const);
-    setFailure({
+    failWith({
       password: fields.includes("password") ? MESSAGE_INVALID_VALUE : undefined,
       confirmation: undefined,
       form: unmatched ? presentResetPasswordFailure(error) : undefined,
@@ -269,8 +249,7 @@ export function ResetPasswordDialog({
   // (src/components/button.tsx).
   const submit = () => {
     const checks = checked(input);
-    focusPending.current = true;
-    setFailure({ ...checks, form: undefined });
+    failWith({ ...checks, form: undefined });
     if (checks.password !== undefined || checks.confirmation !== undefined) {
       return;
     }
@@ -367,7 +346,6 @@ export function ResetPasswordDialog({
             }}
             isReadOnly={busy}
             error={failure.password}
-            inputRef={refs.password}
           />
           <PasswordField
             label="Confirm new password"
@@ -379,9 +357,8 @@ export function ResetPasswordDialog({
             }}
             isReadOnly={busy}
             error={failure.confirmation}
-            inputRef={refs.confirmation}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

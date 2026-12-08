@@ -5,7 +5,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -17,8 +17,11 @@ import {
 import { useLogin } from "../api/generated/authentication";
 import { getGetCurrentUserProfileQueryOptions } from "../api/generated/users";
 import { Button } from "../components/button";
-import { useFieldErrorFocus } from "../components/field-error-focus";
-import { FOCUS_RING } from "../components/focus-ring";
+import { withReference } from "../components/announcer";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../components/error-announcement";
 import { Message } from "../components/message";
 import { ScreenHeading } from "../components/screen-heading";
 import { TextField } from "../components/text-field";
@@ -33,6 +36,12 @@ import { rootRoute } from "./root";
 
 const FIELDS = ["username", "password"] as const;
 type Field = (typeof FIELDS)[number];
+
+// The labels of the fields, which name their errors as they are announced.
+const LABELS: Record<Field, string> = {
+  username: "Username",
+  password: "Password",
+};
 
 // What a submission that failed shows: a message at the top of the form, with
 // its reference, and the fields with an error, in the order of the form.
@@ -84,27 +93,14 @@ function SignInForm() {
   const [failure, setFailure] = useState(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const messageRef = useRef<HTMLDivElement>(null);
-  const usernameRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
 
-  // After a submission that failed, the focus moves to the message at the
-  // top of the form, or to the first field of the form with an error, whose
-  // error is announced when it holds the focus already, as after Enter in
-  // it, also when the checks of the form stop it (docs/behaviors.md,
+  // After a submission that failed, the message at the top of the form, or
+  // the errors of its fields, are announced while the focus stays where it
+  // was; the checks of the form are left to the browser, which moves the
+  // focus to the first field that fails them, whose error is announced when
+  // it holds the focus already, as after Enter in it (docs/behaviors.md,
   // Accessibility, Announcements).
-  const { focusField, formRef, region } = useFieldErrorFocus();
-  useEffect(() => {
-    const [field] = failure.fields;
-    if (failure.top !== undefined) {
-      messageRef.current?.focus();
-    } else if (field !== undefined) {
-      focusField(
-        (field === "username" ? usernameRef : passwordRef).current,
-        MESSAGE_INVALID_VALUE,
-      );
-    }
-  }, [failure, focusField]);
+  const { announce, formRef, announcement } = useErrorAnnouncement();
 
   // The field errors of the failure, which the form shows until the user
   // changes the value of their field. The form shows them again only for
@@ -123,7 +119,23 @@ function SignInForm() {
 
   const fail = (error: unknown, request: "sign-in" | "signed-in user") => {
     try {
-      setFailure(failureOf(error, request));
+      const failed = failureOf(error, request);
+      setFailure(failed);
+      announce(
+        [
+          failed.top === undefined
+            ? ""
+            : withReference(failed.top.message, failed.top.reference),
+          fieldErrorsText(
+            failed.fields.map((field) => [
+              LABELS[field],
+              MESSAGE_INVALID_VALUE,
+            ]),
+          ),
+        ]
+          .filter((text) => text !== "")
+          .join(" "),
+      );
     } catch (uiError) {
       setUiFailure({ error: uiError });
     }
@@ -171,15 +183,9 @@ function SignInForm() {
       className="flex flex-col gap-3"
     >
       {failure.top !== undefined && (
-        <div
-          ref={messageRef}
-          tabIndex={-1}
-          className={`rounded-md ${FOCUS_RING}`}
-        >
-          <Message tone="danger" reference={failure.top.reference}>
-            {failure.top.message}
-          </Message>
-        </div>
+        <Message tone="danger" reference={failure.top.reference}>
+          {failure.top.message}
+        </Message>
       )}
       <TextField
         label="Username"
@@ -189,7 +195,6 @@ function SignInForm() {
         value={username}
         onChange={setUsername}
         validate={validateUsername}
-        inputRef={usernameRef}
       />
       <TextField
         label="Password"
@@ -200,9 +205,8 @@ function SignInForm() {
         value={password}
         onChange={setPassword}
         validate={validatePassword}
-        inputRef={passwordRef}
       />
-      {region}
+      {announcement}
       <div className="mt-1 flex justify-end">
         <Button type="submit" variant="primary" size="large" isBusy={busy}>
           Sign in

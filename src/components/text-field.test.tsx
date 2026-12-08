@@ -1,5 +1,5 @@
 import { Eye, EyeOff, type LucideIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Form } from "react-aria-components";
 import { describe, expect, test } from "vitest";
 import { userEvent, type Locator } from "vitest/browser";
@@ -96,33 +96,6 @@ test("clears its error once the value is valid and the user leaves the field", a
     .not.toBeInvalid();
 });
 
-// A field whose form focuses its control.
-function FocusedField() {
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <TextField label="Name" inputRef={ref} />
-      <Button
-        onPress={() => {
-          ref.current?.focus();
-        }}
-      >
-        Focus the name
-      </Button>
-    </>
-  );
-}
-
-test("lets the form reach its control", async () => {
-  const screen = await render(<FocusedField />);
-
-  await screen.getByRole("button", { name: "Focus the name" }).click();
-
-  await expect
-    .element(screen.getByRole("textbox", { name: "Name" }))
-    .toHaveFocus();
-});
-
 test("states in its label that it may stay empty, in fg-muted at weight 400 after the name at weight 500", async () => {
   const screen = await render(<TextField label="Title" optional />);
 
@@ -212,23 +185,6 @@ function DescriptionForm() {
       />
       <Button type="submit">Save</Button>
     </Form>
-  );
-}
-
-// A multi-line field whose form focuses its control.
-function FocusedArea() {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  return (
-    <>
-      <TextAreaField label="Description" inputRef={ref} />
-      <Button
-        onPress={() => {
-          ref.current?.focus();
-        }}
-      >
-        Focus the description
-      </Button>
-    </>
   );
 }
 
@@ -369,16 +325,6 @@ describe("a multi-line field", () => {
       .toHaveAccessibleDescription("What the issue is.");
     expect(getComputedStyle(field.element()).borderTopWidth).toBe("1px");
   });
-
-  test("lets the form reach its control", async () => {
-    const screen = await render(<FocusedArea />);
-
-    await screen.getByRole("button", { name: "Focus the description" }).click();
-
-    await expect
-      .element(screen.getByRole("textbox", { name: "Description" }))
-      .toHaveFocus();
-  });
 });
 
 test("shows an error that its form holds with a link, which names a record, after its control, read with the control", async () => {
@@ -455,23 +401,6 @@ function NewPasswordForm({ description, error }: NewPasswordFormProps) {
       />
       <Button type="submit">Save</Button>
     </Form>
-  );
-}
-
-// A field of a new password whose form focuses its control.
-function FocusedPassword() {
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <PasswordField label="New password" holds="new password" inputRef={ref} />
-      <Button
-        onPress={() => {
-          ref.current?.focus();
-        }}
-      >
-        Focus the password
-      </Button>
-    </>
   );
 }
 
@@ -676,14 +605,6 @@ describe("the field of a new password", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription("16 to 128 characters.");
-  });
-
-  test("lets the form reach its control", async () => {
-    const screen = await render(<FocusedPassword />);
-
-    await screen.getByRole("button", { name: "Focus the password" }).click();
-
-    await expect.element(passwordControl(screen)).toHaveFocus();
   });
 });
 

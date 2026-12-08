@@ -47,7 +47,10 @@ import { useChangeOutcome } from "../../components/change-outcome";
 import { DialogTabs } from "../../components/dialog-tabs";
 import { useDiscardQuestion } from "../../components/discard-question";
 import { ErrorInPlace } from "../../components/error-in-place";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import { FOCUS_RING } from "../../components/focus-ring";
 import { Loading, UpdatingBar } from "../../components/loading";
 import { Message } from "../../components/message";
@@ -818,10 +821,10 @@ function suseChangedText(
 // SUSE has (Sentinel docs/features/tickets/cvss-scoring.md, Set or Update
 // SUSE CVSS Assessment: the vector selects the assessment). A vector that
 // Sentinel refuses, 422 CVSS_INVALID_VECTOR, and a field error of a
-// VALIDATION_ERROR show at the field, which takes the focus; every other
-// failure at the top of the form, which takes it, as a warning when
-// Sentinel did not confirm the change (docs/behaviors.md, Where Errors
-// Appear). Edit without a change closes without a request. With input,
+// VALIDATION_ERROR show at the field; every other failure at the top of the
+// form, as a warning when Sentinel did not confirm the change; each is
+// announced, and the focus stays where it was (docs/behaviors.md, Where
+// Errors Appear; Accessibility, Announcements). Edit without a change closes without a request. With input,
 // Cancel, Escape, and every navigation of the UI, such as Back, ask "Discard
 // changes?" first, and closing or reloading the page shows the browser's own
 // prompt (docs/behaviors.md, Confirmation). While the change is in progress,
@@ -876,7 +879,6 @@ export function SuseAssessmentDialog({
   const [failure, setFailure] = useState<VectorFailure>(NO_VECTOR_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const vectorRef = useRef<HTMLInputElement>(null);
   // The dialog takes the focus at the first field of its form as it opens
   // (docs/behaviors.md, Accessibility, Dialogs), once: the form shows again
   // with each tab.
@@ -916,18 +918,14 @@ export function SuseAssessmentDialog({
     switched.current = false;
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each version shown is the event that the effect follows
   }, [version]);
-  // After a failure at the field alone, the field takes the focus, or its
-  // error is announced when it holds the focus already, as after Enter in
-  // it; the error of the form takes it itself (docs/behaviors.md,
-  // Accessibility, Announcements).
-  const { focusField, region } = useFieldErrorFocus(
-    failure.field !== undefined,
-  );
-  useEffect(() => {
-    if (failure.field !== undefined && failure.form === undefined) {
-      focusField(vectorRef.current, failure.field);
-    }
-  }, [failure, focusField]);
+  // After a failure, the error of the vector is announced, and the error of
+  // the form announces itself, while the focus stays where it was
+  // (docs/behaviors.md, Accessibility, Announcements).
+  const { announce, announcement } = useErrorAnnouncement();
+  const failWith = (field: string | undefined, form?: DialogError) => {
+    setFailure({ field, form });
+    announce(fieldErrorsText([["Vector", field]]));
+  };
 
   const entered = inputs[version];
   const { prefix } = VERSION_FORMS[version];
@@ -1023,39 +1021,37 @@ export function SuseAssessmentDialog({
     }
     if (read) {
       const presentation = presentFailure(error, "part");
-      setFailure({
-        field: undefined,
-        form:
-          presentation === undefined
-            ? undefined
-            : {
-                message: presentation.message,
-                reference: presentation.reference,
-                unconfirmed: false,
-              },
-      });
+      failWith(
+        undefined,
+        presentation === undefined
+          ? undefined
+          : {
+              message: presentation.message,
+              reference: presentation.reference,
+              unconfirmed: false,
+            },
+      );
       return;
     }
     const atField = cvssVectorError(error, version);
     if (atField !== undefined) {
-      setFailure({ field: atField, form: undefined });
+      failWith(atField);
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, [
       "vector_string",
     ]);
     const presentation = unmatched ? presentChangeFailure(error) : undefined;
-    setFailure({
-      field: fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
-      form:
-        presentation === undefined
-          ? undefined
-          : {
-              message: presentation.message,
-              reference: presentation.reference,
-              unconfirmed: presentation.unconfirmed,
-            },
-    });
+    failWith(
+      fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
+      presentation === undefined
+        ? undefined
+        : {
+            message: presentation.message,
+            reference: presentation.reference,
+            unconfirmed: presentation.unconfirmed,
+          },
+    );
   };
 
   const submit = async () => {
@@ -1065,7 +1061,7 @@ export function SuseAssessmentDialog({
     const vector = entered.trim();
     const problem = check(vector);
     if (problem !== null) {
-      setFailure({ field: problem, form: undefined });
+      failWith(problem);
       return;
     }
     if (mode.kind === "edit" && vector === saved) {
@@ -1207,10 +1203,9 @@ export function SuseAssessmentDialog({
         description="The metrics write it, and a vector entered here chooses them."
         value={entered}
         onChange={change}
-        inputRef={vectorRef}
         error={vectorError}
       />
-      {region}
+      {announcement}
     </Form>
   );
 

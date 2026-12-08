@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Dialog,
   Heading,
@@ -6,6 +6,7 @@ import {
   ModalOverlay,
   type DialogProps,
 } from "react-aria-components";
+import { Announcement, withReference } from "./announcer";
 import { Button } from "./button";
 import { FOCUS_RING } from "./focus-ring";
 import { Message } from "./message";
@@ -155,23 +156,27 @@ interface DialogErrorMessageProps {
 }
 
 // The error at the top of a dialog or of its form, without a dismiss button,
-// which takes the focus as it shows, so that it is read
+// which the announcer of the page announces with its reference as it shows,
+// also inside the dialog, while the focus stays where it was
 // (docs/behaviors.md, Accessibility, Announcements).
 export function DialogErrorMessage({ error }: DialogErrorMessageProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  // The focus moves to each new error, also one with the same message.
-  useEffect(() => {
-    ref.current?.focus();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each new error is the event that the effect follows
-  }, [error]);
+  // A new key for each new error, also one with the same message, which is
+  // then announced again.
+  const [shown, setShown] = useState({ error, key: 0 });
+  if (shown.error !== error) {
+    setShown({ error, key: shown.key + 1 });
+  }
   return (
-    <div ref={ref} tabIndex={-1} className={`mb-3 rounded-md ${FOCUS_RING}`}>
+    <div className="mb-3">
       <Message
         tone={error.unconfirmed ? "warning" : "danger"}
         reference={error.reference}
       >
         {error.message}
       </Message>
+      <Announcement id={shown.key}>
+        {withReference(error.message, error.reference)}
+      </Announcement>
     </div>
   );
 }

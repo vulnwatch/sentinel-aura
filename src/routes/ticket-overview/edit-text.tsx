@@ -1,7 +1,5 @@
 import { Pencil } from "lucide-react";
 import {
-  createRef,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -32,7 +30,10 @@ import {
 import { CheckboxField } from "../../components/checkbox";
 import { ClampedText } from "../../components/clamped-text";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import { IconButton } from "../../components/icon-button";
 import type { MessageRecord } from "../../components/message-area";
 import {
@@ -308,12 +309,12 @@ interface EditTextDialogProps {
 // one, which the form announces (saveLine). Save checks the
 // texts that the user writes; with the texts and the checkboxes with which
 // the dialog opened, or nothing to change, it closes without a request. A
-// check and a field error of a VALIDATION_ERROR show at their field, the
-// first of which takes the focus, or announces it when it holds the focus
-// already, until its input changes or its checkbox is checked; every other
-// failure shows at the top of the form, which takes the focus, in the
-// presentation of a change, as a warning when Sentinel did not confirm it
-// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes);
+// check and a field error of a VALIDATION_ERROR show at their field until
+// its input changes or its checkbox is checked; every other failure shows at
+// the top of the form, in the presentation of a change, as a warning when
+// Sentinel did not confirm it; each is announced, and the focus stays where
+// it was (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed
+// Changes; Accessibility, Announcements);
 // the screen handles no code of Update Ticket specifically, which has none
 // of its own. It asks for no confirmation; with a text or a checkbox other
 // than those with which it opened, Cancel, Escape, and every navigation of
@@ -351,34 +352,19 @@ function EditTextDialog({
   const [notice, setNotice] = useState<Notice>();
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [refs] = useState(() => ({
-    title: createRef<HTMLInputElement>(),
-    description: createRef<HTMLTextAreaElement>(),
-  }));
   const busy = change.isPending;
-  // After a failure with errors of fields alone, the first of them takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements). It moves once for each submission that fails, not as an
-  // error goes while the user types.
-  const focusPending = useRef(false);
-  const { focusField, region } = useFieldErrorFocus(
-    failure.title !== undefined || failure.description !== undefined,
-  );
-  useEffect(() => {
-    if (!focusPending.current) {
-      return;
-    }
-    focusPending.current = false;
-    if (failure.form !== undefined) {
-      return;
-    }
-    const member = MEMBERS.find((name) => failure[name] !== undefined);
-    const error = member === undefined ? undefined : failure[member];
-    if (member !== undefined && error !== undefined) {
-      focusField(refs[member].current, error);
-    }
-  }, [failure, refs, focusField]);
+  // After a failure, the errors of the fields are announced, and the error
+  // of the form announces itself, while the focus stays where it was
+  // (docs/behaviors.md, Accessibility, Announcements).
+  const { announce, announcement } = useErrorAnnouncement();
+  const failWith = (failed: FormFailure) => {
+    setFailure(failed);
+    announce(
+      fieldErrorsText(
+        MEMBERS.map((member) => [WORDS[member].label, failed[member]]),
+      ),
+    );
+  };
   const { close, question } = useDiscardQuestion({
     held: changedFrom(opened, input) && !busy,
     consequence: `The title and the description of ${ticketId} aren't changed.`,
@@ -393,9 +379,8 @@ function EditTextDialog({
       setUiFailure({ error });
       return;
     }
-    focusPending.current = true;
     const { fields, unmatched } = validationErrorFields(error, MEMBERS);
-    setFailure({
+    failWith({
       title: fields.includes("title") ? MESSAGE_INVALID_VALUE : undefined,
       description: fields.includes("description")
         ? MESSAGE_INVALID_VALUE
@@ -427,8 +412,7 @@ function EditTextDialog({
       return;
     }
     const checks = checked(input, cve);
-    focusPending.current = true;
-    setFailure({ ...checks, form: undefined });
+    failWith({ ...checks, form: undefined });
     if (checks.title !== undefined || checks.description !== undefined) {
       return;
     }
@@ -492,7 +476,6 @@ function EditTextDialog({
         <TextField
           {...common}
           description={cve === null ? "Required without a CVE." : undefined}
-          inputRef={refs.title}
         />
       );
     } else {
@@ -501,7 +484,6 @@ function EditTextDialog({
           {...common}
           optional={cve === null}
           description="What the issue is, who reported it, and where it is discussed."
-          inputRef={refs.description}
         />
       );
     }
@@ -586,7 +568,7 @@ function EditTextDialog({
           )}
           {memberFields("title")}
           {memberFields("description")}
-          {region}
+          {announcement}
           <output className="sr-only">
             <span key={notice?.key}>{notice?.text}</span>
           </output>

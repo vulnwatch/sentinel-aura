@@ -1,7 +1,6 @@
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -42,7 +41,10 @@ import {
 } from "../../components/change-outcome";
 import { DateTime } from "../../components/date-time";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import {
   ConfirmationDialog,
   DialogErrorMessage,
@@ -143,10 +145,11 @@ interface GrantAccessFormProps {
 // grants after it arrives, such as "Access granted to Carol White.". The
 // errors of the user field, 404
 // USER_NOT_FOUND, 409 USER_INACTIVE, and a field error of a
-// VALIDATION_ERROR, show at the field, which takes the focus; every other
-// error at the top of the form, which takes it, as a warning when Sentinel
-// did not confirm the change (docs/behaviors.md, Where Errors Appear;
-// Retries and Unconfirmed Changes). Whatever its outcome, the screen then
+// VALIDATION_ERROR, show at the field; every other error at the top of the
+// form, as a warning when Sentinel did not confirm the change; each is
+// announced, and the focus stays where it was (docs/behaviors.md, Where
+// Errors Appear; Retries and Unconfirmed Changes; Accessibility,
+// Announcements). Whatever its outcome, the screen then
 // reads again what it affects, and the outcome of a grant that ends after
 // the user left the tab shows in the message area (useChangeOutcome).
 function GrantAccessForm({
@@ -181,15 +184,12 @@ function GrantAccessForm({
   const [formError, setFormError] = useState<DialogError>();
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  // After a failure at the field, the field takes the focus, or its error is
-  // announced when it holds the focus already (docs/behaviors.md,
-  // Accessibility, Announcements).
-  const { focusField, region } = useFieldErrorFocus(fieldError !== undefined);
-  useEffect(() => {
-    if (fieldError !== undefined) {
-      focusField(inputRef.current, fieldError.text);
-    }
-  }, [fieldError, inputRef, focusField]);
+  const { announce, announcement } = useErrorAnnouncement();
+  // Fails with the error of the field, which it announces.
+  const failAtField = (text: string) => {
+    setFieldError({ text });
+    announce(fieldErrorsText([["User", text]]));
+  };
   useLayoutEffect(() => {
     if (refocus.current) {
       refocus.current = false;
@@ -217,7 +217,7 @@ function GrantAccessForm({
         ? MESSAGE_INVALID_VALUE
         : undefined);
     if (atField !== undefined) {
-      setFieldError({ text: atField });
+      failAtField(atField);
       return;
     }
     const presentation = presentChangeFailure(error);
@@ -236,7 +236,7 @@ function GrantAccessForm({
     }
     setFormError(undefined);
     if (user === null) {
-      setFieldError({ text: "Choose a user." });
+      failAtField("Choose a user.");
       return;
     }
     setFieldError(undefined);
@@ -298,7 +298,7 @@ function GrantAccessForm({
           </div>
         </div>
       </div>
-      {region}
+      {announcement}
     </Form>
   );
 }

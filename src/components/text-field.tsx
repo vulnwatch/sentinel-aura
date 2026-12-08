@@ -1,5 +1,5 @@
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
-import { useState, type ReactNode, type Ref } from "react";
+import { useState, type ReactNode } from "react";
 import {
   FieldError,
   Input,
@@ -27,8 +27,6 @@ type FieldProps = Omit<
 };
 
 export type TextFieldProps = FieldProps & {
-  // The input element, which a form focuses when the field has an error.
-  inputRef?: Ref<HTMLInputElement>;
   // Whether the value is one that users copy character by character, such
   // as a CVSS vector, which shows in monospace (docs/design-system.md,
   // Font).
@@ -45,8 +43,6 @@ export type TextFieldProps = FieldProps & {
 };
 
 export type TextAreaFieldProps = FieldProps & {
-  // The text area, which a form focuses when the field has an error.
-  inputRef?: Ref<HTMLTextAreaElement>;
   // The error of the field, which the form holds, or undefined, as for a
   // single-line field (TextFieldProps).
   error?: ReactNode;
@@ -121,7 +117,6 @@ export function TextField({
   label,
   optional = false,
   description,
-  inputRef,
   monospace = false,
   error,
   ...props
@@ -133,10 +128,7 @@ export function TextField({
       className="flex flex-col gap-1.5"
     >
       <FieldLabel label={label} optional={optional} />
-      <Input
-        ref={inputRef}
-        className={`h-10 ${monospace ? "font-mono" : ""} ${CONTROL}`}
-      />
+      <Input className={`h-10 ${monospace ? "font-mono" : ""} ${CONTROL}`} />
       <FieldDescription text={description} />
       <FieldErrorMessage error={error} />
     </AriaTextField>
@@ -144,8 +136,6 @@ export function TextField({
 }
 
 export type PasswordFieldProps = Omit<FieldProps, "type" | "autoComplete"> & {
-  // The input element, which a form focuses when the field has an error.
-  inputRef?: Ref<HTMLInputElement>;
   // What the field holds, which names its button after Show, such as "new
   // password" for "Show new password".
   holds: string;
@@ -166,7 +156,6 @@ export function PasswordField({
   label,
   optional = false,
   description,
-  inputRef,
   holds,
   error,
   ...props
@@ -183,7 +172,6 @@ export function PasswordField({
       <FieldLabel label={label} optional={optional} />
       <div className="relative flex">
         <Input
-          ref={inputRef}
           spellCheck={false}
           autoCapitalize="none"
           autoCorrect="off"
@@ -219,7 +207,6 @@ export function TextAreaField({
   label,
   optional = false,
   description,
-  inputRef,
   error,
   ...props
 }: TextAreaFieldProps) {
@@ -231,7 +218,6 @@ export function TextAreaField({
     >
       <FieldLabel label={label} optional={optional} />
       <TextArea
-        ref={inputRef}
         rows={3}
         className={`min-h-22 resize-y py-2 data-invalid:py-1.75 ${CONTROL}`}
       />

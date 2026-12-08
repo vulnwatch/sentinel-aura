@@ -8,10 +8,8 @@ import {
 } from "@internationalized/date";
 import { Pencil } from "lucide-react";
 import {
-  useEffect,
   useId,
   useMemo,
-  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -43,7 +41,6 @@ import {
 } from "../../components/change-outcome";
 import {
   DateField,
-  firstPart,
   LAST_DAY,
   MESSAGE_INCOMPLETE_DATE_TIME,
   UNTYPED,
@@ -56,7 +53,10 @@ import {
   timeZoneName,
 } from "../../components/date-time";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import { IconButton } from "../../components/icon-button";
 import type { MessageRecord } from "../../components/message-area";
 import {
@@ -161,6 +161,9 @@ interface FormFailure {
 
 const NO_FAILURE: FormFailure = { field: undefined, form: undefined };
 
+// The label of the field, which names its error as it is announced.
+const FIELD_LABEL = "Coordinated Release Date";
+
 interface CoordinatedReleaseDialogProps {
   ticket: TicketDetail;
   record: MessageRecord;
@@ -185,14 +188,14 @@ interface CoordinatedReleaseDialogProps {
 // no longer confidential, which cannot receive a date again
 // (docs/behaviors.md, Confirmation). A check, a field error of a
 // VALIDATION_ERROR, and 422 TICKET_COORDINATED_RELEASE_BEFORE_CREATION show
-// at the field, which takes the focus, or whose part with the focus
-// announces it, until the input changes; 409 TICKET_NOT_CONFIDENTIAL, also
+// at the field until the input changes; 409 TICKET_NOT_CONFIDENTIAL, also
 // of a confirmed removal, whose confirmation then closes, at the top of the
-// form as an error; every other failure at the top of the form, which takes
-// the focus, or, for a confirmed removal, at the top of the confirmation,
-// which stays open, in the presentation of a change, as a warning when
-// Sentinel did not confirm it (docs/behaviors.md, Where Errors Appear;
-// Retries and Unconfirmed Changes). With other parts than those with which
+// form as an error; every other failure at the top of the form, or, for a
+// confirmed removal, at the top of the confirmation, which stays open, in
+// the presentation of a change, as a warning when Sentinel did not confirm
+// it; each is announced, and the focus stays where it was
+// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes;
+// Accessibility, Announcements). With other parts than those with which
 // the dialog opened, Cancel, Escape, and every navigation of the UI ask
 // "Discard changes?" first. While the change is in progress, the dialog
 // cannot be closed and the field is read-only.
@@ -223,7 +226,6 @@ function CoordinatedReleaseDialog({
   });
   const mounted = useMounted();
   const formId = useId();
-  const group = useRef<HTMLDivElement>(null);
   // The date and time with which the dialog opened, to the minute.
   const [opened] = useState(() =>
     ticket.coordinated_release_at === null
@@ -242,23 +244,14 @@ function CoordinatedReleaseDialog({
   // What the change in progress sends: a date and time, or null.
   const removing =
     busy && change.variables?.data.coordinated_release_at === null;
-  const { focusField, region } = useFieldErrorFocus(
-    failure.field !== undefined,
-  );
-  // The field with an error takes the focus on its first part, unless one of
-  // its parts holds it already, as after Enter in it, whose error is then
-  // announced (docs/behaviors.md, Accessibility, Announcements).
-  useEffect(() => {
-    if (failure.form === undefined && failure.field !== undefined) {
-      const active = document.activeElement;
-      focusField(
-        active instanceof HTMLElement && group.current?.contains(active)
-          ? active
-          : firstPart(group.current),
-        failure.field,
-      );
-    }
-  }, [failure, focusField]);
+  // After a failure, the error of the field is announced, and the error of
+  // the form announces itself, while the focus stays where it was
+  // (docs/behaviors.md, Accessibility, Announcements).
+  const { announce, announcement } = useErrorAnnouncement();
+  const failWith = (field: string | undefined, form?: DialogError) => {
+    setFailure({ field, form });
+    announce(fieldErrorsText([[FIELD_LABEL, field]]));
+  };
   const value = dateTimeOf(typed);
   // The field reports a change only while it shows another date and time
   // than the one with which it opened (src/components/date-field.tsx).
@@ -277,7 +270,7 @@ function CoordinatedReleaseDialog({
       return;
     }
     if (isCoordinatedReleaseBeforeCreation(error)) {
-      setFailure({ field: outside, form: undefined });
+      failWith(outside);
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, [
@@ -302,10 +295,7 @@ function CoordinatedReleaseDialog({
       return;
     }
     setConfirmingRemove(false);
-    setFailure({
-      field: fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
-      form,
-    });
+    failWith(fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined, form);
   };
 
   const send = async (
@@ -342,12 +332,12 @@ function CoordinatedReleaseDialog({
       return;
     }
     if (shown === undefined) {
-      setFailure({ field: MESSAGE_INCOMPLETE_DATE_TIME, form: undefined });
+      failWith(MESSAGE_INCOMPLETE_DATE_TIME);
       return;
     }
     const instant = instantOf(shown);
     if (instant < first || toCalendarDate(shown).compare(LAST_DAY) > 0) {
-      setFailure({ field: outside, form: undefined });
+      failWith(outside);
       return;
     }
     void send(new Date(instant).toISOString());
@@ -461,7 +451,7 @@ function CoordinatedReleaseDialog({
             <DialogErrorMessage error={failure.form} />
           )}
           <DateField
-            label="Coordinated Release Date"
+            label={FIELD_LABEL}
             look="form"
             granularity="minute"
             initial={opened}
@@ -470,7 +460,6 @@ function CoordinatedReleaseDialog({
             first={toCalendarDate(fieldValueOf(first))}
             last={LAST_DAY}
             isReadOnly={busy}
-            groupRef={group}
             onTyped={setTyped}
             onEdit={() => {
               if (failure.field !== undefined) {
@@ -479,7 +468,7 @@ function CoordinatedReleaseDialog({
             }}
             onEnter={save}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

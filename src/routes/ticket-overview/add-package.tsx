@@ -1,12 +1,4 @@
-import {
-  createRef,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type RefObject,
-} from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -27,12 +19,15 @@ import { useChangeOutcome } from "../../components/change-outcome";
 import { COUNT, counted } from "../../components/count";
 import { useDiscardQuestion } from "../../components/discard-question";
 import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
+import {
   DialogErrorMessage,
   FirstFieldFocus,
   ModalDialog,
   type DialogError,
 } from "../../components/modal-dialog";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
 import {
   characters,
   FreeTextComboBox,
@@ -108,7 +103,6 @@ interface PackageNameFieldProps {
   // the field keeps, without taking input, so that an error of the addition
   // at the field concerns the name that it shows.
   isReadOnly: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
   error: string | undefined;
 }
 
@@ -126,7 +120,6 @@ function PackageNameField({
   value,
   onChange,
   isReadOnly,
-  inputRef,
   error,
 }: PackageNameFieldProps) {
   const search = useSearchTerm(value);
@@ -148,7 +141,6 @@ function PackageNameField({
       noneText="Sentinel knows no maintained package that matches."
       plural="packages"
       isReadOnly={isReadOnly}
-      inputRef={inputRef}
       error={error}
     />
   );
@@ -179,12 +171,13 @@ interface AddPackageDialogProps {
 // it sends it so: required, at most 255 characters, and the pattern of the
 // pinned OpenAPI document. A check, a field error of a VALIDATION_ERROR, and
 // 422 PACKAGE_NOT_FOUND_IN_SMELT, 422 PACKAGE_TARGETS_UNRESOLVED, and 409
-// PACKAGE_ALREADY_EXCLUDED show at the field, which takes the focus, until
-// the name changes; every other failure at the top of the form, which takes
-// it: 503 SMELT_UNAVAILABLE and 503 PRODUCT_CATALOG_NOT_READY as errors, since
-// Sentinel returns them before any change, and the others in the
-// presentation of a change, as a warning when Sentinel did not confirm it
-// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes).
+// PACKAGE_ALREADY_EXCLUDED show at the field until the name changes; every
+// other failure at the top of the form: 503 SMELT_UNAVAILABLE and 503
+// PRODUCT_CATALOG_NOT_READY as errors, since Sentinel returns them before
+// any change, and the others in the presentation of a change, as a warning
+// when Sentinel did not confirm it; each is announced, and the focus stays
+// where it was (docs/behaviors.md, Where Errors Appear; Retries and
+// Unconfirmed Changes; Accessibility, Announcements).
 // With a name typed, Cancel, Escape, and every navigation of the UI ask
 // "Discard changes?" first (docs/behaviors.md, Confirmation). While the
 // addition is in progress, the dialog cannot be closed, and its input counts
@@ -219,19 +212,13 @@ export function AddPackageDialog({
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [inputRef] = useState(() => createRef<HTMLInputElement>());
-  // After a failure with an error of the field alone, the field takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements).
-  const { focusField, region } = useFieldErrorFocus(
-    failure.field !== undefined,
-  );
-  useEffect(() => {
-    if (failure.form === undefined && failure.field !== undefined) {
-      focusField(inputRef.current, failure.field);
-    }
-  }, [failure, inputRef, focusField]);
+  const { announce, announcement } = useErrorAnnouncement();
+  // Fails with the error of the field, which it announces, and at the top of
+  // the form, which announces itself.
+  const failWith = (field: string | undefined, form?: DialogError) => {
+    setFailure({ field, form });
+    announce(fieldErrorsText([["Package name", field]]));
+  };
   const { close, question } = useDiscardQuestion({
     held: name.trim() !== "" && !busy,
     consequence: "The package that you entered isn't added.",
@@ -248,7 +235,7 @@ export function AddPackageDialog({
     }
     const atField = packageNameError(error);
     if (atField !== undefined) {
-      setFailure({ field: atField, form: undefined });
+      failWith(atField);
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, [
@@ -257,10 +244,10 @@ export function AddPackageDialog({
     const presentation = unmatched
       ? presentAddPackageFailure(error)
       : undefined;
-    setFailure({
-      field: fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
-      form: presentation,
-    });
+    failWith(
+      fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
+      presentation,
+    );
   };
 
   const submit = async () => {
@@ -269,10 +256,11 @@ export function AddPackageDialog({
     }
     const packageName = name.trim();
     const error = nameError(packageName);
-    setFailure(error === null ? NO_FAILURE : { field: error, form: undefined });
     if (error !== null) {
+      failWith(error);
       return;
     }
+    setFailure(NO_FAILURE);
     setBusy(true);
     sent.current = packageName;
     try {
@@ -329,10 +317,9 @@ export function AddPackageDialog({
               setName(value);
             }}
             isReadOnly={busy}
-            inputRef={inputRef}
             error={failure.field}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>
