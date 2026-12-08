@@ -181,11 +181,15 @@ needs differ, so that each treatment fits its own, there is no finding. A
 pattern, a color, or a size that the design system does not define is not
 such a detail: a screen adds it to the design system first
 (`docs/design-system.md`, Principles), so a screen already built that uses
-one is drift, not precedent. Making a detail a rule for every screen changes
-a foundation document first (`docs/conventions.md`, Foundation Documents)
-and needs the user's confirmation: report it as a foundation gap with its
-placement options, never as a requirement (`AGENTS.md`, Stop conditions
-before retained work).
+one is drift, not precedent. Nor is a behavior beyond WCAG 2.2 A and AA that
+a screen already built adds and no foundation document requires, such as a
+focus that it moves where React Aria's default would leave it: a change that
+keeps React Aria's default instead follows the foundations
+(`docs/behaviors.md`, Accessibility), and there is no finding. Making a
+detail a rule for every screen changes a foundation document first
+(`docs/conventions.md`, Foundation Documents) and needs the user's
+confirmation: report it as a foundation gap with its placement options,
+never as a requirement (`AGENTS.md`, Stop conditions before retained work).
 
 **Cross-cutting behavior.** When a fix needs a behavior that the foundations
 own for every screen and do not define, such as where every screen shows a
@@ -327,7 +331,12 @@ confidently.
 ### Usability heuristics
 
 Apply only these heuristics, each with a concrete scenario, and only where
-the foundations do not already decide the case:
+the foundations do not already decide the case. Where React Aria's default
+behavior decides it, beyond WCAG 2.2 A and AA (`docs/behaviors.md`,
+Accessibility), a remedy that departs from that default is not an
+inconsistency: report it under Foundation gaps, with its cost in code and
+tests, and only when the scenario keeps users from completing a frequent
+task.
 
 - **Visibility of system status.** Users can tell where they are, which
   view, filter, sort, and page apply, and whether an action is still running,
