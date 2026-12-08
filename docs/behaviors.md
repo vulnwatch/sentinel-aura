@@ -890,9 +890,10 @@ cannot check, and some of which go beyond WCAG:
   its Dismiss, then those of the older messages. From within the area, F6
   and Shift+F6 return the focus to the element that had it before it
   entered the area, or to the screen's heading when that element is gone or
-  no element had it. While a popover, a menu, or a dialog, such as the sidebar opened over the content, keeps the
-  area out of reach, and while the area holds no message, F6 and Shift+F6
-  keep the browser's own use, such as moving to its address bar.
+  no element had it. While a popover, a menu, or a dialog, such as the
+  sidebar opened over the content, keeps the area out of reach, and while
+  the area holds no message, F6 and Shift+F6 keep the browser's own use,
+  such as moving to its address bar.
 - **Structure.** On every screen with a sidebar (`docs/screen-map.md`,
   Sidebar), the first element that takes the focus is a link that skips to
   the main content; a screen in the column of the Sign In Page has no block
