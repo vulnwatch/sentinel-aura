@@ -266,8 +266,8 @@ export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>) {
 // left the page, the focus returns to that element if it is on the page, or
 // otherwise moves as it would have, had that element left the page with the
 // focus, from where it stood as the overlay opened (planFocusAfterRemoval);
-// when that leaves it on the body too, it moves a frame later, while it is
-// still there, to the dialog that holds that element, or to the dialog that
+// when that leaves it on the body too, it moves two frames later, while it
+// is still there, to the dialog that holds that element, or to the dialog that
 // opened last when that one has left too, or otherwise to the screen's
 // heading. Called by the content of the overlay, which renders only while
 // the overlay is open.
@@ -300,17 +300,20 @@ export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
             }
             opener.move();
           }
-          // The last resort waits a frame more: an overlay that held the
+          // The last resort waits two frames more: an overlay that held the
           // element that opened this one, and that has closed since, as a
-          // dialog that closes once its confirmation has, has asked React
-          // Aria by then to return the focus in a frame that comes first.
+          // dialog that closes once its confirmation has, has asked by then
+          // React Aria, and this hook as it left, to move the focus in
+          // frames that come first.
           requestAnimationFrame(() => {
-            if (focusOnBody()) {
-              focusOrFallBack(
-                undefined,
-                dialog?.isConnected === true ? dialog : openDialog(),
-              );
-            }
+            requestAnimationFrame(() => {
+              if (focusOnBody()) {
+                focusOrFallBack(
+                  undefined,
+                  dialog?.isConnected === true ? dialog : openDialog(),
+                );
+              }
+            });
           });
         });
       });

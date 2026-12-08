@@ -704,24 +704,51 @@ function MenuInCollection({ onTakeOver }: { onTakeOver: () => void }) {
 }
 
 // A screen with its heading and Edit roles, which opens a dialog whose Save
-// asks for confirmation; Remove role disables Save, so that React Aria
-// cannot return the focus to it, closes the confirmation, and closes the
-// dialog two frames later, as Sentinel's answer can, while the confirmation
-// still waits for the focus to settle.
-function ConfirmedDialog() {
+// asks for confirmation; Remove role disables Save when asked, so that React
+// Aria cannot return the focus to it, closes the confirmation, and closes
+// the dialog two frames later, as Sentinel's answer can, while the
+// confirmation still waits for the focus to settle.
+function ConfirmedDialog({
+  disablesSave = true,
+  onTakeOver,
+}: {
+  // Whether Remove role disables Save.
+  disablesSave?: boolean;
+  // When given, Edit roles is in an element that takes over the return of
+  // the focus to it without returning it, as a collection can, and tells
+  // each time it does.
+  onTakeOver?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = place.current;
+    if (onTakeOver === undefined) {
+      return undefined;
+    }
+    const takeOver = (event: Event) => {
+      event.preventDefault();
+      onTakeOver();
+    };
+    element?.addEventListener(RESTORE_FOCUS, takeOver);
+    return () => {
+      element?.removeEventListener(RESTORE_FOCUS, takeOver);
+    };
+  }, [onTakeOver]);
   return (
     <>
       <ScreenHeading>Records</ScreenHeading>
-      <Button
-        onPress={() => {
-          setOpen(true);
-        }}
-      >
-        Edit roles
-      </Button>
+      <div ref={place}>
+        <Button
+          onPress={() => {
+            setOpen(true);
+          }}
+        >
+          Edit roles
+        </Button>
+      </div>
       {open && (
         <ModalDialog
           isOpen
@@ -750,7 +777,7 @@ function ConfirmedDialog() {
             title="Remove role?"
             action="Remove role"
             onConfirm={() => {
-              setBusy(true);
+              setBusy(disablesSave);
               setConfirming(false);
               requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
@@ -787,6 +814,33 @@ describe("the focus as an overlay closes", () => {
 
     await expect.element(dialog).not.toBeInTheDocument();
     await expectFocusSettledOn(opener);
+  });
+
+  test("returns the focus to the element that opened a dialog that closes once its confirmation has, where React Aria does not, before the confirmation falls back to the heading", async () => {
+    let tookOver = false;
+    const screen = await render(
+      <ConfirmedDialog
+        disablesSave={false}
+        onTakeOver={() => {
+          tookOver = true;
+        }}
+      />,
+    );
+    const opener = screen.getByRole("button", { name: "Edit roles" });
+    await opener.click();
+    const dialog = screen.getByRole("dialog", { name: "Edit roles" });
+    await dialog.getByRole("button", { name: "Save" }).click();
+    const confirmation = screen.getByRole("dialog", { name: "Remove role?" });
+    await expect
+      .element(confirmation.getByRole("button", { name: "Cancel" }))
+      .toHaveFocus();
+
+    await confirmation.getByRole("button", { name: "Remove role" }).click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expectFocusSettledOn(opener);
+    // React Aria did not return the focus itself.
+    expect(tookOver).toBe(true);
   });
 
   test.each(["Cancel", "Escape"])(
