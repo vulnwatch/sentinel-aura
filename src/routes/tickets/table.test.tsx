@@ -11,6 +11,7 @@ import {
   requestsTo,
   ticketPage,
 } from "../../test-api";
+import { focusSettledFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
   ANALYST,
@@ -445,7 +446,7 @@ describe("the table", () => {
     expect(requestsTo(spy, `/api/v1/users/${OVERRIDE_BY.id}`)).toBe(2);
   });
 
-  test("moves the focus to the heading when a read removes the row whose explanation holds it", async () => {
+  test("moves the focus to the heading when a read removes the row whose open explanation holds it", async () => {
     const { stub } = stubTickets();
     const { screen } = await renderApp("/tickets");
     await tableOf(screen)
@@ -460,9 +461,11 @@ describe("the table", () => {
     await returnToForeground();
 
     await expect.element(dialog).not.toBeInTheDocument();
-    await expect
-      .element(screen.getByRole("heading", { level: 1, name: "Tickets" }))
-      .toHaveFocus();
+    const heading = screen.getByRole("heading", { level: 1, name: "Tickets" });
+    await expect.element(heading).toHaveFocus();
+    // The focus stays there once it has settled.
+    await focusSettledFrames();
+    expect(document.activeElement).toBe(heading.element());
   });
 
   test("shows a Ticket without a CVE, a title, packages, or an assignee with absent values", async () => {

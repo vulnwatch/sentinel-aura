@@ -10,7 +10,7 @@ import {
   Split,
   UserPen,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Separator } from "react-aria-components";
 import {
   isRequestFailure,
@@ -44,10 +44,7 @@ import {
   useShowMessage,
   type MessageRecord,
 } from "../../components/message-area";
-import {
-  FocusHandOff,
-  focusHeadingAfterClose,
-} from "../../components/screen-heading";
+import { FocusHandOff } from "../../components/screen-heading";
 import { ticketStatusName } from "../../components/ticket-status";
 import { useSignedInUser } from "../../session-gate";
 import { useReadAfterTicketChange } from "../ticket-overview/shared";
@@ -231,7 +228,6 @@ export function TicketActions({ ticket, record, compact }: TicketActionsProps) {
   // which changes none of the duplicates (docs/screens/ticket.md, Actions).
   const readAfterCorrection = useReadAfterTicketChange(ticketId);
   const readAfterConfidentiality = useReadAfterConfidentiality(ticketId);
-  const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   // The dialog that is open, or opens once the menu has closed.
   const [dialog, setDialog] = useState<{
@@ -336,14 +332,6 @@ export function TicketActions({ ticket, record, compact }: TicketActionsProps) {
     return outcome.region;
   }
 
-  // Once the menu has closed while the screen no longer offers Actions, as
-  // after a read of the signed-in user took the capability away while it was
-  // open or its change was in progress, the focus moves to the screen's
-  // heading (focusHeadingAfterClose).
-  const handOffAfterClose = () => {
-    focusHeadingAfterClose(() => button.current);
-  };
-
   // The dialog opens once the menu has closed (afterMenuCloses).
   const openDialog = (id: DialogId) => {
     setDialog({ id, open: false });
@@ -371,14 +359,12 @@ export function TicketActions({ ticket, record, compact }: TicketActionsProps) {
       }
       if (mounted.current) {
         setOpen(false);
-        handOffAfterClose();
       }
     } catch (failure) {
       if (!mounted.current) {
         return;
       }
       setOpen(false);
-      handOffAfterClose();
       // The rerun shows its own failure (above).
       if (action === "rerun") {
         return;
@@ -442,13 +428,10 @@ export function TicketActions({ ticket, record, compact }: TicketActionsProps) {
             setOpen(next);
             if (next) {
               setOfferedAtOpen(offered);
-            } else {
-              handOffAfterClose();
             }
           }}
           busy={pending}
           compact={compact}
-          ref={button}
         >
           {shown.includes("ignore") && (
             <MenuAction

@@ -16,7 +16,7 @@ import { Avatar, type AvatarSize } from "./avatar";
 import { FOCUS_RING } from "./focus-ring";
 import { PopoverLine } from "./info-popover";
 import { Loading } from "./loading";
-import { useFocusHeadingOnRemoval } from "./screen-heading";
+import { useFocusAfterRemoval } from "./screen-heading";
 import {
   compactName,
   displayName,
@@ -134,14 +134,14 @@ interface PreviewProps {
 // focus is, and nothing else receives the key, so that it closes neither a
 // popover or a dialog that holds the link nor acts in a field; a press of the
 // pointer outside the link and the preview closes it too (WCAG 2.2, 1.4.13
-// Content on Hover or Focus). When a read
-// removes the link while it holds the focus, the focus moves to the screen's
-// heading, or within a dialog to the dialog itself, unless the screen has
-// moved it already (useFocusHeadingOnRemoval).
+// Content on Hover or Focus). When a read removes the link while it holds
+// the focus, the focus moves as useFocusAfterRemoval states, such as to the
+// element beside it in a list of records, or to the screen's heading,
+// unless the screen has moved it already.
 function Preview({ user, linkRef, children }: PreviewProps) {
   const [isOpen, setOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
-  useFocusHeadingOnRemoval(linkRef);
+  useFocusAfterRemoval(linkRef);
   useEffect(() => {
     if (!isOpen) {
       return undefined;

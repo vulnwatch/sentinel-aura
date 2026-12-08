@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useGetCveCvssAssessments } from "../../api/generated/cves";
 import {
   CVSS2AccessComplexity,
@@ -43,7 +43,6 @@ import { DetailsValue } from "../../components/details-popover";
 import { IconButton } from "../../components/icon-button";
 import { dataShown, PartRead } from "../../components/read-view";
 import { FocusHandOff } from "../../components/screen-heading";
-import { useRowFocusAfterRemoval } from "../../components/row-focus";
 import { Severity } from "../../components/severity";
 import { WebLink } from "../../components/web-link";
 import { useSignedInUser } from "../../session-gate";
@@ -469,11 +468,7 @@ const ASSESSMENT_COLUMNS: readonly TableColumn<CVSSAssessmentItem>[] = [
     name: "Provider",
     isRowHeader: true,
     wraps: true,
-    // The provider carries the identifier of its assessment, by which the
-    // part finds its row (CvssPart).
-    render: (assessment) => (
-      <span data-assessment-id={assessment.id}>{assessment.provider_name}</span>
-    ),
+    render: (assessment) => assessment.provider_name,
   },
   {
     id: "version",
@@ -513,10 +508,6 @@ interface CvssPartProps {
   ticket: TicketDetail;
 }
 
-// The attribute that the provider of each assessment carries with its
-// identifier, by which the part finds its row.
-const ASSESSMENT_ATTRIBUTE = "data-assessment-id";
-
 function assessmentId(assessment: CVSSAssessmentItem): string {
   return assessment.id;
 }
@@ -524,12 +515,6 @@ function assessmentId(assessment: CVSSAssessmentItem): string {
 // The names of Edit and Delete, before the version of their assessment.
 const EDIT_SUSE = "Edit SUSE assessment";
 const DELETE_SUSE = "Delete SUSE assessment";
-
-// The Delete of the row of an assessment, which takes the focus after Delete
-// of the row before it, or null without one.
-function deleteIn(row: HTMLElement): HTMLElement | null {
-  return row.querySelector<HTMLElement>(`button[aria-label^="${DELETE_SUSE}"]`);
-}
 
 interface RowActions {
   edit: (assessment: CVSSAssessmentItem) => void;
@@ -633,11 +618,13 @@ function useReadAfterSuseChange(ticketId: string, cveId: string) {
 // Delete on the rows of the SUSE assessments of these versions
 // (docs/screen-map.md, Roles, Principles). The outcome of a change is
 // announced once a read of the assessments after it arrives, or shows in the
-// message area when that read fails (useOutcomeAfterRead). After Delete,
-// the focus moves to the Delete of the row that takes its place, or to that
-// row without one, or to Add SUSE assessment when no row follows; when a
-// read removes the row that holds it, to the screen's heading
-// (docs/behaviors.md, Accessibility, Focus after an action).
+// message area when that read fails (useOutcomeAfterRead). When a read
+// removes the row that holds the focus, as after Delete, React Aria's table
+// moves the focus to the row that follows, or to the row before it when none
+// follows, and when the table leaves with
+// its last row, or Add SUSE assessment leaves with the focus, it moves to
+// the screen's heading (docs/behaviors.md, Accessibility, Focus after an
+// action).
 export function CvssPart({ read, ticket }: CvssPartProps) {
   const user = useSignedInUser();
   const changes =
@@ -653,18 +640,6 @@ export function CvssPart({ read, ticket }: CvssPartProps) {
   const mounted = useMounted();
   const record = useMemo(() => ticketRecord(ticketId), [ticketId]);
   const outcome = useOutcomeAfterRead(read, record);
-  const container = useRef<HTMLDivElement>(null);
-  const add = useRef<HTMLDivElement>(null);
-  const fallback = useCallback(() => add.current?.querySelector("button"), []);
-  const rowFocus = useRowFocusAfterRemoval({
-    container,
-    rows: data?.assessments,
-    rowId: assessmentId,
-    attribute: ASSESSMENT_ATTRIBUTE,
-    control: deleteIn,
-    fallback,
-    read,
-  });
   const readAgain = useReadAfterSuseChange(ticketId, cveId);
   const [dialog, setDialog] = useState<SuseDialogMode>();
   const [deleting, setDeleting] = useState<Deleting>();
@@ -682,12 +657,7 @@ export function CvssPart({ read, ticket }: CvssPartProps) {
               }
             },
             remove: (assessment) => {
-              setDeleting({
-                assessment,
-                index: data.assessments.findIndex(
-                  (row) => row.id === assessment.id,
-                ),
-              });
+              setDeleting({ assessment });
             },
           }
         : undefined,
@@ -703,22 +673,20 @@ export function CvssPart({ read, ticket }: CvssPartProps) {
         shownData !== undefined &&
         versionsToAdd(shownData.assessments).length > 0 ? (
           <FocusHandOff>
-            <div ref={add}>
-              <Button
-                size="small"
-                icon={Plus}
-                onPress={() => {
-                  setDialog({ kind: "add" });
-                }}
-              >
-                Add SUSE assessment
-              </Button>
-            </div>
+            <Button
+              size="small"
+              icon={Plus}
+              onPress={() => {
+                setDialog({ kind: "add" });
+              }}
+            >
+              Add SUSE assessment
+            </Button>
           </FocusHandOff>
         ) : undefined
       }
     >
-      <div ref={container}>
+      <div>
         <PartRead read={read}>
           {({ data: shown }) =>
             shown.assessments.length === 0 ? (
@@ -748,22 +716,11 @@ export function CvssPart({ read, ticket }: CvssPartProps) {
           onClose={() => {
             setDialog(undefined);
           }}
-          onDone={(text, assessment) => {
+          onDone={(text) => {
             if (!mounted.current) {
               return;
             }
             setDialog(undefined);
-            // The dialog returns the focus to the Edit that opened it as it
-            // closes (docs/behaviors.md, Accessibility, Dialogs), so its row
-            // holds the focus from now on, also before React Aria has
-            // returned it. After Add, it returns it to Add SUSE assessment,
-            // which the next read removes once SUSE has every version: the
-            // new row then takes it, at its Delete.
-            if (dialog.kind === "edit") {
-              rowFocus.holds(dialog.assessment.id);
-            } else {
-              rowFocus.added(assessment.id);
-            }
             outcome.after(text);
           }}
         />
@@ -783,7 +740,6 @@ export function CvssPart({ read, ticket }: CvssPartProps) {
             if (!mounted.current) {
               return;
             }
-            rowFocus.deleted(deleting.assessment.id, deleting.index);
             setDeleting(undefined);
             outcome.after(text);
           }}

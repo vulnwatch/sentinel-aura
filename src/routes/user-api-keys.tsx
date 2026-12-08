@@ -6,7 +6,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { CircleX, Plus } from "lucide-react";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useListAllApiKeys, useListMyApiKeys } from "../api/generated/api-keys";
 import type {
@@ -41,7 +41,6 @@ import {
   ResultAnnouncement,
   useChangedSinceOpened,
 } from "../components/result-announcement";
-import { useRowFocusAfterRemoval } from "../components/row-focus";
 import { FocusHandOff } from "../components/screen-heading";
 import { Actor } from "../components/user";
 import { UserLink } from "../components/user-preview";
@@ -158,13 +157,10 @@ interface NameCellProps {
 // A key: its name, at weight 500, and below it, in monospace, text-13,
 // fg-muted, its prefix, the first characters of the key, by which the user
 // tells which key a script holds. Both break where they are longer than their
-// column. It carries the id of the key, by which the tab finds its row again.
+// column.
 function NameCell({ apiKey }: NameCellProps) {
   return (
-    <div
-      data-api-key-id={apiKey.id}
-      className="flex flex-col items-start gap-0.5"
-    >
+    <div className="flex flex-col items-start gap-0.5">
       <span className="font-medium wrap-anywhere">{apiKey.name}</span>
       <code className="font-mono text-13 wrap-anywhere text-fg-muted">
         {apiKey.prefix}
@@ -200,11 +196,13 @@ function RevokedCell({ apiKey }: NameCellProps) {
 // its status; when it was created, last used, and expires, the times that
 // it has not show "Never"; when and by whom it was revoked; and, to a user
 // who can revoke it, Revoke at the end of the row of a key that is not
-// revoked (docs/design-system.md, Tables). The user sorts the keys by Created
-// and by Last used.
+// revoked (docs/design-system.md, Tables); when a read shows the key revoked
+// while Revoke holds the focus, the focus stays in its row, where the table
+// moves it, or on the row itself where the table moves it nowhere
+// (docs/behaviors.md, Accessibility, Focus after an action). The user sorts
+// the keys by Created and by Last used.
 function columnsOf(
-  rows: readonly ApiKeyData[],
-  revoke: ((apiKey: ApiKeyData, index: number) => void) | undefined,
+  revoke: ((apiKey: ApiKeyData) => void) | undefined,
 ): TableColumn<ApiKeyData>[] {
   const columns: TableColumn<ApiKeyData>[] = [
     {
@@ -269,20 +267,19 @@ function columnsOf(
       // needs that room beside it (WCAG 2.5.8, Target Size (Minimum)).
       render: (apiKey) =>
         isRevocable(apiKey.status) ? (
-          <div className="flex justify-end ps-3.5 text-fg-muted">
-            <IconButton
-              size="small"
-              icon={CircleX}
-              label={`${REVOKE} ${apiKey.name}`}
-              tooltip="Revoke"
-              onPress={() => {
-                revoke(
-                  apiKey,
-                  rows.findIndex((row) => row.id === apiKey.id),
-                );
-              }}
-            />
-          </div>
+          <FocusHandOff>
+            <div className="flex justify-end ps-3.5 text-fg-muted">
+              <IconButton
+                size="small"
+                icon={CircleX}
+                label={`${REVOKE} ${apiKey.name}`}
+                tooltip="Revoke"
+                onPress={() => {
+                  revoke(apiKey);
+                }}
+              />
+            </div>
+          </FocusHandOff>
         ) : null,
     },
   ];
@@ -291,12 +288,6 @@ function columnsOf(
 // The id of a key, which identifies its row.
 function keyId(apiKey: ApiKeyData): string {
   return apiKey.id;
-}
-
-// The Revoke of the row of a key, which takes the focus after Revoke of the
-// row before it, or null without one.
-function revokeIn(row: HTMLElement): HTMLElement | null {
-  return row.querySelector<HTMLElement>(`button[aria-label^="${REVOKE}"]`);
 }
 
 // --------------------------------------------------------------------------
@@ -336,13 +327,6 @@ function resultText(list: KeysPage, search: ApiKeysSearch): string {
   );
 }
 
-// A key that Revoke revokes, with its place in the table, which the focus
-// takes once a read no longer shows its Revoke (useRowFocusAfterRemoval).
-interface Revoking {
-  apiKey: ApiKeyData;
-  index: number;
-}
-
 interface ApiKeyListProps {
   // The user whose keys the tab shows.
   user: UserDirectoryData;
@@ -367,11 +351,9 @@ interface ApiKeyListProps {
 // arrives, or shows in the message area when that read fails, or when the
 // filter hides the revoked key (useOutcomeAfterRead). The focus follows
 // docs/behaviors.md (Accessibility, Focus after an action): after Revoke, it
-// moves to the row of the revoked key, which no longer offers Revoke, or,
-// when the filter hides the key, to the Revoke of the row that takes its
-// place, or to that row when it has none, or to Create API key, or to the
-// screen's heading, when no row follows; and when a read removes the row
-// that holds it, it moves to the screen's heading.
+// stays in the row of the revoked key, which no longer offers Revoke, where
+// the table moves it, or, when the filter hides the key, moves where the
+// table moves it as the row leaves.
 function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
   const search = userApiKeysRoute.useSearch();
   const navigate = useNavigate();
@@ -388,39 +370,21 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
   const shownSearch = useShownSearch(read, search);
   const sort = tableSortOf(sortingOf(search));
   const shown = dataShown(read);
-  const rows = shown?.data;
 
   const [creating, setCreating] = useState(false);
-  const [revoking, setRevoking] = useState<Revoking>();
-  const create = useRef<HTMLDivElement>(null);
-  const keys = useRef<HTMLDivElement>(null);
+  const [revoking, setRevoking] = useState<ApiKeyData>();
   const record = useMemo(() => apiKeysRecord(user), [user]);
   const outcome = useOutcomeAfterRead(read, record);
-  const fallback = useCallback(
-    () =>
-      create.current?.querySelector("button") ??
-      document.querySelector<HTMLElement>("h1"),
-    [],
-  );
-  const rowFocus = useRowFocusAfterRemoval({
-    container: keys,
-    rows,
-    rowId: keyId,
-    attribute: "data-api-key-id",
-    control: revokeIn,
-    fallback,
-    read,
-  });
   const revoke = useMemo(
     () =>
       revokes
-        ? (apiKey: ApiKeyData, index: number) => {
-            setRevoking({ apiKey, index });
+        ? (apiKey: ApiKeyData) => {
+            setRevoking(apiKey);
           }
         : undefined,
     [revokes],
   );
-  const columns = useMemo(() => columnsOf(rows ?? [], revoke), [rows, revoke]);
+  const columns = useMemo(() => columnsOf(revoke), [revoke]);
 
   const to = "/users/$username/api-keys" as const;
   const refine = (change: Partial<ApiKeysSearch>) => {
@@ -479,11 +443,9 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
             : "Only the owner of an API key can create it."}
         </p>
         {own && (
-          <div ref={create}>
-            <Button size="small" icon={Plus} onPress={openCreate}>
-              Create API key
-            </Button>
-          </div>
+          <Button size="small" icon={Plus} onPress={openCreate}>
+            Create API key
+          </Button>
         )}
         <Filters applied={search.status === undefined ? 0 : 1}>
           <FilterSelect
@@ -498,7 +460,7 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
         </Filters>
         {search.status !== undefined && <ClearFilters onPress={clearFilters} />}
       </div>
-      <div ref={keys} className="mt-4">
+      <div className="mt-4">
         <DataTable
           read={read}
           label="API keys"
@@ -549,7 +511,7 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
       )}
       {revoking !== undefined && (
         <RevokeDialog
-          apiKey={revoking.apiKey}
+          apiKey={revoking}
           own={own}
           record={record}
           onClose={() => {
@@ -559,7 +521,6 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
             if (!mounted.current) {
               return;
             }
-            rowFocus.deleted(revoking.apiKey.id, revoking.index);
             setRevoking(undefined);
             // A key that the filter hides once revoked leaves the table, so
             // its outcome shows in the message area (docs/behaviors.md,

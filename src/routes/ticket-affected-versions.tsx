@@ -28,7 +28,7 @@ import {
 } from "../components/result-announcement";
 import {
   FocusHandOff,
-  useFocusHeadingOnRemoval,
+  useFocusAfterRemoval,
 } from "../components/screen-heading";
 import { SearchField } from "../components/search-field";
 import { addressText, WebLink } from "../components/web-link";
@@ -470,7 +470,7 @@ interface SourceItemProps {
 // (docs/behaviors.md, Accessibility, Focus after an action).
 function SourceItem({ block, shown, name, ordinal }: SourceItemProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const [first] = block.entries;
   if (first === undefined) {
     return null;
@@ -567,7 +567,7 @@ interface PackageGroupProps {
 // focus moves to the screen's heading.
 function PackageGroup({ view, shown }: PackageGroupProps) {
   const ref = useRef<HTMLLIElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const ordinals = ordinalsOf(view.blocks);
   const blocks = view.blocks.filter(
     (block) => (shown.get(block.key)?.length ?? 0) > 0,

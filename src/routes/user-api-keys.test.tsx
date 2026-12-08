@@ -1075,7 +1075,7 @@ describe("Revoke", () => {
     await expectFocusSettledOn(rowOf(screen, PRODUCTION));
   });
 
-  test("moves the focus to the row of the revoked key also when the table moves it, as Revoke leaves, to another element of the row, such as the link of who revoked it", async () => {
+  test("leaves the focus where the table moves it as Revoke leaves, on another element of the row of the revoked key, such as the link of who revoked it", async () => {
     const reread = later();
     let revoked = false;
     stubKeys({
@@ -1089,9 +1089,8 @@ describe("Revoke", () => {
     const confirmation = await revokeKey(screen, PRODUCTION);
     await expect.element(confirmation).not.toBeInTheDocument();
     await expect.element(revokeOf(screen, PRODUCTION)).toHaveFocus();
-    // In a browser, React Aria's table moves the focus from Revoke, as it
-    // leaves the page, to another element of its row; here, as soon as
-    // Revoke has left, to the link of who revoked the key.
+    // As soon as Revoke has left, before the row would take the focus from
+    // the page, the table moves it to the link of who revoked the key.
     const revoker = rowOf(screen, PRODUCTION).getByRole("link", {
       name: "John Doe",
       exact: true,
@@ -1125,7 +1124,7 @@ describe("Revoke", () => {
 
       await expect.poll(() => cellsOf(screen)[0]?.[1]).toBe("Revoked");
       expect(moved).toBe(true);
-      await expectFocusSettledOn(rowOf(screen, PRODUCTION));
+      await expectFocusSettledOn(revoker);
     } finally {
       table.disconnect();
     }
@@ -1240,7 +1239,7 @@ describe("Revoke", () => {
       await expectFocusSettledOn(revokeOf(screen, next));
     });
 
-    test("moves the focus to the row that takes its place when it has no Revoke, such as a key of a status that the pinned contract does not list", async () => {
+    test("moves the focus where the table moves it, to the cell of the actions of the row that takes its place, when that row has no Revoke, such as a key of a status that the pinned contract does not list", async () => {
       const unlisted = {
         ...fictionalKey({
           id: "00000000-0000-7000-8000-0000000000a9",
@@ -1264,38 +1263,53 @@ describe("Revoke", () => {
 
       await expect.poll(() => rowOf(screen, PRODUCTION).query()).toBeNull();
       await expectFocusSettledOn(
-        tableOf(screen).getByRole("row").filter({ hasText: "fictional.key" }),
+        tableOf(screen)
+          .getByRole("row")
+          .filter({ hasText: "fictional.key" })
+          .getByRole("gridcell")
+          .last(),
       );
     });
 
-    test("moves the focus to Create API key of the toolbar when no row follows", async () => {
-      const { screen } = await revokeAmong([PRODUCTION]);
-
-      await expect
-        .element(
-          panelOf(screen).getByText("No API keys match the filters.", {
-            exact: true,
-          }),
-        )
-        .toBeVisible();
-      await expectFocusSettledOn(createButton(screen));
-    });
-
     test.each([
-      ["alone", [PRODUCTION]],
-      ["after the other rows", [...manyKeys(2), PRODUCTION]],
+      ["the signed-in user's own page", OWN_PATH, FICTIONAL_USER, "John Doe"],
+      ["the page of another user", OTHER_PATH, ADMIN, "Ana Garcia"],
     ])(
-      "moves the focus to the screen's heading on the page of another user when no row follows, with the key %s",
-      async (_, keys) => {
+      "moves the focus to the table itself on %s when no row is left, as the empty state shows below its header row",
+      async (_, path, user) => {
         const { screen } = await revokeAmong(
-          keys,
-          `${OTHER_PATH}?status=active`,
-          ADMIN,
+          [PRODUCTION],
+          `${path}?status=active`,
+          user,
         );
 
-        await expectFocusSettledOn(heading(screen, "Ana Garcia"));
+        await expect
+          .element(
+            panelOf(screen).getByText("No API keys match the filters.", {
+              exact: true,
+            }),
+          )
+          .toBeVisible();
+        await expectFocusSettledOn(
+          panelOf(screen).getByRole("grid", { name: "API keys" }),
+        );
       },
     );
+
+    test("moves the focus where the table moves it, to the Revoke of the row before, when no row follows", async () => {
+      const keys = manyKeys(2);
+      const before = keys[1];
+      if (before === undefined) {
+        throw new Error("No key");
+      }
+      const { screen } = await revokeAmong(
+        [...keys, PRODUCTION],
+        `${OTHER_PATH}?status=active`,
+        ADMIN,
+      );
+
+      await expectFocusSettledOn(revokeOf(screen, before));
+    });
   });
 
   test("moves the focus no more once the user moved it out of the table before the read after Revoke arrives", async () => {

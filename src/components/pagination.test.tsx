@@ -6,11 +6,14 @@ import {
   linkOptions,
   Outlet,
   RouterProvider,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { focusSettledFrames } from "../test-frames";
 import { Pagination } from "./pagination";
 import { RouterLinks } from "./router-links";
 import { ScreenHeading } from "./screen-heading";
@@ -111,6 +114,93 @@ test.each([
   expect(screen.getByRole("navigation").query()).toBeNull();
   expect(screen.container.textContent).toBe("");
 });
+
+// A list at /tickets of the records, whose page is the search parameter of
+// its URL, with the heading of its screen and its pagination.
+function PagedList({ total }: { total: number }) {
+  const search = new URLSearchParams(
+    useRouterState({ select: (state) => state.location.searchStr }),
+  );
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      <Pagination
+        page={Number(search.get("page") ?? "1")}
+        perPage={20}
+        total={total}
+        href={(target) =>
+          target === 1
+            ? "/tickets"
+            : linkOptions({ to: "/tickets", search: { page: target } })
+        }
+      />
+    </>
+  );
+}
+
+function renderPagedList(path: string, total: number) {
+  const root = createRootRoute({
+    component: () => (
+      <RouterLinks>
+        <Outlet />
+      </RouterLinks>
+    ),
+  });
+  const list = createRoute({
+    getParentRoute: () => root,
+    path: "/tickets",
+    component: () => <PagedList total={total} />,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([list]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  return render(<RouterProvider router={router} />);
+}
+
+test.each([
+  [
+    "Next, which leads to the last page, to Previous",
+    "/tickets?page=2",
+    45,
+    "Next",
+    "Previous",
+    "41–45 of 45",
+  ],
+  [
+    "Previous, which leads to the first page, to Next",
+    "/tickets?page=2",
+    45,
+    "Previous",
+    "Next",
+    "1–20 of 45",
+  ],
+  [
+    "Next of the first page, which leads to the last, to Previous, both links changing",
+    "/tickets",
+    25,
+    "Next",
+    "Previous",
+    "21–25 of 25",
+  ],
+])(
+  "moves the focus from %s, which leads back, as the link pressed from the keyboard is disabled",
+  async (_, path, total, pressed, other, range) => {
+    const screen = await renderPagedList(path, total);
+    const link = screen.getByRole("link", { name: pressed });
+    await expect.element(link).toHaveAttribute("href");
+    link.element().focus();
+
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(screen.getByText(range)).toBeVisible();
+    await expect.element(link).toHaveAttribute("aria-disabled", "true");
+    const back = screen.getByRole("link", { name: other });
+    await expect.element(back).toHaveFocus();
+    await focusSettledFrames();
+    expect(document.activeElement).toBe(back.element());
+  },
+);
 
 test("moves the focus to the screen's heading when it leaves the page while it holds the focus", async () => {
   // Sets the number of records of the list, as a new read of it gives them.

@@ -6,7 +6,7 @@ import { errorResponse, requestsTo } from "../../test-api";
 import { timesAnnounced } from "../../test-announcements";
 import { focusSettledFrames } from "../../test-frames";
 import {
-  addButton,
+  actionsCellOf,
   ADVISORY,
   announcementsOf,
   backgroundBehind,
@@ -14,6 +14,7 @@ import {
   deleted,
   deleteOf,
   deleteReference,
+  editOf,
   EVERY_REFERENCE,
   expectFocusOnError,
   expectFocusSettledOn,
@@ -42,6 +43,7 @@ import {
   returnToForeground,
   rowOf,
   stubReferences,
+  tableOf,
   TICKET,
 } from "./test-support";
 
@@ -147,7 +149,7 @@ describe("Delete", () => {
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
   });
 
-  test("moves the focus to Add reference after Delete of the last reference, which leaves No references.", async () => {
+  test("moves the focus to the screen's heading after Delete of the last reference, which leaves No references. in place of the table", async () => {
     let references: TicketReferenceResponse[] = [ADVISORY];
     stubReferences({
       references: () => referencesResponse(references),
@@ -163,9 +165,7 @@ describe("Delete", () => {
     await expect
       .element(panelOf(screen).getByText("No references.", { exact: true }))
       .toBeVisible();
-    await expect.element(addButton(screen)).toHaveFocus();
-    await focusSettledFrames();
-    expect(focused()).toBe(addButton(screen).element());
+    await expectFocusSettledOn(heading(screen, "SNTL-12"));
   });
 
   test("keeps the reference after Cancel, without a request", async () => {
@@ -185,35 +185,52 @@ describe("Delete", () => {
   });
 
   describe("the focus after Delete", () => {
-    test("moves to the Delete of the row that takes its place", async () => {
+    test("moves where the table moves it: to the first control of the cell of the actions of the row that takes its place, its Edit", async () => {
       const { screen } = await deleteAmong([...EVERY_REFERENCE], ADVISORY);
 
-      await expectFocusSettledOn(deleteOf(screen, PATCH));
+      await expectFocusSettledOn(editOf(screen, PATCH));
     });
 
-    test("moves to the row that takes the place of the reference when it has no Delete", async () => {
+    test("moves to the cell of the actions of the row that takes the place of the reference when that cell holds no control", async () => {
       const { screen } = await deleteAmong([ADVISORY, ISSUE], ADVISORY);
 
-      await expectFocusSettledOn(rowOf(screen, ISSUE));
+      await expectFocusSettledOn(actionsCellOf(screen, ISSUE));
     });
 
-    test("moves to Add reference after Delete of the last row", async () => {
+    test("moves to the cell of the actions of the row before after Delete of the last row", async () => {
       const { screen } = await deleteAmong([NVD, POST], POST);
 
-      await expectFocusSettledOn(addButton(screen));
+      await expectFocusSettledOn(actionsCellOf(screen, NVD));
     });
 
-    test("moves to the Delete of the row that takes its place among the rows that match the filters", async () => {
+    test("moves to the first control of the cell of the actions of the row that takes its place among the rows that match the filters", async () => {
       const { screen } = await deleteAmong(
         [...EVERY_REFERENCE],
         ADVISORY,
         `${PATH}?source=manual`,
       );
 
-      await expectFocusSettledOn(deleteOf(screen, PATCH));
+      await expectFocusSettledOn(editOf(screen, PATCH));
     });
 
-    test("moves no more once the read after Delete fails, and moves to the screen's heading when a later read removes the row of the focus", async () => {
+    test("moves to the table itself after Delete of the last row that matches the filters, as the table stays with No references match the filters.", async () => {
+      const { screen } = await deleteAmong(
+        [NVD, ADVISORY],
+        ADVISORY,
+        `${PATH}?source=manual`,
+      );
+
+      await expect
+        .element(
+          panelOf(screen).getByText("No references match the filters.", {
+            exact: true,
+          }),
+        )
+        .toBeVisible();
+      await expectFocusSettledOn(tableOf(screen));
+    });
+
+    test("moves no more once the read after Delete fails, and where the table moves it when a later read removes the row of the focus", async () => {
       let phase: "before" | "failing" | "gone" = "before";
       stubReferences({
         references: () => {
@@ -251,7 +268,7 @@ describe("Delete", () => {
       await returnToForeground();
 
       await expect.poll(() => rowOf(screen, ADVISORY).query()).toBeNull();
-      await expectFocusSettledOn(heading(screen, "SNTL-12"));
+      await expectFocusSettledOn(editOf(screen, PATCH));
     });
 
     test("stays where the user moved it out of the table before the reference left it", async () => {

@@ -32,6 +32,7 @@ import {
   distance,
   excludedPackage,
   excludedTrack,
+  expectFocusSettledOn,
   FG,
   FG_MUTED,
   HOUR,
@@ -2089,7 +2090,7 @@ describe("the hidden records", () => {
       "No maintainer of fictional-libpng",
     ],
   ])(
-    "moves the focus to the screen's heading when %s leaves the page, as Back hides the records",
+    "moves the focus, when %s leaves the page as Back hides the records, to the last element of the tree before it that stays, past the hidden records that leave after it: the name of a shown Product",
     async (_, name) => {
       showing(withHiddenRecords());
       const { router, screen } = await renderTree();
@@ -2101,9 +2102,13 @@ describe("the hidden records", () => {
       router.history.back();
 
       await expect.element(showHidden(screen)).not.toBeChecked();
-      await expect
-        .element(screen.getByRole("heading", { level: 1 }))
-        .toHaveFocus();
+      await expect.element(control).not.toBeInTheDocument();
+      await expectFocusSettledOn(
+        screen.getByRole("button", {
+          name: "Fictional Linux Enterprise Server 15 SP7",
+          exact: true,
+        }),
+      );
     },
   );
 

@@ -1031,9 +1031,9 @@ depart from them:
   request is in progress, its action is busy, the dialog or the confirmation
   cannot be closed, and a navigation asks nothing (`docs/behaviors.md`,
   Loading). Once Sentinel confirms the change, it closes, and the focus
-  returns to the button that opened it (`docs/behaviors.md`, Accessibility,
-  Dialogs), or moves as the entry states when the change removes that
-  button.
+  returns to the button that opened it, or moves as Dialogs states when
+  the change removes that button (`docs/behaviors.md`, Accessibility,
+  Dialogs).
 - **Forms.** A form checks before sending what its entry states, and the error
   of a check shows at its field when the user submits the form, the field takes
   the focus, and the error goes once the input changes (`docs/behaviors.md`,
@@ -1054,10 +1054,6 @@ depart from them:
 - **Reads.** Whatever the outcome of a change, the screen then reads again
   what the change affects, which the entry lists (`docs/behaviors.md`,
   Outcome of a Change).
-- **Focus.** After a change that removes the element with the focus, the
-  focus waits for the read after the change and moves only while it is
-  still where the entry states; `docs/behaviors.md` (Accessibility, Focus
-  after an action) states where it is when that read fails.
 
 **Ignore…** and **Ignore as not shipped by SUSE**, Ignore Ticket, `POST
 /api/v1/tickets/{ticket_id}/ignore`; **Mark as duplicate…**, Mark Ticket as
@@ -1840,18 +1836,12 @@ Delete SUSE CVSS Assessment):
   announced once a read of the assessments after it arrives (above): "SUSE
   assessment v3.1 added.", "SUSE assessment v3.1 changed.", or "SUSE
   assessment v3.1 deleted.".
-- After Delete, once the read of the assessments after it no longer returns
-  the assessment, the focus moves to the Delete of the row that takes its
-  place, or to that row when it has no Delete, or to Add SUSE assessment
-  when no row follows. After Add, when the read of the assessments after it
-  shows the new assessment and no longer Add SUSE assessment, as SUSE then
-  has both versions, the focus moves from Add SUSE assessment to the Delete
-  of the new row, which reverses the change. When a read removes the row
-  whose control holds the focus, or Add SUSE assessment while it holds the
-  focus without a change, the focus moves to the screen's heading
-  (`docs/behaviors.md`, Accessibility, Focus after an action). Neither the
-  move after Delete nor the one when a read removes a row takes place once
-  the user has moved the focus out of the table meanwhile (above).
+- When a read removes the row whose control holds the focus, as the read
+  after Delete does, the focus moves where the table moves it, and to the
+  screen's heading when the table leaves with its last row, or when the
+  read removes Add SUSE assessment while it holds the focus, as the read
+  after an Add does once SUSE has both versions (`docs/behaviors.md`,
+  Accessibility, Focus after an action).
 
 **Exclude** and **Restore** of a package, Soft-Delete Package from Ticket,
 `POST /api/v1/tickets/{ticket_id}/packages/{package_id}/exclude`, and Restore
@@ -1965,28 +1955,15 @@ Package Eligibility (Override Model); API Endpoints):
   outcome shows in the message area then instead (`docs/behaviors.md`,
   Outcome of a Change); Sentinel's answer decides, also when that read shows
   the record again, as after another user restored it meanwhile.
-- After an exclusion that hides its record, once the read of the Ticket after
-  it no longer shows the record, while the focus is still on its menu, on the
-  name of its Product, or on the screen's heading, the focus moves: after an
-  exclusion of a Product, to the name of the next Product of its track that
-  shows, otherwise to the menu of the actions of its track; after an exclusion
-  of a track, or of a Product whose track no longer shows, to the menu of the
-  next track of its package that shows, otherwise to that of its package;
-  after an exclusion of a package, or of a record whose package no longer
-  shows, to the menu of the next package that shows, otherwise to "Show
-  hidden", which leads to Restore (`docs/behaviors.md`, Accessibility, Focus
-  after an action). A read that removes the record
-  otherwise, such as a later read after one that failed, or one after an
-  exclusion that failed because another user made it meanwhile, moves the
-  focus to the screen's heading, as when any read removes the element with
-  the focus (`docs/behaviors.md`, Accessibility, Focus after an action).
-  While "Show hidden" is on, the record stays, in gray with its
-  label, and the focus stays on its menu, or on the name of its Product. When
-  a read removes a select or a menu of actions while it, or its open menu,
-  holds the focus, as after Fixed for a user who can set no other value on the
-  track, or after a read of the signed-in user took the capability away, the
-  focus moves to the screen's heading once the menu has closed
-  (`docs/behaviors.md`, Accessibility, Focus after an action).
+- The package tree is a list of records: when a read removes a record, or
+  its select or its menu of actions, while it or its open menu holds the
+  focus, as the read after an exclusion does while "Show hidden" is off, the
+  read after Fixed for a user who can set no other value on the track, or a
+  read of the signed-in user that takes a capability away, the focus moves
+  as `docs/behaviors.md` (Accessibility, Focus after an action; Dialogs)
+  states for such a list. While "Show hidden" is on, the record stays, in
+  gray with its label, and the focus stays on its menu, or on the name of
+  its Product.
 
 **Add package**, Add Package to Ticket,
 `POST /api/v1/tickets/{ticket_id}/packages`, in the package tree, for a user
@@ -2101,11 +2078,10 @@ Access; Revoke Access):
   Sentinel confirms it, the confirmation closes, and once a read of the
   grants after it arrives, the dialog announces it, such as "Access of Carol
   White revoked.".
-- When the grant whose user or Revoke access has the focus leaves the list,
-  after its Revoke access or because a read no longer returns it, the focus
-  moves to the same control of the grant that followed it, or to the user
-  field when none follows, and otherwise to the dialog
-  (`docs/behaviors.md`, Accessibility, Focus after an action).
+- The grants are a list of records: when the grant whose user or Revoke
+  access has the focus leaves the list, after its Revoke access or because
+  a read no longer returns it, the focus moves as `docs/behaviors.md`
+  (Accessibility, Focus after an action) states for such a list.
 - The outcome of each is announced while the dialog is open
   (`docs/behaviors.md`, Accessibility, Announcements). When the read of the
   grants after it fails, the outcomes that this read releases show together
@@ -2198,16 +2174,13 @@ document, Manual-Zone Exception):
   chose while it was in progress. The screen then reads again the
   references, the audit log, the users who acted on the Ticket, and the
   Ticket.
-- After Delete, once the read of the references after it no longer returns
-  the reference, the focus moves to the Delete of the row that takes its
-  place, or to that row when it has no Delete, or to Add reference when no
-  row follows (above). A row that a read moves, such as after an Edit that
-  changes the type, which orders the rows, keeps the focus on its control;
-  when a read removes the row while one of its controls holds the focus,
-  such as a later read after Delete, or after an Edit that the filters no
-  longer match, the focus moves to the screen's heading. Neither the move
-  after Delete nor the one when a read removes a row takes place once the
-  user has moved the focus out of the table meanwhile (above).
+- A row that a read moves, such as after an Edit that changes the type,
+  which orders the rows, keeps the focus on its control; when a read removes
+  the row while one of its controls holds the focus, such as the read after
+  Delete, or after an Edit that the filters no longer match, the focus moves
+  where the table moves it, and to the screen's heading when the table
+  leaves with its last row (`docs/behaviors.md`, Accessibility, Focus after
+  an action).
 
 ## States
 

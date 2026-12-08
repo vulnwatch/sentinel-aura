@@ -63,7 +63,8 @@ import { PHASES } from "../../components/phases";
 import { marksPlace } from "../../components/read-view";
 import {
   FocusHandOff,
-  useFocusHeadingOnRemoval,
+  RECORDS_LIST,
+  useFocusAfterRemoval,
 } from "../../components/screen-heading";
 import { Switch } from "../../components/switch";
 import {
@@ -78,13 +79,11 @@ import { OPERABLE_STATUSES } from "../ticket/shared";
 import { AddPackageDialog, addedText } from "./add-package";
 import { ReleaseRequests, SubmissionRequests } from "./ibs-requests";
 import {
-  createRecordTriggers,
   MANAGED_AFFECTEDNESS,
   PackageActions,
   TrackActions,
   TrackAffectedness,
   type TreeEdits,
-  useFocusAfterExclusion,
   useMarkerOutcome,
 } from "./package-edits";
 import {
@@ -457,7 +456,6 @@ function ProductName({
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
   const subject = `Product ${product.product_name} of ${packageName} · ${reference}`;
-  const record = { packageId, trackId, productId: product.id };
   const eligibilityText = ({ data }: ProductEligibilityResponse) => {
     const value = data.eligible ? "eligible" : "not eligible";
     return data.is_eligible_override
@@ -475,10 +473,10 @@ function ProductName({
     ),
   });
   const exclude = useExcludeProduct({
-    mutation: useMarkerOutcome(edits, record, `${subject} excluded.`),
+    mutation: useMarkerOutcome(edits, `${subject} excluded.`),
   });
   const restore = useRestoreProduct({
-    mutation: useMarkerOutcome(edits, record, `${subject} restored.`),
+    mutation: useMarkerOutcome(edits, `${subject} restored.`),
   });
   if (uiFailure !== undefined) {
     throw uiFailure.error;
@@ -588,7 +586,6 @@ function ProductName({
   );
   return (
     <DetailsName
-      ref={edits.triggers.ref(product.id)}
       name={product.product_name}
       identifier={<span className="font-mono">{product.product_cpe}</span>}
       isOpen={open}
@@ -651,7 +648,7 @@ function ProductItem({
   releaseGates,
 }: ProductItemProps) {
   const ref = useRef<HTMLLIElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const hidden = trackHidden || !product.actionable;
   const release = releaseOf(product, fixExpected, observed);
   const blocks =
@@ -749,7 +746,7 @@ function TrackItem({
   edits,
 }: TrackItemProps) {
   const ref = useRef<HTMLLIElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const hidden = packageHidden || !track.actionable;
   const work = hasWork(track);
   const delivery =
@@ -905,7 +902,7 @@ function PackageGroup({
   edits,
 }: PackageGroupProps) {
   const ref = useRef<HTMLLIElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const hidden = !ticketPackage.actionable;
   const tracks = ticketPackage.tracks.filter(
     (track) => showHidden || track.actionable,
@@ -1059,14 +1056,6 @@ export function PackagesPart({
   const record = useMemo(() => ticketRecord(ticketId), [ticketId]);
   const outcome = useOutcomeAfterRead(ticketRead, record);
   const readAgain = useReadAfterTicketChange(ticketId);
-  const [triggers] = useState(createRecordTriggers);
-  const switchPlace = useRef<HTMLSpanElement>(null);
-  const hid = useFocusAfterExclusion(
-    ticket.packages,
-    ticketRead,
-    triggers,
-    switchPlace,
-  );
   const showsHidden = useRef(showHidden);
   useLayoutEffect(() => {
     showsHidden.current = showHidden;
@@ -1099,8 +1088,6 @@ export function PackagesPart({
     readAgain,
     after: outcome.after,
     showsHidden: () => showsHidden.current,
-    hid,
-    triggers,
   };
   const { marks, warning, updating } = yourWork.sent
     ? marksPlace(yourWork.read, {
@@ -1159,16 +1146,14 @@ export function PackagesPart({
         ticket.packages.length > 0 || offersAdd ? (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             {ticket.packages.length > 0 && (
-              <span ref={switchPlace} className="contents">
-                <Switch
-                  isSelected={showHidden}
-                  onChange={toggle}
-                  isDisabled={count === 0}
-                >
-                  Show hidden{" "}
-                  <span className="tabular-nums">{COUNT.format(count)}</span>
-                </Switch>
-              </span>
+              <Switch
+                isSelected={showHidden}
+                onChange={toggle}
+                isDisabled={count === 0}
+              >
+                Show hidden{" "}
+                <span className="tabular-nums">{COUNT.format(count)}</span>
+              </Switch>
             )}
             {offersAdd && (
               <FocusHandOff>
@@ -1197,7 +1182,10 @@ export function PackagesPart({
           <p className="text-fg-muted">All packages are hidden.</p>
         )}
         {packages.length > 0 && (
-          <ul className="flex flex-col gap-8">
+          // A list of records: the focus of a record that leaves moves to
+          // the element of the tree beside it (docs/behaviors.md,
+          // Accessibility, Focus after an action).
+          <ul {...RECORDS_LIST} className="flex flex-col gap-8">
             {packages.map((ticketPackage) => (
               <PackageGroup
                 key={ticketPackage.id}

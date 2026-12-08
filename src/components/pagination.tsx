@@ -1,46 +1,29 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { ReactNode } from "react";
 import { ButtonLink } from "./button-link";
 import { COUNT } from "./count";
 import type { ScreenHref } from "./router-links";
-import { FocusHandOff } from "./screen-heading";
+import { FocusHandOff, RECORDS_LIST } from "./screen-heading";
 
 interface PageLinkProps {
   // The address of the page, or undefined when there is none, which disables
   // the link.
   href: ScreenHref | undefined;
-  // The place of the link.
-  own: RefObject<HTMLSpanElement | null>;
-  // Moves the focus to the other link.
-  focusOther: () => void;
   children: ReactNode;
 }
 
-// Previous or Next. When it holds the focus and its page leads to the first
-// or the last page, where it is disabled, the focus moves to the other one,
-// which leads back (docs/behaviors.md, Accessibility, Focus after an
-// action): a disabled link takes no focus.
-function PageLink({ href, own, focusOther, children }: PageLinkProps) {
-  useLayoutEffect(() => {
-    const element = own.current;
-    return () => {
-      if (element?.contains(document.activeElement)) {
-        queueMicrotask(focusOther);
-      }
-    };
-  }, [own, focusOther]);
+// Previous or Next. A link that becomes disabled leaves the page, keyed by
+// whether it is disabled, so that when it holds the focus, as its page leads
+// to the first or the last page, the focus moves to the other one, which
+// leads back, as in a list of records (docs/design-system.md, Lists): a
+// disabled link takes no focus.
+function PageLink({ href, children }: PageLinkProps) {
   return (
-    <span ref={own} className="contents">
+    <FocusHandOff>
       <ButtonLink size="small" href={href} isDisabled={href === undefined}>
         {children}
       </ButtonLink>
-    </span>
+    </FocusHandOff>
   );
 }
 
@@ -64,14 +47,6 @@ interface PaginationProps {
 // shows none: the empty state takes its place (docs/behaviors.md, Empty
 // States).
 export function Pagination({ page, perPage, total, href }: PaginationProps) {
-  const previous = useRef<HTMLSpanElement>(null);
-  const next = useRef<HTMLSpanElement>(null);
-  const focusPrevious = useCallback(() => {
-    previous.current?.querySelector<HTMLElement>("a")?.focus();
-  }, []);
-  const focusNext = useCallback(() => {
-    next.current?.querySelector<HTMLElement>("a")?.focus();
-  }, []);
   const lastPage = Math.ceil(total / perPage);
   if (lastPage <= 1 || page > lastPage) {
     return null;
@@ -85,6 +60,7 @@ export function Pagination({ page, perPage, total, href }: PaginationProps) {
     // takes the place of the rows, the focus moves to the screen's heading.
     <FocusHandOff>
       <nav
+        {...RECORDS_LIST}
         aria-label="Pagination"
         className="mt-4 flex flex-wrap items-center justify-end gap-2"
       >
@@ -94,8 +70,6 @@ export function Pagination({ page, perPage, total, href }: PaginationProps) {
         <PageLink
           key={`previous-${hasPrevious}`}
           href={hasPrevious ? href(page - 1) : undefined}
-          own={previous}
-          focusOther={focusNext}
         >
           <ChevronLeft aria-hidden className="size-4" />
           Previous
@@ -103,8 +77,6 @@ export function Pagination({ page, perPage, total, href }: PaginationProps) {
         <PageLink
           key={`next-${hasNext}`}
           href={hasNext ? href(page + 1) : undefined}
-          own={next}
-          focusOther={focusPrevious}
         >
           Next
           <ChevronRight aria-hidden className="size-4" />

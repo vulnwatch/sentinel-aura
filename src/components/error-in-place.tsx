@@ -3,7 +3,7 @@ import { isRequestFailure, presentFailure } from "../api/errors";
 import { Button } from "./button";
 import { Link } from "./link";
 import { Reference } from "./reference";
-import { ScreenHeading, useFocusHeadingOnRemoval } from "./screen-heading";
+import { ScreenHeading, useFocusAfterRemoval } from "./screen-heading";
 
 interface ErrorContentProps {
   // The level-one heading that names the error, in place of the content of a
@@ -65,7 +65,7 @@ export function ErrorInPlace({
   // The focus on Try again passes to the screen's heading when the error
   // disappears.
   const ref = useRef<HTMLDivElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   if (!isRequestFailure(error)) {
     throw error;
   }

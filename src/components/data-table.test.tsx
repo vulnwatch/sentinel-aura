@@ -7,7 +7,7 @@ import {
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../styles.css";
 import { announcements } from "../test-announcements";
@@ -22,7 +22,8 @@ import {
   type TableColumn,
   type TableSort,
 } from "./data-table";
-import { ScreenHeading } from "./screen-heading";
+import { focusSettledFrames } from "../test-frames";
+import { FocusHandOff, ScreenHeading } from "./screen-heading";
 
 // The table of the data of a read (docs/design-system.md, Tables), at the
 // browser's default text size, in the light theme.
@@ -191,6 +192,14 @@ function frameOfTable(table: Element): Element {
     element = element.parentElement;
   }
   return element!;
+}
+
+// Waits until the element has the focus, and checks that it keeps it once the
+// table has settled, as React Aria's table moves the focus itself.
+async function expectFocusSettledOn(element: Locator) {
+  await expect.element(element).toHaveFocus();
+  await focusSettledFrames();
+  expect(document.activeElement).toBe(element.element());
 }
 
 interface FramedRecordsProps {
@@ -678,6 +687,147 @@ describe("FramedTable", () => {
     await expect
       .element(screen.getByRole("heading", { level: 1, name: "Records" }))
       .toHaveFocus();
+  });
+
+  interface RecordsWithActionsProps {
+    records: readonly FictionalRecord[];
+    // The records whose rows offer Revoke.
+    revocable?: readonly string[];
+  }
+
+  // A screen with its heading and records in a framed table, each row ending
+  // with Delete, after Revoke on a row that offers it, which leaves its row
+  // once the record no longer offers it.
+  function RecordsWithActions({
+    records,
+    revocable = [],
+  }: RecordsWithActionsProps) {
+    const columns: TableColumn<FictionalRecord>[] = [
+      {
+        id: "id",
+        name: "Record",
+        isRowHeader: true,
+        render: (record) => record.id,
+      },
+      {
+        id: "actions",
+        name: "Actions",
+        hidesName: true,
+        render: (record) => (
+          <div className="flex gap-1">
+            {revocable.includes(record.id) && (
+              <FocusHandOff>
+                <Button>{`Revoke ${record.id}`}</Button>
+              </FocusHandOff>
+            )}
+            <Button>{`Delete ${record.id}`}</Button>
+          </div>
+        ),
+      },
+    ];
+    return (
+      <main>
+        <ScreenHeading>Records</ScreenHeading>
+        <FramedTable
+          label="Records"
+          columns={columns}
+          rows={records}
+          rowId={(record) => record.id}
+        />
+      </main>
+    );
+  }
+
+  type ActionsScreen = Awaited<ReturnType<typeof render>>;
+
+  // Renders the records and gives a control of a row the focus as a press of
+  // the pointer does, so that React Aria's table records the cell that holds
+  // it.
+  async function focusInRow(
+    props: RecordsWithActionsProps,
+    name: string,
+  ): Promise<ActionsScreen> {
+    const screen = await render(<RecordsWithActions {...props} />);
+    await screen.getByRole("heading", { level: 1, name: "Records" }).click();
+    const control = screen.getByRole("button", { name, exact: true });
+    control.element().focus();
+    await expect.element(control).toHaveFocus();
+    return screen;
+  }
+
+  test("moves the focus, when the row whose control holds it leaves, to the same control of the row that follows", async () => {
+    const screen = await focusInRow(
+      { records: pageOf("R-1", "R-2", "R-3").records },
+      "Delete R-2",
+    );
+
+    await screen.rerender(
+      <RecordsWithActions records={pageOf("R-1", "R-3").records} />,
+    );
+
+    await expectFocusSettledOn(
+      screen.getByRole("button", { name: "Delete R-3", exact: true }),
+    );
+  });
+
+  test("moves the focus, when the last row, whose control holds it, leaves, to the same control of the row before it", async () => {
+    const screen = await focusInRow(
+      { records: pageOf("R-1", "R-2", "R-3").records },
+      "Delete R-3",
+    );
+
+    await screen.rerender(
+      <RecordsWithActions records={pageOf("R-1", "R-2").records} />,
+    );
+
+    await expectFocusSettledOn(
+      screen.getByRole("button", { name: "Delete R-2", exact: true }),
+    );
+  });
+
+  test("moves the focus to the table itself, with its focus ring inside it, when the row whose control holds it leaves and no row is left", async () => {
+    const screen = await render(
+      <RecordsWithActions records={pageOf("R-1").records} />,
+    );
+    const row = screen.getByRole("row", { name: "R-1", exact: true });
+    await expect.element(row).toBeVisible();
+    // With the keyboard alone, which shows the focus ring: to the row, then
+    // through its cells to Delete.
+    await userEvent.keyboard("{Tab}");
+    await expect.element(row).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await expect
+      .element(screen.getByRole("button", { name: "Delete R-1" }))
+      .toHaveFocus();
+
+    await screen.rerender(<RecordsWithActions records={[]} />);
+
+    const table = screen.getByRole("grid", { name: "Records" });
+    await expectFocusSettledOn(table);
+    const ring = getComputedStyle(table.element());
+    expect([ring.outlineStyle, ring.outlineWidth, ring.outlineOffset]).toEqual([
+      "solid",
+      "2px",
+      "-2px",
+    ]);
+    expect(ring.outlineColor).toBe("rgb(9, 105, 218)");
+  });
+
+  test("moves the focus to the row when the control that holds it leaves a row that stays", async () => {
+    const records = pageOf("R-1", "R-2").records;
+    const screen = await focusInRow(
+      { records, revocable: ["R-1"] },
+      "Revoke R-1",
+    );
+
+    await screen.rerender(<RecordsWithActions records={records} />);
+
+    await expect
+      .element(screen.getByRole("button", { name: "Revoke R-1" }))
+      .not.toBeInTheDocument();
+    await expectFocusSettledOn(
+      screen.getByRole("row", { name: "R-1", exact: true }),
+    );
   });
 
   test("wraps the text of a wrapping column, whose row grows, so that the table keeps to its place", async () => {

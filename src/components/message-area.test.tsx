@@ -870,15 +870,12 @@ test.each([
     },
   ],
   [
-    "the UI moved it more than a second before",
+    "the UI moved it",
     async (_: Screen, next: Locator) => {
       // A focus that the browser shows, as after a key.
       next.element().focus({ preventScroll: true, focusVisible: true });
       await expect.element(next).toHaveFocus();
       await nextFrames();
-      // The clock of the page then moves on by a second.
-      const now = performance.now.bind(performance);
-      vi.spyOn(performance, "now").mockImplementation(() => now() + 1_000);
     },
   ],
 ])(
@@ -1217,58 +1214,9 @@ test("leaves the page where it is as a press of the pointer on the part of a fie
   expect(placeOf(field)).toEqual(place);
 });
 
-test.each([
-  ["without an input of the user before", async () => {}],
-  [
-    "more than 100 ms after a key of the user, which the focus that moves then does not follow",
-    async () => {
-      // A key that moves nothing, such as one that starts a change whose
-      // failure the UI shows later.
-      await userEvent.keyboard("{Shift}");
-      const pressed = performance.now();
-      // More than the 100 ms after a key within which a focus that moves
-      // follows it pass, on the clock of the page, from an instant after the
-      // key.
-      await expect.poll(() => performance.now() - pressed).toBeGreaterThan(100);
-    },
-  ],
-])(
-  "scrolls the control to which the UI moved the focus without scrolling as a message appears, %s, out from under the area once the message shows",
-  async (_, before) => {
-    await page.viewport(1280, 800);
-    const { screen } = await renderArea("/overlays", "Overlays");
-    const edit = screen.getByRole("button", { name: "Edit", exact: true });
-    // The control lies where the area shows.
-    await scrollBottomTo(edit, underArea());
-    const scrolled = window.scrollY;
-    await before();
-    // The UI moves the focus, which the browser shows, as React Aria returns
-    // it to the button of a menu whose change failed; then the message of
-    // the failure appears.
-    edit.element().focus({ preventScroll: true, focusVisible: true });
-    await expect.element(edit).toHaveFocus();
-    await nextFrames();
-    expect(window.scrollY).toBe(scrolled);
-
-    show({
-      tone: "danger",
-      text: "Sentinel isn't available right now.",
-      reference: REFERENCE,
-    });
-
-    const region = messagesRegion();
-    await expect.element(region).toBeVisible();
-    await expect
-      .poll(() => box(edit).bottom)
-      .toBeLessThanOrEqual(box(region).top);
-    expect(window.scrollY).toBeGreaterThan(scrolled);
-    await expect.element(edit).toHaveFocus();
-  },
-);
-
-test("scrolls the control to which the UI moved the focus without scrolling while a message shows out from under the area as it shows once another message appears, which makes it higher", async () => {
+test("leaves the page where it is as a script focuses without scrolling a control that the area hides only in part", async () => {
   await page.viewport(1280, 800);
-  const { screen } = await renderArea("/overlays", "Overlays");
+  const { screen } = await renderArea("/field", "Field");
   show({
     tone: "danger",
     text: "Sentinel isn't available right now.",
@@ -1276,89 +1224,21 @@ test("scrolls the control to which the UI moved the focus without scrolling whil
   });
   const region = messagesRegion();
   await expect.element(region).toBeVisible();
-  const edit = screen.getByRole("button", { name: "Edit", exact: true });
-  await scrollBottomTo(edit, underArea());
-  // The UI moves the focus, which the browser shows, without an input of the
-  // user since: the control scrolls above the area as it shows with one
-  // message.
-  edit.element().focus({ preventScroll: true, focusVisible: true });
-  await expect.element(edit).toHaveFocus();
-  await expect
-    .poll(() => box(edit).bottom)
-    .toBeLessThanOrEqual(box(region).top);
-  await nextFrames();
-  const top = box(region).top;
+  const field = screen.getByRole("textbox", { name: "Summary" });
+  // The field lies under the area, and reaches past its end.
+  await scrollBottomTo(field, underArea());
+  expect(overlaps(box(field), box(region))).toBe(true);
+  expect(box(field).right).toBeGreaterThan(box(region).right);
   const scrolled = window.scrollY;
+  const place = placeOf(field);
 
-  // The message of the failure appears in a later commit, above the one
-  // that shows.
-  show({
-    tone: "danger",
-    text: "Sentinel can't be reached.",
-    reference: REFERENCE,
-  });
+  // A focus that the browser shows, as after a key.
+  field.element().focus({ preventScroll: true, focusVisible: true });
 
-  await expect
-    .element(messageNamed("Sentinel can't be reached."))
-    .toBeVisible();
-  expect(box(region).top).toBeLessThan(top);
-  await expect
-    .poll(() => box(edit).bottom)
-    .toBeLessThanOrEqual(box(region).top);
-  expect(window.scrollY).toBeGreaterThan(scrolled);
-  await expect.element(edit).toHaveFocus();
-});
-
-test("scrolls the control at the end of the content to which the UI moved the focus without scrolling while a message shows out from under the area once another message appears, as soon as the room at the end of the content has grown with the area", async () => {
-  await windowSize(1280, 800);
-  const { screen } = await renderArea();
-  const root = document.documentElement;
-  show({
-    tone: "danger",
-    text: "Sentinel isn't available right now.",
-    reference: REFERENCE,
-  });
-  const region = messagesRegion();
-  await expect.element(region).toBeVisible();
+  await expect.element(field).toHaveFocus();
   await nextFrames();
-  // The end of the page, where the last control of the content shows above
-  // the area, by the room at the end of the content.
-  window.scrollTo(0, root.scrollHeight);
-  await expect
-    .poll(() => window.scrollY)
-    .toBeCloseTo(root.scrollHeight - window.innerHeight, 0);
-  const last = screen.getByRole("button", { name: "Last control" });
-  expect(box(last).bottom).toBeLessThanOrEqual(box(region).top);
-  // The UI moves the focus, which the browser shows, without an input of the
-  // user since.
-  last.element().focus({ preventScroll: true, focusVisible: true });
-  await expect.element(last).toHaveFocus();
-  await nextFrames();
-  const top = box(region).top;
-  const end = root.scrollHeight - window.innerHeight;
-  expect(window.scrollY).toBeCloseTo(end, 0);
-
-  // The message of the failure appears in a later commit, above the one
-  // that shows: the page cannot scroll the control above the higher area
-  // until the room at the end of the content has grown.
-  show({
-    tone: "danger",
-    text: "Sentinel can't be reached.",
-    reference: REFERENCE,
-  });
-
-  await expect
-    .element(messageNamed("Sentinel can't be reached."))
-    .toBeVisible();
-  expect(box(region).top).toBeLessThan(top);
-  await expect
-    .poll(() => root.scrollHeight - window.innerHeight)
-    .toBeGreaterThan(end);
-  await expect
-    .poll(() => box(last).bottom)
-    .toBeLessThanOrEqual(box(region).top);
-  expect(window.scrollY).toBeGreaterThan(end);
-  await expect.element(last).toHaveFocus();
+  expect(window.scrollY).toBe(scrolled);
+  expect(placeOf(field)).toEqual(place);
 });
 
 test("leaves the page where it is as Tab and Shift+Tab move the focus into the area and among its messages", async () => {

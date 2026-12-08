@@ -53,6 +53,10 @@ import {
 import { Message } from "../../components/message";
 import { userOptionText } from "../../components/options";
 import { dataShown, PartRead } from "../../components/read-view";
+import {
+  RECORDS_LIST,
+  useFocusAfterRemoval,
+} from "../../components/screen-heading";
 import { displayName, User } from "../../components/user";
 import { UserLink } from "../../components/user-preview";
 import { UserComboBox } from "../../components/user-combobox";
@@ -299,16 +303,9 @@ function GrantAccessForm({
   );
 }
 
-// The controls of the line of a grant: its user, a link to the user's page,
-// and Revoke access.
-type GrantControl = "user" | "revoke";
-
 interface GrantItemProps {
   ticketId: string;
   grant: TicketAccessGrantResponse;
-  // Tells that a control of the line takes the focus: its user, or Revoke
-  // access.
-  onFocus: (control: GrantControl) => void;
   // Revoke access, for a user who holds manage_confidentiality, or
   // undefined.
   revoke:
@@ -337,8 +334,11 @@ interface GrantItemProps {
 // once the read of the grants after it arrives. Whatever its outcome, the
 // screen then reads again what it affects, and the outcome of a revocation
 // that ends after the user left the tab shows in the message area
-// (useChangeOutcome).
-function GrantItem({ ticketId, grant, onFocus, revoke }: GrantItemProps) {
+// (useChangeOutcome). When the grant leaves the list while its line holds
+// the focus, the focus moves as in a list of records (useFocusAfterRemoval).
+function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
+  const line = useRef<HTMLLIElement>(null);
+  useFocusAfterRemoval(line);
   const name = displayName(grant.user);
   const revokedText = `Access of ${name} revoked.`;
   const mutation = useRevokeTicketAccess({
@@ -384,17 +384,10 @@ function GrantItem({ ticketId, grant, onFocus, revoke }: GrantItemProps) {
     }
   };
   return (
-    <li className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2">
+    <li ref={line} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2">
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex min-w-0">
-          <UserLink
-            user={grant.user}
-            size="medium"
-            withUsername
-            onFocus={() => {
-              onFocus("user");
-            }}
-          />
+          <UserLink user={grant.user} size="medium" withUsername />
         </div>
         <p className="mt-0.5 text-13 text-fg-muted">
           Granted by <User user={grant.granted_by} withAvatar={false} /> on{" "}
@@ -406,9 +399,6 @@ function GrantItem({ ticketId, grant, onFocus, revoke }: GrantItemProps) {
           <Button
             size="large"
             aria-label={`Revoke access of ${userOptionText(grant.user)}`}
-            onFocus={() => {
-              onFocus("revoke");
-            }}
             onPress={() => {
               setError(undefined);
               setConfirming(true);
@@ -435,14 +425,6 @@ function GrantItem({ ticketId, grant, onFocus, revoke }: GrantItemProps) {
       )}
     </li>
   );
-}
-
-// The grant whose line last held the focus, with its place in the list and
-// the control that held it.
-interface FocusedGrant {
-  id: string;
-  index: number;
-  control: GrantControl;
 }
 
 interface AccessGrantsDialogProps {
@@ -480,11 +462,10 @@ interface AccessGrantsDialogProps {
 // fails, it
 // shows at the top of the dialog instead, until the dialog closes, and once
 // the dialog has closed, in the message area.
-// When a grant whose line holds the focus leaves the list, as after its
-// Revoke access, the focus moves to the same control of the grant that
-// followed it, its user or its Revoke access, or to the user field when none
-// follows, and otherwise to the dialog itself (docs/behaviors.md,
-// Accessibility, Focus after an action).
+// The grants are a list of records: when a grant whose line holds the focus
+// leaves the list, as after its Revoke access, the focus moves to the
+// element of the list beside it, and otherwise to the dialog itself
+// (docs/behaviors.md, Accessibility, Focus after an action).
 // A Ticket that is no longer confidential keeps the dialog open, which then
 // says so in place of its form and its grants, and takes the focus.
 export function AccessGrantsDialog({
@@ -531,36 +512,8 @@ export function AccessGrantsDialog({
     isOpen ? showAtTop : undefined,
   );
   const content = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const focused = useRef<FocusedGrant>(undefined);
   const grants = dataShown(read)?.data;
-  // The focus moves in the same commit in which the grant leaves the list,
-  // so that it does not fall to the page meanwhile.
-  useLayoutEffect(() => {
-    if (grants === undefined) {
-      return;
-    }
-    const line = focused.current;
-    const active = document.activeElement;
-    if (
-      line === undefined ||
-      grants.some((grant) => grant.user.id === line.id) ||
-      (active !== null &&
-        active !== document.body &&
-        content.current?.closest('[role="dialog"]')?.contains(active) === true)
-    ) {
-      return;
-    }
-    focused.current = undefined;
-    // The same control of the line that followed: its user, the link of the
-    // line, or Revoke access, its button.
-    const next = list.current
-      ?.querySelectorAll(":scope > li")
-      .item(line.index)
-      ?.querySelector<HTMLElement>(line.control === "user" ? "a" : "button");
-    (next ?? field.current)?.focus();
-  }, [grants]);
   // A Ticket found no longer confidential while the dialog is open: the
   // dialog takes the focus, which its form or its grants may have held, and
   // its status region announces the line that says so.
@@ -643,22 +596,15 @@ export function AccessGrantsDialog({
                     <p className="text-14 text-fg-muted">No access grants.</p>
                   ) : (
                     <ul
-                      ref={list}
+                      {...RECORDS_LIST}
                       aria-label="Access grants"
                       className="divide-y divide-border border-y border-border"
                     >
-                      {data.map((grant, index) => (
+                      {data.map((grant) => (
                         <GrantItem
                           key={grant.user.id}
                           ticketId={ticketId}
                           grant={grant}
-                          onFocus={(control) => {
-                            focused.current = {
-                              id: grant.user.id,
-                              index,
-                              control,
-                            };
-                          }}
                           revoke={
                             manages
                               ? {

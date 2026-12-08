@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
-import { nextFrames } from "../test-frames";
+import { focusSettledFrames, nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import { ActionsMenu, ScreenActionsMenu } from "./actions-menu";
 import { MenuAction } from "./menu";
+import { ScreenHeading } from "./screen-heading";
 
 // The menu of the other actions of a record (docs/design-system.md, Menus,
 // Popovers, and Tooltips), and the menu of the actions of a detail screen
@@ -240,6 +241,56 @@ describe("the actions of a screen", () => {
 
     await expect.element(screen.getByRole("menu")).not.toBeInTheDocument();
   });
+});
+
+// A screen with its heading and the menu of the actions of a record, which
+// the screen offers while it is offered or open.
+function OfferedMenu({ offered }: { offered: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ScreenHeading>SNTL-42</ScreenHeading>
+      {(offered || open) && (
+        <ActionsMenu
+          label="Actions of fictional-openssl"
+          isOpen={open}
+          onOpenChange={setOpen}
+          busy={false}
+        >
+          <MenuAction id="exclude" icon={Ban}>
+            Exclude
+          </MenuAction>
+        </ActionsMenu>
+      )}
+    </>
+  );
+}
+
+test("moves the focus to the screen's heading when it closes after the screen stopped offering it, its button leaving the page with it", async () => {
+  const { rerender, ...screen } = await render(<OfferedMenu offered />);
+  const button = screen.getByRole("button", {
+    name: "Actions of fictional-openssl",
+  });
+  button.element().focus();
+  await userEvent.keyboard("{Enter}");
+  const menu = screen.getByRole("menu", {
+    name: "Actions of fictional-openssl",
+  });
+  await expect
+    .element(menu.getByRole("menuitem", { name: "Exclude" }))
+    .toHaveFocus();
+  // Meanwhile a read of the signed-in user takes the capability away.
+  await rerender(<OfferedMenu offered={false} />);
+  await expect.element(menu).toBeVisible();
+
+  await userEvent.keyboard("{Escape}");
+
+  await expect.element(menu).not.toBeInTheDocument();
+  await expect.element(button).not.toBeInTheDocument();
+  const heading = screen.getByRole("heading", { level: 1, name: "SNTL-42" });
+  await expect.element(heading).toHaveFocus();
+  await focusSettledFrames();
+  expect(document.activeElement).toBe(heading.element());
 });
 
 test("cannot be closed while the change of an item is in progress, whose item is busy", async () => {

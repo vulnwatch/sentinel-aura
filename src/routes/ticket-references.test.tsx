@@ -18,6 +18,7 @@ import {
 } from "../test-announcements";
 import { focusSettledFrames } from "../test-frames";
 import {
+  actionsCellOf,
   addButton,
   ADDED,
   ADVISORY,
@@ -1434,14 +1435,15 @@ async function focusInRow(screen: Screen, control: Locator) {
 describe("the focus after a read", () => {
   test.each([
     [
-      "Edit of a row, which a press of the pointer gave the focus",
+      "Edit of a row, which a press of the pointer gave the focus, to the Edit of the row that follows",
       async (screen: Screen) => {
         await focusInRow(screen, editOf(screen, ADVISORY));
         return ADVISORY;
       },
+      (screen: Screen) => editOf(screen, PATCH),
     ],
     [
-      "a row, which the keyboard reached",
+      "a row, which the keyboard reached, to the row that follows",
       async (screen: Screen) => {
         // The last control of the line above the table without a filter.
         screen.getByRole("button", { name: "Filters" }).element().focus();
@@ -1449,10 +1451,11 @@ describe("the focus after a read", () => {
         await expect.element(rowOf(screen, NVD)).toHaveFocus();
         return NVD;
       },
+      (screen: Screen) => rowOf(screen, ADVISORY),
     ],
   ])(
-    "moves to the screen's heading when a read removes the row of the focus, on %s",
-    async (_, focus) => {
+    "moves where the table moves it when a read removes the row of the focus: from %s",
+    async (_, focus, target) => {
       const { stub } = stubReferences();
       const { screen } = await renderTab();
       const reference = await focus(screen);
@@ -1465,11 +1468,11 @@ describe("the focus after a read", () => {
       await returnToForeground();
 
       await expect.poll(() => namesOf(screen)).toHaveLength(4);
-      await expectFocusSettledOn(heading(screen, "SNTL-12"));
+      await expectFocusSettledOn(target(screen));
     },
   );
 
-  test("moves to the screen's heading after an Edit that the filters no longer match", async () => {
+  test("moves where the table moves it after an Edit that the filters no longer match: to the cell of the actions of the row before, which holds no control", async () => {
     const changed = { ...ADVISORY, type: "issue" as const };
     let references: TicketReferenceResponse[] = [...EVERY_REFERENCE];
     stubReferences({
@@ -1486,10 +1489,10 @@ describe("the focus after a read", () => {
     await submit(dialog, "Save");
 
     await expect.poll(() => namesOf(screen)).toEqual([NVD.title]);
-    await expectFocusSettledOn(heading(screen, "SNTL-12"));
+    await expectFocusSettledOn(actionsCellOf(screen, NVD));
   });
 
-  test("moves to the screen's heading after an Edit that the filters no longer match, also when the read after it arrives as the focus returns to the row", async () => {
+  test("moves where the table moves it after an Edit that the filters no longer match, also when the read after it arrives as the focus returns to the row", async () => {
     const changed = { ...ADVISORY, type: "issue" as const };
     const reread = later();
     let updated = false;
@@ -1518,13 +1521,13 @@ describe("the focus after a read", () => {
       await submit(dialog, "Save");
 
       await expect.poll(() => namesOf(screen)).toEqual([NVD.title]);
-      await expectFocusSettledOn(heading(screen, "SNTL-12"));
+      await expectFocusSettledOn(actionsCellOf(screen, NVD));
     } finally {
       document.removeEventListener("focusin", onFocusIn);
     }
   });
 
-  test("moves to the screen's heading after an Edit that the filters no longer match, also when the read after it takes the row away before the focus returns from the dialog", async () => {
+  test("moves where the table moves it after an Edit that the filters no longer match, also when the read after it takes the row away before the focus returns from the dialog", async () => {
     const changed = { ...ADVISORY, type: "issue" as const };
     const response = later();
     let references: TicketReferenceResponse[] = [...EVERY_REFERENCE];
@@ -1552,7 +1555,7 @@ describe("the focus after a read", () => {
       release();
     }
 
-    await expectFocusSettledOn(heading(screen, "SNTL-12"));
+    await expectFocusSettledOn(actionsCellOf(screen, NVD));
   });
 
   test.each([
@@ -1562,7 +1565,7 @@ describe("the focus after a read", () => {
     ["the confirmation of Delete", "Cancel"],
     ["the confirmation of Delete", "Escape"],
   ] as const)(
-    "moves to the screen's heading when a read removes the row of %s while it is open, once %s closes it",
+    "moves where the table returns it when a read removes the row of %s while it is open, once %s closes it: to the first control of the same cell of the row that follows, its Edit",
     async (opened, way) => {
       const { stub } = stubReferences();
       const { screen } = await renderTab();
@@ -1604,7 +1607,7 @@ describe("the focus after a read", () => {
       }
 
       await expect.element(dialog).not.toBeInTheDocument();
-      await expectFocusSettledOn(heading(screen, "SNTL-12"));
+      await expectFocusSettledOn(editOf(screen, PATCH));
     },
   );
 

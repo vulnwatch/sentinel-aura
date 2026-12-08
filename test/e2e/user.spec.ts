@@ -1069,7 +1069,14 @@ test.describe("API keys", () => {
       await expect(
         row.getByRole("button", { name: "Revoke API key ci.production" }),
       ).toHaveCount(0);
-      await expect(row).toBeFocused();
+      // The focus stays in the row of the key, where React Aria's table moves
+      // it as Revoke leaves, or on the row itself (docs/screens/user.md,
+      // Actions; docs/behaviors.md, Accessibility, Focus after an action).
+      await expect
+        .poll(() =>
+          row.evaluate((element) => element.contains(document.activeElement)),
+        )
+        .toBe(true);
       await expectScreenshot(page, "user-api-keys-revoked.png");
     },
   );

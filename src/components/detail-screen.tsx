@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { fixedTopHeight, useFixedTopHeight } from "./fixed-top";
-import { useFocusHeadingOnRemoval } from "./screen-heading";
+import { useFocusAfterRemoval } from "./screen-heading";
 
 // The layout of a detail screen with a side column (docs/design-system.md,
 // Detail Screens; Main Content).
@@ -258,7 +258,7 @@ export function SideSection({
   children,
 }: SideSectionProps) {
   const ref = useRef<HTMLElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const headingId = sectionHeadingId(id);
   return (
     <section ref={ref} id={id} aria-labelledby={headingId}>

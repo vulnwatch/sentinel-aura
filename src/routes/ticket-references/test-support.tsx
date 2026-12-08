@@ -379,6 +379,15 @@ export function rowOf(
     });
 }
 
+// The cell of the actions of the row of a reference, the last of the row,
+// which holds no control on the row of an automatic reference.
+export function actionsCellOf(
+  screen: Screen,
+  reference: TicketReferenceResponse,
+) {
+  return rowOf(screen, reference).getByRole("gridcell").last();
+}
+
 export function editOf(screen: Screen, reference: TicketReferenceResponse) {
   return panelOf(screen).getByRole("button", {
     name: `Edit reference ${nameOf(reference)}`,
