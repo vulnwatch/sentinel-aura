@@ -973,9 +973,12 @@ cannot check, and some of which go beyond WCAG:
   that element is gone, the focus goes where React Aria returns it, such as
   to the same cell of another row of a table, or, where React Aria
   leaves no element with it, as Focus after an action states for that
-  element, as if it had left the page with the focus (2.4.3 Focus Order;
-  the failure F85, Focus after an action). So does a popover or a menu
-  whose button is gone as it closes.
+  element, as if it had left the page with the focus, and where that leaves
+  no element with it either, as for an element of a row of a table that
+  left while the table did not hold the focus, to the dialog that stays
+  open, if any, or to the screen's heading (2.4.3 Focus Order; the failure
+  F85, Focus after an action). So does a popover or a menu whose button is
+  gone as it closes.
 - **Announcements.** A message that appears without a navigation, such as the
   outcome of a change or the error of an action, is announced without moving
   the focus, and so is the end of an operation that a screen follows, once a
