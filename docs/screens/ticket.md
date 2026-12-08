@@ -2143,10 +2143,11 @@ document, Manual-Zone Exception):
   address itself (same document, URL Normalization).
 - The form leaves these checks to the browser (`docs/behaviors.md`,
   Accessibility, Announcements). A check shows at its field when the user
-  submits the form, and when the user leaves a field after changing it. The error of a field, that of a
-  check or one that Sentinel returns (States), goes once the user leaves
-  the field after changing it, or, at Type, chooses another type; a check
-  that the new value fails shows in its place.
+  submits the form, and when the user leaves a field after changing it. The
+  error of a field, that of a check or one that Sentinel returns (States),
+  goes once the user leaves the field after changing it, or, at Type,
+  chooses another type; a check that the new value fails shows in its
+  place.
 - Add reference sends the address without its surrounding whitespace, the title
   and the description as typed, or `null` when they are empty or hold only
   whitespace, which Sentinel does not accept (Sentinel

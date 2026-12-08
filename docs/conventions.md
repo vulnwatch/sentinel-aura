@@ -400,11 +400,10 @@ that needs it; content of another kind needs a new row first.
   checks included, also inside the overlay that shows them, go through the
   announcer of the page, `src/components/announcer.tsx`, the one status
   region outside an overlay that stays in their reach while a modal overlay
-  is open
-  (`docs/behaviors.md`, Accessibility, Announcements). A component holds a
-  status region of its own only for what its overlay or its form alone
-  shows while it holds the focus, such as the status of the options of a
-  combobox, and never for what the announcer announces.
+  is open (`docs/behaviors.md`, Accessibility, Announcements). A component
+  holds a status region of its own only for what its overlay or its form
+  alone shows while it holds the focus, such as the status of the options
+  of a combobox, and never for what the announcer announces.
 - A component declares the type of its props in its own module.
 
 ### No Raw HTML Injection
