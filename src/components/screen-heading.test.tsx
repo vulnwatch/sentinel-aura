@@ -8,17 +8,24 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Tab, TabList, Tabs } from "react-aria-components";
-import { afterEach, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { Ban } from "lucide-react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Menu, MenuTrigger, Tab, TabList, Tabs } from "react-aria-components";
+import { afterEach, describe, expect, test } from "vitest";
+import { userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { focusSettledFrames } from "../test-frames";
 import { Button } from "./button";
+import { MenuAction, MenuPopover } from "./menu";
+import { ConfirmationDialog, ModalDialog } from "./modal-dialog";
 import {
   focusScreenHeading,
+  FocusHandOff,
   ScreenHeading,
   FocusAfterNavigation,
+  RECORDS_LIST,
+  useFocusAfterRemoval,
 } from "./screen-heading";
 
 afterEach(() => {
@@ -282,4 +289,481 @@ test("moves the focus to the heading of another screen, also from a tab", async 
   router.history.push("/other");
 
   await expect.element(other).toHaveFocus();
+});
+
+// Waits until the element has the focus, and checks that it keeps it once
+// the focus has settled.
+async function expectFocusSettledOn(locator: Locator) {
+  await expect.element(locator).toHaveFocus();
+  await focusSettledFrames();
+  expect(document.activeElement).toBe(locator.element());
+}
+
+interface RecordItemProps {
+  name: string;
+  // The revision of its controls, which another revision replaces.
+  revision: number;
+  onDelete: (name: string) => void;
+}
+
+// A record of a list of records, with Open and Delete, whose focus moves as
+// it leaves the page as in such a list.
+function RecordItem({ name, revision, onDelete }: RecordItemProps) {
+  const ref = useRef<HTMLLIElement>(null);
+  useFocusAfterRemoval(ref);
+  return (
+    <li ref={ref}>
+      <Fragment key={revision}>
+        <Button>{`Open ${name}`}</Button>
+        <Button
+          onPress={() => {
+            onDelete(name);
+          }}
+        >
+          {`Delete ${name}`}
+        </Button>
+      </Fragment>
+    </li>
+  );
+}
+
+interface RecordListProps {
+  names: readonly string[];
+  revision?: number;
+  onDelete?: (name: string) => void;
+}
+
+// A list of records, which says in its place that it has none without them.
+function RecordList({
+  names,
+  revision = 1,
+  onDelete = () => undefined,
+}: RecordListProps) {
+  return names.length === 0 ? (
+    <p>No records.</p>
+  ) : (
+    <ul {...RECORDS_LIST} aria-label="Records">
+      {names.map((name) => (
+        <RecordItem
+          key={name}
+          name={name}
+          revision={revision}
+          onDelete={onDelete}
+        />
+      ))}
+    </ul>
+  );
+}
+
+interface RecordsScreenProps {
+  names: readonly string[];
+  revision?: number;
+  // Whether the list is in an open dialog.
+  inDialog?: boolean;
+}
+
+// A screen with its heading and a list of records, in an open dialog if
+// asked.
+function RecordsScreen({
+  names,
+  revision,
+  inDialog = false,
+}: RecordsScreenProps) {
+  const list = <RecordList names={names} revision={revision} />;
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      {inDialog ? (
+        <ModalDialog
+          isOpen
+          onClose={() => undefined}
+          width="form"
+          title="Access grants"
+          buttons={<Button>Close</Button>}
+        >
+          {list}
+        </ModalDialog>
+      ) : (
+        list
+      )}
+    </>
+  );
+}
+
+// Renders the screen with the records and gives the control the focus.
+async function renderWithFocus(
+  names: readonly string[],
+  control: string,
+  inDialog = false,
+) {
+  const screen = await render(
+    <RecordsScreen names={names} inDialog={inDialog} />,
+  );
+  const element = screen.getByRole("button", { name: control, exact: true });
+  element.element().focus();
+  await expect.element(element).toHaveFocus();
+  return screen;
+}
+
+// A screen with its heading, Try again while it is shown, and another
+// button, to which the screen moves the focus in the render in which Try
+// again leaves.
+function MovingFocus({ shown }: { shown: boolean }) {
+  const other = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!shown) {
+      other.current?.focus();
+    }
+  }, [shown]);
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      {shown && (
+        <FocusHandOff>
+          <Button>Try again</Button>
+        </FocusHandOff>
+      )}
+      <Button ref={other}>Fictional other</Button>
+    </>
+  );
+}
+
+describe("the focus when the element that holds it leaves the page", () => {
+  test("moves in a list of records to the first element of the list after the record that left", async () => {
+    const screen = await renderWithFocus(["R-1", "R-2", "R-3"], "Delete R-1");
+
+    await screen.rerender(<RecordsScreen names={["R-2", "R-3"]} />);
+
+    await expectFocusSettledOn(
+      screen.getByRole("button", { name: "Open R-2", exact: true }),
+    );
+  });
+
+  test("moves in a list of records to the last element of the list before the record that left when none follows it", async () => {
+    const screen = await renderWithFocus(["R-1", "R-2", "R-3"], "Open R-3");
+
+    await screen.rerender(<RecordsScreen names={["R-1", "R-2"]} />);
+
+    await expectFocusSettledOn(
+      screen.getByRole("button", { name: "Delete R-2", exact: true }),
+    );
+  });
+
+  test("moves in a list of records past the records that left with the one that held it, to the first element after them", async () => {
+    const screen = await renderWithFocus(["R-1", "R-2", "R-3"], "Delete R-1");
+
+    await screen.rerender(<RecordsScreen names={["R-3"]} />);
+
+    await expectFocusSettledOn(
+      screen.getByRole("button", { name: "Open R-3", exact: true }),
+    );
+  });
+
+  test.each([
+    [
+      "last element, when the record that left followed another",
+      "Open R-2",
+      "R-1",
+      "Delete R-1",
+    ],
+    [
+      "first element, when the record that left came first",
+      "Open R-1",
+      "R-2",
+      "Open R-2",
+    ],
+  ])(
+    "moves in a list of records whose elements beside the record that left were all replaced as it left, as the pagination replaces its links, to its %s",
+    async (_, control, staying, target) => {
+      const screen = await renderWithFocus(["R-1", "R-2"], control);
+
+      await screen.rerender(<RecordsScreen names={[staying]} revision={2} />);
+
+      await expectFocusSettledOn(
+        screen.getByRole("button", { name: target, exact: true }),
+      );
+    },
+  );
+
+  test("moves to the screen's heading when a list of records leaves with its last record", async () => {
+    const screen = await renderWithFocus(["R-1"], "Delete R-1");
+
+    await screen.rerender(<RecordsScreen names={[]} />);
+
+    await expect.element(screen.getByText("No records.")).toBeVisible();
+    await expectFocusSettledOn(
+      screen.getByRole("heading", { level: 1, name: "Records" }),
+    );
+  });
+
+  test("moves to the open dialog that holds a list of records when the list leaves with its last record", async () => {
+    const screen = await renderWithFocus(["R-1"], "Delete R-1", true);
+
+    await screen.rerender(<RecordsScreen names={[]} inDialog />);
+
+    await expect.element(screen.getByText("No records.")).toBeVisible();
+    await expectFocusSettledOn(
+      screen.getByRole("dialog", { name: "Access grants" }),
+    );
+  });
+
+  test("moves to the screen's heading from an element outside a list of records, a row, and a dialog", async () => {
+    const screen = await render(
+      <>
+        <ScreenHeading>Records</ScreenHeading>
+        <FocusHandOff>
+          <Button>Try again</Button>
+        </FocusHandOff>
+      </>,
+    );
+    const again = screen.getByRole("button", { name: "Try again" });
+    again.element().focus();
+    await expect.element(again).toHaveFocus();
+
+    await screen.rerender(<ScreenHeading>Records</ScreenHeading>);
+
+    await expect.element(again).not.toBeInTheDocument();
+    await expectFocusSettledOn(
+      screen.getByRole("heading", { level: 1, name: "Records" }),
+    );
+  });
+
+  test("stays where the screen moved it in the render in which the element that held it left", async () => {
+    const screen = await render(<MovingFocus shown />);
+    const again = screen.getByRole("button", { name: "Try again" });
+    again.element().focus();
+    await expect.element(again).toHaveFocus();
+
+    await screen.rerender(<MovingFocus shown={false} />);
+
+    await expect.element(again).not.toBeInTheDocument();
+    await expectFocusSettledOn(
+      screen.getByRole("button", { name: "Fictional other" }),
+    );
+  });
+});
+
+// A screen with its heading and a list of records, whose Delete opens a
+// confirmation outside the list, whose action removes the record and leaves
+// it open, as a read that removes the record while it is open does.
+function DeletingScreen() {
+  const [names, setNames] = useState(["R-1", "R-2", "R-3"]);
+  const [deleting, setDeleting] = useState<string>();
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      <RecordList names={names} onDelete={setDeleting} />
+      {deleting !== undefined && (
+        <ConfirmationDialog
+          isOpen
+          onCancel={() => {
+            setDeleting(undefined);
+          }}
+          title={`Delete ${deleting}?`}
+          action="Delete record"
+          onConfirm={() => {
+            setNames((current) => current.filter((name) => name !== deleting));
+          }}
+          isBusy={false}
+          error={undefined}
+        >
+          The record is removed.
+        </ConfirmationDialog>
+      )}
+    </>
+  );
+}
+
+interface NestedDialogsProps {
+  // Whether a dialog that stays is open under the others.
+  withOuter: boolean;
+}
+
+// A screen with its heading and Grant access, in a dialog that stays if
+// asked, which opens a dialog whose Choose a user opens a confirmation beside
+// it, whose action removes that dialog, with Choose a user, and Grant access,
+// as a read that the action starts can, and leaves the confirmation open.
+function NestedDialogs({ withOuter }: NestedDialogsProps) {
+  const [offered, setOffered] = useState(true);
+  const [holder, setHolder] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const grant = offered && (
+    <Button
+      onPress={() => {
+        setHolder(true);
+      }}
+    >
+      Grant access
+    </Button>
+  );
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      {withOuter ? (
+        <ModalDialog
+          isOpen
+          onClose={() => undefined}
+          width="form"
+          title="Access grants"
+          buttons={grant}
+        >
+          Fictional grants
+        </ModalDialog>
+      ) : (
+        grant
+      )}
+      {holder && (
+        <ModalDialog
+          isOpen
+          onClose={() => undefined}
+          width="form"
+          title="Grant access"
+          buttons={
+            <Button
+              onPress={() => {
+                setAsking(true);
+              }}
+            >
+              Choose a user
+            </Button>
+          }
+        >
+          Fictional form
+        </ModalDialog>
+      )}
+      {asking && (
+        <ConfirmationDialog
+          isOpen
+          onCancel={() => {
+            setAsking(false);
+          }}
+          title="Discard changes?"
+          action="Discard"
+          onConfirm={() => {
+            setHolder(false);
+            setOffered(false);
+          }}
+          isBusy={false}
+          error={undefined}
+        >
+          The user that you chose isn&apos;t granted access.
+        </ConfirmationDialog>
+      )}
+    </>
+  );
+}
+
+// The event by which React Aria returns the focus to the element that opened
+// an overlay, which a collection of React Aria, such as a table, takes over
+// to return the focus itself.
+const RESTORE_FOCUS = "react-aria-focus-scope-restore";
+
+// A screen with its heading and the menu of the actions of a record, in an
+// element that takes over the return of the focus to the button of the menu
+// without returning it.
+function MenuInCollection() {
+  const collection = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = collection.current;
+    const takeOver = (event: Event) => {
+      event.preventDefault();
+    };
+    element?.addEventListener(RESTORE_FOCUS, takeOver);
+    return () => {
+      element?.removeEventListener(RESTORE_FOCUS, takeOver);
+    };
+  }, []);
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      <div ref={collection}>
+        <MenuTrigger>
+          <Button>Actions of R-1</Button>
+          <MenuPopover placement="bottom end">
+            <Menu aria-label="Actions of R-1">
+              <MenuAction id="exclude" icon={Ban}>
+                Exclude
+              </MenuAction>
+            </Menu>
+          </MenuPopover>
+        </MenuTrigger>
+      </div>
+    </>
+  );
+}
+
+describe("the focus as an overlay closes", () => {
+  test.each(["Cancel", "Escape"])(
+    "moves on %s, when the record of the element that opened it left a list of records while it was open, to the first element of the list after that element",
+    async (way) => {
+      const screen = await render(<DeletingScreen />);
+      const opener = screen.getByRole("button", { name: "Delete R-2" });
+      const element = opener.element();
+      await opener.click();
+      const dialog = screen.getByRole("dialog", { name: "Delete R-2?" });
+      await expect
+        .element(dialog.getByRole("button", { name: "Cancel" }))
+        .toHaveFocus();
+      await dialog.getByRole("button", { name: "Delete record" }).click();
+      expect(element.isConnected).toBe(false);
+
+      if (way === "Escape") {
+        await userEvent.keyboard("{Escape}");
+      } else {
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+      }
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expectFocusSettledOn(
+        screen.getByRole("button", { name: "Open R-3", exact: true }),
+      );
+    },
+  );
+
+  test.each([
+    ["to the dialog that opened last", true],
+    ["to the screen's heading without an open dialog", false],
+  ])(
+    "moves, when the element that opened it has left the page with the dialog that held it and with what opened that dialog, %s",
+    async (_, withOuter) => {
+      const screen = await render(<NestedDialogs withOuter={withOuter} />);
+      await screen.getByRole("button", { name: "Grant access" }).click();
+      const holder = screen.getByRole("dialog", { name: "Grant access" });
+      await holder.getByRole("button", { name: "Choose a user" }).click();
+      const question = screen.getByRole("dialog", { name: "Discard changes?" });
+      await expect
+        .element(question.getByRole("button", { name: "Cancel" }))
+        .toHaveFocus();
+      await question.getByRole("button", { name: "Discard" }).click();
+      await expect.element(holder).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Grant access" }).query()).toBe(
+        null,
+      );
+
+      await question.getByRole("button", { name: "Cancel" }).click();
+
+      await expect.element(question).not.toBeInTheDocument();
+      await expectFocusSettledOn(
+        withOuter
+          ? screen.getByRole("dialog", { name: "Access grants" })
+          : screen.getByRole("heading", { level: 1, name: "Records" }),
+      );
+    },
+  );
+
+  test("returns the focus to the button of a menu when React Aria has not two frames after the menu closed, as in a table", async () => {
+    const screen = await render(<MenuInCollection />);
+    const button = screen.getByRole("button", { name: "Actions of R-1" });
+    button.element().focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = screen.getByRole("menu", { name: "Actions of R-1" });
+    await expect
+      .element(menu.getByRole("menuitem", { name: "Exclude" }))
+      .toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(menu).not.toBeInTheDocument();
+    await expectFocusSettledOn(button);
+  });
 });

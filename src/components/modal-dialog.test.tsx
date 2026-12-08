@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
-import { nextFrames } from "../test-frames";
+import { focusSettledFrames, nextFrames } from "../test-frames";
 import { Button } from "./button";
 import { CheckboxField } from "./checkbox";
 import { FramedTable, type TableColumn } from "./data-table";
@@ -480,7 +480,7 @@ function ConfirmationFromRow() {
 }
 
 test.each(["Cancel", "Escape"])(
-  "moves the focus to the screen's heading on %s when the row that opened it has left the page meanwhile",
+  "leaves the focus on %s where React Aria's table returns it when the row that opened it has left the page meanwhile: to the same control of the row that follows",
   async (way) => {
     const screen = await render(<ConfirmationFromRow />);
     const opener = screen.getByRole("button", {
@@ -502,11 +502,12 @@ test.each(["Cancel", "Escape"])(
     }
 
     await expect.element(dialog).not.toBeInTheDocument();
-    const title = screen.getByRole("heading", { level: 1 });
-    await expect.element(title).toHaveFocus();
-    // React Aria's table, which held the row, does not take it back.
-    await nextFrames();
-    expect(document.activeElement).toBe(title.element());
+    const next = screen.getByRole("button", { name: "Delete Fictional patch" });
+    await expect.element(next).toHaveFocus();
+    // The dialog, which checks the focus two frames after it closed, leaves
+    // it there.
+    await focusSettledFrames();
+    expect(document.activeElement).toBe(next.element());
   },
 );
 

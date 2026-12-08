@@ -1,6 +1,6 @@
 import { createRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Pencil, Plus, Trash } from "lucide-react";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import {
   ReferenceTypeValue,
@@ -37,7 +37,6 @@ import {
   ResultAnnouncement,
   useChangedSinceOpened,
 } from "../components/result-announcement";
-import { useRowFocusAfterRemoval } from "../components/row-focus";
 import { FocusHandOff } from "../components/screen-heading";
 import { addressText, WebLink } from "../components/web-link";
 import {
@@ -86,15 +85,11 @@ interface ReferenceCellProps {
 // title its address as the link; below it, in text-13, fg-muted, the address
 // that the link leads to; and below that its description, cut to its first
 // four lines with Show more (docs/design-system.md, Main Content). An address
-// breaks where it must (docs/behaviors.md, Links to Other Sites). It carries
-// the identifier of the reference, by which the tab finds its row again.
+// breaks where it must (docs/behaviors.md, Links to Other Sites).
 function ReferenceCell({ reference }: ReferenceCellProps) {
   const address = addressText(reference.url);
   return (
-    <div
-      data-reference-id={reference.id}
-      className="flex flex-col items-start gap-0.5"
-    >
+    <div className="flex flex-col items-start gap-0.5">
       <span className="font-medium wrap-anywhere">
         <WebLink address={reference.url}>{reference.title ?? address}</WebLink>
       </span>
@@ -112,7 +107,7 @@ function ReferenceCell({ reference }: ReferenceCellProps) {
 
 interface RowActions {
   edit: (reference: TicketReferenceResponse) => void;
-  remove: (reference: TicketReferenceResponse, index: number) => void;
+  remove: (reference: TicketReferenceResponse) => void;
 }
 
 // The columns of the table: the reference, which names its row; its type;
@@ -120,7 +115,6 @@ interface RowActions {
 // manage_references, Edit and Delete at the end of the row of a manual
 // reference (docs/design-system.md, Tables).
 function columnsOf(
-  rows: readonly TicketReferenceResponse[],
   actions: RowActions | undefined,
 ): TableColumn<TicketReferenceResponse>[] {
   const columns: TableColumn<TicketReferenceResponse>[] = [
@@ -187,10 +181,7 @@ function columnsOf(
               label={`${DELETE} ${referenceName(reference)}`}
               tooltip="Delete"
               onPress={() => {
-                actions.remove(
-                  reference,
-                  rows.findIndex((row) => row.id === reference.id),
-                );
+                actions.remove(reference);
               }}
             />
           </div>
@@ -199,22 +190,9 @@ function columnsOf(
   ];
 }
 
-// A reference that Delete deletes, with its place in the table, which the
-// focus takes once a read no longer returns it (useRowFocusAfterRemoval).
-interface Removed {
-  reference: TicketReferenceResponse;
-  index: number;
-}
-
 // The identifier of a reference, which identifies its row.
 function referenceId(reference: TicketReferenceResponse): string {
   return reference.id;
-}
-
-// The Delete of the row of a reference, which takes the focus after Delete
-// of the row before it, or null without one.
-function deleteIn(row: HTMLElement): HTMLElement | null {
-  return row.querySelector<HTMLElement>(`button[aria-label^="${DELETE}"]`);
 }
 
 // ----------------------------------------------------------------------------
@@ -348,12 +326,12 @@ const NO_REFERENCES = "No references.";
 // Errors Appear). The outcome of a change is announced once a read of the
 // references after it arrives, or shows in the message area when that read
 // fails (useOutcomeAfterRead). The focus follows
-// docs/behaviors.md (Accessibility, Focus after an action): after Delete, it
-// moves to the Delete of the row that takes its place, or to that row when
-// it has none, or to Add reference when no row follows; and when a read
-// removes the row that holds it, or an Edit takes that row out of the
-// filters, it moves to the screen's heading. A row that a read moves, as
-// after an Edit that changes the type, which orders the rows, keeps it.
+// docs/behaviors.md (Accessibility, Focus after an action): when a read
+// removes the row that holds it, as after Delete, or an Edit takes that row
+// out of the filters, React Aria's table moves it to the row that follows,
+// or to the screen's heading when the table leaves with its last row. A row
+// that a read moves, as after an Edit that changes the type, which orders
+// the rows, keeps it.
 function TicketReferences() {
   const { ticketId } = ticketReferencesRoute.useParams();
   const user = useSignedInUser();
@@ -383,29 +361,12 @@ function TicketReferences() {
   const waiting = place.waiting || (place.failure !== null && !ticketShown);
 
   const [dialog, setDialog] = useState<DialogMode>();
-  const [deleting, setDeleting] = useState<Removed>();
-  const add = useRef<HTMLDivElement>(null);
-  const references = useRef<HTMLDivElement>(null);
+  const [deleting, setDeleting] = useState<TicketReferenceResponse>();
   // The outcome of a change, which the tab announces once a read of the
   // references after it arrives, or shows in the message area, naming the
   // Ticket once the user has left the tab (useOutcomeAfterRead).
   const record = useMemo(() => ticketRecord(ticketId), [ticketId]);
   const outcome = useOutcomeAfterRead(read, record);
-  // The focus when the row that holds it leaves the table: after Delete, to
-  // the Delete of the row that takes its place, or to that row without one,
-  // or to Add reference when no row follows; otherwise, as when a read
-  // removes it or an Edit takes it out of the filters, to the screen's
-  // heading (useRowFocusAfterRemoval).
-  const fallback = useCallback(() => add.current?.querySelector("button"), []);
-  const rowFocus = useRowFocusAfterRemoval({
-    container: references,
-    rows,
-    rowId: referenceId,
-    attribute: "data-reference-id",
-    control: deleteIn,
-    fallback,
-    read,
-  });
 
   const actions = useMemo<RowActions | undefined>(
     () =>
@@ -414,17 +375,14 @@ function TicketReferences() {
             edit: (reference) => {
               setDialog({ kind: "edit", reference });
             },
-            remove: (reference, index) => {
-              setDeleting({ reference, index });
+            remove: (reference) => {
+              setDeleting(reference);
             },
           }
         : undefined,
     [manages],
   );
-  const columns = useMemo(
-    () => columnsOf(rows ?? [], actions),
-    [rows, actions],
-  );
+  const columns = useMemo(() => columnsOf(actions), [actions]);
 
   const refine = (change: Partial<ReferencesSearch>) => {
     void navigate({
@@ -464,17 +422,15 @@ function TicketReferences() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
         {manages && (
-          <div ref={add}>
-            <Button
-              size="small"
-              icon={Plus}
-              onPress={() => {
-                setDialog({ kind: "add" });
-              }}
-            >
-              Add reference
-            </Button>
-          </div>
+          <Button
+            size="small"
+            icon={Plus}
+            onPress={() => {
+              setDialog({ kind: "add" });
+            }}
+          >
+            Add reference
+          </Button>
         )}
         <Filters applied={applied}>
           <FilterGroup
@@ -514,7 +470,7 @@ function TicketReferences() {
         </Filters>
         {applied > 0 && <ClearFilters onPress={clearFilters} />}
       </div>
-      <div ref={references} className="relative">
+      <div className="relative">
         {place.updating && <UpdatingBar />}
         {failure ?? place.warning}
         {all === undefined || rows === undefined ? (
@@ -559,14 +515,6 @@ function TicketReferences() {
               return;
             }
             setDialog(undefined);
-            // The dialog returns the focus to the Edit that opened it as it
-            // closes (docs/behaviors.md, Accessibility, Dialogs), so its row
-            // holds the focus from now on, also before React Aria has
-            // returned it: a read that takes the row away meanwhile moves the
-            // focus to the screen's heading.
-            if (dialog.kind === "edit") {
-              rowFocus.holds(dialog.reference.id);
-            }
             // A reference that the filters hide shows nowhere where the user
             // acted, so its outcome shows in the message area
             // (docs/behaviors.md, Outcome of a Change), also once the next
@@ -579,7 +527,7 @@ function TicketReferences() {
       {deleting !== undefined && (
         <DeleteDialog
           ticketId={ticketId}
-          reference={deleting.reference}
+          reference={deleting}
           onClose={() => {
             setDeleting(undefined);
           }}
@@ -587,7 +535,6 @@ function TicketReferences() {
             if (!mounted.current) {
               return;
             }
-            rowFocus.deleted(deleting.reference.id, deleting.index);
             setDeleting(undefined);
             outcome.after(text);
           }}

@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -132,33 +133,121 @@ function ignorePath() {
   // Outside the root of the screens, no navigation moves the focus.
 }
 
+// The attribute that marks a list of records whose items a change or a read
+// removes, such as the access grants of a Ticket or its package tree, in
+// which the focus of an element that leaves moves to the element beside it
+// (docs/behaviors.md, Accessibility, Focus after an action): spread on the
+// element of the list.
+export const RECORDS_LIST = { "data-records-list": "" } as const;
+const IN_RECORDS_LIST = "[data-records-list]";
+
+// The elements that can take the focus, of which those that take it now are
+// found by takesFocus.
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+
+// Whether the element is on the page and takes the focus from the keyboard.
+function takesFocus(element: Element): element is HTMLElement {
+  return (
+    element instanceof HTMLElement &&
+    element.isConnected &&
+    element.tabIndex >= 0 &&
+    !element.matches(':disabled, [aria-disabled="true"]') &&
+    element.closest("[inert]") === null &&
+    element.checkVisibility()
+  );
+}
+
+// Whether no element holds the focus, which the browser then gives the body.
+function focusOnBody(): boolean {
+  return (
+    document.activeElement === null || document.activeElement === document.body
+  );
+}
+
+// Where the focus moves when the element leaves the page while it holds the
+// focus (docs/behaviors.md, Accessibility, Focus after an action), planned
+// while the element is still on the page; the move runs once it has left.
+// In a row of a table, the row takes it when it stays, and otherwise React
+// Aria's table moves it to the row that follows, in a later render. In a
+// list of records (RECORDS_LIST), the first element of the list after the
+// element that took it there and that is still on the page takes it, or
+// otherwise the last one before it, or, when the list has replaced all of
+// them, as the pagination replaces its links, its last element, or its
+// first one when the element came first. Otherwise the dialog that holds the
+// element takes it, inside an open dialog, and elsewhere the screen's
+// heading.
+export function planFocusAfterRemoval(element: HTMLElement): () => void {
+  const row = element.closest<HTMLElement>('[role="row"]');
+  if (row !== null) {
+    return () => {
+      if (row.isConnected) {
+        row.focus();
+      }
+    };
+  }
+  const list = element.closest(IN_RECORDS_LIST);
+  const dialog = element.closest<HTMLElement>('[role="dialog"]');
+  const after: Element[] = [];
+  const before: Element[] = [];
+  for (const candidate of list?.querySelectorAll(FOCUSABLE) ?? []) {
+    if (!element.contains(candidate)) {
+      const follows =
+        element.compareDocumentPosition(candidate) &
+        Node.DOCUMENT_POSITION_FOLLOWING;
+      (follows === 0 ? before : after).push(candidate);
+    }
+  }
+  return () => {
+    let target = [...after, ...before.toReversed()].find(takesFocus);
+    if (target === undefined && list?.isConnected === true) {
+      const shown = [...list.querySelectorAll(FOCUSABLE)].filter(takesFocus);
+      target = before.length === 0 ? shown[0] : shown.at(-1);
+    }
+    focusOrFallBack(target, dialog);
+  };
+}
+
+// The last dialog of the page, the one that opened last, which keeps the
+// rest of the page out of reach, or null when no dialog is open.
+function openDialog(): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1) ??
+    null
+  );
+}
+
+// Focuses the target, or without one the dialog, while it stays, or
+// otherwise the screen's heading.
+function focusOrFallBack(
+  target: HTMLElement | undefined,
+  dialog: HTMLElement | null,
+) {
+  if (target !== undefined) {
+    target.focus();
+  } else if (dialog === null) {
+    focusScreenHeading();
+  } else if (dialog.isConnected) {
+    dialog.focus({ preventScroll: true });
+  }
+}
+
 // When the element leaves the page while it holds the focus, such as Try
-// again after it was pressed, or the screen's heading when an error replaces
-// the screen, the focus moves to the screen's heading once the screen shows
-// what replaces the element (docs/behaviors.md, Accessibility, Focus after an
-// action), with or without an action of the user. Inside an open dialog,
-// which keeps the rest of the page out of reach, it moves to the dialog
-// itself instead; when the dialog leaves the page with the element, as it
-// closes, the dialog decides where the focus returns. When the screen has
-// already moved the focus to the element that takes the place of the one
-// that left, in the same render, the focus stays there.
-export function useFocusHeadingOnRemoval(ref: RefObject<HTMLElement | null>) {
+// again after it was pressed, a grant that a read removes, or the screen's
+// heading when an error replaces the screen, the focus moves once the screen
+// shows what replaces the element (planFocusAfterRemoval), with or without
+// an action of the user. When the dialog that holds the element leaves the
+// page with it, as it closes, the dialog decides where the focus returns
+// (useFocusAfterClose). When the screen has already moved the focus elsewhere,
+// in the same render, the focus stays there.
+export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const element = ref.current;
-    const dialog = element?.closest<HTMLElement>('[role="dialog"]') ?? null;
     return () => {
       if (element?.contains(document.activeElement)) {
+        const move = planFocusAfterRemoval(element);
         queueMicrotask(() => {
-          if (
-            document.activeElement !== null &&
-            document.activeElement !== document.body
-          ) {
-            return;
-          }
-          if (dialog === null) {
-            focusScreenHeading();
-          } else if (dialog.isConnected) {
-            dialog.focus({ preventScroll: true });
+          if (focusOnBody()) {
+            move();
           }
         });
       }
@@ -166,28 +255,77 @@ export function useFocusHeadingOnRemoval(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-// Moves the focus to the screen's heading once a menu has closed whose
-// button the screen no longer offers, as after a read of the signed-in user
-// took its capability away while it was open: React Aria cannot return the
-// focus to the button, which leaves the page with the menu
-// (docs/behaviors.md, Accessibility, Focus after an action). Where the button
-// stays, React Aria returns the focus to it, in a later frame in some
-// browsers, and the focus is left to it.
-export function focusHeadingAfterClose(
-  button: () => HTMLElement | null | undefined,
-) {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      const element = button();
-      if (
-        (document.activeElement === null ||
-          document.activeElement === document.body) &&
-        (element === null || element === undefined || !element.isConnected)
-      ) {
-        focusScreenHeading();
-      }
-    });
+// The focus as an overlay, such as a dialog, a popover, or a menu, closes
+// (docs/behaviors.md, Accessibility, Dialogs). React Aria returns it to the
+// element that opened the overlay, or to an element that it finds up the
+// overlays that are open, in the next frame, and a table of React Aria takes
+// it back to its row as it renders again. When the content of the overlay,
+// the element, leaves the page with the focus and the focus is still on the
+// body two frames later, as when the element that opened the overlay has
+// left the page, the focus returns to that element if it is on the page, or
+// otherwise moves as it would have, had that element left the page with the
+// focus, from where it stood as the overlay opened (planFocusAfterRemoval);
+// when that leaves it on the body too, it moves to the dialog that holds
+// that element, or to the dialog that opened last when that one has left
+// too, or otherwise to the screen's heading. Called by the content of the
+// overlay, which renders only while the overlay is open.
+export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
+  // The element that has the focus as the content renders first, before an
+  // element of the overlay takes it: the one that opened it.
+  const [opener] = useState(() => {
+    const element = document.activeElement;
+    return element instanceof HTMLElement && element !== document.body
+      ? { element, move: planFocusAfterRemoval(element) }
+      : undefined;
   });
+  useLayoutEffect(() => {
+    const content = ref.current;
+    return () => {
+      if (!content?.contains(document.activeElement)) {
+        return;
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (!focusOnBody()) {
+            return;
+          }
+          if (opener === undefined) {
+            focusScreenHeading();
+            return;
+          }
+          const { element, move } = opener;
+          const dialog = element.closest<HTMLElement>('[role="dialog"]');
+          if (takesFocus(element)) {
+            element.focus();
+            return;
+          }
+          move();
+          if (focusOnBody()) {
+            focusOrFallBack(
+              undefined,
+              dialog?.isConnected === true ? dialog : openDialog(),
+            );
+          }
+        });
+      });
+    };
+  }, [ref, opener]);
+}
+
+interface FocusAfterCloseProps {
+  children: ReactNode;
+}
+
+// The content of an overlay, such as a menu, whose focus moves as it closes
+// as useFocusAfterClose states. It adds no box of its own to the layout.
+export function FocusAfterClose({ children }: FocusAfterCloseProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useFocusAfterClose(ref);
+  return (
+    <div ref={ref} className="contents">
+      {children}
+    </div>
+  );
 }
 
 interface FocusHandOffProps {
@@ -196,11 +334,11 @@ interface FocusHandOffProps {
 
 // Content that a read can replace without an action of the user, such as
 // data that a 403 replaces: when it leaves the page while it holds the
-// focus, the focus moves to the screen's heading (useFocusHeadingOnRemoval).
-// It adds no box of its own to the layout.
+// focus, the focus moves as useFocusAfterRemoval states, such as to the
+// screen's heading. It adds no box of its own to the layout.
 export function FocusHandOff({ children }: FocusHandOffProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   return (
     <div ref={ref} className="contents">
       {children}
@@ -225,7 +363,7 @@ export function ScreenHeading({
   compact = false,
 }: ScreenHeadingProps) {
   const ref = useRef<HTMLHeadingElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   const focus = use(NavigationFocusContext);
   useLayoutEffect(() => {
     focus?.screenShown();

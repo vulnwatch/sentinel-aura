@@ -34,6 +34,7 @@ import {
   confidentialTicket,
   declassifiedTicket,
   EMMA,
+  expectFocusSettledOn,
   expectGoesOnItsOwn,
   fakeMessageClock,
   grantLines,
@@ -87,6 +88,11 @@ function revokeOf(screen: Screen, name: string) {
     name: `Revoke access of ${name}`,
     exact: true,
   });
+}
+
+// The user of a grant, a link to the user's page, by its name.
+function userLinkOf(screen: Screen, name: string) {
+  return accessGrantsDialog(screen).getByRole("link", { name, exact: true });
 }
 
 function confirmationOf(screen: Screen, name: string) {
@@ -968,7 +974,7 @@ describe("the access grants", () => {
     ).toBeNull();
   });
 
-  test("revoke a grant after confirmation, then move the focus to the next Revoke access, announce it, and read again what it affects", async () => {
+  test("revoke a grant after confirmation, then move the focus to the first element of the list after it, the user of the next grant, announce it, and read again what it affects", async () => {
     let grants = [CAROL, EMMA];
     const revoked: string[] = [];
     const spy = stubTicket({
@@ -1005,7 +1011,9 @@ describe("the access grants", () => {
       .click();
 
     await expect.element(confirmation).not.toBeInTheDocument();
-    await expect.element(revokeOf(screen, "Emma Green @egreen")).toHaveFocus();
+    await expect
+      .element(userLinkOf(screen, "Emma Green @egreen"))
+      .toHaveFocus();
     expect(revoked).toEqual([`${ACCESS}/${CAROL.user.id}`]);
     await expect
       .poll(() => announcements())
@@ -1014,7 +1022,7 @@ describe("the access grants", () => {
     await expect.poll(() => requestsTo(spy, ACTORS)).toBe(reads.actors + 1);
   });
 
-  test("move the focus to the user field after Revoke access of the last grant", async () => {
+  test("move the focus to the last element of the list before the grant, the Revoke access of the grant before, after Revoke access of the last grant", async () => {
     let grants = [EMMA, CAROL];
     stubTicket({
       user: MANAGER,
@@ -1027,33 +1035,38 @@ describe("the access grants", () => {
     });
     const { screen } = await renderParticipants();
     await openAccessGrants(screen);
-    // The element with the focus as the grant leaves the list, which the
-    // focus does not leave for the page meanwhile.
-    const list = accessGrantsDialog(screen)
-      .getByRole("list", { name: "Access grants" })
-      .element();
-    let focusedAsRemoved: Element | null = null;
-    const observer = new MutationObserver(() => {
-      if (focusedAsRemoved === null && list.childElementCount === 1) {
-        focusedAsRemoved = document.activeElement;
-      }
-    });
-    observer.observe(list, { childList: true });
 
-    try {
-      await revokeCarol(screen);
+    await revokeCarol(screen);
 
-      await expect
-        .element(revokeOf(screen, "Carol White @cwhite"))
-        .not.toBeInTheDocument();
-    } finally {
-      observer.disconnect();
-    }
-    await expect.element(userField(screen)).toHaveFocus();
-    expect(focusedAsRemoved).toBe(userField(screen).element());
+    await expect
+      .element(revokeOf(screen, "Carol White @cwhite"))
+      .not.toBeInTheDocument();
+    await expectFocusSettledOn(revokeOf(screen, "Emma Green @egreen"));
   });
 
-  test("move the focus to the next Revoke access when a read removes the grant whose Revoke access has it", async () => {
+  test("move the focus to the dialog itself after Revoke access of the only grant, which leaves No access grants. in place of the list", async () => {
+    let grants = [CAROL];
+    stubTicket({
+      user: MANAGER,
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse(grants),
+      revoke: () => {
+        grants = [];
+        return new Response(null, { status: 204 });
+      },
+    });
+    const { screen } = await renderParticipants();
+    await openAccessGrants(screen);
+
+    await revokeCarol(screen);
+
+    await expect
+      .element(accessGrantsDialog(screen).getByText("No access grants."))
+      .toBeVisible();
+    await expectFocusSettledOn(accessGrantsDialog(screen));
+  });
+
+  test("move the focus to the first element of the list after the grant, the user of the next grant, when a read removes the grant whose Revoke access has it", async () => {
     let grants = [CAROL, EMMA];
     stubTicket({
       user: MANAGER,
@@ -1071,7 +1084,7 @@ describe("the access grants", () => {
     await expect
       .element(revokeOf(screen, "Carol White @cwhite"))
       .not.toBeInTheDocument();
-    await expect.element(revokeOf(screen, "Emma Green @egreen")).toHaveFocus();
+    await expectFocusSettledOn(userLinkOf(screen, "Emma Green @egreen"));
   });
 
   test.each([
@@ -1110,7 +1123,7 @@ describe("the access grants", () => {
     },
   );
 
-  test("move the focus to the dialog itself, for a user who cannot change them, when a read removes the last grant while its user has the focus", async () => {
+  test("move the focus to the user of the grant before, for a user who cannot change them, when a read removes the last grant while its user has the focus", async () => {
     let grants = [EMMA, CAROL];
     stubTicket({
       user: FICTIONAL_USER,
@@ -1130,7 +1143,29 @@ describe("the access grants", () => {
     await returnToForeground();
 
     await expect.element(carol).not.toBeInTheDocument();
-    await expect.element(accessGrantsDialog(screen)).toHaveFocus();
+    await expectFocusSettledOn(userLinkOf(screen, "Emma Green @egreen"));
+  });
+
+  test("move the focus to the dialog itself, for a user who cannot change them, when a read removes the only grant while its user has the focus", async () => {
+    let grants = [CAROL];
+    stubTicket({
+      user: FICTIONAL_USER,
+      ticket: () => confidentialTicket(),
+      grants: () => grantsResponse(grants),
+    });
+    const { screen } = await renderParticipants();
+    await openAccessGrants(screen);
+    const carol = userLinkOf(screen, "Carol White @cwhite");
+    carol.element().focus();
+    // Meanwhile another analyst revoked it.
+    grants = [];
+
+    await returnToForeground();
+
+    await expect
+      .element(accessGrantsDialog(screen).getByText("No access grants."))
+      .toBeVisible();
+    await expectFocusSettledOn(accessGrantsDialog(screen));
   });
 
   test("keep the grant after Cancel", async () => {

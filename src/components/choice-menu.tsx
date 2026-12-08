@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import {
   Button as AriaButton,
   Menu,
@@ -37,7 +37,6 @@ interface ChoiceMenuProps {
   onOpenChange: (isOpen: boolean) => void;
   // Applies a choice other than the one chosen.
   onChoose: (id: string) => void;
-  ref?: Ref<HTMLButtonElement> | undefined;
 }
 
 // A select of a value of a record whose choice applies at once, within the
@@ -65,7 +64,6 @@ export function ChoiceMenu({
   isOpen,
   onOpenChange,
   onChoose,
-  ref,
 }: ChoiceMenuProps) {
   const choose = (key: Key) => {
     if (busy === null && key !== chosen) {
@@ -82,7 +80,6 @@ export function ChoiceMenu({
       }}
     >
       <AriaButton
-        ref={ref}
         aria-label={label}
         className={`inline-flex h-7 max-w-full shrink-0 cursor-default items-center gap-1.5 rounded-md ps-2 pe-1.5 text-14 text-fg data-hovered:bg-surface-hover data-pressed:bg-surface-hover ${FOCUS_RING}`}
       >

@@ -1,5 +1,5 @@
 import { ChevronDown, Ellipsis } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import { Menu, MenuTrigger } from "react-aria-components";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
@@ -15,7 +15,6 @@ interface ActionsMenuProps {
   // shows: the menu cannot be closed until the change ends
   // (docs/behaviors.md, Loading).
   busy: boolean;
-  ref?: Ref<HTMLButtonElement> | undefined;
   // Its items (MenuAction).
   children: ReactNode;
 }
@@ -33,7 +32,6 @@ export function ActionsMenu({
   isOpen,
   onOpenChange,
   busy,
-  ref,
   children,
 }: ActionsMenuProps) {
   return (
@@ -47,7 +45,6 @@ export function ActionsMenu({
     >
       <span className="flex text-fg">
         <IconButton
-          ref={ref}
           label={label}
           tooltip="Actions"
           icon={Ellipsis}
@@ -74,7 +71,6 @@ interface ScreenActionsMenuProps {
   // Whether the button is in the compact heading of a detail screen, 32 px
   // high, rather than 36 px in the heading row.
   compact: boolean;
-  ref?: Ref<HTMLButtonElement> | undefined;
   // Its items (MenuAction), and the separators of their groups.
   children: ReactNode;
 }
@@ -90,7 +86,6 @@ export function ScreenActionsMenu({
   onOpenChange,
   busy,
   compact,
-  ref,
   children,
 }: ScreenActionsMenuProps) {
   return (
@@ -103,7 +98,6 @@ export function ScreenActionsMenu({
       }}
     >
       <Button
-        ref={ref}
         aria-label={label}
         endIcon={ChevronDown}
         size={compact ? "small" : "medium"}

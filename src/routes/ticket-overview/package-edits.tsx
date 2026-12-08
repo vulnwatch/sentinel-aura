@@ -1,12 +1,5 @@
 import { Ban, Undo2 } from "lucide-react";
-import {
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useState, type ReactNode } from "react";
 import {
   isRequestFailure,
   presentChangeFailure,
@@ -38,15 +31,11 @@ import {
   ConfirmationDialog,
   type DialogError,
 } from "../../components/modal-dialog";
-import {
-  FocusHandOff,
-  focusHeadingAfterClose,
-} from "../../components/screen-heading";
+import { FocusHandOff } from "../../components/screen-heading";
 
 // The edits of the packages and the tracks of the package tree
 // (src/routes/ticket-overview/packages.tsx): their Exclude and Restore, the
-// affectedness of a track, and the focus after a record leaves the tree, with
-// what every edit of the tree shares.
+// affectedness of a track, with what every edit of the tree shares.
 
 // The affectedness of a track, with the tone of its meaning: Analysis blue,
 // Affected orange, as warning, since red stays for lateness and errors, Not
@@ -83,48 +72,6 @@ function affectednessName(status: string): string {
   return AFFECTEDNESS.get(status)?.name ?? status;
 }
 
-// A record of the package tree that an exclusion that Sentinel confirmed
-// hides, while "Show hidden" is off: a package, a track of it, or a Product
-// of the track, with the instant at which Sentinel confirmed it, after which
-// the first read of the Ticket decides where the focus moves
-// (useFocusAfterExclusion).
-interface HiddenRecord {
-  packageId: string;
-  trackId?: string;
-  productId?: string;
-  at: number;
-}
-
-// The menus of the actions of the packages and tracks, and the names of the
-// Products, by the id of their record, which take the focus after an
-// exclusion hides the record before them.
-interface RecordTriggers {
-  ref: (id: string) => (element: HTMLButtonElement | null) => void;
-  get: (id: string) => HTMLButtonElement | undefined;
-}
-
-export function createRecordTriggers(): RecordTriggers {
-  const elements = new Map<string, HTMLButtonElement>();
-  const refs = new Map<string, (element: HTMLButtonElement | null) => void>();
-  return {
-    ref: (id) => {
-      let ref = refs.get(id);
-      if (ref === undefined) {
-        ref = (element) => {
-          if (element === null) {
-            elements.delete(id);
-          } else {
-            elements.set(id, element);
-          }
-        };
-        refs.set(id, ref);
-      }
-      return ref;
-    },
-    get: (id) => elements.get(id),
-  };
-}
-
 // What the records of the package tree need for their edits (PackagesPart,
 // src/routes/ticket-overview/packages.tsx).
 export interface TreeEdits {
@@ -145,9 +92,6 @@ export interface TreeEdits {
   after: (text: string, inMessageArea?: boolean) => void;
   // Whether the tree shows its hidden records as an edit ends.
   showsHidden: () => boolean;
-  // Tells that an exclusion hid its record (HiddenRecord).
-  hid: (record: Omit<HiddenRecord, "at">) => void;
-  triggers: RecordTriggers;
 }
 
 // An exclusion or a restore of a record, which sends the change.
@@ -162,23 +106,16 @@ interface MarkerChange {
 // the Ticket after it, announced, or shown in the message area when the
 // response says that the record is not actionable while "Show hidden" is
 // off, as after an exclusion, also when that read shows the record again,
-// as after another user restored it meanwhile; and then the focus moves on
-// (useFocusAfterExclusion).
-export function useMarkerOutcome(
-  edits: TreeEdits,
-  record: Omit<HiddenRecord, "at">,
-  text: string,
-) {
+// as after another user restored it meanwhile. The record leaves the tree
+// with that read, and the focus that it holds moves as in a list of records
+// (docs/behaviors.md, Accessibility, Focus after an action).
+export function useMarkerOutcome(edits: TreeEdits, text: string) {
   return useChangeOutcome(
     edits.record,
     () => text,
     edits.readAgain,
     ({ data }: { data: { actionable: boolean } }) => {
-      const shows = edits.showsHidden() || data.actionable;
-      if (!shows) {
-        edits.hid(record);
-      }
-      edits.after(text, !shows);
+      edits.after(text, !(edits.showsHidden() || data.actionable));
     },
   );
 }
@@ -207,8 +144,6 @@ interface MarkerActionsProps {
   exclude: MarkerChange;
   restore: MarkerChange;
   edits: TreeEdits;
-  // The record that an exclusion hides.
-  record: Omit<HiddenRecord, "at">;
 }
 
 // The menu of the actions of a package or of a track (ActionsMenu), for a
@@ -237,7 +172,6 @@ function MarkerActions({
   exclude,
   restore,
   edits,
-  record,
 }: MarkerActionsProps) {
   const showMessage = useShowMessage();
   const mounted = useMounted();
@@ -249,7 +183,6 @@ function MarkerActions({
   if (uiFailure !== undefined) {
     throw uiFailure.error;
   }
-  const button = () => edits.triggers.get(record.trackId ?? record.packageId);
   const pending = exclude.pending || restore.pending;
   if (!edits.manages && !open && !pending && !confirming) {
     return null;
@@ -279,7 +212,6 @@ function MarkerActions({
       if (conflict !== undefined) {
         setOpen(false);
         setConfirming(false);
-        focusHeadingAfterClose(button);
         showMessage({ tone: "info", text: conflict, goesOnItsOwn: true });
         return;
       }
@@ -292,7 +224,6 @@ function MarkerActions({
         return;
       }
       setOpen(false);
-      focusHeadingAfterClose(button);
       showMessage({
         tone: presentation.unconfirmed ? "warning" : "danger",
         text: presentation.message,
@@ -359,14 +290,8 @@ function MarkerActions({
         <ActionsMenu
           label={`Actions of ${name}`}
           isOpen={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next && !edits.manages) {
-              focusHeadingAfterClose(button);
-            }
-          }}
+          onOpenChange={setOpen}
           busy={pending}
-          ref={edits.triggers.ref(record.trackId ?? record.packageId)}
         >
           {item}
         </ActionsMenu>
@@ -421,8 +346,6 @@ export function TrackAffectedness({
 }: TrackAffectednessProps) {
   const showMessage = useShowMessage();
   const mounted = useMounted();
-  const select = useRef<HTMLButtonElement>(null);
-  const button = () => select.current;
   const [open, setOpen] = useState(false);
   const [offeredAtOpen, setOfferedAtOpen] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -485,7 +408,6 @@ export function TrackAffectedness({
         return;
       }
       setOpen(false);
-      focusHeadingAfterClose(button);
       const presentation = presentChangeFailure(failure);
       if (presentation !== undefined) {
         showMessage({
@@ -500,7 +422,6 @@ export function TrackAffectedness({
   return (
     <FocusHandOff>
       <ChoiceMenu
-        ref={select}
         label={`Affectedness of ${packageName}, ${track.reference}: ${affectednessName(track.status)}`}
         value={value}
         choices={choices.map((status) => ({
@@ -516,8 +437,6 @@ export function TrackAffectedness({
           setOpen(next);
           if (next) {
             setOfferedAtOpen(edits.settable);
-          } else if (!offers(edits.settable)) {
-            focusHeadingAfterClose(button);
           }
         }}
         onChoose={(choice) => {
@@ -526,107 +445,6 @@ export function TrackAffectedness({
       />
     </FocusHandOff>
   );
-}
-
-// The element that takes the focus after an exclusion hid its record
-// (useFocusAfterExclusion), given the package tree that the read after it
-// shows: after a Product, the name of the next Product of its track that
-// shows, otherwise the menu of the actions of its track, and, when the track
-// no longer shows either, as after an exclusion of the track; after a track,
-// the menu of the next track of its package that shows, otherwise that of
-// its package, and, when the package no longer shows either, as after an
-// exclusion of the package; after a package, the menu of the next package
-// that shows, otherwise "Show hidden", which leads to Restore. null while the
-// record still shows, as when another user restored it meanwhile.
-function focusTargetAfter(
-  packages: readonly PackageDetail[],
-  gone: Omit<HiddenRecord, "at">,
-  triggers: RecordTriggers,
-  showHidden: HTMLElement | null,
-): HTMLElement | null | undefined {
-  const index = packages.findIndex((item) => item.id === gone.packageId);
-  const ticketPackage = packages[index];
-  if (gone.trackId !== undefined && ticketPackage?.actionable === true) {
-    const tracks = ticketPackage.tracks;
-    const at = tracks.findIndex((track) => track.id === gone.trackId);
-    const track = tracks[at];
-    if (track?.actionable === true) {
-      if (gone.productId === undefined) {
-        return null;
-      }
-      const products = track.products;
-      const place = products.findIndex(
-        (product) => product.id === gone.productId,
-      );
-      if (products[place]?.actionable === true) {
-        return null;
-      }
-      const next = products
-        .slice(place + 1)
-        .find((product) => product.actionable);
-      return triggers.get(next?.id ?? track.id);
-    }
-    const next = tracks.slice(at + 1).find((item) => item.actionable);
-    return triggers.get(next?.id ?? ticketPackage.id);
-  }
-  if (gone.trackId === undefined && ticketPackage?.actionable === true) {
-    return null;
-  }
-  const next = packages.slice(index + 1).find((item) => item.actionable);
-  return next === undefined
-    ? showHidden?.querySelector("input")
-    : triggers.get(next.id);
-}
-
-// Where the focus moves after an exclusion hides its record while "Show
-// hidden" is off, once the read of the Ticket after it shows the record no
-// longer (focusTargetAfter; docs/behaviors.md, Accessibility, Focus after an
-// action). When that read fails, the focus stays where it is, and it moves
-// only from the record that left the page, or from the screen's heading,
-// so that a user who moved it meanwhile keeps it.
-export function useFocusAfterExclusion(
-  packages: readonly PackageDetail[],
-  read: { dataUpdatedAt: number; errorUpdatedAt: number },
-  triggers: RecordTriggers,
-  showHidden: RefObject<HTMLElement | null>,
-) {
-  const hidden = useRef<HiddenRecord>(undefined);
-  const readAt = read.dataUpdatedAt;
-  const failedAt = read.errorUpdatedAt;
-  // In the render that removes the record, before the record that left
-  // hands the focus to the screen's heading (useFocusHeadingOnRemoval), so
-  // that the page does not scroll to the heading on its way.
-  useLayoutEffect(() => {
-    const gone = hidden.current;
-    if (gone === undefined) {
-      return;
-    }
-    if (failedAt >= gone.at && readAt < gone.at) {
-      hidden.current = undefined;
-      return;
-    }
-    if (readAt < gone.at) {
-      return;
-    }
-    hidden.current = undefined;
-    const target = focusTargetAfter(
-      packages,
-      gone,
-      triggers,
-      showHidden.current,
-    );
-    const active = document.activeElement;
-    if (
-      (active === null || active === document.body || active.matches("h1")) &&
-      target !== null &&
-      target !== undefined
-    ) {
-      target.focus();
-    }
-  }, [packages, readAt, failedAt, triggers, showHidden]);
-  return useCallback((record: Omit<HiddenRecord, "at">) => {
-    hidden.current = { ...record, at: Date.now() };
-  }, []);
 }
 
 interface TrackActionsProps {
@@ -653,18 +471,10 @@ export function TrackActions({
   const subject = `Track ${packageName} · ${track.reference}`;
   const ids = { ticketId: edits.ticketId, packageId, trackId: track.id };
   const exclude = useExcludeTrack({
-    mutation: useMarkerOutcome(
-      edits,
-      { packageId, trackId: track.id },
-      `${subject} excluded.`,
-    ),
+    mutation: useMarkerOutcome(edits, `${subject} excluded.`),
   });
   const restore = useRestoreTrack({
-    mutation: useMarkerOutcome(
-      edits,
-      { packageId, trackId: track.id },
-      `${subject} restored.`,
-    ),
+    mutation: useMarkerOutcome(edits, `${subject} restored.`),
   });
   return (
     <MarkerActions
@@ -680,7 +490,6 @@ export function TrackActions({
         pending: restore.isPending,
       }}
       edits={edits}
-      record={{ packageId, trackId: track.id }}
     />
   );
 }
@@ -705,18 +514,10 @@ export function PackageActions({ ticketPackage, edits }: PackageActionsProps) {
   const subject = `Package ${name}`;
   const ids = { ticketId: edits.ticketId, packageId: ticketPackage.id };
   const exclude = useExcludePackage({
-    mutation: useMarkerOutcome(
-      edits,
-      { packageId: ticketPackage.id },
-      `${subject} excluded.`,
-    ),
+    mutation: useMarkerOutcome(edits, `${subject} excluded.`),
   });
   const restore = useRestorePackage({
-    mutation: useMarkerOutcome(
-      edits,
-      { packageId: ticketPackage.id },
-      `${subject} restored.`,
-    ),
+    mutation: useMarkerOutcome(edits, `${subject} restored.`),
   });
   return (
     <MarkerActions
@@ -741,7 +542,6 @@ export function PackageActions({ ticketPackage, edits }: PackageActionsProps) {
         pending: restore.isPending,
       }}
       edits={edits}
-      record={{ packageId: ticketPackage.id }}
     />
   );
 }

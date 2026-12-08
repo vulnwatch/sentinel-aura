@@ -1,20 +1,16 @@
+import { useEffect, useRef, type ReactNode } from "react";
 import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
+  Dialog,
+  Heading,
+  Modal,
+  ModalOverlay,
+  type DialogProps,
+} from "react-aria-components";
 import { Button } from "./button";
 import { FOCUS_RING } from "./focus-ring";
 import { Message } from "./message";
 import { chosenOrFirstRadio } from "./radio-group";
-import { focusScreenHeading } from "./screen-heading";
+import { useFocusAfterClose } from "./screen-heading";
 
 // A dialog centered over the page (docs/design-system.md, Dialogs).
 
@@ -30,10 +26,6 @@ const WIDTHS = {
   "form-only": "max-w-122",
   "two-columns": "max-w-220",
 } as const;
-
-// The sets of the ids of the dialogs that each dialog around a dialog holds,
-// from the outermost one (ModalDialog).
-const NestedDialogsContext = createContext<readonly Set<string>[]>([]);
 
 interface ModalDialogProps {
   isOpen: boolean;
@@ -60,14 +52,10 @@ interface ModalDialogProps {
 // content and keeps its buttons in view. It has no close icon: its buttons
 // and Escape close it, a click outside does not. While it is open, the rest
 // of the page is out of reach of the keyboard and of assistive technologies;
-// once it closes, the focus returns to the element that opened it
-// (docs/behaviors.md, Accessibility, Dialogs). The dialog takes the focus
-// itself as it opens, unless an element of its content takes it. When it
-// leaves the page while it is open, as when a read removes what opened it,
-// the focus moves to the screen's heading; and when it closes after a read
-// removed the element that opened it, the focus moves to the dialog that
-// held that element, or otherwise to the screen's heading
-// (docs/behaviors.md, Accessibility, Focus after an action).
+// once it closes, the focus returns to the element that opened it, or, when
+// that element is gone, where useFocusAfterClose moves it (docs/behaviors.md,
+// Accessibility, Dialogs). The dialog takes the focus itself as it opens,
+// unless an element of its content takes it.
 export function ModalDialog({
   isOpen,
   onClose,
@@ -77,141 +65,49 @@ export function ModalDialog({
   children,
   buttons,
 }: ModalDialogProps) {
-  const dialogId = useId();
-  // The element that has the focus as the dialog renders first, before an
-  // element of the dialog takes it: the one that opened it.
-  const [opener] = useState(() => document.activeElement);
-  // The dialog that holds that element, if any.
-  const [openerHolder] = useState(
-    () => opener?.closest<HTMLElement>('[role="dialog"]') ?? null,
-  );
-  // Whether the dialog opened as it rendered first, so that the element of
-  // opener opened it, rather than being the one that had the focus when a
-  // dialog that opens later rendered first.
-  const [openedFirst] = useState(isOpen);
-  // The ids of the dialogs that this one holds, such as the question before
-  // its input is discarded, which show outside it; each registers itself in
-  // the sets of the dialogs that hold it.
-  const [nested] = useState(() => new Set<string>());
-  const holders = useContext(NestedDialogsContext);
-  const within = useMemo(() => [...holders, nested], [holders, nested]);
-  useLayoutEffect(() => {
-    for (const holder of holders) {
-      holder.add(dialogId);
-    }
-    return () => {
-      for (const holder of holders) {
-        holder.delete(dialogId);
-      }
-    };
-  }, [holders, dialogId]);
-  // A dialog that closes after a read removed the element that opened it
-  // moves the focus itself, once it has left the page and before React Aria
-  // would move it in the next frame: React Aria moves it to the first element
-  // of what held that element, such as a cell of another row of a table.
-  // Its own dialog and those that it holds leave together, so it moves the
-  // focus also when one of those holds it.
-  useLayoutEffect(
-    () => () => {
-      if (
-        !openedFirst ||
-        !(opener instanceof HTMLElement) ||
-        opener.isConnected ||
-        ![dialogId, ...nested].some((id) =>
-          document.getElementById(id)?.contains(document.activeElement),
-        )
-      ) {
-        return;
-      }
-      queueMicrotask(() => {
-        if (
-          document.activeElement !== null &&
-          document.activeElement !== document.body
-        ) {
-          return;
-        }
-        if (openerHolder?.isConnected === true) {
-          openerHolder.focus({ preventScroll: true });
-        } else {
-          focusScreenHeading();
-        }
-      });
-    },
-    [openedFirst, opener, openerHolder, dialogId, nested],
-  );
-  // React Aria returns the focus to the element that opened the dialog, or
-  // to a dialog that holds this one, in the next frame, when it can; a
-  // collection of React Aria, such as a table, returns it to its element
-  // itself once it renders again, which can take longer. While the focus is
-  // still on the body two frames later, the dialog returns it to that
-  // element itself, or to the screen's heading when the element has left
-  // the page.
-  useLayoutEffect(
-    () => () => {
-      if (document.getElementById(dialogId)?.contains(document.activeElement)) {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            if (
-              document.activeElement !== null &&
-              document.activeElement !== document.body
-            ) {
-              return;
-            }
-            if (
-              opener instanceof HTMLElement &&
-              opener !== document.body &&
-              opener.isConnected
-            ) {
-              opener.focus();
-            } else {
-              focusScreenHeading();
-            }
-          });
-        });
-      }
-    },
-    [dialogId, opener],
-  );
   return (
-    <NestedDialogsContext value={within}>
-      <ModalOverlay
-        isOpen={isOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            onClose();
-          }
-        }}
-        isKeyboardDismissDisabled={!closable}
-        className="fixed inset-0 z-30 flex items-center justify-center bg-overlay p-4"
+    <ModalOverlay
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+      isKeyboardDismissDisabled={!closable}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-overlay p-4"
+    >
+      <Modal
+        className={`flex max-h-full w-full flex-col outline-none ${WIDTHS[width]}`}
       >
-        <Modal
-          className={`flex max-h-full w-full flex-col outline-none ${WIDTHS[width]}`}
+        <OverlayDialog
+          className={`flex max-h-full min-h-0 flex-col rounded-lg border border-border bg-surface p-5 text-15 text-fg shadow-xl ${FOCUS_RING}`}
         >
-          <Dialog
-            id={dialogId}
-            className={`flex max-h-full min-h-0 flex-col rounded-lg border border-border bg-surface p-5 text-15 text-fg shadow-xl ${FOCUS_RING}`}
+          <Heading
+            slot="title"
+            className="text-16 font-semibold wrap-break-word"
           >
-            <Heading
-              slot="title"
-              className="text-16 font-semibold wrap-break-word"
-            >
-              {title}
-            </Heading>
-            {/* 4 px of space on each side, which the margins take back, so that
+            {title}
+          </Heading>
+          {/* 4 px of space on each side, which the margins take back, so that
                 the content keeps its place and the focus ring of a field at
                 its edge, 4 px outside the field, stays inside the part that
                 scrolls rather than cut by it. */}
-            <div className="-mx-1 mt-2 -mb-1 min-h-0 overflow-y-auto px-1 py-1">
-              {children}
-            </div>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              {buttons}
-            </div>
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
-    </NestedDialogsContext>
+          <div className="-mx-1 mt-2 -mb-1 min-h-0 overflow-y-auto px-1 py-1">
+            {children}
+          </div>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">{buttons}</div>
+        </OverlayDialog>
+      </Modal>
+    </ModalOverlay>
   );
+}
+
+// A dialog of React Aria in an overlay, a modal dialog or a popover, whose
+// focus moves as it closes as useFocusAfterClose states.
+export function OverlayDialog(props: Omit<DialogProps, "ref">) {
+  const ref = useRef<HTMLElement>(null);
+  useFocusAfterClose(ref);
+  return <Dialog {...props} ref={ref} />;
 }
 
 interface FirstFieldFocusProps {

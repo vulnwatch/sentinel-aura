@@ -1295,10 +1295,9 @@ function takenText(version: EditableVersion): string {
   return `SUSE already has a CVSS v${version} assessment: edit it in its row.`;
 }
 
-// An assessment that Delete deletes, with its place in the table.
+// An assessment that Delete deletes.
 export interface Deleting {
   assessment: CVSSAssessmentItem;
-  index: number;
 }
 
 interface DeleteSuseDialogProps {

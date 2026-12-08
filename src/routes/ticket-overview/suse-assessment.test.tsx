@@ -305,6 +305,12 @@ function assessmentRow(screen: Screen, provider: string, version: string) {
   });
 }
 
+// The cell of the actions of the row of an assessment, the last of the row,
+// which holds no control on the row of another provider.
+function actionsCellOf(screen: Screen, provider: string, version: string) {
+  return assessmentRow(screen, provider, version).getByRole("gridcell").last();
+}
+
 function suseDialog(screen: Screen, name = "Add SUSE assessment") {
   return screen.getByRole("dialog", { name, exact: true });
 }
@@ -1260,7 +1266,7 @@ describe("the SUSE assessment", () => {
       expect(bodies).toEqual([{ vector_string: VECTOR_V31 }]);
     });
 
-    test("adds the version of the other tab on Add again, then closes, moves the focus to the Delete of the new row once the read after it no longer shows Add SUSE assessment, and announces what it added", async () => {
+    test("adds the version of the other tab on Add again, then closes, moves the focus to the screen's heading once the read after it no longer shows Add SUSE assessment, and announces what it added", async () => {
       let assessments = assessmentsWith([NVD_V40, NVD_V31]);
       const bodies: unknown[] = [];
       stubSuse(() => assessments, {
@@ -1305,7 +1311,7 @@ describe("the SUSE assessment", () => {
       await expect.element(addSuse(screen)).not.toBeInTheDocument();
       await expect.element(assessmentRow(screen, "SUSE", "4.0")).toBeVisible();
       await expect.element(assessmentRow(screen, "SUSE", "3.1")).toBeVisible();
-      await expectFocusSettledOn(deleteSuse(screen, "4.0"));
+      await expectFocusSettledOn(screenHeading(screen));
     });
 
     test("asks Discard changes? on Cancel after an Add after which it stays open only for the input of the other tab, and closes without asking once that input is gone", async () => {
@@ -1367,7 +1373,7 @@ describe("the SUSE assessment", () => {
         "the read before Add shows that SUSE has the version of the other tab by then",
         [SUSE_V40],
         enterInBothTabs,
-        (screen) => deleteSuse(screen, "3.1"),
+        (screen) => screenHeading(screen),
       ],
     ])(
       "closes after Add when %s, and announces what it added, with the focus as after every Add",
@@ -1606,7 +1612,7 @@ describe("the SUSE assessment", () => {
       ["with the pointer", false],
       ["from the keyboard", true],
     ])(
-      "moves the focus from Add SUSE assessment to the Delete of the new row once the read after Add of the last version that SUSE lacked, pressed %s, shows the row and no longer Add SUSE assessment",
+      "moves the focus from Add SUSE assessment to the screen's heading once the read after Add of the last version that SUSE lacked, pressed %s, shows the row and no longer Add SUSE assessment",
       async (_, keyboard) => {
         let assessments = assessmentsWith([SUSE_V40, NVD_V31]);
         stubSuse(() => assessments, {
@@ -1619,8 +1625,6 @@ describe("the SUSE assessment", () => {
         const dialog = await openSuseAdd(screen);
         await vectorOf(dialog).fill(VECTOR_V31);
 
-        // The table takes a focus that enters it from the keyboard to the row
-        // that it holds as focused, its first row at first.
         if (keyboard) {
           await press(submitOf(dialog));
         } else {
@@ -1632,7 +1636,7 @@ describe("the SUSE assessment", () => {
         await expect
           .element(assessmentRow(screen, "SUSE", "3.1"))
           .toBeVisible();
-        await expectFocusSettledOn(deleteSuse(screen, "3.1"));
+        await expectFocusSettledOn(screenHeading(screen));
       },
     );
 
@@ -4838,31 +4842,41 @@ describe("the SUSE assessment", () => {
     );
 
     describe("the focus after Delete", () => {
-      test("moves to the Delete of the row that takes its place", async () => {
+      test("moves where the table moves it: to the first control of the cell of the actions of the row that takes its place, its Edit", async () => {
         const { screen } = await deleteSuseAmong([SUSE_V40, SUSE_V31], "4.0");
 
-        await expectFocusSettledOn(deleteSuse(screen, "3.1"));
+        await expectFocusSettledOn(editSuse(screen, "3.1"));
       });
 
-      test("moves to the row that takes its place when it has no Delete", async () => {
+      test("moves to the cell of the actions of the row that takes its place when that cell holds no control", async () => {
         const { screen } = await deleteSuseAmong(
           [NVD_V40, SUSE_V40, NVD_V31],
           "4.0",
         );
 
-        await expectFocusSettledOn(assessmentRow(screen, "NVD", "3.1"));
+        await expectFocusSettledOn(actionsCellOf(screen, "NVD", "3.1"));
       });
 
-      test("moves to Add SUSE assessment when no row follows, also when Add SUSE assessment shows only after the read", async () => {
+      test("moves to the cell of the actions of the row before when no row follows, rather than to Add SUSE assessment, which shows after the read", async () => {
         const { screen } = await deleteSuseAmong(
           [NVD_V40, SUSE_V40, NVD_V31, SUSE_V31],
           "3.1",
         );
 
-        await expectFocusSettledOn(addSuse(screen));
+        await expect.element(addSuse(screen)).toBeVisible();
+        await expectFocusSettledOn(actionsCellOf(screen, "NVD", "3.1"));
       });
 
-      test("moves no more once the read after Delete fails, and moves to the screen's heading when a later read removes the row of the focus", async () => {
+      test("moves to the screen's heading after Delete of the only assessment, which leaves No CVSS assessments. in place of the table", async () => {
+        const { screen } = await deleteSuseAmong([SUSE_V31], "3.1");
+
+        await expect
+          .element(cvssPart(screen).getByText("No CVSS assessments."))
+          .toBeVisible();
+        await expectFocusSettledOn(screenHeading(screen));
+      });
+
+      test("moves no more once the read after Delete fails, and where the table moves it when a later read removes the row of the focus: to the cell of the actions of the row before", async () => {
         let phase: "before" | "failing" | "gone" = "before";
         stubSuse(() => fictionalCvssAssessments(), {
           cvss: () => {
@@ -4899,13 +4913,13 @@ describe("the SUSE assessment", () => {
         await returnToForeground();
 
         await expect.element(row).not.toBeInTheDocument();
-        await expectFocusSettledOn(screenHeading(screen));
+        await expectFocusSettledOn(actionsCellOf(screen, "NVD", "3.1"));
       });
     });
   });
 
   describe("the focus after a read", () => {
-    test("moves to the screen's heading when a read removes the row whose Edit has the focus", async () => {
+    test("moves where the table moves it when a read removes the row whose Edit has the focus: to the cell of the actions of the row before", async () => {
       let assessments = fictionalCvssAssessments();
       stubSuse(() => assessments);
       const { screen } = await renderSuse();
@@ -4918,7 +4932,7 @@ describe("the SUSE assessment", () => {
       await expect
         .element(assessmentRow(screen, "SUSE", "3.1"))
         .not.toBeInTheDocument();
-      await expectFocusSettledOn(screenHeading(screen));
+      await expectFocusSettledOn(actionsCellOf(screen, "NVD", "3.1"));
     });
 
     test("moves to the screen's heading when a read removes Add SUSE assessment while it has the focus", async () => {

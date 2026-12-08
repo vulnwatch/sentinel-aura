@@ -237,6 +237,33 @@ function affectednessOf(screen: Screen, track: string) {
   });
 }
 
+// The pipeline of the phases of a track, which opens Phases, by the track
+// that its name states.
+function phasesOf(screen: Screen, track: string) {
+  return packagesPart(screen).getByRole("button", {
+    name: new RegExp(
+      `^Phases of ${track.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `,
+    ),
+  });
+}
+
+// The name of the Product of the SP7 track of fictional-openssl, the element
+// of the tree after the select and the menu of the actions of the track.
+function sp7ProductName(screen: Screen) {
+  return trackOf(screen, "SUSE:FLES-15-SP7:Update").getByRole("button", {
+    name: "Fictional Linux Enterprise Server 15 SP7",
+    exact: true,
+  });
+}
+
+// The maintainers of a package without one, which open their details.
+function noMaintainerOf(screen: Screen, packageName: string) {
+  return packagesPart(screen).getByRole("button", {
+    name: `No maintainer of ${packageName}`,
+    exact: true,
+  });
+}
+
 function menuOf(screen: Screen, name: string) {
   return screen.getByRole("menu", { name, exact: true });
 }
@@ -669,7 +696,7 @@ describe("the edits of the package tree", () => {
     expect(leftInvalidated(TICKETS)).toBe(true);
   });
 
-  test("show in the message area the outcome of an exclusion that hides its record while Show hidden is off, and move the focus to the menu of the next track of its package", async () => {
+  test("show in the message area the outcome of an exclusion that hides its record while Show hidden is off, and move the focus to the first element of the tree after it, the phases of the next track of its package", async () => {
     let tree = editableTree();
     showingEditable(() => tree, {
       packageChange: () => {
@@ -690,7 +717,7 @@ describe("the edits of the package tree", () => {
     await expect
       .element(actionsOf(screen, OPENSSL_SP7))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, OPENSSL_FLES));
+    await expectFocusSettledOn(phasesOf(screen, OPENSSL_FLES));
   });
 
   test("leave the focus where the user moved it before the read after an exclusion that hides its record arrives", async () => {
@@ -761,7 +788,7 @@ describe("the edits of the package tree", () => {
     },
   );
 
-  test("move the focus after an exclusion of the last track of a package that shows to the menu of its package", async () => {
+  test("move the focus after an exclusion of the last track of a package to the first element of the tree after it, the maintainers of the next package", async () => {
     let tree = editableTree();
     showingEditable(() => tree, {
       packageChange: () => {
@@ -781,10 +808,10 @@ describe("the edits of the package tree", () => {
     await expect
       .element(actionsOf(screen, OPENSSL_FLES))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, "fictional-openssl"));
+    await expectFocusSettledOn(noMaintainerOf(screen, "fictional-zlib"));
   });
 
-  test("move the focus after an exclusion that hides a package to the menu of the next package that shows, and otherwise to Show hidden", async () => {
+  test("move the focus after an exclusion that hides a package to the first element of the next package that shows, its maintainers, and to the screen's heading once the tree leaves with the last package", async () => {
     let tree = editableTree();
     const hidden = {
       deleted_at: "2099-10-09T10:00:00Z",
@@ -806,17 +833,17 @@ describe("the edits of the package tree", () => {
     await expect
       .element(actionsOf(screen, "fictional-openssl"))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, "fictional-zlib"));
+    await expectFocusSettledOn(noMaintainerOf(screen, "fictional-zlib"));
 
     await chooseAction(screen, "fictional-zlib", "Exclude");
 
     await expect
       .element(packagesPart(screen).getByText("All packages are hidden."))
       .toBeVisible();
-    await expectFocusSettledOn(showHidden(screen));
+    await expectFocusSettledOn(screenHeading(screen));
   });
 
-  test("leave the focus where it is when the read of the Ticket after an exclusion fails, and let no later read move it as after the exclusion", async () => {
+  test("leave the focus where it is when the read of the Ticket after an exclusion fails, and move it once a later read removes the track to the first element of the tree after it, the phases of the next track", async () => {
     let fail = false;
     let tree = editableTree();
     showingEditable(undefined, {
@@ -844,14 +871,14 @@ describe("the edits of the package tree", () => {
     await expectFocusSettledOn(actionsOf(screen, OPENSSL_SP7));
 
     // A later read shows the track hidden: the focus leaves its menu for the
-    // screen's heading, as when any read removes it.
+    // element of the tree after the track, as when any read removes it.
     fail = false;
     await returnToForeground();
 
     await expect
       .element(actionsOf(screen, OPENSSL_SP7))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(screenHeading(screen));
+    await expectFocusSettledOn(phasesOf(screen, OPENSSL_FLES));
   });
 
   test.each([
@@ -1226,7 +1253,7 @@ describe("the edits of the package tree", () => {
       .toBeVisible();
   });
 
-  test("keep the menu of the actions and the select as they were while their menu is open, after a read of the signed-in user takes manage_packages away", async () => {
+  test("keep the menu of the actions and the select while their menu is open after a read takes manage_packages away, and then move the focus to the element of the tree after the button", async () => {
     let user = PACKAGE_MANAGER;
     showingEditable(undefined, { user: () => user });
     const { screen } = await renderTree();
@@ -1248,15 +1275,15 @@ describe("the edits of the package tree", () => {
     await userEvent.keyboard("{Escape}");
 
     // The menu closes with its button, which the screen no longer offers:
-    // the focus moves to the screen's heading.
+    // the focus moves as if the button had left the page with it.
     await expect
       .element(actionsOf(screen, OPENSSL_SP7))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(screenHeading(screen));
+    await expectFocusSettledOn(sp7ProductName(screen));
   });
 
   test.each(["the menu of the actions", "the select of the affectedness"])(
-    "move the focus to the screen's heading when Sentinel refuses the change of %s that the screen no longer offers, after a read of the signed-in user took manage_packages away",
+    "move the focus to the element of the tree after %s when Sentinel refuses its change once a read of the signed-in user took manage_packages away",
     async (control) => {
       let user = PACKAGE_MANAGER;
       showingEditable(undefined, {
@@ -1289,11 +1316,11 @@ describe("the edits of the package tree", () => {
         )
         .toBeVisible();
       await expect.element(screen.getByRole("menu")).not.toBeInTheDocument();
-      await expectFocusSettledOn(screenHeading(screen));
+      await expectFocusSettledOn(sp7ProductName(screen));
     },
   );
 
-  test("keep the values that the select of the affectedness offered as it opened, after a read of the signed-in user takes manage_packages away", async () => {
+  test("keep the values that the select of the affectedness offered as it opened after a read takes manage_packages away, and then move the focus to the element of the tree after the select", async () => {
     let user = PACKAGE_MANAGER;
     showingEditable(undefined, { user: () => user });
     const { screen } = await renderTree();
@@ -1315,11 +1342,11 @@ describe("the edits of the package tree", () => {
     await userEvent.keyboard("{Escape}");
 
     // The menu closes with its select, which the screen no longer offers:
-    // the focus moves to the screen's heading.
+    // the focus moves as if the select had left the page with it.
     await expect
       .element(affectednessOf(screen, OPENSSL_SP7))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(screenHeading(screen));
+    await expectFocusSettledOn(sp7ProductName(screen));
   });
 
   test("show the outcome of an edit that ends after the user left the screen in the message area, naming the Ticket", async () => {
@@ -1362,7 +1389,7 @@ describe("the edits of the package tree", () => {
     expect(colorOf(actionsOf(screen, OPENSSL_SP7).element())).toBe(FG);
   });
 
-  test("move the focus to the screen's heading when the select leaves the page after a change that leaves the user no other value, as Fixed for a user who holds admin_ticket_ops alone", async () => {
+  test("move the focus to the element of the tree after the select when it leaves after a change that leaves the user no other value, as Fixed for a user who holds admin_ticket_ops alone", async () => {
     let tree = editableTree();
     showingEditable(() => tree, {
       user: TICKET_ADMIN,
@@ -1383,10 +1410,10 @@ describe("the edits of the package tree", () => {
     await expect
       .element(trackOf(screen, "SUSE:FLES-15-SP7:Update").getByText("Fixed"))
       .toBeVisible();
-    await expectFocusSettledOn(screenHeading(screen));
+    await expectFocusSettledOn(sp7ProductName(screen));
   });
 
-  test("move the focus to the screen's heading when a read removes the menu of the actions of a record that holds it", async () => {
+  test("move the focus to the element of the tree after the menu of the actions of a record when a read removes the menu while it holds the focus", async () => {
     let status: TicketStatusValue = "analyzed";
     stubTicket({
       user: PACKAGE_MANAGER,
@@ -1406,10 +1433,10 @@ describe("the edits of the package tree", () => {
     await expect
       .element(actionsOf(screen, OPENSSL_SP7))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(screenHeading(screen));
+    await expectFocusSettledOn(sp7ProductName(screen));
   });
 
-  test("move the focus after an exclusion of a track that hides its package to the menu of the next package that shows", async () => {
+  test("move the focus after an exclusion of a track that hides its package to the first element of the next package that shows, its maintainers", async () => {
     const hiddenPackage = {
       actionable: false,
       non_actionable_reason: "no_actionable_tracks",
@@ -1433,10 +1460,10 @@ describe("the edits of the package tree", () => {
     await expect
       .element(actionsOf(screen, "fictional-openssl"))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, "fictional-zlib"));
+    await expectFocusSettledOn(noMaintainerOf(screen, "fictional-zlib"));
   });
 
-  test("move the focus after a confirmed exclusion that hides a package to the menu of the next package that shows", async () => {
+  test("move the focus after a confirmed exclusion that hides a package to the first element of the next package that shows, its maintainers", async () => {
     let tree = editableTree();
     showingEditable(
       () => tree,
@@ -1463,7 +1490,7 @@ describe("the edits of the package tree", () => {
     await expect
       .element(actionsOf(screen, "fictional-openssl"))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, "fictional-zlib"));
+    await expectFocusSettledOn(noMaintainerOf(screen, "fictional-zlib"));
   });
 
   test("close the confirmation and say in the message area that the package is already excluded after 409 PACKAGE_ALREADY_EXCLUDED", async () => {
@@ -2095,7 +2122,7 @@ describe("the actions of a Product", () => {
     await expectFocusSettledOn(productName(screen, DESKTOP_PRODUCT));
   });
 
-  test("move the focus after an exclusion of the last Product of a track that still shows to the menu of the actions of its track", async () => {
+  test("move the focus after an exclusion of the last Product of a track to the first element of the tree after it, the phases of the next track", async () => {
     let tree = productTree({}, [desktopProduct()]);
     showingEditable(() => tree, {
       packageChange: () => {
@@ -2120,10 +2147,10 @@ describe("the actions of a Product", () => {
     await expect
       .element(productName(screen, DESKTOP_PRODUCT))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, OPENSSL_SP7));
+    await expectFocusSettledOn(phasesOf(screen, OPENSSL_FLES));
   });
 
-  test("move the focus after an exclusion that hides the track of the Product as after the exclusion of the track: to the menu of the next track of its package", async () => {
+  test("move the focus after an exclusion that hides the track of the Product as after the exclusion of the track: to the phases of the next track of its package", async () => {
     let tree = productTree();
     showingEditable(() => tree, {
       packageChange: () => {
@@ -2138,10 +2165,10 @@ describe("the actions of a Product", () => {
     await expect
       .element(actionsOf(screen, OPENSSL_SP7))
       .not.toBeInTheDocument();
-    await expectFocusSettledOn(actionsOf(screen, OPENSSL_FLES));
+    await expectFocusSettledOn(phasesOf(screen, OPENSSL_FLES));
   });
 
-  test("move the focus to Show hidden after an exclusion that hides the only package of the Product, as after the exclusion of the package", async () => {
+  test("move the focus to the screen's heading after an exclusion that hides the only package of the Product, as the tree leaves with it", async () => {
     const hiddenProduct = {
       deleted_at: "2099-10-10T10:00:00Z",
       actionable: false,
@@ -2178,7 +2205,7 @@ describe("the actions of a Product", () => {
     await expect
       .element(packagesPart(screen).getByText("All packages are hidden."))
       .toBeVisible();
-    await expectFocusSettledOn(showHidden(screen));
+    await expectFocusSettledOn(screenHeading(screen));
   });
 
   test("leave the focus on the screen's heading after an exclusion of the Product whose read after it still shows the Product, as after another user restored it meanwhile", async () => {

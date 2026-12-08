@@ -920,16 +920,16 @@ cannot check, and some of which go beyond WCAG:
   that has the focus leaves the page, whatever the cause, the focus moves
   then, so that a user who moved it meanwhile keeps it, and goes:
   - in a table or a menu, where React Aria moves it: in a table, to the same
-    cell of the row that follows the row that left, or to its control, or to
-    that of the row before it when none follows, or to the table itself, with
-    its focus ring, when no row is left and the table stays; in a menu, to
-    the menu itself, with its focus ring, when the item that held it leaves.
-    A control that leaves a row that stays, such as Revoke of an API key that
-    a read shows revoked, gives the focus to its row, where React Aria would
-    leave no element with it (2.4.3 Focus Order, and the failure F85 that
-    W3C documents for it: after an action of a menu or a dialog removes the
-    control that opened it, the focus goes to the element before or after
-    that control, or to another logical place);
+    cell of the row that follows the row that left, or to the first control
+    of that cell, or to that of the row before it when none follows, or to
+    the table itself, with its focus ring, when no row is left and the table
+    stays; in a menu, to the menu itself, with its focus ring, when the item
+    that held it leaves. A control that leaves a row that stays gives the
+    focus to its row where React Aria would leave no element with it, as
+    when nothing else of the row takes the focus (2.4.3 Focus Order, and the
+    failure F85 that W3C documents for it: after an action of a menu or a
+    dialog removes the control that opened it, the focus goes to the element
+    before or after that control, or to another logical place);
   - in a list of records whose items a change or a read removes, such as the
     access grants of a Ticket or its package tree, where React Aria decides
     nothing: to the first element of the list after the element that left,
@@ -972,7 +972,7 @@ cannot check, and some of which go beyond WCAG:
   (`docs/screen-map.md`, Sidebar), so that they are read first. Escape
   closes it, and the focus then returns to the element that opened it. When
   that element is gone, the focus goes where React Aria returns it, such as
-  to the same control of another row of a table, or, where React Aria
+  to the same cell of another row of a table, or, where React Aria
   leaves no element with it, as Focus after an action states for that
   element, as if it had left the page with the focus (2.4.3 Focus Order;
   the failure F85, Focus after an action). So does a popover or a menu

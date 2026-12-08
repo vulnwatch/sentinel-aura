@@ -12,6 +12,7 @@ import {
 } from "react-aria-components";
 import type { ReactNode } from "react";
 import { INSIDE_FOCUS_RING } from "./focus-ring";
+import { FocusAfterClose } from "./screen-heading";
 import { OTHER_SITE, WebAddress } from "./web-link";
 
 // The parts of a menu (docs/design-system.md, Menus, Popovers, and Tooltips),
@@ -65,7 +66,10 @@ interface MenuPopoverProps {
 // The menu, 4 px below its trigger, at least as wide as it and as its
 // longest item, on surface with a border line, an 8 px radius, a shadow, and
 // 4 px of padding, scrolling within itself when it holds more than fits; a
-// window narrower than the menu keeps it inside.
+// window narrower than the menu keeps it inside. As it closes, React Aria
+// returns the focus to its button, or, when the button is gone, the focus
+// moves where FocusAfterClose moves it (docs/behaviors.md, Accessibility,
+// Dialogs).
 export function MenuPopover({ placement, children }: MenuPopoverProps) {
   return (
     <Popover
@@ -73,7 +77,7 @@ export function MenuPopover({ placement, children }: MenuPopoverProps) {
       offset={4}
       className="max-h-80 max-w-[calc(100vw-1rem)] min-w-(--trigger-width) overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-lg outline-none"
     >
-      {children}
+      <FocusAfterClose>{children}</FocusAfterClose>
     </Popover>
   );
 }

@@ -98,7 +98,9 @@ function DataRows<TRow>({
       onSortChange={({ column }) => {
         onSort?.(String(column));
       }}
-      className="w-full border-collapse"
+      // The focus ring inside the table, which holds the focus itself when a
+      // read removed its last row (docs/design-system.md, Focus and Motion).
+      className={`w-full border-collapse ${INSIDE_FOCUS_RING}`}
     >
       <TableHeader columns={columns}>
         {(column) => (

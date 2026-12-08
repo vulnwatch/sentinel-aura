@@ -6,7 +6,7 @@ import { Button } from "./button";
 import { ErrorInPlace } from "./error-in-place";
 import { Loading, UpdatingBar } from "./loading";
 import { Message } from "./message";
-import { FocusHandOff, useFocusHeadingOnRemoval } from "./screen-heading";
+import { FocusHandOff, useFocusAfterRemoval } from "./screen-heading";
 
 // A read that a screen shows, as a query hook of the generated client
 // returns it (docs/conventions.md, Data Read from the API).
@@ -64,7 +64,7 @@ function UpdateFailed({
   text = updateFailedText,
 }: UpdateFailedProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useFocusHeadingOnRemoval(ref);
+  useFocusAfterRemoval(ref);
   if (!isRequestFailure(error)) {
     throw error;
   }

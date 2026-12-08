@@ -16,7 +16,7 @@ import { Avatar, type AvatarSize } from "./avatar";
 import { FOCUS_RING } from "./focus-ring";
 import { PopoverLine } from "./info-popover";
 import { Loading } from "./loading";
-import { useFocusHeadingOnRemoval } from "./screen-heading";
+import { useFocusAfterRemoval } from "./screen-heading";
 import {
   compactName,
   displayName,
@@ -137,11 +137,11 @@ interface PreviewProps {
 // Content on Hover or Focus). When a read
 // removes the link while it holds the focus, the focus moves to the screen's
 // heading, or within a dialog to the dialog itself, unless the screen has
-// moved it already (useFocusHeadingOnRemoval).
+// moved it already (useFocusAfterRemoval).
 function Preview({ user, linkRef, children }: PreviewProps) {
   const [isOpen, setOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
-  useFocusHeadingOnRemoval(linkRef);
+  useFocusAfterRemoval(linkRef);
   useEffect(() => {
     if (!isOpen) {
       return undefined;

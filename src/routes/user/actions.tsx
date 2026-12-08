@@ -6,7 +6,7 @@ import {
   RectangleEllipsis,
   ShieldUser,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Separator } from "react-aria-components";
 import { isRequestFailure, presentReactivateFailure } from "../../api/errors";
 import type { UserDirectoryData } from "../../api/generated/model";
@@ -23,10 +23,7 @@ import {
   MenuAction,
 } from "../../components/menu";
 import { useShowMessage } from "../../components/message-area";
-import {
-  FocusHandOff,
-  focusHeadingAfterClose,
-} from "../../components/screen-heading";
+import { FocusHandOff } from "../../components/screen-heading";
 import { displayName } from "../../components/user";
 import { useSignedInUser } from "../../session-gate";
 import { DeactivateDialog } from "./deactivate";
@@ -128,7 +125,6 @@ export function UserActions({ user, identifier }: UserActionsProps) {
   const showMessage = useShowMessage();
   const mounted = useMounted();
   const readAfter = useReadAfterUserChange();
-  const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   // The dialog that is open, or opens once the menu has closed.
   const [dialog, setDialog] = useState<{ id: DialogId; open: boolean }>();
@@ -158,12 +154,6 @@ export function UserActions({ user, identifier }: UserActionsProps) {
   if (shown.length === 0) {
     return outcome.region;
   }
-
-  // Once the menu has closed while the page no longer offers Actions, the
-  // focus moves to the screen's heading (focusHeadingAfterClose).
-  const handOffAfterClose = () => {
-    focusHeadingAfterClose(() => button.current);
-  };
 
   // The dialog opens once the menu has closed (afterMenuCloses).
   const openDialog = (id: DialogId) => {
@@ -198,7 +188,6 @@ export function UserActions({ user, identifier }: UserActionsProps) {
     } finally {
       if (mounted.current) {
         setOpen(false);
-        handOffAfterClose();
       }
     }
   };
@@ -224,13 +213,10 @@ export function UserActions({ user, identifier }: UserActionsProps) {
             setOpen(next);
             if (next) {
               setOfferedAtOpen(offered);
-            } else {
-              handOffAfterClose();
             }
           }}
           busy={pending}
           compact={false}
-          ref={button}
         >
           {shown.includes("edit-profile") && (
             <MenuAction
