@@ -77,8 +77,16 @@ test.describe("Sign in", () => {
 
     await submitSignIn(page, "fictional-rejected-user", "fictional-password");
 
-    const message = page.getByText("The username or password isn't correct.");
+    // The message at the top of the form, which the announcer of the page
+    // announces too.
+    const message = page
+      .getByRole("main")
+      .getByText("The username or password isn't correct.");
     await expect(message).toBeVisible();
+    await expect(
+      announcement(page, "The username or password isn't correct."),
+    ).toBeAttached();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeFocused();
     await expect(page.getByRole("textbox", { name: "Username" })).toHaveValue(
       "fictional-rejected-user",
     );
@@ -90,7 +98,9 @@ test.describe("Sign in", () => {
     page,
   }) => {
     await page.goto("/login");
-    const rejected = page.getByText("The username or password isn't correct.");
+    const rejected = page
+      .getByRole("main")
+      .getByText("The username or password isn't correct.");
     // The default lockout: five failed attempts.
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       await submitSignIn(page, "fictional-locked-user", "fictional-password");
@@ -100,7 +110,7 @@ test.describe("Sign in", () => {
     await submitSignIn(page, "fictional-locked-user", "fictional-password");
 
     await expect(
-      page.getByText("Too many attempts. Try again later."),
+      page.getByRole("main").getByText("Too many attempts. Try again later."),
     ).toBeVisible();
   });
 
@@ -122,3 +132,11 @@ test.describe("Sign in", () => {
     await expectScreenshot(page, "sign-in-field-errors.png");
   });
 });
+
+// The announcement of the announcer of the page that holds the words
+// (docs/behaviors.md, Accessibility, Announcements).
+function announcement(page: Page, words: string) {
+  return page
+    .getByRole("status", { name: "Announcements", exact: true })
+    .getByText(words, { exact: true });
+}

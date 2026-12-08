@@ -1263,6 +1263,15 @@ function confidentialBox(dialog: Locator) {
   return dialog.getByRole("checkbox", { name: "Confidential", exact: true });
 }
 
+// The announcement of the announcer of the page that holds the words, such
+// as the error of a field after its label (docs/behaviors.md, Accessibility,
+// Announcements).
+function announced(page: Page, words: string) {
+  return page
+    .getByRole("status", { name: "Announcements", exact: true })
+    .getByText(words, { exact: true });
+}
+
 function submitButton(dialog: Locator) {
   return dialog.getByRole("button", { name: "Create Ticket", exact: true });
 }
@@ -1412,14 +1421,16 @@ test.describe("Create Ticket", () => {
     await expectAccessible(page);
 
     // Without a title and without a CVE ID, the form asks for one at Title,
-    // which takes the focus.
+    // which it announces, while the focus stays on Create Ticket
+    // (docs/behaviors.md, Accessibility, Announcements).
     await submitButton(dialog).click();
 
     const titleOrCve = "Enter a title or a CVE ID.";
     await expect(title).toHaveAccessibleDescription(
       `${TITLE_DESCRIPTION} ${titleOrCve}`,
     );
-    await expect(title).toBeFocused();
+    await expect(announced(page, `Title: ${titleOrCve}`)).toBeAttached();
+    await expect(submitButton(dialog)).toBeFocused();
     await expect(dialog.getByText(titleOrCve, { exact: true })).toBeVisible();
     await expectAccessible(page);
     await pointerAway(page);
@@ -1500,7 +1511,10 @@ test.describe("Create Ticket", () => {
     await expect(cve).toHaveAccessibleDescription(
       "CVE-2099-0012 is already the CVE of SNTL-12.",
     );
-    await expect(cve).toBeFocused();
+    await expect(
+      announced(page, "CVE ID: CVE-2099-0012 is already the CVE of SNTL-12."),
+    ).toBeAttached();
+    await expect(submitButton(dialog)).toBeFocused();
     await expect(cve).toHaveValue("CVE-2099-0012");
     await expect(
       dialog.getByRole("link", { name: "SNTL-12", exact: true }),
