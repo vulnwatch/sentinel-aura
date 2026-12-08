@@ -147,20 +147,18 @@ Every finding is anchored in one of:
 A preference, a level AAA criterion, or a generic best practice without one
 of these anchors is not a finding.
 
-**What WCAG requires, and beyond it.** A failure of a success criterion is a
-failure of WCAG's requirements as `docs/behaviors.md` (Accessibility) defines
-them: the normative text, with the definitions of its terms and its
-conformance requirements, and the failures that W3C documents for the
-criterion. A reading that only an Understanding document or a technique
-supports, such as which element takes the focus when the one that held it
-disappears, is not a failure. Beyond WCAG 2.2 A and AA, the UI keeps React
-Aria's default behavior wherever no rule of the foundations or of the screen
-document decides otherwise (`docs/behaviors.md`, Accessibility): a behavior
-that React Aria gives by default and that fails no success criterion is not
-a finding, and neither is the absence of a behavior beyond WCAG that no
-document requires. A change that departs from React Aria's default without
-such a rule, or that adds a rule beyond WCAG without stating its benefit,
-breaks that section, and is a finding anchored in it.
+**What WCAG requires, and beyond it.** The introduction of
+`docs/behaviors.md` (Accessibility) defines what WCAG 2.2 A and AA require
+and what the UI does beyond them. A reading that only an Understanding
+document or a technique supports, such as which element takes the focus when
+the one that held it disappears, is not a failure of a success criterion. A
+behavior that the introduction leaves to React Aria's default, or to the
+simplest behavior where React Aria decides nothing, is not a finding unless
+it fails a success criterion, and neither is the absence of a behavior
+beyond WCAG that no document requires. A change that breaks the
+introduction, such as a departure from React Aria's default that no rule of
+the documents states and that corrects no failure, is a finding anchored in
+it.
 
 **Do not duplicate automated enforcement.** Identify the jsx-a11y rules
 (`.oxlintrc.json`) and the states that axe-core checks: the final state of
@@ -176,8 +174,8 @@ the UI foundations own for every screen and do not define — such as how a
 change without a page load is announced, the title of each screen, or how
 errors are presented — report a foundation gap instead of prescribing the
 behavior (`AGENTS.md`, Stop conditions before retained work). A behavior
-beyond WCAG that no document requires is not a gap either: the foundations
-leave it to React Aria's default.
+beyond WCAG that no document requires is not a gap: the introduction of
+`docs/behaviors.md` (Accessibility) already decides it.
 
 ## Before reviewing
 
@@ -233,8 +231,9 @@ leave it to React Aria's default.
 - After an action that removes or replaces the focused element — a dialog
   closes, an item is deleted, a list reloads — does the focus go where
   `docs/behaviors.md` (Accessibility, Focus after an action) and the screen
-  document state, and, where they state nothing, where React Aria leaves it
-  by default, rather than where the change moves it on its own?
+  document state, and, where they state nothing, where React Aria's default
+  leaves it, rather than where the change moves it without a rule or a
+  failure to correct?
 
 ### Changes without a page load
 

@@ -152,14 +152,14 @@ unnecessary, or disproportionate. A theoretical unspecified case is not
 automatically a gap. A default that the foundation documents state covers
 every screen that does not depart from it, so its absence from a screen
 document is not a gap (`docs/conventions.md`, Screen Documents). Likewise,
-beyond WCAG 2.2 A and AA, how the UI behaves where no document decides it,
+beyond WCAG 2.2 A and AA, the introduction of `docs/behaviors.md`
+(Accessibility) decides how the UI behaves where no document decides it,
 such as where the focus goes, which keys operate an element, or what is
-announced, is React Aria's default behavior, or the behavior simplest to
-build and test where React Aria decides nothing (`docs/behaviors.md`,
-Accessibility): a case that it decides is not a gap, since implementers
-resolve it alike, and the resolution of a gap prefers it to a new rule. Do
-not recommend or apply structural complexity without presenting it to the
-user for a decision.
+announced: React Aria's default behavior, or the behavior simplest to build
+and test where React Aria decides nothing. A case that it decides is not a
+gap, and the resolution of a gap prefers it to a new rule. Do not recommend
+or apply structural complexity without presenting it to the user for a
+decision.
 
 ## Critical rules for review quality
 
@@ -299,21 +299,20 @@ Expand when impact cannot be bounded confidently.
 
 ### 7. Accessibility
 
-A keyboard path, a focus, or an announcement that no document states is
-React Aria's default behavior, or the behavior simplest to build and test
-where React Aria decides nothing (`docs/behaviors.md`, Accessibility): a
-document that leaves it to them is complete, unless it fails WCAG 2.2 A or
-AA.
+A document that leaves a keyboard path, a focus, or an announcement to the
+introduction of `docs/behaviors.md` (Accessibility), as the Finding filter
+states, is complete on that point.
 
 - Does an interaction of the document need a behavior that a success
-  criterion of WCAG 2.2 A or AA requires, that React Aria does not provide
-  by default, and that neither the document nor the foundations state, such
-  as the announcement of a change that appears without a page load (4.1.3
-  Status Messages)? Name the criterion.
-- Does the document depart from React Aria's default behavior, or add a rule
-  beyond WCAG 2.2 A and AA, without stating what the UI does instead and
-  what that lets users do that the behavior without it does not
-  (`docs/behaviors.md`, Accessibility)?
+  criterion of WCAG 2.2 A or AA requires and React Aria does not provide,
+  such as the announcement of a change that appears without a page load
+  (4.1.3 Status Messages), and leave what it shows or announces to choices
+  that implementers would make differently? Name the criterion.
+- Does the document depart from React Aria's default behavior, or add,
+  extend, or revise a rule beyond WCAG 2.2 A and AA, without stating what
+  the UI does instead and what that lets users do that the behavior without
+  it does not? A rule that corrects a default that fails a success criterion
+  names the criterion instead (`docs/behaviors.md`, Accessibility).
 - Is any information conveyed only by color, position, or an icon?
 
 ### 8. API gaps
