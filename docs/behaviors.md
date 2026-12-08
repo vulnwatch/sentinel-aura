@@ -887,10 +887,10 @@ cannot check, and some of which go beyond WCAG:
   holds a message, F6 and Shift+F6 move the focus from anywhere else in the
   page to its newest message, which takes the focus itself, so that
   assistive technologies read it, and from which Tab reaches its link and
-  its Dismiss, then those of the older messages. From within the area, F6 and Shift+F6 return the focus to the
-  element that had it before it entered the area, or to the screen's
-  heading when that element is gone or no element had it. While a popover, a
-  menu, or a dialog, such as the sidebar opened over the content, keeps the
+  its Dismiss, then those of the older messages. From within the area, F6
+  and Shift+F6 return the focus to the element that had it before it
+  entered the area, or to the screen's heading when that element is gone or
+  no element had it. While a popover, a menu, or a dialog, such as the sidebar opened over the content, keeps the
   area out of reach, and while the area holds no message, F6 and Shift+F6
   keep the browser's own use, such as moving to its address bar.
 - **Structure.** On every screen with a sidebar (`docs/screen-map.md`,
@@ -933,11 +933,10 @@ cannot check, and some of which go beyond WCAG:
     access grants of a Ticket or its package tree, where React Aria decides
     nothing: to the first element of the list after the element that left,
     and after the record that left with it, if any, that is still on the
-    page, or otherwise to the last such element before it, or to the first
-    element of the list when neither is still on the page. A keyboard user
+    page, or otherwise to the last such element before it. A keyboard user
     goes on from the place of the record that left rather than from the top
-    of the screen, the place that F85 names first after an action of a menu
-    or a dialog;
+    of the screen: an element next to it, which F85 names before another
+    logical place after an action of a menu or a dialog;
   - otherwise to the dialog that holds it, inside an open dialog, which
     keeps the rest of the page out of reach, and elsewhere to the screen's
     heading, which names the screen, so that a keyboard or screen reader
@@ -974,10 +973,9 @@ cannot check, and some of which go beyond WCAG:
   that element is gone, the focus goes where React Aria returns it, such as
   to the same control of another row of a table, or, where React Aria
   leaves no element with it, as Focus after an action states for that
-  element, when it was still on the page as the dialog closed, and
-  otherwise to the dialog that stays open, if any, or to the screen's
-  heading (2.4.3 Focus Order; the failure F85, Focus after an action). So
-  does a popover or a menu whose button is gone as it closes.
+  element, as if it had left the page with the focus (2.4.3 Focus Order;
+  the failure F85, Focus after an action). So does a popover or a menu
+  whose button is gone as it closes.
 - **Announcements.** A message that appears without a navigation, such as the
   outcome of a change or the error of an action, is announced without moving
   the focus, and so is the end of an operation that a screen follows, once a

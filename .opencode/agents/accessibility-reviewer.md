@@ -160,10 +160,10 @@ element without such an action is not a failure unless a criterion fails.
 A behavior that the introduction leaves to React Aria's default, or to the
 simplest behavior where React Aria decides nothing, is not a finding unless
 it fails a success criterion, and neither is the absence of a behavior
-beyond WCAG that no document requires. A change
-that breaks the introduction, such as a departure from React Aria's default
-that no rule of the documents states and that corrects no failure, is a
-finding anchored in it.
+beyond WCAG that no document requires. A change that breaks the
+introduction, such as a departure from React Aria's default that no rule of
+the documents states and that corrects no failure, is a finding anchored in
+it.
 
 **Do not duplicate automated enforcement.** Identify the jsx-a11y rules
 (`.oxlintrc.json`) and the states that axe-core checks: the final state of
@@ -236,9 +236,9 @@ beyond WCAG that no document requires is not a gap: the introduction of
 - After an action that removes or replaces the focused element — a dialog
   closes, an item is deleted, a list reloads — does the focus go where
   `docs/behaviors.md` (Accessibility, Focus after an action; Dialogs) and
-  the screen document state, and, where they state nothing, where React Aria's default
-  leaves it, rather than where the change moves it without a rule or a
-  failure to correct?
+  the screen document state, and, where they state nothing, where React
+  Aria's default leaves it, rather than where the change moves it without a
+  rule or a failure to correct?
 
 ### Changes without a page load
 

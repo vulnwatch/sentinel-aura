@@ -1599,9 +1599,8 @@ rather than on a record, such as their actions on Tickets on their own page
   scrolls it into view, as from the keyboard, and the target of an anchor
   of the page, while the focus of an element of the heading row itself
   leaves the page where it is (`docs/behaviors.md`, Accessibility,
-  Keyboard). Narrower,
-  the heading row scrolls with the page, so that a fixed heading takes no
-  room from a narrow window (`docs/behaviors.md`, Accessibility, Reflow and
+  Keyboard). Narrower, the heading row scrolls with the page, so that a
+  fixed heading takes no room from a narrow window (`docs/behaviors.md`, Accessibility, Reflow and
   text size).
 
 ### Forms
