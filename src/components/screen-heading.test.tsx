@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { Ban } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Menu, MenuTrigger, Tab, TabList, Tabs } from "react-aria-components";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent, type Locator } from "vitest/browser";
@@ -702,7 +703,92 @@ function MenuInCollection({ onTakeOver }: { onTakeOver: () => void }) {
   );
 }
 
+// A screen with its heading and Edit roles, which opens a dialog whose Save
+// asks for confirmation; Remove role makes Save busy, so that React Aria
+// cannot return the focus to it, closes the confirmation, and closes the
+// dialog two frames later, as Sentinel's answer can, while the confirmation
+// still waits for the focus to settle.
+function ConfirmedDialog() {
+  const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <ScreenHeading>Records</ScreenHeading>
+      <Button
+        onPress={() => {
+          setOpen(true);
+        }}
+      >
+        Edit roles
+      </Button>
+      {open && (
+        <ModalDialog
+          isOpen
+          onClose={() => {
+            setOpen(false);
+          }}
+          width="form"
+          title="Edit roles"
+          buttons={
+            <Button
+              isDisabled={busy}
+              onPress={() => {
+                setConfirming(true);
+              }}
+            >
+              Save
+            </Button>
+          }
+        >
+          Fictional roles
+          <ConfirmationDialog
+            isOpen={confirming}
+            onCancel={() => {
+              setConfirming(false);
+            }}
+            title="Remove role?"
+            action="Remove role"
+            onConfirm={() => {
+              setBusy(true);
+              setConfirming(false);
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  flushSync(() => {
+                    setOpen(false);
+                  });
+                });
+              });
+            }}
+            isBusy={false}
+            error={undefined}
+          >
+            The user loses the role.
+          </ConfirmationDialog>
+        </ModalDialog>
+      )}
+    </>
+  );
+}
+
 describe("the focus as an overlay closes", () => {
+  test("leaves to React Aria the return of the focus to the element that opened a dialog that closes once its confirmation has", async () => {
+    const screen = await render(<ConfirmedDialog />);
+    const opener = screen.getByRole("button", { name: "Edit roles" });
+    await opener.click();
+    const dialog = screen.getByRole("dialog", { name: "Edit roles" });
+    await dialog.getByRole("button", { name: "Save" }).click();
+    const confirmation = screen.getByRole("dialog", { name: "Remove role?" });
+    await expect
+      .element(confirmation.getByRole("button", { name: "Cancel" }))
+      .toHaveFocus();
+
+    await confirmation.getByRole("button", { name: "Remove role" }).click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expectFocusSettledOn(opener);
+  });
+
   test.each(["Cancel", "Escape"])(
     "moves on %s, when the record of the element that opened it left a list of records while it was open, to the first element of the list after that element",
     async (way) => {

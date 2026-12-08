@@ -266,10 +266,11 @@ export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>) {
 // left the page, the focus returns to that element if it is on the page, or
 // otherwise moves as it would have, had that element left the page with the
 // focus, from where it stood as the overlay opened (planFocusAfterRemoval);
-// when that leaves it on the body too, it moves to the dialog that holds
-// that element, or to the dialog that opened last when that one has left
-// too, or otherwise to the screen's heading. Called by the content of the
-// overlay, which renders only while the overlay is open.
+// when that leaves it on the body too, it moves a frame later, while it is
+// still there, to the dialog that holds that element, or to the dialog that
+// opened last when that one has left too, or otherwise to the screen's
+// heading. Called by the content of the overlay, which renders only while
+// the overlay is open.
 export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
   // The element that has the focus as the content renders first, before an
   // element of the overlay takes it: the one that opened it.
@@ -290,23 +291,27 @@ export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
           if (!focusOnBody()) {
             return;
           }
-          if (opener === undefined) {
-            focusScreenHeading();
-            return;
+          const dialog =
+            opener?.element.closest<HTMLElement>('[role="dialog"]') ?? null;
+          if (opener !== undefined) {
+            if (takesFocus(opener.element)) {
+              opener.element.focus();
+              return;
+            }
+            opener.move();
           }
-          const { element, move } = opener;
-          const dialog = element.closest<HTMLElement>('[role="dialog"]');
-          if (takesFocus(element)) {
-            element.focus();
-            return;
-          }
-          move();
-          if (focusOnBody()) {
-            focusOrFallBack(
-              undefined,
-              dialog?.isConnected === true ? dialog : openDialog(),
-            );
-          }
+          // The last resort waits a frame more: an overlay that held the
+          // element that opened this one, and that has closed since, as a
+          // dialog that closes once its confirmation has, has asked React
+          // Aria by then to return the focus in a frame that comes first.
+          requestAnimationFrame(() => {
+            if (focusOnBody()) {
+              focusOrFallBack(
+                undefined,
+                dialog?.isConnected === true ? dialog : openDialog(),
+              );
+            }
+          });
         });
       });
     };
