@@ -5585,7 +5585,7 @@ test.describe("the actions of a Ticket", () => {
   );
 
   test(
-    "shows in Ignore… a failure of the ignore at the top of the form, with the focus, keeping the reason",
+    "shows in Ignore… a failure of the ignore at the top of the form, announced while the focus stays on Ignore, keeping the reason",
     { tag: "@changes-data" },
     async ({ page }) => {
       // A Ticket of this test's own, which asmith creates, then ignores
