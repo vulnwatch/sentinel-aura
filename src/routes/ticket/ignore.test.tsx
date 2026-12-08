@@ -25,7 +25,7 @@ import {
   boxOf,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectSuccessMessage,
   FG_MUTED,
@@ -244,14 +244,6 @@ function ignores(spy: ReturnType<typeof stubApi>): unknown[] {
     );
 }
 
-// The texts of the status regions of the dialog.
-function statusTexts(dialog: Locator): string[] {
-  return dialog
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent ?? "");
-}
-
 // The elements outside the status regions that hold the text, such as the
 // message area.
 function shownOutsideStatus(screen: Screen, text: string): Element[] {
@@ -387,7 +379,7 @@ describe("the dialog of Ignore…", () => {
 });
 
 describe("the check of Ignore…", () => {
-  test("states Choose a reason. at Reason when the form is submitted without one, the first reason taking the focus, without a request", async () => {
+  test("states Choose a reason. at Reason when the form is submitted without one, announced after its label, while the focus stays on Ignore, without a request", async () => {
     const spy = showingIgnorable(REJECTED);
     const { screen } = await renderTicket();
     const dialog = await openIgnore(screen);
@@ -401,7 +393,7 @@ describe("the check of Ignore…", () => {
     expect(boxOf(error).top).toBeGreaterThanOrEqual(
       boxOf(dialog.getByText(OTHER, { exact: true })).bottom,
     );
-    await expect.element(reasonOf(dialog, "Not shipped")).toHaveFocus();
+    await expectAnnounced(`Reason: ${MESSAGE_NO_REASON}`, submitButton(dialog));
     await expect.element(dialog).toBeVisible();
     for (const radio of group.getByRole("radio").elements()) {
       expect(radio).not.toBeChecked();
@@ -421,21 +413,6 @@ describe("the check of Ignore…", () => {
 
     await expect.element(group).not.toHaveAccessibleDescription();
     expect(dialog.getByText(MESSAGE_NO_REASON).query()).toBeNull();
-  });
-
-  test("does not announce Choose a reason. as well when the first reason takes the focus from Ignore", async () => {
-    showingIgnorable();
-    const { screen } = await renderTicket();
-    const dialog = await openIgnore(screen);
-
-    await submitButton(dialog).click();
-
-    await expect
-      .element(reasonGroup(dialog))
-      .toHaveAccessibleDescription(MESSAGE_NO_REASON);
-    await expect.element(reasonOf(dialog, "Not shipped")).toHaveFocus();
-    await nextFrames();
-    expect(statusTexts(dialog)).not.toContain(MESSAGE_NO_REASON);
   });
 });
 
@@ -745,7 +722,7 @@ describe("a failure of Ignore…", () => {
     expect(dialog.getByText(MESSAGE_NOT_REJECTED).query()).toBeNull();
   });
 
-  test("announces 409 TICKET_CVE_NOT_REJECTED after Enter on the reason chosen in a status region of the dialog, while the reason keeps the focus", async () => {
+  test("announces 409 TICKET_CVE_NOT_REJECTED after Enter on the reason chosen, after the label of Reason, while the reason keeps the focus", async () => {
     showingIgnorable(REJECTED, {
       ticketChange: () => errorResponse(409, "TICKET_CVE_NOT_REJECTED"),
     });
@@ -763,10 +740,7 @@ describe("a failure of Ignore…", () => {
     await expect
       .element(reasonGroup(dialog))
       .toHaveAccessibleDescription(MESSAGE_NOT_REJECTED);
-    await expect
-      .poll(() => statusTexts(dialog))
-      .toContain(MESSAGE_NOT_REJECTED);
-    await expect.element(chosen).toHaveFocus();
+    await expectAnnounced(`Reason: ${MESSAGE_NOT_REJECTED}`, chosen);
     await expect.element(chosen).toBeChecked();
   });
 
@@ -813,7 +787,7 @@ describe("a failure of Ignore…", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "gives the focus to the reason chosen with the error of %s",
+    "shows the error of %s at Reason, announced after its label, while the focus stays on Ignore",
     async (_, fields, failure, name, message) => {
       showingIgnorable(fields, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -823,7 +797,7 @@ describe("a failure of Ignore…", () => {
       await expect
         .element(reasonGroup(dialog))
         .toHaveAccessibleDescription(message);
-      await expect.element(reasonOf(dialog, name)).toHaveFocus();
+      await expectAnnounced(`Reason: ${message}`, submitButton(dialog));
     },
   );
 
@@ -907,7 +881,7 @@ describe("a failure of Ignore…", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the reason",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Ignore, and keeps the reason",
     async (_, failure, message, tone, referenced) => {
       const spy = showingIgnorable(REJECTED, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -918,7 +892,10 @@ describe("a failure of Ignore…", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        submitButton(dialog),
+      );
       expect(boxOf(error).bottom).toBeLessThan(boxOf(reasonGroup(dialog)).top);
       if (referenced) {
         await expect
@@ -936,7 +913,7 @@ describe("a failure of Ignore…", () => {
     },
   );
 
-  test("shows the error of the reason and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of the reason and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Ignore", async () => {
     showingIgnorable(
       {},
       {
@@ -956,7 +933,8 @@ describe("a failure of Ignore…", () => {
     await expect
       .element(reasonGroup(dialog))
       .toHaveAccessibleDescription(MESSAGE_INVALID);
-    await expectFocusOnError(error);
+    await expectAnnounced(MESSAGE_NOT_ACCEPTED, submitButton(dialog));
+    await expectAnnounced(`Reason: ${MESSAGE_INVALID}`, submitButton(dialog));
   });
 });
 

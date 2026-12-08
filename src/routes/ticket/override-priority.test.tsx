@@ -23,7 +23,7 @@ import {
   boxOf,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectSuccessMessage,
   FG_MUTED,
@@ -369,7 +369,7 @@ describe("the dialog of Override priority…", () => {
     await expect.element(optionOf(dialog, "P3")).toBeChecked();
   });
 
-  test("chooses none for an override that the pinned contract does not list, and says Choose a priority. at Priority on Save, the first option taking the focus, without a request", async () => {
+  test("chooses none for an override that the pinned contract does not list, and says Choose a priority. at Priority on Save, announced after its label, while the focus stays on Save, without a request", async () => {
     const spy = showingOverridable(
       {},
       {
@@ -399,7 +399,7 @@ describe("the dialog of Override priority…", () => {
     await expect
       .element(priorityGroup(dialog))
       .toHaveAccessibleDescription("Choose a priority.");
-    await expect.element(optionOf(dialog, "Automatic")).toHaveFocus();
+    await expectAnnounced("Priority: Choose a priority.", saveButton(dialog));
     expect(overrides(spy)).toEqual([]);
   });
 });
@@ -632,7 +632,7 @@ describe("the outcome of Override priority…", () => {
 });
 
 describe("a failure of Override priority…", () => {
-  test("shows a field error of a VALIDATION_ERROR for priority at Priority, the choice staying chosen and focused, until another is chosen", async () => {
+  test("shows a field error of a VALIDATION_ERROR for priority at Priority, announced after its label, while the focus stays on Save, the choice staying chosen, until another is chosen", async () => {
     showingOverridable(
       {},
       { ticketChange: () => validationError([["body", "priority"]]) },
@@ -644,7 +644,7 @@ describe("a failure of Override priority…", () => {
     const group = priorityGroup(dialog);
     await expect.element(group).toHaveAccessibleDescription(MESSAGE_INVALID);
     await expect.element(optionOf(dialog, "P3")).toBeChecked();
-    await expect.element(optionOf(dialog, "P3")).toHaveFocus();
+    await expectAnnounced(`Priority: ${MESSAGE_INVALID}`, saveButton(dialog));
     expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
 
     await choose(dialog, "P4");
@@ -704,7 +704,7 @@ describe("a failure of Override priority…", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the choice",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the choice",
     async (_, failure, message, tone, referenced) => {
       const spy = showingOverridable({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -715,7 +715,10 @@ describe("a failure of Override priority…", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        saveButton(dialog),
+      );
       expect(boxOf(error).bottom).toBeLessThan(
         boxOf(priorityGroup(dialog)).top,
       );

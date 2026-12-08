@@ -21,6 +21,11 @@ import {
   validationError,
   type ApiRequest,
 } from "../test-api";
+import {
+  announcedAgain,
+  announcementNode,
+  announcements,
+} from "../test-announcements";
 import { nextFrames } from "../test-frames";
 
 const LOGIN = "/api/v1/auth/login";
@@ -103,21 +108,14 @@ async function fillIn(screen: Screen, username: string, password: string) {
   }
 }
 
-// The texts of the status regions of the page, those of the form among them.
-function statusTexts(screen: Screen): string[] {
-  return screen
-    .getByRole("main")
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent ?? "");
-}
-
-// Expects the focus on the message at the top of the form that holds the
-// text.
-async function expectFocusOnMessage(text: string) {
+// Expects the announcer of the page to announce the words alone, while the
+// focus stays on Sign in, which the user pressed (docs/behaviors.md,
+// Accessibility, Announcements).
+async function expectAnnouncedFromSignIn(screen: Screen, words: string) {
+  await expect.poll(announcements).toEqual([words]);
   await expect
-    .poll(() => document.activeElement?.textContent ?? "")
-    .toContain(text);
+    .element(screen.getByRole("button", { name: "Sign in" }))
+    .toHaveFocus();
 }
 
 // Expects the input of the test kept, the button no longer busy, and Sign in
@@ -304,7 +302,7 @@ describe("Sign in, before sending", () => {
       .toBeInvalid();
   });
 
-  test("announces the error of an empty password after Enter in it in a status region of the form, while the password keeps the focus, and sends nothing", async () => {
+  test("announces the error of an empty password after Enter in it, after its label, while the password keeps the focus, again for each Enter, and sends nothing", async () => {
     const fetch = stubSignIn(signedIn);
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "");
@@ -318,13 +316,21 @@ describe("Sign in, before sending", () => {
       .element(password)
       .toHaveAccessibleDescription("Enter your password.");
     await expect
-      .poll(() => statusTexts(screen))
-      .toContain("Enter your password.");
+      .poll(announcements)
+      .toEqual(["Password: Enter your password."]);
+    await expect.element(password).toHaveFocus();
+    const before = announcementNode("Password: Enter your password.");
+
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .poll(() => announcedAgain("Password: Enter your password.", before))
+      .toBe(true);
     await expect.element(password).toHaveFocus();
     expect(requestsTo(fetch, LOGIN)).toBe(0);
   });
 
-  test("does not announce the error of an empty password as well when the password takes the focus from Sign in", async () => {
+  test("does not announce the error of an empty password when the password takes the focus from Sign in, which is read with its error", async () => {
     stubSignIn(signedIn);
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "");
@@ -337,7 +343,7 @@ describe("Sign in, before sending", () => {
       .toHaveAccessibleDescription("Enter your password.");
     await expect.element(password).toHaveFocus();
     await nextFrames();
-    expect(statusTexts(screen)).not.toContain("Enter your password.");
+    expect(announcements()).toEqual([]);
   });
 });
 
@@ -389,7 +395,7 @@ describe("Sign in, after a failure", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, keeps the input, and moves the focus to the message",
+    "shows %s at the top of the form, keeps the input, and announces it with its reference, while the focus stays on Sign in",
     async (_, respond, message, reference) => {
       stubSignIn(respond);
       const { router, screen } = await renderSignIn();
@@ -397,17 +403,37 @@ describe("Sign in, after a failure", () => {
 
       await screen.getByRole("button", { name: "Sign in" }).click();
 
-      await expect.element(screen.getByText(message)).toBeVisible();
-      await expectFocusOnMessage(message);
+      const form = screen.getByRole("main");
+      await expect.element(form.getByText(message)).toBeVisible();
       if (reference) {
-        await expect.element(screen.getByText(REQUEST_ID)).toBeVisible();
+        await expect.element(form.getByText(REQUEST_ID)).toBeVisible();
       }
+      await expectAnnouncedFromSignIn(
+        screen,
+        reference ? `${message} Reference: ${REQUEST_ID}` : message,
+      );
       await expectFormKept(screen);
       expect(router.state.location.pathname).toBe("/login");
     },
   );
 
-  test("shows a 500 without a request identifier, such as one of a proxy, at the top of the form with the message that promises no reference, and shows none", async () => {
+  test("announces the message of each failure again, also with the same words, while the focus stays on Sign in", async () => {
+    stubSignIn(() => errorResponse(401, "AUTH_INVALID_CREDENTIALS"));
+    const { screen } = await renderSignIn();
+    await fillIn(screen, "jdoe", "fictional password");
+    const signIn = screen.getByRole("button", { name: "Sign in" });
+    await signIn.click();
+    await expectAnnouncedFromSignIn(screen, REJECTED);
+    const before = announcementNode(REJECTED);
+
+    await signIn.click();
+
+    await expect.poll(() => announcedAgain(REJECTED, before)).toBe(true);
+    expect(announcements()).toEqual([REJECTED]);
+    await expect.element(signIn).toHaveFocus();
+  });
+
+  test("shows a 500 without a request identifier, such as one of a proxy, at the top of the form with the message that promises no reference, and shows and announces none", async () => {
     stubSignIn(() => new Response("Internal Server Error", { status: 500 }));
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "fictional password");
@@ -416,15 +442,16 @@ describe("Sign in, after a failure", () => {
 
     const message =
       "Something went wrong in Sentinel. Try again, and if it happens again, report it.";
+    const form = screen.getByRole("main");
     await expect
-      .element(screen.getByText(message, { exact: true }))
+      .element(form.getByText(message, { exact: true }))
       .toBeVisible();
-    await expectFocusOnMessage(message);
-    expect(screen.getByText(/reference/i).query()).toBeNull();
+    await expectAnnouncedFromSignIn(screen, message);
+    expect(form.getByText(/reference/i).query()).toBeNull();
     await expectFormKept(screen);
   });
 
-  test("shows the field errors of a VALIDATION_ERROR at their fields, and moves the focus to the first of the form", async () => {
+  test("shows the field errors of a VALIDATION_ERROR at their fields, and announces them each after its label, in the order of the form, while the focus stays on Sign in", async () => {
     stubSignIn(() =>
       validationError([
         ["body", "password"],
@@ -442,12 +469,13 @@ describe("Sign in, after a failure", () => {
     await expect
       .element(screen.getByRole("textbox", { name: "Username" }))
       .toHaveAccessibleDescription("This value isn't valid.");
-    await expect
-      .element(screen.getByRole("textbox", { name: "Username" }))
-      .toHaveFocus();
+    await expectAnnouncedFromSignIn(
+      screen,
+      "Username: This value isn't valid. Password: This value isn't valid.",
+    );
   });
 
-  test("announces a field error of a VALIDATION_ERROR of the password after Enter in it in a status region of the form, while the password keeps the focus", async () => {
+  test("announces a field error of a VALIDATION_ERROR of the password after Enter in it, after its label, while the password keeps the focus", async () => {
     stubSignIn(() => validationError([["body", "password"]]));
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "fictional password");
@@ -460,8 +488,8 @@ describe("Sign in, after a failure", () => {
       .element(password)
       .toHaveAccessibleDescription("This value isn't valid.");
     await expect
-      .poll(() => statusTexts(screen))
-      .toContain("This value isn't valid.");
+      .poll(announcements)
+      .toEqual(["Password: This value isn't valid."]);
     await expect.element(password).toHaveFocus();
   });
 
@@ -469,13 +497,13 @@ describe("Sign in, after a failure", () => {
     stubSignIn(() => validationError([["body", "password"]]));
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "fictional password");
+    const form = screen.getByRole("main");
 
     await screen.getByRole("button", { name: "Sign in" }).click();
 
     await expect
       .element(screen.getByLabelText("Password"))
       .toHaveAccessibleDescription("This value isn't valid.");
-    await expect.element(screen.getByLabelText("Password")).toHaveFocus();
     await expect
       .element(screen.getByRole("textbox", { name: "Username" }))
       .not.toBeInvalid();
@@ -485,16 +513,16 @@ describe("Sign in, after a failure", () => {
     await screen.getByLabelText("Password").fill("another fictional password");
     await userEvent.keyboard("{Tab}");
     await expect
-      .element(screen.getByText("This value isn't valid."))
+      .element(form.getByText("This value isn't valid."))
       .not.toBeInTheDocument();
     await screen.getByRole("textbox", { name: "Username" }).fill("asmith");
 
     await expect
-      .element(screen.getByText("This value isn't valid."))
+      .element(form.getByText("This value isn't valid."))
       .not.toBeInTheDocument();
   });
 
-  test("shows a field error of a VALIDATION_ERROR that matches no field as an error of the form, with the others at their fields", async () => {
+  test("shows a field error of a VALIDATION_ERROR that matches no field as an error of the form, with the others at their fields, and announces the message before them", async () => {
     stubSignIn(() => validationError([["body"], ["body", "password"]]));
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "fictional password");
@@ -502,12 +530,19 @@ describe("Sign in, after a failure", () => {
     await screen.getByRole("button", { name: "Sign in" }).click();
 
     await expect
-      .element(screen.getByText("Sentinel didn't accept this request."))
+      .element(
+        screen
+          .getByRole("main")
+          .getByText("Sentinel didn't accept this request."),
+      )
       .toBeVisible();
     await expect
       .element(screen.getByLabelText("Password"))
       .toHaveAccessibleDescription("This value isn't valid.");
-    await expectFocusOnMessage("Sentinel didn't accept this request.");
+    await expectAnnouncedFromSignIn(
+      screen,
+      "Sentinel didn't accept this request. Password: This value isn't valid.",
+    );
   });
 
   test.each([
@@ -515,23 +550,27 @@ describe("Sign in, after a failure", () => {
       "a 503",
       () => errorResponse(503, "DATABASE_UNAVAILABLE"),
       "Sentinel isn't available right now. Try again later.",
+      `Sentinel isn't available right now. Try again later. Reference: ${REQUEST_ID}`,
     ],
     [
       "a 401, after which the browser has no session",
       unauthorized,
       "Sentinel signed you in, but this browser didn't keep the session. Allow cookies for Sentinel, then sign in again.",
+      "Sentinel signed you in, but this browser didn't keep the session. Allow cookies for Sentinel, then sign in again.",
     ],
   ])(
-    "shows %s of the read of the signed-in user that follows a sign-in, and stays",
-    async (_, me, message) => {
+    "shows %s of the read of the signed-in user that follows a sign-in, announced, and stays",
+    async (_, me, message, words) => {
       stubSignIn(signedIn, me);
       const { router, screen } = await renderSignIn();
       await fillIn(screen, "jdoe", "fictional password");
 
       await screen.getByRole("button", { name: "Sign in" }).click();
 
-      await expect.element(screen.getByText(message)).toBeVisible();
-      await expectFocusOnMessage(message);
+      await expect
+        .element(screen.getByRole("main").getByText(message))
+        .toBeVisible();
+      await expectAnnouncedFromSignIn(screen, words);
       await expectFormKept(screen);
       expect(router.state.location.pathname).toBe("/login");
     },
@@ -556,14 +595,14 @@ describe("Sign in, after a failure", () => {
       .toBeVisible();
   });
 
-  test("moves the focus to the empty field when the check stops the form, and keeps the message of the earlier failure", async () => {
+  test("announces the error of the empty field after Enter in it when the check stops the form, while it keeps the focus, and keeps the message of the earlier failure", async () => {
     const fetch = stubSignIn(() =>
       errorResponse(401, "AUTH_INVALID_CREDENTIALS"),
     );
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "fictional password");
     await screen.getByRole("button", { name: "Sign in" }).click();
-    await expectFocusOnMessage(REJECTED);
+    await expectAnnouncedFromSignIn(screen, REJECTED);
 
     await screen.getByLabelText("Password").clear();
     await userEvent.keyboard("{Enter}");
@@ -571,8 +610,13 @@ describe("Sign in, after a failure", () => {
     await expect
       .element(screen.getByLabelText("Password"))
       .toHaveAccessibleDescription("Enter your password.");
+    await expect
+      .poll(announcements)
+      .toEqual(["Password: Enter your password."]);
     await expect.element(screen.getByLabelText("Password")).toHaveFocus();
-    await expect.element(screen.getByText(REJECTED)).toBeVisible();
+    await expect
+      .element(screen.getByRole("main").getByText(REJECTED))
+      .toBeVisible();
     expect(requestsTo(fetch, LOGIN)).toBe(1);
   });
 
@@ -588,7 +632,7 @@ describe("Sign in, after a failure", () => {
     const { screen } = await renderSignIn();
     await fillIn(screen, "jdoe", "fictional password");
     await screen.getByRole("button", { name: "Sign in" }).click();
-    const message = screen.getByText(REJECTED);
+    const message = screen.getByRole("main").getByText(REJECTED);
     await expect.element(message).toBeVisible();
 
     await screen.getByRole("button", { name: "Sign in" }).click();

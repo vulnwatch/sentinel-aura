@@ -7,7 +7,7 @@ import { bodyConstraints } from "../../test-contract";
 import { nextFrames } from "../../test-frames";
 import {
   backgroundBehind,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   later,
   mainContent,
@@ -377,7 +377,7 @@ describe("the checks", () => {
     ["an empty email", ""],
     ["an email of whitespace alone", "   "],
   ])(
-    "say Enter an email. at Email for %s, which takes the focus, without a request",
+    "say Enter an email. at Email for %s, announced after its label, while the focus stays on Save, without a request",
     async (_, email) => {
       const { spy } = stubPage();
       const { screen } = await renderPage();
@@ -394,12 +394,15 @@ describe("the checks", () => {
           `${EMAIL_DESCRIPTION} ${MESSAGE_NO_EMAIL}`,
         );
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `Email: ${MESSAGE_NO_EMAIL}`,
+        buttonOf(dialog, "Save"),
+      );
       expect(changesOf(spy)).toEqual([]);
     },
   );
 
-  test("say Enter at most 255 characters. at Full name for a longer name, which takes the focus, without a request", async () => {
+  test("say Enter at most 255 characters. at Full name for a longer name, announced after its label, while the focus stays on Save, without a request", async () => {
     const { spy } = stubPage();
     const { screen } = await renderPage();
     const dialog = await openEditProfile(screen);
@@ -414,7 +417,10 @@ describe("the checks", () => {
         `${FULL_NAME_DESCRIPTION} ${MESSAGE_TOO_LONG}`,
       );
     await expect.element(field).toBeInvalid();
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      `Full name: ${MESSAGE_TOO_LONG}`,
+      buttonOf(dialog, "Save"),
+    );
     await expect.element(emailField(dialog)).not.toBeInvalid();
     expect(changesOf(spy)).toEqual([]);
   });
@@ -437,7 +443,7 @@ describe("the checks", () => {
     expect(updates(spy)).toEqual([{ full_name: name }]);
   });
 
-  test("move the focus to the first field with an error", async () => {
+  test("announce the errors of the fields each after its label, in the order of the form, while the focus stays on Save", async () => {
     stubPage();
     const { screen } = await renderPage();
     const dialog = await openEditProfile(screen);
@@ -448,7 +454,10 @@ describe("the checks", () => {
 
     await expect.element(fullNameField(dialog)).toBeInvalid();
     await expect.element(emailField(dialog)).toBeInvalid();
-    await expect.element(emailField(dialog)).toHaveFocus();
+    await expectAnnounced(
+      `Email: ${MESSAGE_NO_EMAIL} Full name: ${MESSAGE_TOO_LONG}`,
+      buttonOf(dialog, "Save"),
+    );
   });
 
   test("take the error of a field away once the user types in it", async () => {
@@ -459,7 +468,7 @@ describe("the checks", () => {
     await saveFromKeyboard(dialog);
     await expect.element(emailField(dialog)).toBeInvalid();
 
-    await userEvent.keyboard("ana@example.com");
+    await emailField(dialog).fill("ana@example.com");
 
     await expect.element(emailField(dialog)).not.toBeInvalid();
     await expect
@@ -483,7 +492,7 @@ describe("the checks", () => {
 });
 
 describe("the failures", () => {
-  test("shows 409 USER_ALREADY_EXISTS at Email, which takes the focus, keeping the input, and reads the user again", async () => {
+  test("shows 409 USER_ALREADY_EXISTS at Email, announced after its label, while the focus stays on Save, keeping the input, and reads the user again", async () => {
     const { spy, stub } = stubPage();
     stub.update = () => errorResponse(409, "USER_ALREADY_EXISTS");
     const { screen } = await renderPage();
@@ -501,7 +510,10 @@ describe("the failures", () => {
         `${EMAIL_DESCRIPTION} ${MESSAGE_EMAIL_TAKEN}`,
       );
     await expect.element(field).toBeInvalid();
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      `Email: ${MESSAGE_EMAIL_TAKEN}`,
+      buttonOf(dialog, "Save"),
+    );
     await expect.element(field).toHaveValue("ana@example.com");
     await expect.element(botBox(dialog)).toBeChecked();
     expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
@@ -514,8 +526,8 @@ describe("the failures", () => {
     ["Email", "email", EMAIL_DESCRIPTION],
     ["Full name", "full_name", FULL_NAME_DESCRIPTION],
   ])(
-    "shows a field error of a VALIDATION_ERROR at %s, by its loc, which takes the focus",
-    async (_, member, description) => {
+    "shows a field error of a VALIDATION_ERROR at %s, by its loc, announced after its label, while the focus stays on Save",
+    async (label, member, description) => {
       const { stub } = stubPage();
       stub.update = () => validationError([["body", member]]);
       const { screen } = await renderPage();
@@ -530,7 +542,10 @@ describe("the failures", () => {
       await expect
         .element(field)
         .toHaveAccessibleDescription(`${description} ${MESSAGE_INVALID}`);
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `${label}: ${MESSAGE_INVALID}`,
+        buttonOf(dialog, "Save"),
+      );
       expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
     },
   );
@@ -615,7 +630,7 @@ describe("the failures", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the input, and reads the user again",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the input, and reads the user again",
     async (_, failure, message, tone, referenced) => {
       const { spy, stub } = stubPage();
       stub.update = failure;
@@ -630,7 +645,10 @@ describe("the failures", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(dialog, "Save"),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         emailField(dialog).element().getBoundingClientRect().top,
       );
@@ -650,7 +668,7 @@ describe("the failures", () => {
     },
   );
 
-  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Save", async () => {
     const { stub } = stubPage();
     stub.update = () =>
       validationError([
@@ -668,7 +686,11 @@ describe("the failures", () => {
     await expect
       .element(emailField(dialog))
       .toHaveAccessibleDescription(`${EMAIL_DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expectFocusOnError(error);
+    await expectAnnounced(MESSAGE_NOT_ACCEPTED, buttonOf(dialog, "Save"));
+    await expectAnnounced(
+      `Email: ${MESSAGE_INVALID}`,
+      buttonOf(dialog, "Save"),
+    );
   });
 
   test.each<[string, () => Response, string, keyof typeof MESSAGE_TONES]>([

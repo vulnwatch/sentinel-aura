@@ -33,7 +33,7 @@ import {
   editDialog,
   editOf,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectGoesOnItsOwn,
   expectStays,
@@ -64,6 +64,7 @@ import {
   prepareEachTest,
   press,
   readText,
+  REFERENCE,
   referenceReads,
   referenceResponse,
   REFERENCES,
@@ -88,14 +89,6 @@ prepareEachTest();
 const MESSAGE_INVALID = "This value isn't valid.";
 const MESSAGE_ADDRESS_TAKEN =
   "This Ticket already has a reference with this address.";
-
-// The texts of the status regions of a dialog.
-function statusTexts(dialog: Locator): string[] {
-  return dialog
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent ?? "");
-}
 
 // Submits the form of a dialog with its button from the keyboard, for values
 // that are not valid: leaving a field shows its error, which moves the button
@@ -542,7 +535,7 @@ describe("Add reference", () => {
     },
   );
 
-  test("announces the error of the check of an empty address after Enter in it in a status region of the dialog, while the address keeps the focus, without a request", async () => {
+  test("announces the error of the check of an empty address after Enter in it, after its label, while the address keeps the focus, without a request", async () => {
     const { spy } = stubReferences();
     const { screen } = await renderTab();
     const dialog = await openAdd(screen);
@@ -553,14 +546,11 @@ describe("Add reference", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription("Enter the address.");
-    await expect
-      .poll(() => statusTexts(dialog))
-      .toContain("Enter the address.");
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced("Address: Enter the address.", field);
     expect(requestsWith(spy, "POST")).toHaveLength(0);
   });
 
-  test("does not announce the error of the check of an empty address as well when the address takes the focus from Add reference", async () => {
+  test("does not announce the error of the check of an empty address when the address takes the focus from Add reference, which is read with its error", async () => {
     stubReferences();
     const { screen } = await renderTab();
     const dialog = await openAdd(screen);
@@ -573,10 +563,10 @@ describe("Add reference", () => {
       .toHaveAccessibleDescription("Enter the address.");
     await expect.element(field).toHaveFocus();
     await nextFrames();
-    expect(statusTexts(dialog)).not.toContain("Enter the address.");
+    expect(announcementsOf().join(" ")).not.toContain("Enter the address.");
   });
 
-  test("announces 409 RESOURCE_CONFLICT after Enter in the address in a status region of the dialog, while the address keeps the focus", async () => {
+  test("announces 409 RESOURCE_CONFLICT after Enter in the address, after its label, while the address keeps the focus", async () => {
     stubReferences({ add: () => errorResponse(409, "RESOURCE_CONFLICT") });
     const { screen } = await renderTab();
     const dialog = await openAdd(screen);
@@ -588,10 +578,7 @@ describe("Add reference", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription(MESSAGE_ADDRESS_TAKEN);
-    await expect
-      .poll(() => statusTexts(dialog))
-      .toContain(MESSAGE_ADDRESS_TAKEN);
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(`Address: ${MESSAGE_ADDRESS_TAKEN}`, field);
     await expect.element(field).toHaveValue(ADDED.url);
   });
 
@@ -691,7 +678,7 @@ describe("Add reference", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "shows %s at its field, which takes the focus, and keeps the input",
+    "shows %s at its field, announced after its label, while the focus stays on Add reference, and keeps the input",
     async (_, response, label, message) => {
       stubReferences({ add: response });
       const { screen } = await renderTab();
@@ -705,7 +692,10 @@ describe("Add reference", () => {
       const field = fieldOf(dialog, label);
       await expect.element(field).toHaveAccessibleDescription(message);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `${label.replace(" (optional)", "")}: ${message}`,
+        dialog.getByRole("button", { name: "Add reference", exact: true }),
+      );
       await expect.element(fieldOf(dialog, "Address")).toHaveValue(ADDED.url);
       // The error goes once the user changes the value and leaves the field.
       await field.fill("https://advisories.example.com/fictional-other");
@@ -714,7 +704,7 @@ describe("Add reference", () => {
     },
   );
 
-  test("shows a field error of the type at the type, which takes the focus", async () => {
+  test("shows a field error of the type at the type, announced after its label, while the focus stays on Add reference", async () => {
     stubReferences({ add: () => validationError([["body", "type"]]) });
     const { screen } = await renderTab();
     const dialog = await openAdd(screen);
@@ -726,7 +716,10 @@ describe("Add reference", () => {
     await expect
       .element(dialog.getByText(MESSAGE_INVALID, { exact: true }))
       .toBeVisible();
-    await expect.element(typeSelectOf(dialog)).toHaveFocus();
+    await expectAnnounced(
+      `Type: ${MESSAGE_INVALID}`,
+      dialog.getByRole("button", { name: "Add reference", exact: true }),
+    );
     expect(
       dialog.getByText(MESSAGE_INVALID).element().getBoundingClientRect().top,
     ).toBeGreaterThan(
@@ -740,34 +733,39 @@ describe("Add reference", () => {
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
     ],
     [
       "a network failure, as a warning",
       () => Promise.reject(new TypeError("Failed to fetch")),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      MESSAGE_UNCONFIRMED,
     ],
     [
       "a conflict with a code that the pinned contract does not list, as an error",
       () => errorResponse(409, "FICTIONAL_CODE"),
       MESSAGE_CONFLICT,
       MESSAGE_TONES.danger,
+      MESSAGE_CONFLICT,
     ],
     [
       "a VALIDATION_ERROR of no field, as an error",
       () => validationError([["body"]]),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
     [
       "a status and a code that the pinned contract does not list, as an error",
       () => errorResponse(418, "FICTIONAL_CODE"),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the input",
-    async (_, response, message, tone) => {
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Add reference, and keeps the input",
+    async (_, response, message, tone, words) => {
       const { spy } = stubReferences({ add: response });
       const { screen } = await renderTab();
       const dialog = await openAdd(screen);
@@ -779,7 +777,10 @@ describe("Add reference", () => {
       const error = dialog.getByText(message);
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(tone);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        words,
+        dialog.getByRole("button", { name: "Add reference", exact: true }),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         fieldOf(dialog, "Address").element().getBoundingClientRect().top,
       );
@@ -789,7 +790,7 @@ describe("Add reference", () => {
     },
   );
 
-  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Add reference", async () => {
     stubReferences({
       add: () =>
         validationError([
@@ -808,21 +809,35 @@ describe("Add reference", () => {
     await expect
       .element(fieldOf(dialog, "Address"))
       .toHaveAccessibleDescription(MESSAGE_INVALID);
-    await expectFocusOnError(error);
+    const add = dialog.getByRole("button", {
+      name: "Add reference",
+      exact: true,
+    });
+    await expectAnnounced(MESSAGE_NOT_ACCEPTED, add);
+    await expectAnnounced(`Address: ${MESSAGE_INVALID}`, add);
   });
 
-  test("shows the error of another failure again, which takes the focus again", async () => {
+  test("shows the error of another failure again, which it announces again with the same words, while the focus stays on Add reference", async () => {
     stubReferences({ add: () => errorResponse(503, "SERVICE_UNAVAILABLE") });
     const { screen } = await renderTab();
     const dialog = await openAdd(screen);
+    const add = dialog.getByRole("button", {
+      name: "Add reference",
+      exact: true,
+    });
+    const words = `${MESSAGE_UNCONFIRMED} ${REFERENCE}`;
     await fieldOf(dialog, "Address").fill(ADDED.url);
     await submit(dialog, "Add reference");
     const error = dialog.getByText(MESSAGE_UNCONFIRMED);
     await expect.element(error).toBeVisible();
+    await expectAnnounced(words, add);
+    const before = announcementNode(words);
 
     await submit(dialog, "Add reference");
 
-    await expectFocusOnError(dialog.getByText(MESSAGE_UNCONFIRMED));
+    await expect.poll(() => announcedAgain(words, before)).toBe(true);
+    await expect.element(dialog.getByText(MESSAGE_UNCONFIRMED)).toBeVisible();
+    await expect.element(add).toHaveFocus();
   });
 
   test("leaves an answer that the UI cannot show to the page of a failure of the UI", async () => {
@@ -1370,28 +1385,32 @@ describe("Edit reference", () => {
       MESSAGE_GONE,
       false,
     ],
-  ])("shows the failure of %s", async (_, response, message, atField) => {
-    stubReferences({ update: response });
-    const { screen } = await renderTab();
-    const dialog = await openEdit(screen, ADVISORY);
-    await fieldOf(dialog, "Address").fill(
-      "https://advisories.example.com/fictional-openssl/2099-0013",
-    );
+  ])(
+    "shows the failure of %s, announced, while the focus stays on Save",
+    async (_, response, message, atField) => {
+      stubReferences({ update: response });
+      const { screen } = await renderTab();
+      const dialog = await openEdit(screen, ADVISORY);
+      await fieldOf(dialog, "Address").fill(
+        "https://advisories.example.com/fictional-openssl/2099-0013",
+      );
 
-    await submit(dialog, "Save");
+      await submit(dialog, "Save");
 
-    const error = dialog.getByText(message);
-    await expect.element(error).toBeVisible();
-    if (atField) {
-      await expect
-        .element(fieldOf(dialog, "Address"))
-        .toHaveAccessibleDescription(message);
-      await expect.element(fieldOf(dialog, "Address")).toHaveFocus();
-    } else {
-      await expectFocusOnError(error);
-    }
-    await expect.element(dialog).toBeVisible();
-  });
+      const error = dialog.getByText(message);
+      await expect.element(error).toBeVisible();
+      const save = dialog.getByRole("button", { name: "Save", exact: true });
+      if (atField) {
+        await expect
+          .element(fieldOf(dialog, "Address"))
+          .toHaveAccessibleDescription(message);
+        await expectAnnounced(`Address: ${message}`, save);
+      } else {
+        await expectAnnounced(message, save);
+      }
+      await expect.element(dialog).toBeVisible();
+    },
+  );
 
   test("states the errors of the values before a request", async () => {
     const { spy } = stubReferences();

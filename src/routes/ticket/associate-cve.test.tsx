@@ -28,7 +28,7 @@ import {
   boxOf,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   FG_MUTED,
   later,
@@ -270,7 +270,7 @@ describe("the check of Associate CVE…", () => {
       MESSAGE_FORMAT,
     ],
   ])(
-    "states its error at the field for %s, the field taking the focus, without a confirmation or a request, until the input changes",
+    "states its error at the field for %s, announced after its label, while the focus stays on Associate CVE, without a confirmation or a request, until the input changes",
     async (_, typed, message) => {
       const spy = showingAssociable();
       const { screen } = await renderTicket();
@@ -282,12 +282,11 @@ describe("the check of Associate CVE…", () => {
       await expect
         .element(cveField(dialog))
         .toHaveAccessibleDescription(`Such as CVE-2099-1234. ${message}`);
-      await expect.element(cveField(dialog)).toHaveFocus();
-      await nextFrames();
+      await expectAnnounced(`CVE ID: ${message}`, associateButton(dialog));
       expect(screen.getByRole("dialog").elements()).toHaveLength(1);
       expect(associations(spy)).toEqual([]);
 
-      await userEvent.keyboard("9");
+      await cveField(dialog).fill(`${typed}9`);
 
       await expect
         .element(cveField(dialog))
@@ -533,7 +532,7 @@ describe("the submission of Associate CVE…", () => {
 });
 
 describe("a failure of Associate CVE…", () => {
-  test("closes the confirmation and shows 409 TICKET_CVE_CONFLICT at the field, naming the Ticket that holds the CVE as a link to its screen, the field taking the focus, until the input changes", async () => {
+  test("closes the confirmation and shows 409 TICKET_CVE_CONFLICT at the field, naming the Ticket that holds the CVE as a link to its screen, announced after its label, the focus returning to Associate CVE of the form, until the input changes", async () => {
     const spy = showingAssociable(
       {},
       { ticketChange: () => conflict("SNTL-21") },
@@ -550,14 +549,17 @@ describe("a failure of Associate CVE…", () => {
       .toHaveAccessibleDescription(
         "Such as CVE-2099-1234. CVE-2099-0012 is already the CVE of SNTL-21.",
       );
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      "CVE ID: CVE-2099-0012 is already the CVE of SNTL-21.",
+      associateButton(dialog),
+    );
     await expect.element(field).toHaveValue("CVE-2099-0012");
     const link = dialog.getByRole("link", { name: "SNTL-21", exact: true });
     await expect.element(link).toHaveAttribute("href", "/tickets/SNTL-21");
     // Whatever its outcome, the screen reads again what it affects.
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
 
-    await userEvent.keyboard("3");
+    await field.fill("CVE-2099-00123");
 
     await expect.element(link).not.toBeInTheDocument();
   });
@@ -594,17 +596,20 @@ describe("a failure of Associate CVE…", () => {
       () => validationError([["body", "cve_id"]]),
       MESSAGE_INVALID,
     ],
-  ])("shows %s at the field", async (_, failure, message) => {
-    showingAssociable({}, { ticketChange: failure });
-    const { screen } = await renderTicket();
+  ])(
+    "shows %s at the field, announced after its label, the focus returning to Associate CVE of the form",
+    async (_, failure, message) => {
+      showingAssociable({}, { ticketChange: failure });
+      const { screen } = await renderTicket();
 
-    const { dialog } = await associate(screen, "CVE-2099-1234");
+      const { dialog } = await associate(screen, "CVE-2099-1234");
 
-    await expect
-      .element(cveField(dialog))
-      .toHaveAccessibleDescription(`Such as CVE-2099-1234. ${message}`);
-    await expect.element(cveField(dialog)).toHaveFocus();
-  });
+      await expect
+        .element(cveField(dialog))
+        .toHaveAccessibleDescription(`Such as CVE-2099-1234. ${message}`);
+      await expectAnnounced(`CVE ID: ${message}`, associateButton(dialog));
+    },
+  );
 
   test.each<
     [
@@ -651,7 +656,7 @@ describe("a failure of Associate CVE…", () => {
       false,
     ],
   ])(
-    "closes the confirmation and shows %s at the top of the form, which takes the focus and keeps the CVE ID",
+    "closes the confirmation and shows %s at the top of the form, announced with its reference, the focus returning to Associate CVE of the form, and keeps the CVE ID",
     async (_, failure, message, tone, referenced) => {
       showingAssociable({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -662,7 +667,10 @@ describe("a failure of Associate CVE…", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        associateButton(dialog),
+      );
       expect(boxOf(error).bottom).toBeLessThan(boxOf(cveField(dialog)).top);
       if (referenced) {
         await expect

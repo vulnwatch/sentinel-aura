@@ -49,7 +49,7 @@ import {
   deleteSuse,
   EVENTS,
   excludedPackage,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectSuccessMessage,
   FG,
@@ -567,15 +567,6 @@ function seenOf(place: Locator): [string, string][] {
 // What the place of the score of the dialog says to assistive technologies.
 function scoreSaid(dialog: Locator): string {
   return spokenOf(scorePlaceOf(dialog).element());
-}
-
-// The texts of the status regions of the dialog, that of the score among
-// them.
-function statusTexts(dialog: Locator): string[] {
-  return dialog
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent ?? "");
 }
 
 // Records what the place of the score says to assistive technologies after
@@ -1540,7 +1531,7 @@ describe("the SUSE assessment", () => {
       await expect.element(submitOf(dialog)).toBeEnabled();
     });
 
-    test("shows the failure of the read before the change at the top of the form, which takes the focus and keeps the input, without adding it", async () => {
+    test("shows the failure of the read before the change at the top of the form, announced with its reference, while the focus stays on Add SUSE assessment, and keeps the input, without adding it", async () => {
       let fails = false;
       const spy = stubSuse(() => assessmentsWith([NVD_V40, NVD_V31]), {
         cvss: () =>
@@ -1559,7 +1550,10 @@ describe("the SUSE assessment", () => {
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.danger);
       await expect.element(dialog.getByText(REFERENCE)).toBeVisible();
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        `${MESSAGE_UNAVAILABLE} ${REFERENCE}`,
+        submitOf(dialog),
+      );
       await expect.element(vectorOf(dialog)).toHaveValue(VECTOR_V31);
       await expect.element(vectorOf(dialog)).not.toBeInvalid();
       expect(requestsWith(spy, "POST")).toHaveLength(0);
@@ -2365,7 +2359,7 @@ describe("the SUSE assessment", () => {
         "SUSE already has a CVSS v4.0 assessment: edit it in its row.",
       ],
     ])(
-      "state the error of %s in Add at the vector, which takes the focus, without a request",
+      "state the error of %s in Add at the vector, announced after its label, while the focus stays on Add SUSE assessment, without a request",
       async (_, assessments, vector, message) => {
         const spy = stubSuse(() => assessmentsWith(assessments));
         const { screen } = await renderSuse();
@@ -2385,7 +2379,7 @@ describe("the SUSE assessment", () => {
           .element(field)
           .toHaveAccessibleDescription(`${VECTOR_DESCRIPTION} ${message}`);
         await expect.element(field).toBeInvalid();
-        await expect.element(field).toHaveFocus();
+        await expectAnnounced(`Vector: ${message}`, submitOf(dialog));
         expect(readsOf(spy, CVSS)).toBe(reads);
         expect(requestsWith(spy, "POST")).toHaveLength(0);
       },
@@ -2399,7 +2393,7 @@ describe("the SUSE assessment", () => {
         "Enter a CVSS v3.1 vector, which starts with CVSS:3.1/.",
       ],
     ])(
-      "state the error of %s in Edit at the vector, without a request",
+      "state the error of %s in Edit at the vector, announced after its label, while the focus stays on Save, without a request",
       async (_, vector, message) => {
         const spy = stubSuse(() => assessmentsWith([SUSE_V40, SUSE_V31]));
         const { screen } = await renderSuse();
@@ -2412,7 +2406,7 @@ describe("the SUSE assessment", () => {
         await expect
           .element(field)
           .toHaveAccessibleDescription(`${VECTOR_DESCRIPTION} ${message}`);
-        await expect.element(field).toHaveFocus();
+        await expectAnnounced(`Vector: ${message}`, submitOf(dialog, "Save"));
         expect(requestsWith(spy, "POST")).toHaveLength(0);
       },
     );
@@ -2491,7 +2485,7 @@ describe("the SUSE assessment", () => {
         .toHaveAccessibleDescription(VECTOR_DESCRIPTION);
     });
 
-    test("announce the error of an empty vector after Enter in it in a status region of the dialog, while the vector keeps the focus", async () => {
+    test("announce the error of an empty vector after Enter in it, after its label, while the vector keeps the focus", async () => {
       const spy = stubSuse(() => assessmentsWith([NVD_V40, NVD_V31]));
       const { screen } = await renderSuse();
       const dialog = await openSuseAdd(screen);
@@ -2505,26 +2499,8 @@ describe("the SUSE assessment", () => {
       await expect
         .element(field)
         .toHaveAccessibleDescription(`${VECTOR_DESCRIPTION} ${message}`);
-      await expect.poll(() => statusTexts(dialog)).toContain(message);
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Vector: ${message}`, field);
       expect(requestsWith(spy, "POST")).toHaveLength(0);
-    });
-
-    test("do not announce the error of an empty vector as well when the vector takes the focus from Add SUSE assessment", async () => {
-      stubSuse(() => assessmentsWith([NVD_V40, NVD_V31]));
-      const { screen } = await renderSuse();
-      const dialog = await openSuseAdd(screen);
-
-      await press(submitOf(dialog));
-
-      const message = "Choose the metrics, or enter the vector.";
-      const field = vectorOf(dialog);
-      await expect
-        .element(field)
-        .toHaveAccessibleDescription(`${VECTOR_DESCRIPTION} ${message}`);
-      await expect.element(field).toHaveFocus();
-      await nextFrames();
-      expect(statusTexts(dialog)).not.toContain(message);
     });
   });
 
@@ -3058,7 +3034,7 @@ describe("the SUSE assessment", () => {
         .toHaveAccessibleDescription(VECTOR_DESCRIPTION);
     });
 
-    test("leaves Save sending a vector that the read rejects with 422 CVSS_INVALID_VECTOR", async () => {
+    test("leaves Save sending a vector that the read rejects with 422 CVSS_INVALID_VECTOR, whose failure it announces after the label of the vector, while the focus stays on Save", async () => {
       const bodies: unknown[] = [];
       stubSuse(() => fictionalCvssAssessments(), {
         baseScore: rejectingTemporal,
@@ -3077,7 +3053,10 @@ describe("the SUSE assessment", () => {
       await expect
         .poll(() => bodies)
         .toEqual([{ vector_string: TEMPORAL_V31 }]);
-      await expect.element(vectorOf(dialog)).toHaveFocus();
+      await expectAnnounced(
+        "Vector: Sentinel doesn't accept this vector. Enter a complete CVSS v3.1 Base vector.",
+        submitOf(dialog, "Save"),
+      );
     });
 
     test.each<
@@ -3751,7 +3730,7 @@ describe("the SUSE assessment", () => {
         MESSAGE_INVALID,
       ],
     ])(
-      "shows %s at the vector, which takes the focus, and keeps the input",
+      "shows %s at the vector, announced after its label, while the focus stays on Save, and keeps the input",
       async (_, response, message) => {
         stubSuse(() => fictionalCvssAssessments(), { upsertSuse: response });
         const { screen } = await renderSuse();
@@ -3765,7 +3744,7 @@ describe("the SUSE assessment", () => {
           .element(field)
           .toHaveAccessibleDescription(`${VECTOR_DESCRIPTION} ${message}`);
         await expect.element(field).toBeInvalid();
-        await expect.element(field).toHaveFocus();
+        await expectAnnounced(`Vector: ${message}`, submitOf(dialog, "Save"));
         await expect.element(field).toHaveValue(VECTOR_V31);
         expect(dialog.getByRole("alert").query()).toBeNull();
       },
@@ -3804,7 +3783,7 @@ describe("the SUSE assessment", () => {
         .toHaveAccessibleDescription(VECTOR_DESCRIPTION);
     });
 
-    test("names the version of the tab in the error of 422 CVSS_INVALID_VECTOR in Add", async () => {
+    test("names the version of the tab in the error of 422 CVSS_INVALID_VECTOR in Add, which it announces after the label of the vector, while the focus stays on Add SUSE assessment", async () => {
       stubSuse(() => fictionalCvssAssessments(), {
         upsertSuse: () => errorResponse(422, "CVSS_INVALID_VECTOR"),
       });
@@ -3822,7 +3801,10 @@ describe("the SUSE assessment", () => {
         .toHaveAccessibleDescription(
           `${VECTOR_DESCRIPTION} Sentinel doesn't accept this vector. Enter a complete CVSS v4.0 Base vector.`,
         );
-      await expect.element(vectorOf(dialog)).toHaveFocus();
+      await expectAnnounced(
+        "Vector: Sentinel doesn't accept this vector. Enter a complete CVSS v4.0 Base vector.",
+        submitOf(dialog),
+      );
     });
 
     test.each([
@@ -3831,46 +3813,53 @@ describe("the SUSE assessment", () => {
         () => errorResponse(409, "TICKET_NOT_MUTABLE"),
         MESSAGE_CONFLICT,
         MESSAGE_TONES.danger,
+        MESSAGE_CONFLICT,
       ],
       [
         "404 CVE_NOT_FOUND, as an error",
         () => errorResponse(404, "CVE_NOT_FOUND"),
         MESSAGE_GONE,
         MESSAGE_TONES.danger,
+        MESSAGE_GONE,
       ],
       [
         "a VALIDATION_ERROR of another member, as an error",
         () => validationError([["body", "fictional_member"]]),
         MESSAGE_NOT_ACCEPTED,
         MESSAGE_TONES.danger,
+        MESSAGE_NOT_ACCEPTED,
       ],
       [
         "a 422 with a code that the pinned contract does not list, as an error",
         () => errorResponse(422, "FICTIONAL_CODE"),
         MESSAGE_NOT_ACCEPTED,
         MESSAGE_TONES.danger,
+        MESSAGE_NOT_ACCEPTED,
       ],
       [
         "a status and a code that the pinned contract does not list, as an error",
         () => errorResponse(418, "FICTIONAL_CODE"),
         MESSAGE_NOT_ACCEPTED,
         MESSAGE_TONES.danger,
+        MESSAGE_NOT_ACCEPTED,
       ],
       [
         "a 500 that Sentinel did not confirm, as a warning",
         () => errorResponse(500, "INTERNAL_ERROR"),
         MESSAGE_UNCONFIRMED,
         MESSAGE_TONES.warning,
+        `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
       ],
       [
         "a network failure, as a warning",
         () => Promise.reject(new TypeError("Failed to fetch")),
         MESSAGE_UNCONFIRMED,
         MESSAGE_TONES.warning,
+        MESSAGE_UNCONFIRMED,
       ],
     ])(
-      "shows %s at the top of the form, which takes the focus and keeps the input",
-      async (_, response, message, tone) => {
+      "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the input",
+      async (_, response, message, tone, words) => {
         stubSuse(() => fictionalCvssAssessments(), { upsertSuse: response });
         const { screen } = await renderSuse();
         const dialog = await openSuseEdit(screen);
@@ -3881,7 +3870,7 @@ describe("the SUSE assessment", () => {
         const error = dialog.getByText(message);
         await expect.element(error).toBeVisible();
         expect(backgroundBehind(error.element())).toBe(tone);
-        await expectFocusOnError(error);
+        await expectAnnounced(words, submitOf(dialog, "Save"));
         expect(boxOf(error).bottom).toBeLessThan(
           boxOf(metricOf(dialog, "Attack vector")).top,
         );
@@ -3904,7 +3893,7 @@ describe("the SUSE assessment", () => {
       await expect.element(dialog.getByText(REFERENCE)).toBeVisible();
     });
 
-    test("shows the error of the vector and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+    test("shows the error of the vector and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Save", async () => {
       stubSuse(() => fictionalCvssAssessments(), {
         upsertSuse: () =>
           validationError([
@@ -3925,7 +3914,11 @@ describe("the SUSE assessment", () => {
         .toHaveAccessibleDescription(
           `${VECTOR_DESCRIPTION} ${MESSAGE_INVALID}`,
         );
-      await expectFocusOnError(error);
+      await expectAnnounced(MESSAGE_NOT_ACCEPTED, submitOf(dialog, "Save"));
+      await expectAnnounced(
+        `Vector: ${MESSAGE_INVALID}`,
+        submitOf(dialog, "Save"),
+      );
     });
   });
 
@@ -4806,28 +4799,32 @@ describe("the SUSE assessment", () => {
         () => errorResponse(404, "CVSS_ASSESSMENT_NOT_FOUND"),
         MESSAGE_GONE,
         MESSAGE_TONES.danger,
+        MESSAGE_GONE,
       ],
       [
         "a Ticket that does not accept the change, as an error",
         () => errorResponse(409, "TICKET_NOT_MUTABLE"),
         MESSAGE_CONFLICT,
         MESSAGE_TONES.danger,
+        MESSAGE_CONFLICT,
       ],
       [
         "a change that Sentinel did not confirm, as a warning",
         () => errorResponse(503, "SERVICE_UNAVAILABLE"),
         MESSAGE_UNCONFIRMED,
         MESSAGE_TONES.warning,
+        `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
       ],
       [
         "a status and a code that the pinned contract does not list, as an error",
         () => errorResponse(418, "FICTIONAL_CODE"),
         MESSAGE_NOT_ACCEPTED,
         MESSAGE_TONES.danger,
+        MESSAGE_NOT_ACCEPTED,
       ],
     ])(
-      "shows the failure of %s at the top of the confirmation, which stays open and takes the focus",
-      async (_, response, message, tone) => {
+      "shows the failure of %s at the top of the confirmation, which stays open, announced with its reference, while the focus stays on Delete SUSE assessment",
+      async (_, response, message, tone, words) => {
         stubSuse(() => fictionalCvssAssessments(), { deleteSuse: response });
         const { screen } = await renderSuse();
 
@@ -4836,7 +4833,13 @@ describe("the SUSE assessment", () => {
         const error = confirmation.getByText(message);
         await expect.element(error).toBeVisible();
         expect(backgroundBehind(error.element())).toBe(tone);
-        await expectFocusOnError(error);
+        await expectAnnounced(
+          words,
+          confirmation.getByRole("button", {
+            name: "Delete SUSE assessment",
+            exact: true,
+          }),
+        );
         await expect.element(confirmation).toBeVisible();
       },
     );

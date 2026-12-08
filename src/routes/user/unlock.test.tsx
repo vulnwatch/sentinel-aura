@@ -7,7 +7,7 @@ import { animationsIn, interactOutside } from "../ticket-overview/test-support";
 import {
   areaMessage,
   backgroundBehind,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   later,
   MESSAGE_CONFLICT,
@@ -238,7 +238,7 @@ describe("Unlock", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the confirmation, which stays open and takes the focus, and reads nothing again",
+    "shows %s at the top of the confirmation, which stays open, announced with its reference, while the focus stays on Unlock, and reads nothing again",
     async (_, failure, message, tone, referenced) => {
       const { spy, stub } = stubPage();
       stub.unlock = failure;
@@ -252,7 +252,10 @@ describe("Unlock", () => {
       const error = confirmation.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(confirmation, "Unlock"),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         confirmation
           .getByText(CONSEQUENCE, { exact: true })

@@ -27,7 +27,7 @@ import {
   boxOf,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectSuccessMessage,
   FG_MUTED,
@@ -304,14 +304,6 @@ async function markWithEnter(screen: Screen, original: string) {
   await expect.element(field).toHaveValue(original);
   await userEvent.keyboard("{Enter}");
   return dialog;
-}
-
-// The texts of the status regions of the dialog.
-function statusTexts(dialog: Locator): string[] {
-  return dialog
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent ?? "");
 }
 
 // The bodies of the requests of Mark Ticket as Duplicate.
@@ -1061,7 +1053,7 @@ describe("the checks of Mark as duplicate…", () => {
     ["the number of the Ticket itself", "12", MESSAGE_ITSELF],
     ["the Ticket itself in lower case", " sntl-12 ", MESSAGE_ITSELF],
   ])(
-    "state the error of %s at Original, which takes the focus, without a request",
+    "state the error of %s at Original, announced after its label, while the focus stays on Mark as duplicate, without a request",
     async (_, text, message) => {
       const spy = showingMarkable();
       const { screen } = await renderTicket();
@@ -1077,7 +1069,7 @@ describe("the checks of Mark as duplicate…", () => {
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Original: ${message}`, submitButton(dialog));
       await expect.element(field).toHaveValue(text);
       await expect.element(dialog).toBeVisible();
       expect(marks(spy)).toHaveLength(0);
@@ -1091,9 +1083,8 @@ describe("the checks of Mark as duplicate…", () => {
     await submitFromField(dialog);
     const field = originalField(dialog);
     await expect.element(field).toBeInvalid();
-    await expect.element(field).toHaveFocus();
 
-    await userEvent.keyboard("2");
+    await field.fill("2");
 
     await expect.element(field).not.toBeInvalid();
     await expect.element(field).toHaveAccessibleDescription(DESCRIPTION);
@@ -1498,7 +1489,7 @@ describe("a failure of Mark as duplicate…", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "shows %s at Original, which takes the focus and keeps the original, until it changes",
+    "shows %s at Original, announced after its label, while the focus stays on Mark as duplicate, and keeps the original, until it changes",
     async (_, failure, message) => {
       const spy = showingMarkable({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -1511,14 +1502,14 @@ describe("a failure of Mark as duplicate…", () => {
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Original: ${message}`, submitButton(dialog));
       await expect.element(field).toHaveValue("SNTL-21");
       // The message shows at the field alone.
       expect(dialog.getByText(message).elements()).toHaveLength(1);
       // Whatever its outcome, the screen reads again what it affects.
       await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
 
-      await userEvent.keyboard("{Backspace}2");
+      await field.fill("SNTL-22");
 
       await expect.element(field).not.toBeInvalid();
       await expect.element(field).toHaveAccessibleDescription(DESCRIPTION);
@@ -1605,7 +1596,7 @@ describe("a failure of Mark as duplicate…", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the original",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Mark as duplicate, and keeps the original",
     async (_, failure, message, tone, referenced) => {
       const spy = showingMarkable({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -1616,7 +1607,10 @@ describe("a failure of Mark as duplicate…", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        submitButton(dialog),
+      );
       expect(boxOf(error).bottom).toBeLessThan(
         boxOf(originalField(dialog)).top,
       );
@@ -1668,7 +1662,10 @@ describe("a failure of Mark as duplicate…", () => {
         `${DESCRIPTION} SNTL-41 is a duplicate of SNTL-40: choose SNTL-40 instead.`,
       );
     await expect.element(field).toBeInvalid();
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      "Original: SNTL-41 is a duplicate of SNTL-40: choose SNTL-40 instead.",
+      submitButton(dialog),
+    );
     await expect.element(field).toHaveValue("41");
   });
 
@@ -1732,7 +1729,10 @@ describe("a failure of Mark as duplicate…", () => {
           `${DESCRIPTION} SNTL-31 is a duplicate of this Ticket: to make it the original, use Revert duplicate on SNTL-31 first.`,
         );
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        "Original: SNTL-31 is a duplicate of this Ticket: to make it the original, use Revert duplicate on SNTL-31 first.",
+        submitButton(dialog),
+      );
     },
   );
 
@@ -1799,7 +1799,7 @@ describe("a failure of Mark as duplicate…", () => {
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Original: ${message}`, submitButton(dialog));
     },
   );
 
@@ -1831,7 +1831,10 @@ describe("a failure of Mark as duplicate…", () => {
       .toHaveAccessibleDescription(
         `${DESCRIPTION} SNTL-41 is a duplicate of SNTL-50: choose SNTL-50 instead.`,
       );
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      "Original: SNTL-41 is a duplicate of SNTL-50: choose SNTL-50 instead.",
+      submitButton(dialog),
+    );
   });
 
   test.each<[string, () => Response, (screen: Screen) => Locator]>([
@@ -1864,11 +1867,14 @@ describe("a failure of Mark as duplicate…", () => {
         .toHaveAccessibleDescription(
           `${DESCRIPTION} SNTL-41 is a duplicate itself: choose its original instead.`,
         );
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        "Original: SNTL-41 is a duplicate itself: choose its original instead.",
+        submitButton(dialog),
+      );
     },
   );
 
-  test("shows the error of the field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of the field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Mark as duplicate", async () => {
     showingMarkable(
       {},
       {
@@ -1888,7 +1894,8 @@ describe("a failure of Mark as duplicate…", () => {
     await expect
       .element(originalField(dialog))
       .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expectFocusOnError(error);
+    await expectAnnounced(MESSAGE_NOT_ACCEPTED, submitButton(dialog));
+    await expectAnnounced(`Original: ${MESSAGE_INVALID}`, submitButton(dialog));
   });
 });
 
@@ -1911,7 +1918,7 @@ describe("an error of Original after Enter in the field", () => {
   ];
 
   test.each(ERRORS)(
-    "announces the error %s in a status region of the dialog, while the field keeps the focus",
+    "announces the error %s after its label, while the field keeps the focus",
     async (_, stub, text, message) => {
       showingMarkable({}, stub);
       const { screen } = await renderTicket();
@@ -1922,8 +1929,7 @@ describe("an error of Original after Enter in the field", () => {
       await expect
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
-      await expect.poll(() => statusTexts(dialog)).toContain(message);
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Original: ${message}`, field);
       await expect.element(field).toHaveValue(text);
     },
   );
@@ -1958,23 +1964,6 @@ describe("an error of Original after Enter in the field", () => {
       await expect.element(field).toHaveAccessibleDescription(DESCRIPTION);
     },
   );
-
-  test("does not announce the error of a check as well when the field takes the focus from Mark as duplicate", async () => {
-    showingMarkable();
-    const { screen } = await renderTicket();
-    const dialog = await openMark(screen);
-    await originalField(dialog).fill("fictional-openssl");
-
-    await submitFromField(dialog);
-
-    const field = originalField(dialog);
-    await expect
-      .element(field)
-      .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_NOT_AN_ID}`);
-    await expect.element(field).toHaveFocus();
-    await nextFrames();
-    expect(statusTexts(dialog)).not.toContain(MESSAGE_NOT_AN_ID);
-  });
 });
 
 describe("leaving Mark as duplicate…", () => {

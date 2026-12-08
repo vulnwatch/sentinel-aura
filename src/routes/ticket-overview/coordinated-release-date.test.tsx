@@ -34,7 +34,7 @@ import {
   boxOf,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectSuccessMessage,
   FG_MUTED,
@@ -299,16 +299,6 @@ function invalid(dialog: Locator): boolean {
     .getByRole("spinbutton")
     .elements()
     .every((part) => part.getAttribute("aria-invalid") === "true");
-}
-
-// What the status regions of the dialog say, such as the error of the field
-// that its part with the focus announces.
-function formStatus(dialog: Locator): string {
-  return dialog
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent)
-    .join("");
 }
 
 // Opens the dialog from the pencil and waits until the day of the field has
@@ -1181,7 +1171,7 @@ describe("Save", () => {
     ]);
   });
 
-  test("shows Enter the day, the month, the year, and the time. at the field for only some of its parts, without a request, the field taking the focus, until the input changes", async () => {
+  test("shows Enter the day, the month, the year, and the time. at the field for only some of its parts, announced after its label, while the focus stays on Save, without a request, until the input changes", async () => {
     const spy = showingRelease({ coordinated_release_at: null });
     const { screen } = await renderTicket();
     const dialog = await openRelease(screen);
@@ -1196,16 +1186,19 @@ describe("Save", () => {
     await expect
       .element(partOf(dialog, 0))
       .toHaveAccessibleDescription(within(INCOMPLETE));
-    await expect.element(partOf(dialog, 0)).toHaveFocus();
+    await expectAnnounced(
+      `Coordinated Release Date: ${INCOMPLETE}`,
+      buttonOf(dialog, "Save"),
+    );
     expect(releases(spy)).toEqual([]);
 
-    await userEvent.keyboard("2");
+    await typeInto(dialog, "2");
 
     await expect.element(error).not.toBeInTheDocument();
     expect(invalid(dialog)).toBe(false);
   });
 
-  test("announces the error of the field in a status region of the form after Enter in its day, which keeps the focus", async () => {
+  test("announces the error of the field after Enter in its day, after its label, while the day keeps the focus", async () => {
     showingRelease({ coordinated_release_at: null });
     const { screen } = await renderTicket();
     const dialog = await openRelease(screen);
@@ -1216,15 +1209,12 @@ describe("Save", () => {
     await userEvent.keyboard("{Enter}");
 
     await expect
-      .poll(() =>
-        dialog
-          .getByRole("status")
-          .elements()
-          .map((status) => status.textContent)
-          .join(""),
-      )
-      .toBe(INCOMPLETE);
-    await expect.element(partOf(dialog, 0)).toHaveFocus();
+      .element(partOf(dialog, 0))
+      .toHaveAccessibleDescription(within(INCOMPLETE));
+    await expectAnnounced(
+      `Coordinated Release Date: ${INCOMPLETE}`,
+      partOf(dialog, 0),
+    );
   });
 
   test.each<[string, Partial<Stub>, string, string]>([
@@ -1245,7 +1235,7 @@ describe("Save", () => {
       RANGE,
     ],
   ])(
-    "keeps the focus on the minute after Enter in it for %s, and announces the error at the field in a status region of the form",
+    "keeps the focus on the minute after Enter in it for %s, and announces the error at the field after its label",
     async (_, stub, digits, message) => {
       showingRelease({ coordinated_release_at: null }, stub);
       const { screen } = await renderTicket();
@@ -1260,10 +1250,10 @@ describe("Save", () => {
         .element(partOf(dialog, 0))
         .toHaveAccessibleDescription(within(message));
       expect(invalid(dialog)).toBe(true);
-      await expect.poll(() => formStatus(dialog)).toBe(message);
-      // The frames in which the focus would move to the day.
-      await nextFrames();
-      expect(document.activeElement).toBe(partOf(dialog, 4).element());
+      await expectAnnounced(
+        `Coordinated Release Date: ${message}`,
+        partOf(dialog, 4),
+      );
     },
   );
 
@@ -1271,7 +1261,7 @@ describe("Save", () => {
     ["before the creation of the Ticket", CREATED - 60_000],
     ["in the minute of the creation, before its next whole minute", CREATED],
   ])(
-    "shows the range that the field takes at the field for a date and time %s, without a request",
+    "shows the range that the field takes at the field for a date and time %s, announced after its label, while the focus stays on Save, without a request",
     async (_, instant) => {
       const spy = showingRelease({ coordinated_release_at: null });
       const { screen } = await renderTicket();
@@ -1282,7 +1272,10 @@ describe("Save", () => {
         .element(dialog.getByText(RANGE, { exact: true }))
         .toBeVisible();
       expect(invalid(dialog)).toBe(true);
-      await expect.element(partOf(dialog, 0)).toHaveFocus();
+      await expectAnnounced(
+        `Coordinated Release Date: ${RANGE}`,
+        buttonOf(dialog, "Save"),
+      );
       expect(releases(spy)).toEqual([]);
     },
   );
@@ -1443,22 +1436,26 @@ describe("Remove date", () => {
     await expectFocusSettledOn(screenHeading(screen));
   });
 
-  test.each<[string, () => Response, string, keyof typeof MESSAGE_TONES]>([
+  test.each<
+    [string, () => Response, string, keyof typeof MESSAGE_TONES, string]
+  >([
     [
       "a 503, as a warning",
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       "warning",
+      `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
     ],
     [
       "a status and a code that the pinned contract does not list",
       () => errorResponse(418, "FICTIONAL_CODE"),
       MESSAGE_NOT_ACCEPTED,
       "danger",
+      MESSAGE_NOT_ACCEPTED,
     ],
   ])(
-    "shows %s of a confirmed removal at the top of the confirmation, which stays open and takes the focus",
-    async (_, failure, message, tone) => {
+    "shows %s of a confirmed removal at the top of the confirmation, which stays open, announced with its reference, while the focus stays on its Remove date",
+    async (_, failure, message, tone, words) => {
       showingRelease({ is_confidential: false }, { ticketChange: failure });
       const { screen } = await renderTicket();
       const dialog = await openRelease(screen);
@@ -1470,7 +1467,7 @@ describe("Remove date", () => {
       const error = confirmation.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(words, buttonOf(confirmation, "Remove date"));
       await expect.element(confirmation).toBeVisible();
       await expect
         .element(buttonOf(confirmation, "Remove date"))
@@ -1479,7 +1476,7 @@ describe("Remove date", () => {
     },
   );
 
-  test("closes the confirmation of a removal that Sentinel refuses with 409 TICKET_NOT_CONFIDENTIAL, and shows it at the top of the form, as an error that takes the focus", async () => {
+  test("closes the confirmation of a removal that Sentinel refuses with 409 TICKET_NOT_CONFIDENTIAL, and shows it at the top of the form, as an error, announced, the focus returning to Remove date of the form", async () => {
     const spy = showingRelease(
       { is_confidential: false },
       { ticketChange: () => errorResponse(409, "TICKET_NOT_CONFIDENTIAL") },
@@ -1495,16 +1492,13 @@ describe("Remove date", () => {
     const error = dialog.getByText(NOT_CONFIDENTIAL, { exact: true });
     await expect.element(error).toBeVisible();
     expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.danger);
-    await expectFocusOnError(error);
-    // Once the confirmation has given back the focus.
-    await nextFrames();
-    await expectFocusOnError(error);
+    await expectAnnounced(NOT_CONFIDENTIAL, buttonOf(dialog, "Remove date"));
     expect(boxOf(error).bottom).toBeLessThan(boxOf(fieldOf(dialog)).top);
     expect(dialog.getByText(/^Reference:/).query()).toBeNull();
     expect(releases(spy)).toEqual([{ coordinated_release_at: null }]);
   });
 
-  test("shows a failure of the removal of the date of a confidential Ticket at the top of the form, which keeps the date", async () => {
+  test("shows a failure of the removal of the date of a confidential Ticket at the top of the form, announced with its reference, while the focus stays on Remove date, which keeps the date", async () => {
     showingRelease(
       {},
       { ticketChange: () => errorResponse(503, "SERVICE_UNAVAILABLE") },
@@ -1517,7 +1511,10 @@ describe("Remove date", () => {
     const error = dialog.getByText(MESSAGE_UNCONFIRMED, { exact: true });
     await expect.element(error).toBeVisible();
     expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.warning);
-    await expectFocusOnError(error);
+    await expectAnnounced(
+      `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
+      buttonOf(dialog, "Remove date"),
+    );
     expect(shownIn(dialog)).toBe("25/11/2099, 13:00");
     await expect
       .element(buttonOf(dialog, "Remove date"))
@@ -1526,7 +1523,7 @@ describe("Remove date", () => {
 });
 
 describe("a failure of Save", () => {
-  test("shows 409 TICKET_NOT_CONFIDENTIAL at the top of the form, as an error that names the Ticket, which takes the focus and keeps the input", async () => {
+  test("shows 409 TICKET_NOT_CONFIDENTIAL at the top of the form, as an error that names the Ticket, announced, while the focus stays on Save, and keeps the input", async () => {
     showingRelease(
       { is_confidential: false, coordinated_release_at: SET_AT },
       { ticketChange: () => errorResponse(409, "TICKET_NOT_CONFIDENTIAL") },
@@ -1538,7 +1535,7 @@ describe("a failure of Save", () => {
     const error = dialog.getByText(NOT_CONFIDENTIAL, { exact: true });
     await expect.element(error).toBeVisible();
     expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.danger);
-    await expectFocusOnError(error);
+    await expectAnnounced(NOT_CONFIDENTIAL, buttonOf(dialog, "Save"));
     expect(boxOf(error).bottom).toBeLessThan(boxOf(fieldOf(dialog)).top);
     expect(dialog.getByText(/^Reference:/).query()).toBeNull();
     expect(invalid(dialog)).toBe(false);
@@ -1557,7 +1554,7 @@ describe("a failure of Save", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "shows %s at the field, which takes the focus, until the input changes",
+    "shows %s at the field, announced after its label, while the focus stays on Save, until the input changes",
     async (_, failure, message) => {
       showingRelease({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -1568,11 +1565,14 @@ describe("a failure of Save", () => {
       await expect.element(error).toBeVisible();
       expect(boxOf(error).top).toBeGreaterThan(boxOf(fieldOf(dialog)).bottom);
       expect(invalid(dialog)).toBe(true);
-      await expect.element(partOf(dialog, 0)).toHaveFocus();
+      await expectAnnounced(
+        `Coordinated Release Date: ${message}`,
+        buttonOf(dialog, "Save"),
+      );
       expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
       expect(shownIn(dialog)).toBe("26/11/2099, 14:30");
 
-      await userEvent.keyboard("2");
+      await typeInto(dialog, "2");
 
       await expect.element(error).not.toBeInTheDocument();
       expect(invalid(dialog)).toBe(false);
@@ -1652,7 +1652,7 @@ describe("a failure of Save", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the input",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the input",
     async (_, failure, message, tone, referenced) => {
       const spy = showingRelease({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -1663,7 +1663,10 @@ describe("a failure of Save", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(dialog, "Save"),
+      );
       expect(boxOf(error).bottom).toBeLessThan(boxOf(fieldOf(dialog)).top);
       if (referenced) {
         await expect

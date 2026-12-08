@@ -15,13 +15,14 @@ import {
   normalizedName,
 } from "./create-dialog";
 import {
+  announcementsOf,
   areaMessage,
   backgroundBehind,
   bodiesTo,
   createButton,
   createDialog,
   createdResponse,
-  expectFocusOnError,
+  expectAnnounced,
   heading,
   keyReads,
   keysResponse,
@@ -47,6 +48,7 @@ import {
   prepareEachTest,
   press,
   readText,
+  REFERENCE,
   renderTab,
   SECRET,
   stubKeys,
@@ -377,7 +379,7 @@ describe("the form", () => {
     ["a name with a slash", "ci/prod", MESSAGE_NAME_INVALID],
     ["a name with another letter", "ä", MESSAGE_NAME_INVALID],
   ])(
-    "states the error of %s at Name, which takes the focus, without a request",
+    "states the error of %s at Name, which the browser's check gives the focus, read with its error and not announced, without a request",
     async (_, name, message) => {
       const { spy } = stubKeys();
       const { screen } = await renderTab();
@@ -394,6 +396,8 @@ describe("the form", () => {
         .toHaveAccessibleDescription(`${NAME_DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
       await expect.element(field).toHaveFocus();
+      await nextFrames();
+      expect(announcementsOf().join(" ")).not.toContain(message);
       expect(pathsWith(spy, "POST")).toEqual([]);
     },
   );
@@ -403,7 +407,7 @@ describe("the form", () => {
     ["an instant in the past", "010120201000", MESSAGE_PAST],
     ["a day after 30 Dec 9999", "311299990000", MESSAGE_TOO_LATE],
   ])(
-    "states the error of an expiration of %s at Expiration, whose day takes the focus, without a request",
+    "states the error of an expiration of %s at Expiration, announced after its label, while the focus stays on Create API key, without a request",
     async (_, digits, message) => {
       const { spy } = stubKeys();
       const { screen } = await renderTab();
@@ -416,7 +420,10 @@ describe("the form", () => {
       await expect
         .element(dialog.getByText(message, { exact: true }))
         .toBeVisible();
-      await expect.element(partOf(dialog, 0)).toHaveFocus();
+      await expectAnnounced(
+        `Expiration: ${message}`,
+        buttonOf(dialog, "Create API key"),
+      );
       await expect
         .element(partOf(dialog, 0))
         .toHaveAccessibleDescription(
@@ -497,7 +504,7 @@ describe("the form", () => {
     const error = dialog.getByText(MESSAGE_INCOMPLETE, { exact: true });
     await expect.element(error).toBeVisible();
 
-    await userEvent.keyboard("2099");
+    await typeExpiration(dialog, "2099");
 
     await expect.element(error).not.toBeInTheDocument();
   });
@@ -521,7 +528,7 @@ describe("the failures", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "shows %s at Name, which takes the focus, and keeps the input",
+    "shows %s at Name, announced after its label, while the focus stays on Create API key, and keeps the input",
     async (_, response, message) => {
       const { spy } = stubKeys({ create: response });
       const { screen } = await renderTab();
@@ -537,7 +544,10 @@ describe("the failures", () => {
         .element(field)
         .toHaveAccessibleDescription(`${NAME_DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `Name: ${message}`,
+        buttonOf(dialog, "Create API key"),
+      );
       await expect.element(field).toHaveValue("ci.production");
       expect(shownIn(dialog)).toBe("25/11/2099, 13:00");
       // Whatever its outcome, the tab reads the keys again.
@@ -561,7 +571,7 @@ describe("the failures", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "shows %s at Expiration, whose day takes the focus",
+    "shows %s at Expiration, announced after its label, while the focus stays on Create API key",
     async (_, response, message) => {
       stubKeys({ create: response });
       const { screen } = await renderTab();
@@ -574,12 +584,15 @@ describe("the failures", () => {
       await expect
         .element(dialog.getByText(message, { exact: true }))
         .toBeVisible();
-      await expect.element(partOf(dialog, 0)).toHaveFocus();
+      await expectAnnounced(
+        `Expiration: ${message}`,
+        buttonOf(dialog, "Create API key"),
+      );
       await expect.element(nameField(dialog)).not.toBeInvalid();
     },
   );
 
-  test("announces 409 AUTH_API_KEY_NAME_CONFLICT after Enter in Name in a status region of the dialog, while Name keeps the focus", async () => {
+  test("announces 409 AUTH_API_KEY_NAME_CONFLICT after Enter in Name, after its label, while Name keeps the focus", async () => {
     stubKeys({
       create: () => errorResponse(409, "AUTH_API_KEY_NAME_CONFLICT"),
     });
@@ -593,8 +606,7 @@ describe("the failures", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription(`${NAME_DESCRIPTION} ${MESSAGE_NAME_TAKEN}`);
-    await expect.poll(() => statusTexts(dialog)).toContain(MESSAGE_NAME_TAKEN);
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(`Name: ${MESSAGE_NAME_TAKEN}`, field);
   });
 
   test.each([
@@ -603,52 +615,60 @@ describe("the failures", () => {
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
     ],
     [
       "a network failure, as a warning",
       () => Promise.reject(new TypeError("Failed to fetch")),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      MESSAGE_UNCONFIRMED,
     ],
     [
       "409 USER_INACTIVE, which the screen does not handle specifically, as an error",
       () => errorResponse(409, "USER_INACTIVE"),
       MESSAGE_CONFLICT,
       MESSAGE_TONES.danger,
+      MESSAGE_CONFLICT,
     ],
     [
       "403 AUTH_SESSION_REQUIRED, which the screen does not handle specifically, as an error",
       () => errorResponse(403, "AUTH_SESSION_REQUIRED"),
       MESSAGE_FORBIDDEN,
       MESSAGE_TONES.danger,
+      MESSAGE_FORBIDDEN,
     ],
     [
       "a VALIDATION_ERROR of no field, as an error",
       () => validationError([["body"]]),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
     [
       "a VALIDATION_ERROR of another member, as an error",
       () => validationError([["query", "fictional"]]),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
     [
       "a 422 with a code that the pinned contract does not list, as an error",
       () => errorResponse(422, "FICTIONAL_CODE"),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
     [
       "a status and a code that the pinned contract does not list, as an error",
       () => errorResponse(418, "FICTIONAL_CODE"),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the input, and reads the keys again",
-    async (_, response, message, tone) => {
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Create API key, and keeps the input, and reads the keys again",
+    async (_, response, message, tone, words) => {
       const { spy } = stubKeys({ create: response });
       const { screen } = await renderTab();
       const dialog = await openCreate(screen);
@@ -660,7 +680,7 @@ describe("the failures", () => {
       const error = dialog.getByText(message);
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(tone);
-      await expectFocusOnError(error);
+      await expectAnnounced(words, buttonOf(dialog, "Create API key"));
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         nameField(dialog).element().getBoundingClientRect().top,
       );
@@ -670,7 +690,7 @@ describe("the failures", () => {
     },
   );
 
-  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Create API key", async () => {
     stubKeys({
       create: () =>
         validationError([
@@ -689,7 +709,14 @@ describe("the failures", () => {
     await expect
       .element(nameField(dialog))
       .toHaveAccessibleDescription(`${NAME_DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expectFocusOnError(error);
+    await expectAnnounced(
+      MESSAGE_NOT_ACCEPTED,
+      buttonOf(dialog, "Create API key"),
+    );
+    await expectAnnounced(
+      `Name: ${MESSAGE_INVALID}`,
+      buttonOf(dialog, "Create API key"),
+    );
   });
 
   test("is busy while the change is in progress, sends one request, and cannot be closed", async () => {

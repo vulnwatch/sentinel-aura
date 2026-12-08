@@ -23,7 +23,7 @@ import type {
 import { getGetCurrentUserProfileQueryKey } from "../../api/generated/users";
 import { createQueryClient } from "../../query-client";
 import { createAppRouter } from "../../router";
-import { announcements } from "../../test-announcements";
+import { announcements, timesAnnounced } from "../../test-announcements";
 import {
   directoryUserResponse,
   errorResponse,
@@ -34,7 +34,7 @@ import {
   stubApi,
   urlOf,
 } from "../../test-api";
-import { focusSettledFrames } from "../../test-frames";
+import { focusSettledFrames, nextFrames } from "../../test-frames";
 
 // What the test files of the tab API keys of the page of a user
 // (src/routes/user-api-keys.tsx) and of its dialogs
@@ -676,14 +676,20 @@ export async function readSignedInUserAgain() {
   });
 }
 
-// Waits until the error at the top of a dialog holds the focus, which it
-// takes once it has shown, in a render after the response.
-export async function expectFocusOnError(error: Locator) {
-  await expect
-    .poll(() =>
-      error.element().closest("[tabindex]")?.contains(document.activeElement),
-    )
-    .toBe(true);
+// The reference of an error that the message of a change shows with it.
+export const REFERENCE = "Reference: 01890a5d-ac96-774b-bcce-b302099a8057";
+
+// Waits until the announcer of the page announces the words once, such as
+// the message at the top of a dialog with its reference, or the errors of
+// its fields each after the label of its field, and checks that the focus
+// stays where it was, on the element given, such as the action that the user
+// pressed (docs/behaviors.md, Accessibility, Announcements), also once the
+// effects of the render that showed the errors have run.
+export async function expectAnnounced(words: string, holder: Locator) {
+  await expect.poll(() => timesAnnounced(words)).toBe(1);
+  await expect.element(holder).toHaveFocus();
+  await nextFrames();
+  expect(document.activeElement).toBe(holder.element());
 }
 
 // Presses a button from the keyboard, which keeps the focus on it.

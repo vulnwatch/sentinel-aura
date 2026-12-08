@@ -16,7 +16,7 @@ import { animationsIn } from "../ticket-overview/test-support";
 import {
   areaMessage,
   backgroundBehind,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   later,
   mainContent,
@@ -346,7 +346,7 @@ describe("the checks", () => {
       MESSAGE_LENGTH,
     ],
   ])(
-    "say at New password, for a password %s, what it needs, which takes the focus, without a confirmation or a request",
+    "say at New password, for a password %s, what it needs, announced after its label, while the focus stays on Reset password, without a confirmation or a request",
     async (_, password, message) => {
       const { spy } = stubPage();
       const { screen } = await renderPage();
@@ -364,7 +364,14 @@ describe("the checks", () => {
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      // Without a password, the confirmation, which holds one, does not
+      // match it either.
+      await expectAnnounced(
+        password === ""
+          ? `New password: ${message} Confirm new password: ${MESSAGE_MISMATCH}`
+          : `New password: ${message}`,
+        buttonOf(dialog, "Reset password"),
+      );
       expect(confirmationOf(screen).query()).toBeNull();
       expect(changesOf(spy)).toEqual([]);
     },
@@ -378,7 +385,7 @@ describe("the checks", () => {
       MESSAGE_MISMATCH,
     ],
   ])(
-    "say %s at Confirm new password, which takes the focus, without a confirmation or a request",
+    "say %s at Confirm new password, announced after its label, while the focus stays on Reset password, without a confirmation or a request",
     async (_, confirmation, message) => {
       const { spy } = stubPage();
       const { screen } = await renderPage();
@@ -390,14 +397,17 @@ describe("the checks", () => {
       const field = confirmedPasswordField(dialog);
       await expect.element(field).toHaveAccessibleDescription(message);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `Confirm new password: ${message}`,
+        buttonOf(dialog, "Reset password"),
+      );
       await expect.element(newPasswordField(dialog)).not.toBeInvalid();
       expect(confirmationOf(screen).query()).toBeNull();
       expect(changesOf(spy)).toEqual([]);
     },
   );
 
-  test("move the focus to the first field with an error", async () => {
+  test("announce the errors of the fields each after its label, in the order of the form, while the focus stays on Reset password", async () => {
     stubPage();
     const { screen } = await renderPage();
     const dialog = await openResetPassword(screen);
@@ -410,7 +420,10 @@ describe("the checks", () => {
     await expect
       .element(confirmedPasswordField(dialog))
       .toHaveAccessibleDescription(MESSAGE_NO_CONFIRMATION);
-    await expect.element(newPasswordField(dialog)).toHaveFocus();
+    await expectAnnounced(
+      `New password: ${MESSAGE_NO_PASSWORD} Confirm new password: ${MESSAGE_NO_CONFIRMATION}`,
+      buttonOf(dialog, "Reset password"),
+    );
   });
 
   test.each<[string, string]>([
@@ -817,7 +830,7 @@ describe("the submission", () => {
 });
 
 describe("the failures", () => {
-  test("shows 422 USER_PASSWORD_POLICY_VIOLATION at New password, which takes the focus, keeping the input, and reads the user again", async () => {
+  test("shows 422 USER_PASSWORD_POLICY_VIOLATION at New password, announced after its label, the focus returning from the confirmation to Reset password of the form, keeping the input, and reads the user again", async () => {
     const { spy, stub } = stubPage();
     stub.resetPassword = () =>
       errorResponse(422, "USER_PASSWORD_POLICY_VIOLATION");
@@ -833,7 +846,10 @@ describe("the failures", () => {
       .element(field)
       .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_LENGTH}`);
     await expect.element(field).toBeInvalid();
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      `New password: ${MESSAGE_LENGTH}`,
+      buttonOf(dialog, "Reset password"),
+    );
     await expect.element(field).toHaveValue(PASSWORD);
     await expect.element(confirmedPasswordField(dialog)).toHaveValue(PASSWORD);
     expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
@@ -842,7 +858,7 @@ describe("the failures", () => {
       .toBe(reads + 1);
   });
 
-  test("shows a field error of a VALIDATION_ERROR of the password at New password, by its loc, which takes the focus", async () => {
+  test("shows a field error of a VALIDATION_ERROR of the password at New password, by its loc, announced after its label, the focus returning from the confirmation to Reset password of the form", async () => {
     const { stub } = stubPage();
     stub.resetPassword = () => validationError([["body", "password"]]);
     const { screen } = await renderPage();
@@ -855,7 +871,10 @@ describe("the failures", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      `New password: ${MESSAGE_INVALID}`,
+      buttonOf(dialog, "Reset password"),
+    );
     await expect.element(confirmedPasswordField(dialog)).not.toBeInvalid();
     expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
   });
@@ -947,7 +966,7 @@ describe("the failures", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the input, and reads the user again",
+    "shows %s at the top of the form, announced with its reference, the focus returning from the confirmation to Reset password of the form, and keeps the input, and reads the user again",
     async (_, failure, message, tone, referenced) => {
       const { spy, stub } = stubPage();
       stub.resetPassword = failure;
@@ -961,7 +980,10 @@ describe("the failures", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(dialog, "Reset password"),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         newPasswordField(dialog).element().getBoundingClientRect().top,
       );
@@ -983,7 +1005,7 @@ describe("the failures", () => {
     },
   );
 
-  test("shows the error of the field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of the field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, the focus returning from the confirmation to Reset password of the form", async () => {
     const { stub } = stubPage();
     stub.resetPassword = () =>
       validationError([
@@ -1001,7 +1023,14 @@ describe("the failures", () => {
     await expect
       .element(newPasswordField(dialog))
       .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expectFocusOnError(error);
+    await expectAnnounced(
+      MESSAGE_NOT_ACCEPTED,
+      buttonOf(dialog, "Reset password"),
+    );
+    await expectAnnounced(
+      `New password: ${MESSAGE_INVALID}`,
+      buttonOf(dialog, "Reset password"),
+    );
   });
 
   test.each<

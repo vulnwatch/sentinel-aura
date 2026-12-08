@@ -5,7 +5,13 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import {
+  announcedAgain,
+  announcementNode,
+  announcements,
+} from "../test-announcements";
 import { focusSettledFrames, nextFrames } from "../test-frames";
+import { Announcer } from "./announcer";
 import { Button } from "./button";
 import { CheckboxField } from "./checkbox";
 import { FramedTable, type TableColumn } from "./data-table";
@@ -42,7 +48,8 @@ interface ConfirmationProps {
 }
 
 // A confirmation that opens from a button, which closes it on Cancel, and
-// whose action fails with the failure.
+// whose action fails with the failure, a new error for each press, as each
+// failure of a change is.
 function Confirmation({
   onConfirm = () => undefined,
   isBusy = false,
@@ -68,7 +75,7 @@ function Confirmation({
         action="Revoke access"
         onConfirm={() => {
           onConfirm();
-          setError(failure);
+          setError(failure === undefined ? undefined : { ...failure });
         }}
         isBusy={isBusy}
         error={error}
@@ -80,7 +87,11 @@ function Confirmation({
 }
 
 async function openConfirmation(props: ConfirmationProps = {}) {
-  const screen = await render(<Confirmation {...props} />);
+  const screen = await render(
+    <Announcer>
+      <Confirmation {...props} />
+    </Announcer>,
+  );
   await screen.getByRole("button", { name: "Revoke access" }).click();
   const dialog = screen.getByRole("dialog", {
     name: "Revoke access of Carol White?",
@@ -294,7 +305,7 @@ test("cannot be closed while its action is in progress", async () => {
     .toBeDisabled();
 });
 
-test("shows the error of its action at its top, with its reference, which takes the focus", async () => {
+test("shows the error of its action at its top, with its reference, announced with it, while the focus stays on the action, and announces again a new error with the same message", async () => {
   const { dialog } = await openConfirmation({
     failure: {
       message: "Sentinel didn't confirm this change.",
@@ -302,17 +313,26 @@ test("shows the error of its action at its top, with its reference, which takes 
       unconfirmed: true,
     },
   });
+  const action = dialog.getByRole("button", { name: "Revoke access" });
+  const words =
+    "Sentinel didn't confirm this change. Reference: 01890a5d-ac96-774b-bcce-b302099a8057";
 
-  await dialog.getByRole("button", { name: "Revoke access" }).click();
+  await action.click();
 
   const message = dialog.getByText("Sentinel didn't confirm this change.");
   await expect.element(message).toBeVisible();
-  expect(
-    message.element().closest("[tabindex]")?.contains(document.activeElement),
-  ).toBe(true);
   await expect
     .element(dialog.getByText("01890a5d-ac96-774b-bcce-b302099a8057"))
     .toBeVisible();
+  await expect.poll(announcements).toEqual([words]);
+  await expect.element(action).toHaveFocus();
+  const before = announcementNode(words);
+
+  await action.click();
+
+  await expect.poll(() => announcedAgain(words, before)).toBe(true);
+  expect(announcements()).toEqual([words]);
+  await expect.element(action).toHaveFocus();
 });
 
 // A screen with its heading and an open dialog, which a press of Remove

@@ -37,7 +37,7 @@ import {
   colorOf,
   EVENTS,
   excludedTrack,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectGoesOnItsOwn,
   expectSuccessMessage,
@@ -61,6 +61,7 @@ import {
   productOf,
   readEnded,
   readsOf,
+  REFERENCE,
   renderTree,
   returnToForeground,
   type Screen,
@@ -1202,7 +1203,7 @@ describe("the edits of the package tree", () => {
       .toBeVisible();
   });
 
-  test("exclude a package of a confidential Ticket once confirmed, with the confirmation busy until Sentinel answers, and show a failure at its top, which stays open", async () => {
+  test("exclude a package of a confidential Ticket once confirmed, with the confirmation busy until Sentinel answers, and show a failure at its top, which stays open, announced with its reference, while the focus stays on Exclude package", async () => {
     const response = later();
     let pending = false;
     const spy = showingEditable(
@@ -1227,7 +1228,10 @@ describe("the edits of the package tree", () => {
       "Sentinel didn't confirm this change. It may have taken effect: check before trying again.",
     );
     await expect.element(error).toBeVisible();
-    await expectFocusOnError(error);
+    await expectAnnounced(
+      `Sentinel didn't confirm this change. It may have taken effect: check before trying again. ${REFERENCE}`,
+      confirmation.getByRole("button", { name: "Exclude package" }),
+    );
 
     pending = true;
     await confirmation.getByRole("button", { name: "Exclude package" }).click();

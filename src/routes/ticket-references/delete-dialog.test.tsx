@@ -16,7 +16,7 @@ import {
   deleteReference,
   editOf,
   EVERY_REFERENCE,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   focused,
   heading,
@@ -36,6 +36,7 @@ import {
   PATH,
   POST,
   prepareEachTest,
+  REFERENCE,
   REFERENCES,
   referencesResponse,
   renderTab,
@@ -322,28 +323,32 @@ describe("Delete", () => {
       () => errorResponse(409, "RESOURCE_NOT_EDITABLE"),
       MESSAGE_CONFLICT,
       MESSAGE_TONES.danger,
+      MESSAGE_CONFLICT,
     ],
     [
       "a reference that no longer exists, as an error",
       () => errorResponse(404, "RESOURCE_NOT_FOUND"),
       MESSAGE_GONE,
       MESSAGE_TONES.danger,
+      MESSAGE_GONE,
     ],
     [
       "a change that Sentinel did not confirm, as a warning",
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
     ],
     [
       "a status and a code that the pinned contract does not list, as an error",
       () => errorResponse(418, "FICTIONAL_CODE"),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
   ])(
-    "shows the failure of %s at the top of the confirmation, which stays open and takes the focus, and reads again what it affects",
-    async (_, response, message, tone) => {
+    "shows the failure of %s at the top of the confirmation, which stays open, announced with its reference, while the focus stays on Delete reference, and reads again what it affects",
+    async (_, response, message, tone, words) => {
       const { spy } = stubReferences({ remove: response });
       const { screen } = await renderTab();
       const reads = requestsTo(spy, TICKET);
@@ -353,7 +358,13 @@ describe("Delete", () => {
       const error = confirmation.getByText(message);
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(tone);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        words,
+        confirmation.getByRole("button", {
+          name: "Delete reference",
+          exact: true,
+        }),
+      );
       await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
       await expect.element(confirmation).toBeVisible();
     },
