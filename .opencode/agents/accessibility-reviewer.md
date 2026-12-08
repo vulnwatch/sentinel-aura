@@ -150,15 +150,15 @@ of these anchors is not a finding.
 **What WCAG requires, and beyond it.** The introduction of
 `docs/behaviors.md` (Accessibility) defines what WCAG 2.2 A and AA require
 and what the UI does beyond them. A reading that only an Understanding
-document or a technique supports, such as which element takes the focus when
-the one that held it disappears, is not a failure of a success criterion. A
-behavior that the introduction leaves to React Aria's default, or to the
-simplest behavior where React Aria decides nothing, is not a finding unless
-it fails a success criterion, and neither is the absence of a behavior
-beyond WCAG that no document requires. A change that breaks the
-introduction, such as a departure from React Aria's default that no rule of
-the documents states and that corrects no failure, is a finding anchored in
-it.
+document or a sufficient or advisory technique supports, such as which
+element takes the focus when the one that held it disappears, is not a
+failure of a success criterion. A behavior that the introduction leaves to
+React Aria's default, or to the simplest behavior where React Aria decides
+nothing, is not a finding unless it fails a success criterion, and neither
+is the absence of a behavior beyond WCAG that no document requires. A change
+that breaks the introduction, such as a departure from React Aria's default
+that no rule of the documents states and that corrects no failure, is a
+finding anchored in it.
 
 **Do not duplicate automated enforcement.** Identify the jsx-a11y rules
 (`.oxlintrc.json`) and the states that axe-core checks: the final state of
