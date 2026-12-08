@@ -46,17 +46,6 @@ export interface ErrorAnnouncement {
   announcement: ReactNode;
 }
 
-// The first field of the form that fails the browser's check, to which React
-// Aria moves the focus.
-function firstInvalid(form: HTMLFormElement): Element | undefined {
-  return [...form.elements].find(
-    (element) =>
-      "validity" in element &&
-      element.validity instanceof ValidityState &&
-      !element.validity.valid,
-  );
-}
-
 // The label of a field as it shows, without what follows it in an element of
 // its own, such as " (optional)" (src/components/text-field.tsx).
 function labelOf(field: HTMLInputElement | HTMLTextAreaElement): string {
@@ -80,7 +69,9 @@ export function useErrorAnnouncement(): ErrorAnnouncement {
   }, []);
 
   // In the capture phase, before React Aria moves the focus: the event does
-  // not bubble.
+  // not bubble. The browser fires it at the first field that fails first, to
+  // which React Aria then moves the focus, so a later field that fails never
+  // holds the focus as its own event arrives.
   const formRef = useCallback(
     (form: HTMLFormElement | null) => {
       if (form === null) {
@@ -91,8 +82,7 @@ export function useErrorAnnouncement(): ErrorAnnouncement {
         if (
           (field instanceof HTMLInputElement ||
             field instanceof HTMLTextAreaElement) &&
-          field === document.activeElement &&
-          field === firstInvalid(form)
+          field === document.activeElement
         ) {
           announce(
             fieldErrorsText([[labelOf(field), field.validationMessage]]),
