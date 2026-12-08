@@ -842,9 +842,37 @@ change, in the state that the screen then shows, such as its new filters.
 ## Accessibility
 
 Every screen meets WCAG 2.2 at levels A and AA in the supported browsers
-(`docs/architecture.md`, Supported Browsers). Lint and axe-core check only
-part of it (`docs/architecture.md`, Static Checks and Tests), so every screen
-also meets these requirements, which they cannot check:
+(`docs/architecture.md`, Supported Browsers). Its requirements are the
+normative text of WCAG 2.2 for those levels, its success criteria with the
+definitions of their terms and its conformance requirements, and the
+failures that W3C documents for a criterion; the Understanding documents and
+the techniques, sufficient or advisory, require nothing more.
+
+Beyond those levels, the UI prefers the default behavior of React Aria
+Components, from which its interactive elements are built
+(`docs/architecture.md`, Components and Styling), and the simplest solution.
+Where neither WCAG nor a rule of the foundation documents or of the screen's
+document decides how the UI behaves, such as where the focus goes, which keys
+operate an element, or what is announced, an element keeps the behavior that
+its React Aria component has by default, without an option that changes it,
+and where React Aria decides nothing, the screen takes the behavior that is
+simplest to build and test among those that meet these levels. A document
+that records such a default, as a screen document records what was built,
+adds no rule.
+
+A rule stricter than those levels, or one that departs from React Aria's
+default behavior, is added to a foundation or screen document only where its
+benefit justifies its cost in code and tests: the document states with the
+rule what it lets users do that the behavior without it does not. A change
+that extends such a rule to more elements, or revises it, states its benefit
+too. A default of React Aria that fails a success criterion of those levels
+is not kept: its correction, in a document or in the shared component that
+wraps the React Aria component, names the criterion and does no more than the
+criterion requires.
+
+Lint and axe-core check only part of WCAG (`docs/architecture.md`, Static
+Checks and Tests), so every screen also meets these requirements, which they
+cannot check, and some of which go beyond WCAG:
 
 - **Keyboard.** Every function works with the keyboard alone, in an order that
   follows the reading order, and the focus is never trapped. The focus is
