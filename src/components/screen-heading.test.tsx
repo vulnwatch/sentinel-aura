@@ -11,7 +11,7 @@ import {
 import { Ban } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu, MenuTrigger, Tab, TabList, Tabs } from "react-aria-components";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -29,6 +29,7 @@ import {
 } from "./screen-heading";
 
 afterEach(() => {
+  vi.useRealTimers();
   document.title = "Sentinel";
 });
 
@@ -516,6 +517,11 @@ describe("the focus when the element that holds it leaves the page", () => {
         </FocusHandOff>
       </>,
     );
+    // An overlay that an earlier test left open leaves the page as this test
+    // starts, and two frames later moves the focus, while the page holds it,
+    // to the screen's heading: that move ends first, so that only the
+    // hand-off can move the focus there.
+    await focusSettledFrames();
     const again = screen.getByRole("button", { name: "Try again" });
     again.element().focus();
     await expect.element(again).toHaveFocus();
@@ -726,6 +732,12 @@ describe("the focus as an overlay closes", () => {
   ])(
     "moves, when the element that opened it has left the page with the dialog that held it and with what opened that dialog, %s",
     async (_, withOuter) => {
+      // A dialog of React Aria that takes the focus itself as it opens takes
+      // it again 500 ms later, for VoiceOver on iOS, if the page or the dialog
+      // then holds it. Those delays pass on a fake clock while the question
+      // holds the focus, so that none of them moves the focus that the test
+      // checks.
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       const screen = await render(<NestedDialogs withOuter={withOuter} />);
       await screen.getByRole("button", { name: "Grant access" }).click();
       const holder = screen.getByRole("dialog", { name: "Grant access" });
@@ -739,6 +751,8 @@ describe("the focus as an overlay closes", () => {
       expect(screen.getByRole("button", { name: "Grant access" }).query()).toBe(
         null,
       );
+      vi.runAllTimers();
+      vi.useRealTimers();
 
       await question.getByRole("button", { name: "Cancel" }).click();
 
