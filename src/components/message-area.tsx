@@ -342,14 +342,6 @@ function useOutOfReach(
   return shown && hidden;
 }
 
-// The time after an input of the user, a key or a press of the pointer,
-// within which the focus that moves follows that input; a focus that moves
-// later, such as back to the button of a menu once its change has failed, is
-// moved by the UI. And the time before a message appears within which the UI
-// has moved the focus as the message appears.
-const INPUT_FOCUS_MS = 100;
-const FOCUS_AS_MESSAGE_APPEARS_MS = 1000;
-
 // Gives the page the height that the area takes from the bottom of the
 // window, with the 24 px below it, as its scroll padding at the bottom
 // (src/styles.css), and returns it.
@@ -362,125 +354,62 @@ function recordAreaHeight(area: HTMLElement): number {
   return height;
 }
 
-// Whether the boxes of two elements overlap.
-function overlaps(element: Element, other: Element): boolean {
+// Whether the box of the element lies entirely within the box of the area.
+function liesWithin(element: Element, area: Element): boolean {
   const a = element.getBoundingClientRect();
-  const b = other.getBoundingClientRect();
+  const b = area.getBoundingClientRect();
   return (
-    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    a.left >= b.left &&
+    a.right <= b.right &&
+    a.top >= b.top &&
+    a.bottom <= b.bottom
   );
 }
 
-// Keeps the element of the content that holds keyboard focus clear of the
-// area (docs/design-system.md, Main Content; docs/behaviors.md,
-// Accessibility, Keyboard). The window scrolls an element that the keyboard
-// focuses above the area by its scroll padding at the bottom
+// Keeps the element of the content that takes keyboard focus from lying
+// entirely under the area (WCAG 2.2, 2.4.11 Focus Not Obscured (Minimum);
+// docs/design-system.md, Main Content). The window scrolls an element that
+// the keyboard focuses above the area by its scroll padding at the bottom
 // (src/styles.css), but not one that the UI focuses without scrolling, as
 // React Aria does as it returns the focus to the button of a menu: once the
-// focus has moved, that element scrolls above the area when it lies under
-// it. A focus that the UI moved as a message appears takes its element once
-// the message shows, so that the element does not lie under it, while a
-// message that appears over the element that the focus already had, which
-// the user or the UI moved there earlier, leaves it there. Only the focus
-// that the browser shows counts, and not the one that follows a press of
-// the pointer, which focuses the control that it presses where it is, also
-// a field, whose focus the browser shows.
-function useFocusClearOfArea(
-  area: RefObject<HTMLElement | null>,
-  newest: number | undefined,
-  room: number,
-) {
-  // The instants of the last input of the user, of the last press of the
-  // pointer, and of the last focus that the UI moved, on the clock of the
-  // events.
-  const inputAt = useRef(Number.NEGATIVE_INFINITY);
-  const pressedAt = useRef(Number.NEGATIVE_INFINITY);
-  const movedAt = useRef(Number.NEGATIVE_INFINITY);
-
-  const clear = useCallback(() => {
-    const current = area.current;
-    const element = document.activeElement;
-    const main = current?.closest("main");
-    if (
-      current == null ||
-      main == null ||
-      outOfReach(current) ||
-      !(element instanceof HTMLElement) ||
-      !main.contains(element) ||
-      current.contains(element) ||
-      !element.matches(":focus-visible") ||
-      !overlaps(element, current)
-    ) {
-      return;
-    }
-    // The scroll padding follows the area as it shows now, also when a
-    // message has just appeared in it.
-    recordAreaHeight(current);
-    element.scrollIntoView({ block: "nearest" });
-  }, [area]);
-
+// focus has moved, such an element scrolls above the area when the area
+// hides it entirely. Only the focus that the browser shows counts: a press
+// of the pointer focuses a control that it reaches, which the area does not
+// hide entirely, so the page stays where it is.
+function useFocusClearOfArea(area: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const onInput = (event: Event) => {
-      inputAt.current = event.timeStamp;
-    };
-    const onPress = (event: Event) => {
-      inputAt.current = event.timeStamp;
-      pressedAt.current = event.timeStamp;
-    };
     let frame = 0;
-    const onFocusIn = (event: FocusEvent) => {
-      if (event.timeStamp - inputAt.current > INPUT_FOCUS_MS) {
-        movedAt.current = event.timeStamp;
-      }
-      cancelAnimationFrame(frame);
-      if (event.timeStamp - pressedAt.current <= INPUT_FOCUS_MS) {
+    const clear = () => {
+      const current = area.current;
+      const element = document.activeElement;
+      const main = current?.closest("main");
+      if (
+        current == null ||
+        main == null ||
+        outOfReach(current) ||
+        !(element instanceof HTMLElement) ||
+        !main.contains(element) ||
+        current.contains(element) ||
+        !element.matches(":focus-visible") ||
+        !liesWithin(element, current)
+      ) {
         return;
       }
+      // The scroll padding follows the area as it shows now, also when a
+      // message has just appeared in it.
+      recordAreaHeight(current);
+      element.scrollIntoView({ block: "nearest" });
+    };
+    const onFocusIn = () => {
+      cancelAnimationFrame(frame);
       frame = requestAnimationFrame(clear);
     };
-    document.addEventListener("keydown", onInput, true);
-    document.addEventListener("pointerdown", onPress, true);
     document.addEventListener("focusin", onFocusIn, true);
     return () => {
-      document.removeEventListener("keydown", onInput, true);
-      document.removeEventListener("pointerdown", onPress, true);
       document.removeEventListener("focusin", onFocusIn, true);
       cancelAnimationFrame(frame);
     };
-  }, [clear]);
-
-  // Whether the UI moved the focus just before, without an input of the
-  // user since.
-  const movedJustBefore = useCallback(
-    () =>
-      performance.now() - movedAt.current < FOCUS_AS_MESSAGE_APPEARS_MS &&
-      movedAt.current > inputAt.current,
-    [],
-  );
-
-  // A message appeared, newer than the one before: the focus that the UI
-  // moved just before takes its element, once the area and its scroll
-  // padding show.
-  const newestBefore = useRef(newest);
-  useLayoutEffect(() => {
-    // Identifiers grow with each message, so another newest one that is
-    // lower is an older one that the newest left on its going.
-    const appeared =
-      newest !== undefined && newest > (newestBefore.current ?? 0);
-    newestBefore.current = newest;
-    if (appeared && movedJustBefore()) {
-      clear();
-    }
-  }, [newest, clear, movedJustBefore]);
-
-  // The room at the end of the content has grown with the area, after a
-  // message appeared in it: an element at the end of the content can now
-  // scroll above the area, which the page could not do before.
-  useLayoutEffect(() => {
-    if (room > 0 && movedJustBefore()) {
-      clear();
-    }
-  }, [room, clear, movedJustBefore]);
+  }, [area]);
 }
 
 // The message area: the messages of the screen, newest first, 8 px apart,
@@ -539,7 +468,7 @@ export function MessageArea({ expanded }: MessageAreaProps) {
   const hiddenTab = useHiddenTab();
   const unreachable = useOutOfReach(area, shown);
   const newest = messages[0]?.id;
-  useFocusClearOfArea(area, newest, room);
+  useFocusClearOfArea(area);
   if (!shown && (hovered || focused)) {
     setHovered(false);
     setFocused(false);
