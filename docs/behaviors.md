@@ -842,9 +842,28 @@ change, in the state that the screen then shows, such as its new filters.
 ## Accessibility
 
 Every screen meets WCAG 2.2 at levels A and AA in the supported browsers
-(`docs/architecture.md`, Supported Browsers). Lint and axe-core check only
-part of it (`docs/architecture.md`, Static Checks and Tests), so every screen
-also meets these requirements, which they cannot check:
+(`docs/architecture.md`, Supported Browsers). Its requirements are the
+normative text of each success criterion of those levels and the failures
+that W3C documents for the criterion; the Understanding documents and the
+advisory techniques explain them and require nothing more.
+
+Beyond those levels, the UI prefers the default behavior of React Aria
+Components, from which its interactive elements are built
+(`docs/architecture.md`, Components and Styling), and the simplest solution:
+where neither WCAG nor a rule of the foundation documents or of the screen's
+document decides how an interactive element behaves, such as where the focus
+goes, which keys operate it, or what it announces, the element behaves as
+React Aria makes it, and where React Aria decides nothing, the screen takes
+the simplest behavior that meets those levels. A rule stricter than those
+levels, or one that departs from React Aria's default behavior, is added to a
+foundation or screen document only where its benefit justifies its cost in
+code and tests, and the document states that benefit with the rule. A default
+of React Aria that fails a success criterion of those levels is not kept: the
+rule that corrects it names the criterion.
+
+Lint and axe-core check only part of WCAG (`docs/architecture.md`, Static
+Checks and Tests), so every screen also meets these requirements, which they
+cannot check, and some of which go beyond WCAG:
 
 - **Keyboard.** Every function works with the keyboard alone, in an order that
   follows the reading order, and the focus is never trapped. The focus is
