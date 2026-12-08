@@ -704,7 +704,7 @@ function MenuInCollection({ onTakeOver }: { onTakeOver: () => void }) {
 }
 
 // A screen with its heading and Edit roles, which opens a dialog whose Save
-// asks for confirmation; Remove role makes Save busy, so that React Aria
+// asks for confirmation; Remove role disables Save, so that React Aria
 // cannot return the focus to it, closes the confirmation, and closes the
 // dialog two frames later, as Sentinel's answer can, while the confirmation
 // still waits for the focus to settle.

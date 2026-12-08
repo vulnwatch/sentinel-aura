@@ -6,10 +6,10 @@ export async function nextFrames() {
 }
 
 // Waits until the focus has settled after an element or an overlay that held
-// it left the page: the two frames after which an overlay that closed moves
-// the focus when React Aria has not (FocusAfterClose,
-// src/components/screen-heading.tsx), and the two in which React Aria's table
-// moves it to a row once it renders again.
+// it left the page: four frames, which hold the three at most after which an
+// overlay that closed moves the focus when React Aria has not
+// (useFocusAfterClose, src/components/screen-heading.tsx), and the two in
+// which React Aria's table moves it to a row once it renders again.
 export async function focusSettledFrames() {
   await nextFrames();
   await nextFrames();
