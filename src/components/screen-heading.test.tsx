@@ -11,7 +11,7 @@ import {
 import { Ban } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu, MenuTrigger, Tab, TabList, Tabs } from "react-aria-components";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -27,6 +27,14 @@ import {
   RECORDS_LIST,
   useFocusAfterRemoval,
 } from "./screen-heading";
+
+// An overlay that an earlier test left open leaves the page as the render
+// of the next test cleans up, and two frames later can move the focus, while
+// the page holds it, to the screen's heading: that move ends before a test
+// starts, so that only what the test does moves the focus.
+beforeEach(async () => {
+  await focusSettledFrames();
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -517,11 +525,6 @@ describe("the focus when the element that holds it leaves the page", () => {
         </FocusHandOff>
       </>,
     );
-    // An overlay that an earlier test left open leaves the page as this test
-    // starts, and two frames later moves the focus, while the page holds it,
-    // to the screen's heading: that move ends first, so that only the
-    // hand-off can move the focus there.
-    await focusSettledFrames();
     const again = screen.getByRole("button", { name: "Try again" });
     again.element().focus();
     await expect.element(again).toHaveFocus();
@@ -666,19 +669,20 @@ const RESTORE_FOCUS = "react-aria-focus-scope-restore";
 
 // A screen with its heading and the menu of the actions of a record, in an
 // element that takes over the return of the focus to the button of the menu
-// without returning it.
-function MenuInCollection() {
+// without returning it, and tells each time it does.
+function MenuInCollection({ onTakeOver }: { onTakeOver: () => void }) {
   const collection = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = collection.current;
     const takeOver = (event: Event) => {
       event.preventDefault();
+      onTakeOver();
     };
     element?.addEventListener(RESTORE_FOCUS, takeOver);
     return () => {
       element?.removeEventListener(RESTORE_FOCUS, takeOver);
     };
-  }, []);
+  }, [onTakeOver]);
   return (
     <>
       <ScreenHeading>Records</ScreenHeading>
@@ -766,7 +770,14 @@ describe("the focus as an overlay closes", () => {
   );
 
   test("returns the focus to the button of a menu when React Aria has not two frames after the menu closed, as in a table", async () => {
-    const screen = await render(<MenuInCollection />);
+    let tookOver = false;
+    const screen = await render(
+      <MenuInCollection
+        onTakeOver={() => {
+          tookOver = true;
+        }}
+      />,
+    );
     const button = screen.getByRole("button", { name: "Actions of R-1" });
     button.element().focus();
     await userEvent.keyboard("{Enter}");
@@ -779,5 +790,7 @@ describe("the focus as an overlay closes", () => {
 
     await expect.element(menu).not.toBeInTheDocument();
     await expectFocusSettledOn(button);
+    // React Aria did not return the focus itself.
+    expect(tookOver).toBe(true);
   });
 });

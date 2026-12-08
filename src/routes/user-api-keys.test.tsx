@@ -1275,8 +1275,8 @@ describe("Revoke", () => {
       ["the signed-in user's own page", OWN_PATH, FICTIONAL_USER, "John Doe"],
       ["the page of another user", OTHER_PATH, ADMIN, "Ana Garcia"],
     ])(
-      "moves the focus to the screen's heading on %s when no row is left, as the empty state takes the place of the table",
-      async (_, path, user, name) => {
+      "moves the focus to the table itself on %s when no row is left, as the empty state shows below its header row",
+      async (_, path, user) => {
         const { screen } = await revokeAmong(
           [PRODUCTION],
           `${path}?status=active`,
@@ -1290,7 +1290,9 @@ describe("Revoke", () => {
             }),
           )
           .toBeVisible();
-        await expectFocusSettledOn(heading(screen, name));
+        await expectFocusSettledOn(
+          panelOf(screen).getByRole("grid", { name: "API keys" }),
+        );
       },
     );
 

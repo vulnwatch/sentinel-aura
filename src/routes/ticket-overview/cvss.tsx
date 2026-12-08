@@ -620,7 +620,8 @@ function useReadAfterSuseChange(ticketId: string, cveId: string) {
 // announced once a read of the assessments after it arrives, or shows in the
 // message area when that read fails (useOutcomeAfterRead). When a read
 // removes the row that holds the focus, as after Delete, React Aria's table
-// moves the focus to the row that follows, and when the table leaves with
+// moves the focus to the row that follows, or to the row before it when none
+// follows, and when the table leaves with
 // its last row, or Add SUSE assessment leaves with the focus, it moves to
 // the screen's heading (docs/behaviors.md, Accessibility, Focus after an
 // action).

@@ -2693,7 +2693,7 @@ test.describe("for an analyst", () => {
   });
 
   test(
-    "adds the SUSE assessment of a CVE once Sentinel accepts its vector, which assigns the Ticket and moves it to Analysis, staying open on the other version that holds input, then edits it and deletes it, after which the table moves the focus to the row before it",
+    "adds the SUSE assessment of a CVE once Sentinel accepts its vector, which assigns the Ticket and moves it to Analysis, staying open on the other version that holds input, then edits it and deletes it, after which the table moves the focus to the same cell of the row before it",
     { tag: "@changes-data" },
     async ({ page }) => {
       // SNTL-24, New and unassigned, without packages, whose CVE-2099-0022

@@ -168,7 +168,8 @@ function focusOnBody(): boolean {
 // focus (docs/behaviors.md, Accessibility, Focus after an action), planned
 // while the element is still on the page; the move runs once it has left.
 // In a row of a table, the row takes it when it stays, and otherwise React
-// Aria's table moves it to the row that follows, in a later render. In a
+// Aria's table moves it to the row that follows, or to the row before it
+// when none follows, in a later render. In a
 // list of records (RECORDS_LIST), the first element of the list after the
 // element that took it there and that is still on the page takes it, or
 // otherwise the last one before it, or, when the list has replaced all of

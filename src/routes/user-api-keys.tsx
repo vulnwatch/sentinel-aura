@@ -198,7 +198,7 @@ function RevokedCell({ apiKey }: NameCellProps) {
 // who can revoke it, Revoke at the end of the row of a key that is not
 // revoked (docs/design-system.md, Tables); when a read shows the key revoked
 // while Revoke holds the focus, the focus stays in its row, where the table
-// moves it, or on the row itself when nothing else of the row takes it
+// moves it, or on the row itself where the table moves it nowhere
 // (docs/behaviors.md, Accessibility, Focus after an action). The user sorts
 // the keys by Created and by Last used.
 function columnsOf(

@@ -134,10 +134,10 @@ interface PreviewProps {
 // focus is, and nothing else receives the key, so that it closes neither a
 // popover or a dialog that holds the link nor acts in a field; a press of the
 // pointer outside the link and the preview closes it too (WCAG 2.2, 1.4.13
-// Content on Hover or Focus). When a read
-// removes the link while it holds the focus, the focus moves to the screen's
-// heading, or within a dialog to the dialog itself, unless the screen has
-// moved it already (useFocusAfterRemoval).
+// Content on Hover or Focus). When a read removes the link while it holds
+// the focus, the focus moves as useFocusAfterRemoval states, such as to the
+// element beside it in a list of records, or to the screen's heading,
+// unless the screen has moved it already.
 function Preview({ user, linkRef, children }: PreviewProps) {
   const [isOpen, setOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);

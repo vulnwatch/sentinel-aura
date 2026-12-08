@@ -217,11 +217,13 @@ interface DataTableProps<TData, TRow> {
 // that failed shows above the frame (docs/behaviors.md, Where Errors Appear;
 // Loading). The announcer of the page announces the error and the warning as
 // they appear, without moving the focus (docs/behaviors.md, Accessibility,
-// Announcements). When
-// what holds the focus leaves the page, such as the rows, the table without
-// rows when they arrive, or the action of an empty state, the focus moves to
-// the screen's heading (docs/behaviors.md, Accessibility, Focus after an
-// action).
+// Announcements). The table of the data stays when a read leaves it without
+// rows, so that the focus of a row that leaves moves where React Aria's
+// table moves it, to the table itself when no row is left; when what holds
+// the focus leaves the page, such as the rows when an error takes their
+// place, the table without rows when the data arrives, or the action of an
+// empty state, the focus moves to the screen's heading (docs/behaviors.md,
+// Accessibility, Focus after an action).
 export function DataTable<TData, TRow>({
   read,
   label,
@@ -241,7 +243,7 @@ export function DataTable<TData, TRow>({
       <div className="relative overflow-hidden rounded-lg border border-border bg-surface">
         {place.updating && <UpdatingBar />}
         <div className="overflow-x-auto">
-          {shownRows.length === 0 ? (
+          {place.data === undefined ? (
             <FocusHandOff key="header">
               <DataRows {...table} rows={[]} />
             </FocusHandOff>

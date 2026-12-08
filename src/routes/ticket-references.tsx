@@ -329,7 +329,9 @@ const NO_REFERENCES = "No references.";
 // docs/behaviors.md (Accessibility, Focus after an action): when a read
 // removes the row that holds it, as after Delete, or an Edit takes that row
 // out of the filters, React Aria's table moves it to the row that follows,
-// or to the screen's heading when the table leaves with its last row. A row
+// or to the row before it when none follows, or to the table itself when no
+// row matches the filters, or to the screen's heading when the table leaves
+// with its last row. A row
 // that a read moves, as after an Edit that changes the type, which orders
 // the rows, keeps it.
 function TicketReferences() {

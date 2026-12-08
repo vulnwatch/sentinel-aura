@@ -925,11 +925,10 @@ cannot check, and some of which go beyond WCAG:
     the table itself, with its focus ring, when no row is left and the table
     stays; in a menu, to the menu itself, with its focus ring, when the item
     that held it leaves. A control that leaves a row that stays gives the
-    focus to its row where React Aria would leave no element with it, as
-    when nothing else of the row takes the focus (2.4.3 Focus Order, and the
-    failure F85 that W3C documents for it: after an action of a menu or a
-    dialog removes the control that opened it, the focus goes to the element
-    before or after that control, or to another logical place);
+    focus to its row where React Aria's table moves it nowhere (2.4.3 Focus
+    Order, and the failure F85 that W3C documents for it: after an action of
+    a menu or a dialog removes the control that opened it, the focus goes to
+    the element before or after that control, or to another logical place);
   - in a list of records whose items a change or a read removes, such as the
     access grants of a Ticket or its package tree, where React Aria decides
     nothing: to the first element of the list after the element that left,

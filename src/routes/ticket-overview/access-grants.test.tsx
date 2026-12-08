@@ -1011,9 +1011,7 @@ describe("the access grants", () => {
       .click();
 
     await expect.element(confirmation).not.toBeInTheDocument();
-    await expect
-      .element(userLinkOf(screen, "Emma Green @egreen"))
-      .toHaveFocus();
+    await expectFocusSettledOn(userLinkOf(screen, "Emma Green @egreen"));
     expect(revoked).toEqual([`${ACCESS}/${CAROL.user.id}`]);
     await expect
       .poll(() => announcements())

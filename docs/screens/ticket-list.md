@@ -488,10 +488,11 @@ Creation; Title and Description; Create Ticket):
   the popover of Filters is open (`docs/behaviors.md`, Accessibility,
   Announcements; `docs/design-system.md`, Lists).
 - **The focus.** When a new read removes the row whose explanation of a
-  priority holds the focus, the focus moves where the table moves it. When
-  the rows give way to an empty state or an error, the table leaves with
-  them, and so does the table without rows when the rows arrive. When the
-  rows, the table without rows, the action of an empty state, the
+  priority holds the focus, the focus moves where the table moves it, to
+  the table itself when a read leaves the view without rows, since the table
+  stays with the empty state below its header row. When an error takes the
+  place of the rows, the table leaves with them, and so does the table
+  without rows when the rows arrive. When the rows, the table without rows, the action of an empty state, the
   pagination, a tab, a count of the attention summary, or Clear filters
   leaves the page while it holds the focus, such as "Go to the first page"
   once the rows arrive, the pagination when an error takes the place of the
