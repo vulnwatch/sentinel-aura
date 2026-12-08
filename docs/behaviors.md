@@ -987,17 +987,28 @@ cannot check, and some of which go beyond WCAG:
   the page out of reach while it is open, such as a message, the failure of
   a read of a part, or what a list shows after a change of a filter; each is
   announced once, not again by the overlay. Nothing that the preview of a
-  user shows is announced (Representation of a User). After a form is
-  submitted with errors, or a change of the popover of a field fails
-  (`docs/design-system.md`, Detail Screens), the focus moves to the message at
-  the top of the form or of the popover, or, when only fields have errors, to
-  the first of them, which in the popover is the field that holds the focus
-  already (3.3.1 Error Identification). A field to which the focus moves from
-  elsewhere is read with its error, which is not announced as well. A field
-  that holds the focus already, as after Enter in it or on a radio button, is
-  not read again, so its error is announced without moving the focus, after
-  every submission that shows it, also with the same error (4.1.3 Status
-  Messages).
+  user shows is announced (Representation of a User). When a change
+  submitted from a form, a dialog, or the popover of a field
+  (`docs/design-system.md`, Detail Screens) fails, or the checks of a form
+  stop it before it sends its request (Where Errors Appear), each error
+  shows where Where Errors Appear puts it, in text (3.3.1 Error
+  Identification), and is announced, while the focus stays where it was,
+  such as on the action, which is operable again once it is no longer busy,
+  or in a field after Enter in it or on a radio button (4.1.3 Status
+  Messages); when the failure removes the element that holds the focus,
+  Focus after an action applies. The message at the top is announced with
+  its reference, as the message area announces a message, and the errors of
+  the fields each after the label of its field, in the order of the form,
+  such as "Title: Enter at most 256 characters.", so that a user who does
+  not see the form learns which field to correct, which an error alone, such
+  as "This value isn't valid.", does not say. Each submission that fails
+  announces its errors again, also the same errors, so that a user who
+  submits again learns that it failed again. The checks that a form leaves
+  to the browser, which stop its submission, such as a required field, keep
+  React Aria's default instead: the focus moves to the first field that fails them, which
+  assistive technologies read with its error, not announced as well; a field
+  that holds the focus already, as after Enter in it, is not read again, so
+  its error is announced as above.
 - **Reflow and text size.** Screens work at a width of 320 CSS pixels without
   scrolling in two directions, except data tables, which scroll within
   themselves, and text enlarged to 200 % loses no content or function (1.4.4
