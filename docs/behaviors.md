@@ -876,16 +876,18 @@ cannot check, and some of which go beyond WCAG:
 
 - **Keyboard.** Every function works with the keyboard alone, in an order that
   follows the reading order, and the focus is never trapped. The focus is
-  always visible, and no fixed element, such as the sidebar or the message
-  area, hides the element that takes it (2.1.1 Keyboard; 2.1.2 No Keyboard
-  Trap; 2.4.3 Focus Order; 2.4.7 Focus Visible; 2.4.11 Focus Not Obscured
-  (Minimum); `docs/design-system.md`, Main Content). A message that appears
-  over the element that has the focus leaves it there, so that the message
-  moves nothing, and F6 reaches the message; a focus that the UI moves as
-  the message appears, such as back to the button of a menu whose change
-  failed, takes its element once the message shows, so that the element
-  does not lie under it. The message area, which comes last in the order of
-  the page, is reached at once: while it holds a message, F6 and Shift+F6
+  always visible, and no fixed element, such as the sidebar, the compact
+  heading of a detail screen, or the message area, hides entirely the
+  element that takes it: the window scrolls an element that the keyboard
+  focuses clear of them, and an element that the UI focuses without
+  scrolling, as React Aria does as it returns the focus to the button of a
+  menu, out from under the message area when the area hides it entirely
+  (2.1.1 Keyboard; 2.1.2 No Keyboard Trap; 2.4.3 Focus Order; 2.4.7 Focus
+  Visible; 2.4.11 Focus Not Obscured (Minimum); `docs/design-system.md`,
+  Main Content; Detail Screens). A message that appears over the element
+  that has the focus leaves it there, so that the message moves nothing,
+  and F6 reaches the message. The message area, which comes last in the
+  order of the page, is reached at once: while it holds a message, F6 and Shift+F6
   move the focus from anywhere else in the page to its newest message,
   which takes the focus itself, so that assistive technologies read it, and
   from which Tab reaches its link and its Dismiss, then those of the older
@@ -915,25 +917,37 @@ cannot check, and some of which go beyond WCAG:
   or the name of the error when the read fails. A change of the state that a
   screen keeps in its URL, such as its view, filters, sorting, or page,
   leaves the focus where it was and announces the number of results.
-- **Focus after an action.** When the element that has the focus disappears
-  after an action, the focus moves to the element that takes its place, such
-  as the action that reverses it, or otherwise to the screen's heading. An
-  element that a change removes, such as a deleted row, leaves once the read
-  after the change no longer shows it, and the focus moves then only while it
-  is still where the screen document of the action states, such as within
-  the part or on the screen's heading, so that a user who moved it meanwhile
-  keeps it; when that read fails, the focus stays where it is, unless the
-  failure replaces what holds the focus, as a `403` or a `404` can (Where
-  Errors Appear), and a later read that removes the element moves the focus
-  as below. When it disappears without an action, because a read replaced
-  what the screen shows, such as a `403` after the tab returns to the
-  foreground (Where Errors Appear), or because a change of layout moved the
-  section that held it (`docs/design-system.md`, Detail Screens), the focus
-  moves to the screen's heading. Inside an open dialog, which keeps the rest
-  of the page out of reach, it moves instead to the element that takes the
-  place of the one that disappeared, such as the same action of the next
-  item of a list, or the field that adds such items when no item follows,
-  and otherwise to the dialog itself. Dismiss of a message, which leaves the
+- **Focus after an action.** An element that a change removes, such as a
+  deleted row, leaves once a read after the change no longer shows it, and a
+  read can remove an element without an action of the user. When the element
+  that has the focus leaves the page, whatever the cause, the focus moves
+  only then, so that a user who moved it meanwhile keeps it, and goes:
+  - in a table, where React Aria's table moves it: to the same control of the
+    row that follows the row that left, or of the row before it when none
+    follows, or to the table itself, with its focus ring, when no row is
+    left; a control that leaves a row that stays, such as Revoke of an API
+    key that a read shows revoked, gives the focus to its row, where React
+    Aria would leave no element with it (2.4.3 Focus Order, and the failure
+    F85 that W3C documents for it: the focus after an action of a menu or a
+    dialog that removes the control that opened it);
+  - in a list of records whose items a change or a read removes, such as the
+    access grants of a Ticket, its package tree, or the pagination of a
+    list, to the element of the list that followed the one that left, or
+    otherwise to the one that preceded it, or to the first element of the
+    list when neither is still on the page, where React Aria decides
+    nothing. A keyboard user goes on from the place of the record that
+    left, as F85 requires after such an action, rather than from the top of
+    the screen;
+  - otherwise to the dialog that holds it, inside an open dialog, which
+    keeps the rest of the page out of reach, and elsewhere to the screen's
+    heading, as when a read replaces what the screen shows, such as a `403`
+    after the tab returns to the foreground (Where Errors Appear), or a
+    change of layout moves the section that held it
+    (`docs/design-system.md`, Detail Screens).
+
+  When the read after a change fails, the element stays, and so does the
+  focus, unless the failure replaces what holds the focus, as a `403` or a
+  `404` can (Where Errors Appear). Dismiss of a message, which leaves the
   rest of the screen as it is, is the exception: a press of the pointer on
   it does not move the focus to it, and when a message goes while the focus
   is in it, other than as another screen opens, the focus moves to the
@@ -952,8 +966,12 @@ cannot check, and some of which go beyond WCAG:
   without a field, whose only button closes it, such as the access grants of
   a Ticket for a user who cannot change them or About Sentinel
   (`docs/screen-map.md`, Sidebar), so that they are read first. Escape
-  closes it, and the focus then returns to the element that opened it, or
-  follows Focus after an action when that element is gone.
+  closes it, and the focus then returns to the element that opened it. When
+  that element is gone, the focus goes where React Aria returns it, such as
+  to the same control of another row of a table, or, where React Aria
+  leaves no element with it, to the dialog that stays open, if any, and
+  otherwise to the screen's heading (2.4.3 Focus Order; the failure F85,
+  Focus after an action). So does a popover or a menu whose button is gone as it closes.
 - **Announcements.** A message that appears without a navigation, such as the
   outcome of a change or the error of an action, is announced without moving
   the focus, and so is the end of an operation that a screen follows, once a

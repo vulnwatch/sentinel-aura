@@ -535,7 +535,9 @@ that it sits with the icons around it.
 
 - **Focus ring:** a 2 px line in `focus`, 2 px outside the element and
   following its radius, or inside it for an element whose edges would cut
-  it: a row or a cell of a table (Tables), a menu item (Menus, Popovers, and
+  it: a row or a cell of a table (Tables), a table that holds the focus
+  itself, as when a read removed its last row (`docs/behaviors.md`,
+  Accessibility, Focus after an action), a menu item (Menus, Popovers, and
   Tooltips), a menu that holds the focus itself, as when a read removed the
   item that held it, a segment of a segmented control, in `on-accent` on
   the chosen one (Forms), the main content after the link that skips to it
@@ -687,15 +689,18 @@ Errors Appear), which also closes the sidebar opened over the content
 - Once the message area has shown a message, the main content keeps room at
   its end, until another screen opens, as high as the area, with the 24 px
   below it, has been at its highest, so that the end of the page can scroll
-  above the area; the room grows with the area and does not shrink when a
+  above the area, and its last elements, which the area would otherwise hide
+  entirely, can take the focus in view (WCAG 2.2, 2.4.11 Focus Not Obscured
+  (Minimum)); the room grows with the area and does not shrink when a
   message goes, so that a message that goes at the end of the page moves
   nothing either. The window keeps the room of its scrollbar also while the
   page does not scroll, so that a page that the room makes scroll keeps its
-  width. The content scrolls so that the element that takes the focus, other
-  than by a press of the pointer, and the target of an anchor of the page,
-  never lie under the area, while the focus of an element of the area itself
-  leaves the page where it is (`docs/behaviors.md`, Accessibility,
-  Keyboard).
+  width. The window scrolls an element that the keyboard focuses, and the
+  target of an anchor of the page, above the area, and an element that the
+  UI focuses without scrolling, such as the button of a menu to which React
+  Aria returns the focus, out from under the area when the area hides it
+  entirely, while the focus of an element of the area itself leaves the
+  page where it is (`docs/behaviors.md`, Accessibility, Keyboard).
 - A URL with an anchor shows its target once every part of the screen, or of
   its tab, shows its data or its error, unless the user has scrolled
   meanwhile, so that a part that arrives later does not move the target out
@@ -1277,12 +1282,12 @@ A list screen, such as the Ticket list, shows from top to bottom:
    `fg-muted`, then Previous and Next, the links to their pages, as secondary
    buttons 32 px high. Previous is disabled on the first page, and Next on
    the last; when the one that holds the focus leads to the first or the last
-   page, where it is disabled, the focus moves to the other one
-   (`docs/behaviors.md`, Accessibility, Focus after an action). The
-   pagination goes when an error takes the place of the records (Errors in
-   Place of Content), and on a page beyond the last the empty state takes the
-   place of the rows and of the pagination (`docs/behaviors.md`, Empty
-   States).
+   page, where it is disabled, the focus moves to the other one, as in a
+   list whose item leaves (`docs/behaviors.md`, Accessibility, Focus after
+   an action). The pagination goes when an error takes the place of the
+   records (Errors in Place of Content), and on a page beyond the last the
+   empty state takes the place of the rows and of the pagination
+   (`docs/behaviors.md`, Empty States).
 
 A change of the search, a filter, or the sorting of a list opens its first
 page, as a new entry of the browser history (`docs/screen-map.md`, Browser
@@ -1568,7 +1573,9 @@ rather than on a record, such as their actions on Tickets on their own page
   sections stay beside the parts. When an element of the side column that is
   out of view takes keyboard focus, or is the target of an anchor, the page
   scrolls until it shows, which for the last sections of a side column
-  taller than the window can be the end of the page; a pointer that focuses
+  taller than the window can be the end of the page, since the window
+  cannot scroll into view an element of a column that sticks (WCAG 2.2,
+  2.4.11 Focus Not Obscured (Minimum)); a pointer that focuses
   the control that it presses leaves the page where it is, so that the press
   ends on the control. With one column, the side column scrolls with the
   page.
@@ -2036,8 +2043,8 @@ rather than on a record, such as their actions on Tickets on their own page
   click outside closes it and returns the focus to the name, except while
   one of its actions is in progress, which marks its item busy
   (`docs/behaviors.md`, Loading); the action then closes the popover, with
-  the focus on the name, or where Focus after an action leads when the name
-  is gone (`docs/behaviors.md`, Accessibility), and its outcome shows as
+  the focus on the name, or where Dialogs leads when the name is gone
+  (`docs/behaviors.md`, Accessibility), and its outcome shows as
   that of any other change (`docs/behaviors.md`, Where Errors Appear;
   Outcome of a Change).
 - A value that opens a popover with what it encodes, such as the vector of a
