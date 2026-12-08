@@ -730,7 +730,9 @@ that a read returns (Sentinel `docs/features/identity/user-service.md`,
     "Enter a name." without one, and "Use 1 to 128 letters, digits, dots,
     hyphens, and underscores." for a longer name or another character
     (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
-    Rule). It sends the name as typed, which Sentinel normalizes.
+    Rule); the form leaves this check to the browser (`docs/behaviors.md`,
+    Accessibility, Announcements). It sends the name as typed, which
+    Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
     Dates and Times, Input), whose calendar enables the days from today to the
     last day that a date field takes, since Sentinel states no latest

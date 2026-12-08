@@ -1036,8 +1036,9 @@ depart from them:
   Dialogs).
 - **Forms.** A form checks before sending what its entry states, and the error
   of a check shows at its field when the user submits the form, is announced
-  while the focus stays where it was, and goes once the input changes
-  (`docs/behaviors.md`, Where Errors Appear; Accessibility, Announcements). A dialog that edits
+  while the focus stays where it was, unless the entry leaves the check to
+  the browser, and goes once the input changes (`docs/behaviors.md`, Where
+  Errors Appear; Accessibility, Announcements). A dialog that edits
   values closes without a request when its values are those with which it
   opened.
 - **Outcome.** The screen announces an outcome once the read after the
@@ -2140,8 +2141,9 @@ document, Manual-Zone Exception):
   (`docs/behaviors.md`, Links to Other Sites) says "Enter a web address that
   starts with https:// or http://.". Sentinel then checks and normalizes the
   address itself (same document, URL Normalization).
-- A check shows at its field when the user submits the form, and when the
-  user leaves a field after changing it. The error of a field, that of a
+- The form leaves these checks to the browser (`docs/behaviors.md`,
+  Accessibility, Announcements). A check shows at its field when the user
+  submits the form, and when the user leaves a field after changing it. The error of a field, that of a
   check or one that Sentinel returns (States), goes once the user leaves
   the field after changing it, or, at Type, chooses another type; a check
   that the new value fails shows in its place.
