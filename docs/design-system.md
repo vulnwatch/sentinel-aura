@@ -695,12 +695,14 @@ Errors Appear), which also closes the sidebar opened over the content
   message goes, so that a message that goes at the end of the page moves
   nothing either. The window keeps the room of its scrollbar also while the
   page does not scroll, so that a page that the room makes scroll keeps its
-  width. The window scrolls an element that the keyboard focuses, and the
-  target of an anchor of the page, above the area, and an element that the
-  UI focuses without scrolling, such as the button of a menu to which React
-  Aria returns the focus, out from under the area when the area hides it
-  entirely, while the focus of an element of the area itself leaves the
-  page where it is (`docs/behaviors.md`, Accessibility, Keyboard).
+  width. The window scrolls above the area an element that takes the focus
+  as the browser scrolls it into view, as from the keyboard, and the target
+  of an anchor of the page; an element that the UI focuses without
+  scrolling, such as the button of a menu to which React Aria returns the
+  focus, scrolls out from under the area when the area hides it entirely
+  (WCAG 2.2, 2.4.11 Focus Not Obscured (Minimum)); and the focus of an
+  element of the area itself leaves the page where it is
+  (`docs/behaviors.md`, Accessibility, Keyboard).
 - A URL with an anchor shows its target once every part of the screen, or of
   its tab, shows its data or its error, unless the user has scrolled
   meanwhile, so that a part that arrives later does not move the target out
@@ -1282,12 +1284,14 @@ A list screen, such as the Ticket list, shows from top to bottom:
    `fg-muted`, then Previous and Next, the links to their pages, as secondary
    buttons 32 px high. Previous is disabled on the first page, and Next on
    the last; when the one that holds the focus leads to the first or the last
-   page, where it is disabled, the focus moves to the other one, as in a
-   list whose item leaves (`docs/behaviors.md`, Accessibility, Focus after
-   an action). The pagination goes when an error takes the place of the
-   records (Errors in Place of Content), and on a page beyond the last the
-   empty state takes the place of the rows and of the pagination
-   (`docs/behaviors.md`, Empty States).
+   page, where it is disabled, the focus moves to the other one, so that a
+   keyboard user who paged to one end goes back with one key press rather
+   than from the top of the screen, where the focus would otherwise go
+   (`docs/behaviors.md`, Accessibility, Focus after an action). The
+   pagination goes when an error takes the place of the records (Errors in
+   Place of Content), and on a page beyond the last the empty state takes
+   the place of the rows and of the pagination (`docs/behaviors.md`, Empty
+   States).
 
 A change of the search, a filter, or the sorting of a list opens its first
 page, as a new entry of the browser history (`docs/screen-map.md`, Browser
@@ -1591,10 +1595,11 @@ rather than on a record, such as their actions on Tickets on their own page
   when the heading becomes compact or returns. It is the heading row itself,
   not a copy, so the screen keeps one level-one heading, one set of tabs, and
   one menu of actions. While it can stay at the top of the window, the
-  content scrolls so that the element that takes the focus, other than by a
-  press of the pointer, and the target of an anchor of the page, show below
-  it, while the focus of an element of the heading row itself leaves the
-  page where it is (`docs/behaviors.md`, Accessibility, Keyboard). Narrower,
+  window scrolls below it an element that takes the focus as the browser
+  scrolls it into view, as from the keyboard, and the target of an anchor
+  of the page, while the focus of an element of the heading row itself
+  leaves the page where it is (`docs/behaviors.md`, Accessibility,
+  Keyboard). Narrower,
   the heading row scrolls with the page, so that a fixed heading takes no
   room from a narrow window (`docs/behaviors.md`, Accessibility, Reflow and
   text size).
