@@ -108,19 +108,18 @@ type AssigneeError =
 // cannot be closed; once Sentinel confirms it, the popover closes, the focus
 // returns to the pencil, and the outcome is announced once the read of the
 // Ticket after it arrives, or shows in the message area when that read fails
-// (useOutcomeAfterRead). A failure shows in the popover, which keeps the
-// focus where the choice left it: the errors of the user field at the
-// field, after which the users are read again; an assignee that changed
-// meanwhile, at the top of the popover, with the assignee that the Ticket has
-// now, once the read of the Ticket after it arrives; every other failure at
-// the top of the popover, as a warning when Sentinel did not confirm the
-// change. Each is announced (docs/behaviors.md, Accessibility,
-// Announcements). A change of layout closes the popover, also while its change is in
-// progress, whose failure then shows in the message area; the outcome of an
-// assignment that ends after the user left the tab shows there too, naming the
-// Ticket (docs/behaviors.md, Where Errors Appear; Outcome of a Change).
-// Whatever the outcome, the screen then reads again what the assignment
-// affects.
+// (useOutcomeAfterRead). A failure shows in the popover, which keeps the focus
+// where the choice left it: the errors of the user field at the field, after
+// which the users are read again; an assignee that changed meanwhile, at the
+// top of the popover, with the assignee that the Ticket has now, once the read
+// of the Ticket after it arrives; every other failure at the top of the
+// popover, as a warning when Sentinel did not confirm the change. Each is
+// announced (docs/behaviors.md, Accessibility, Announcements). A change of
+// layout closes the popover, also while its change is in progress, whose
+// failure then shows in the message area; the outcome of an assignment that
+// ends after the user left the tab shows there too, naming the Ticket
+// (docs/behaviors.md, Where Errors Appear; Outcome of a Change). Whatever the
+// outcome, the screen then reads again what the assignment affects.
 export function useAssignee(ticket: TicketDetail, twoColumns: boolean) {
   const ticketId = ticket.ticket_id;
   const client = useQueryClient();

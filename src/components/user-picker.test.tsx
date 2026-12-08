@@ -520,7 +520,7 @@ test("ends its search field with Clear search while it holds a term, which bring
     ]);
 });
 
-test("shows its error at the field, read with the field, which it neither focuses nor announces, its form announcing it, and tells when the term changes", async () => {
+test("shows its error at the field, read with the field, which it neither focuses nor announces, and tells when the term changes", async () => {
   stubApi(() => usersPage([]));
   const onInput = vi.fn();
   const { screen, field } = await renderPicker({

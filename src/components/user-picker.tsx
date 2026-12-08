@@ -64,10 +64,10 @@ interface UserPickerProps {
 // indicator or the message of the failure of their read, and that a choice
 // is in progress, which a status region announces. The error of the field
 // follows the field, after circle-alert, and assistive technologies read it
-// with the field; the form that holds the error announces it
-// (docs/behaviors.md, Accessibility, Announcements). What the
-// picker reads is read once as it opens, and again for each term, and not
-// when the tab returns to the foreground (docs/behaviors.md, Loading).
+// with the field; the popover that holds the error announces it
+// (docs/behaviors.md, Accessibility, Announcements). What the picker reads is
+// read once as it opens, and again for each term, and not when the tab
+// returns to the foreground (docs/behaviors.md, Loading).
 export function UserPicker({
   label,
   eligibility,

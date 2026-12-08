@@ -4,8 +4,9 @@ import { createPortal } from "react-dom";
 // The announcer of the page: the one live region through which the UI
 // announces, without moving the focus, what appears outside an open overlay,
 // such as a message, the failure of a read, the outcome of a change, or what
-// a list shows after a change (docs/behaviors.md, Accessibility,
-// Announcements; 4.1.3 Status Messages).
+// a list shows after a change, and the errors of a submission of a form, a
+// dialog, or the popover of a field, also inside the overlay that shows them
+// (docs/behaviors.md, Accessibility, Announcements; 4.1.3 Status Messages).
 //
 // While a modal overlay is open, such as a popover, a menu, or a dialog,
 // React Aria hides the rest of the page from assistive technologies, every

@@ -223,27 +223,27 @@ interface ReferenceDialogProps {
   onDone: (text: string, reference: TicketReferenceResponse) => void;
 }
 
-// Add reference and Edit reference, Add Reference,
-// POST /api/v1/tickets/{ticket_id}/references, and Update Reference,
-// PATCH /api/v1/tickets/{ticket_id}/references/{reference_id}, in a dialog
-// with a form (docs/design-system.md, Dialogs; Forms): Address, Title, Type,
-// and Description, the first taking the focus as the dialog opens. The form
-// checks before sending what the contract declares of its fields: the
-// address, required, a web address of at most 2,048 characters, the title of
-// at most 500, and the description of at most 2,000. Add sends the type only
-// when the user chose one; Edit sends only the fields that the user changed,
-// and closes without a request when they changed none. An address that
-// another reference of the Ticket has, 409 RESOURCE_CONFLICT, and a field
-// error of a VALIDATION_ERROR show at their field; every other failure at
-// the top of the form, as a warning when Sentinel did not confirm the
-// change; each is announced, and the focus stays where it was
-// (docs/behaviors.md, Where Errors Appear; Accessibility, Announcements). With input that the user changed, Cancel, Escape, and every
-// navigation of the UI, such as Back, ask "Discard changes?" first, and
-// closing or reloading the page shows the browser's own prompt
-// (docs/behaviors.md, Confirmation). While the change is in progress, the
-// dialog cannot be closed, and its input counts as submitted: a navigation
-// goes on without a question, and the outcome shows on the screen that the
-// user is on (useChangeOutcome).
+// Add reference and Edit reference, Add Reference, POST
+// /api/v1/tickets/{ticket_id}/references, and Update Reference, PATCH
+// /api/v1/tickets/{ticket_id}/references/{reference_id}, in a dialog with a
+// form (docs/design-system.md, Dialogs; Forms): Address, Title, Type, and
+// Description, the first taking the focus as the dialog opens. The form checks
+// before sending what the contract declares of its fields: the address,
+// required, a web address of at most 2,048 characters, the title of at most
+// 500, and the description of at most 2,000. Add sends the type only when the
+// user chose one; Edit sends only the fields that the user changed, and closes
+// without a request when they changed none. An address that another reference
+// of the Ticket has, 409 RESOURCE_CONFLICT, and a field error of a
+// VALIDATION_ERROR show at their field; every other failure at the top of the
+// form, as a warning when Sentinel did not confirm the change; each is
+// announced, and the focus stays where it was (docs/behaviors.md, Where Errors
+// Appear; Accessibility, Announcements). With input that the user changed,
+// Cancel, Escape, and every navigation of the UI, such as Back, ask "Discard
+// changes?" first, and closing or reloading the page shows the browser's own
+// prompt (docs/behaviors.md, Confirmation). While the change is in progress,
+// the dialog cannot be closed, and its input counts as submitted: a navigation
+// goes on without a question, and the outcome shows on the screen that the user
+// is on (useChangeOutcome).
 export function ReferenceDialog({
   ticketId,
   mode,

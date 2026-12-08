@@ -29,8 +29,8 @@ interface RadioGroupFieldProps<T extends string> {
 
 // The button of a group of radio buttons that takes the focus for the
 // group, as the first field of a dialog as it opens (FirstFieldFocus): its
-// chosen option, the one stop of the Tab key of the
-// group, or its first option without a choice.
+// chosen option, the one stop of the Tab key of the group, or its first
+// option without a choice.
 export function chosenOrFirstRadio(
   group: Element | null | undefined,
 ): HTMLInputElement | null {

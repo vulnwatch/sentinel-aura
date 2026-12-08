@@ -83,23 +83,22 @@ interface ChoiceDialogProps<T extends string> {
 
 // A dialog at most 560 px wide (docs/design-system.md, Dialogs): the title;
 // what the change does, in fg-muted, and what follows it; then the group of
-// radio buttons, in a form (docs/design-system.md, Forms), whose chosen
-// option takes the focus as the dialog opens, or its first option without a
-// choice; then Cancel and the action, a primary button. The form checks that
-// a choice is made before it sends it, and the action with the choice with
-// which the dialog opened closes it without a request (docs/screens/ticket.md,
-// Actions, Forms). The errors at the group, of the check, of a code that the
-// dialog handles there, and of a field error of a VALIDATION_ERROR for its
-// member, show until another choice is made; every other failure shows at
-// the top of the form, as a warning when Sentinel did not confirm the
-// change; each is announced, and the focus stays where it was
-// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes;
-// Accessibility, Announcements). The change asks for no confirmation, since another change
-// reverses it (docs/behaviors.md, Confirmation): with input, another choice
-// than the one with which the dialog opened, Cancel, Escape, and every
-// navigation of the UI ask "Discard changes?" first. While the change is in
-// progress, the dialog cannot be closed, and the choice, read-only, keeps its
-// look and the focus.
+// radio buttons, in a form (docs/design-system.md, Forms), whose chosen option
+// takes the focus as the dialog opens, or its first option without a choice;
+// then Cancel and the action, a primary button. The form checks that a choice
+// is made before it sends it, and the action with the choice with which the
+// dialog opened closes it without a request (docs/screens/ticket.md, Actions,
+// Forms). The errors at the group, of the check, of a code that the dialog
+// handles there, and of a field error of a VALIDATION_ERROR for its member,
+// show until another choice is made; every other failure shows at the top of
+// the form, as a warning when Sentinel did not confirm the change; each is
+// announced, and the focus stays where it was (docs/behaviors.md, Where Errors
+// Appear; Retries and Unconfirmed Changes; Accessibility, Announcements). The
+// change asks for no confirmation, since another change reverses it
+// (docs/behaviors.md, Confirmation): with input, another choice than the one
+// with which the dialog opened, Cancel, Escape, and every navigation of the UI
+// ask "Discard changes?" first. While the change is in progress, the dialog
+// cannot be closed, and the choice, read-only, keeps its look and the focus.
 export function ChoiceDialog<T extends string>({
   title,
   intro,

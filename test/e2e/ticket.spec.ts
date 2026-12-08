@@ -4559,7 +4559,8 @@ async function pressWhereShown(page: Page, element: Locator) {
 }
 
 // The announcer of the page, the one status region through which the UI
-// announces what appears outside an open overlay, also while one is open
+// announces what appears outside an open overlay, also while one is open,
+// and the errors of a submission, also inside an overlay
 // (src/components/announcer.tsx).
 function announcer(page: Page) {
   return page.getByRole("status", { name: "Announcements", exact: true });

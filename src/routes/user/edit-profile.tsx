@@ -135,26 +135,25 @@ interface EditProfileDialogProps {
 }
 
 // The dialog of Edit profile (docs/design-system.md, Dialogs; Forms), whose
-// content is a form alone, titled such as "Edit the profile of Alice
-// Smith", which shows the user as it opened until it closes: Email; Full
-// name (optional); and Bot account, a checkbox that stands alone, whose
-// meaning says, before Save, that a bot account has no profile picture and
-// is never the assignee of a Ticket, so that marking it removes its picture
-// and unassigns its Tickets in New, Analysis, and Analyzed (Sentinel
+// content is a form alone, titled such as "Edit the profile of Alice Smith",
+// which shows the user as it opened until it closes: Email; Full name
+// (optional); and Bot account, a checkbox that stands alone, whose meaning
+// says, before Save, that a bot account has no profile picture and is never the
+// assignee of a Ticket, so that marking it removes its picture and unassigns
+// its Tickets in New, Analysis, and Analyzed (Sentinel
 // docs/features/identity/user-management.md, Bot Accounts); then Cancel and
-// Save, a primary button. Email takes the focus as
-// the dialog opens. Save closes the dialog without a request when the input
-// is the one with which it opened; otherwise it checks the email and the
-// length of the full name, and sends only the members that changed. An
-// email that another user has shows at the email; a field error of a
-// VALIDATION_ERROR at its field; every other failure, such as an external
-// user, at the top of the form, as a warning when Sentinel did not confirm
-// the change; each is announced, and the focus stays where it was
-// (docs/behaviors.md, Where Errors Appear; Accessibility, Announcements). It asks for no
-// confirmation, since another edit reverses it; with changed input, Cancel,
-// Escape, and every navigation of the UI ask "Discard changes?" first. While
-// the change is in progress, the dialog cannot be closed and its fields are
-// read-only.
+// Save, a primary button. Email takes the focus as the dialog opens. Save
+// closes the dialog without a request when the input is the one with which it
+// opened; otherwise it checks the email and the length of the full name, and
+// sends only the members that changed. An email that another user has shows at
+// the email; a field error of a VALIDATION_ERROR at its field; every other
+// failure, such as an external user, at the top of the form, as a warning when
+// Sentinel did not confirm the change; each is announced, and the focus stays
+// where it was (docs/behaviors.md, Where Errors Appear; Accessibility,
+// Announcements). It asks for no confirmation, since another edit reverses it;
+// with changed input, Cancel, Escape, and every navigation of the UI ask
+// "Discard changes?" first. While the change is in progress, the dialog cannot
+// be closed and its fields are read-only.
 export function EditProfileDialog({
   user: shown,
   record,

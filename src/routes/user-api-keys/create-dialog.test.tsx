@@ -403,6 +403,31 @@ describe("the form", () => {
   );
 
   test.each([
+    ["an empty name", "", MESSAGE_NO_NAME],
+    ["a name with a space", "ci production", MESSAGE_NAME_INVALID],
+  ])(
+    "announces the error of %s after Enter in Name, which the browser's check leaves there, after its label, while Name keeps the focus, without a request",
+    async (_, name, message) => {
+      const { spy } = stubKeys();
+      const { screen } = await renderTab();
+      const dialog = await openCreate(screen);
+      const field = nameField(dialog);
+      await expect.element(field).toHaveFocus();
+      if (name !== "") {
+        await userEvent.keyboard(name);
+      }
+
+      await userEvent.keyboard("{Enter}");
+
+      await expect
+        .element(field)
+        .toHaveAccessibleDescription(`${NAME_DESCRIPTION} ${message}`);
+      await expectAnnounced(`Name: ${message}`, field);
+      expect(pathsWith(spy, "POST")).toEqual([]);
+    },
+  );
+
+  test.each([
     ["only some of its parts", "2511", MESSAGE_INCOMPLETE],
     ["an instant in the past", "010120201000", MESSAGE_PAST],
     ["a day after 30 Dec 9999", "311299990000", MESSAGE_TOO_LATE],

@@ -800,37 +800,36 @@ function suseChangedText(
   return `SUSE assessment ${cvssVersion(data.cvss_version)} ${kind === "add" ? "added" : "changed"}.`;
 }
 
-// Add SUSE assessment and Edit, Set or Update SUSE CVSS Assessment,
-// POST /api/v1/cves/{cve_id}/cvss/suse, in a dialog with a form in two
-// columns (docs/design-system.md, Dialogs; Forms). Add opens on tabs of the
-// versions, the default one marked with star, on the default version when
-// SUSE has no assessment of it, otherwise on the other; the tab of a version
-// of which SUSE has one says so, and Add SUSE assessment is disabled there.
-// Each tab keeps its input; after Add, the dialog stays open on another tab
-// that holds input while SUSE lacks its version, and says what was added.
-// Start from takes the vector of an assessment of another provider of the
-// version, or in Edit the saved one, and shows the assessment whose vector
-// the form holds, or nothing; each metric is
-// a segmented control, whose choice writes the vector, and a vector typed in
-// its field chooses them. Beside Start from, the score of the vector as
-// Sentinel calculates it (useVectorScore); a vector that Sentinel's read
-// rejects shows its error at the field at once, without moving the focus,
+// Add SUSE assessment and Edit, Set or Update SUSE CVSS Assessment, POST
+// /api/v1/cves/{cve_id}/cvss/suse, in a dialog with a form in two columns
+// (docs/design-system.md, Dialogs; Forms). Add opens on tabs of the versions,
+// the default one marked with star, on the default version when SUSE has no
+// assessment of it, otherwise on the other; the tab of a version of which SUSE
+// has one says so, and Add SUSE assessment is disabled there. Each tab keeps
+// its input; after Add, the dialog stays open on another tab that holds input
+// while SUSE lacks its version, and says what was added. Start from takes the
+// vector of an assessment of another provider of the version, or in Edit the
+// saved one, and shows the assessment whose vector the form holds, or nothing;
+// each metric is a segmented control, whose choice writes the vector, and a
+// vector typed in its field chooses them. Beside Start from, the score of the
+// vector as Sentinel calculates it (useVectorScore); a vector that Sentinel's
+// read rejects shows its error at the field at once, without moving the focus,
 // and the form still sends it. The form checks the vector before sending it: it
-// is required, at most 200 characters, and of the version of the tab; Add
-// reads the assessments again first, so that it never replaces one that
-// SUSE has (Sentinel docs/features/tickets/cvss-scoring.md, Set or Update
-// SUSE CVSS Assessment: the vector selects the assessment). A vector that
-// Sentinel refuses, 422 CVSS_INVALID_VECTOR, and a field error of a
-// VALIDATION_ERROR show at the field; every other failure at the top of the
-// form, as a warning when Sentinel did not confirm the change; each is
-// announced, and the focus stays where it was (docs/behaviors.md, Where
-// Errors Appear; Accessibility, Announcements). Edit without a change closes without a request. With input,
+// is required, at most 200 characters, and of the version of the tab; Add reads
+// the assessments again first, so that it never replaces one that SUSE has
+// (Sentinel docs/features/tickets/cvss-scoring.md, Set or Update SUSE CVSS
+// Assessment: the vector selects the assessment). A vector that Sentinel
+// refuses, 422 CVSS_INVALID_VECTOR, and a field error of a VALIDATION_ERROR
+// show at the field; every other failure at the top of the form, as a warning
+// when Sentinel did not confirm the change; each is announced, and the focus
+// stays where it was (docs/behaviors.md, Where Errors Appear; Accessibility,
+// Announcements). Edit without a change closes without a request. With input,
 // Cancel, Escape, and every navigation of the UI, such as Back, ask "Discard
 // changes?" first, and closing or reloading the page shows the browser's own
 // prompt (docs/behaviors.md, Confirmation). While the change is in progress,
-// the dialog cannot be closed, and its input counts as submitted, that of
-// every tab included: a navigation asks nothing, and the outcome shows on the
-// screen that the user is on (useChangeOutcome).
+// the dialog cannot be closed, and its input counts as submitted, that of every
+// tab included: a navigation asks nothing, and the outcome shows on the screen
+// that the user is on (useChangeOutcome).
 export function SuseAssessmentDialog({
   ticketId,
   cveId,
