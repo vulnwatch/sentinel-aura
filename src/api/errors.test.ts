@@ -66,7 +66,9 @@ const NETWORK =
 const NOT_ACCEPTED = "Sentinel didn't accept this request.";
 const CONFLICT =
   "This can't be done in the current state, which may have changed. Check it and try again.";
-const TOO_MANY = "Too many attempts. Try again later.";
+const TOO_MANY =
+  "Sentinel is receiving too many requests right now. Try again later.";
+const ACCOUNT_LOCKED = "Too many attempts. Try again later.";
 const INTERNAL =
   "Something went wrong in Sentinel. Try again, and if it happens again, report it with the reference below.";
 // The message of 500 for a response without a request identifier, which
@@ -168,7 +170,7 @@ const READ_FAILURES: [string, RequestFailure, FailurePresentation][] = [
     shown(TOO_MANY, { retry: true }),
   ],
   [
-    "429 AUTH_ACCOUNT_LOCKED",
+    "429 AUTH_ACCOUNT_LOCKED, which only Sign in handles",
     errorResponse(429, "AUTH_ACCOUNT_LOCKED"),
     shown(TOO_MANY, { retry: true }),
   ],
@@ -2257,15 +2259,37 @@ describe("presentSignInFailure", () => {
     });
   });
 
+  test("presents 429 AUTH_ACCOUNT_LOCKED of the sign-in as too many attempts", () => {
+    expect(
+      presentSignInFailure(
+        errorResponse(429, "AUTH_ACCOUNT_LOCKED"),
+        "sign-in",
+      ),
+    ).toEqual({ message: ACCOUNT_LOCKED, reference: undefined });
+  });
+
+  test("presents 429 AUTH_ACCOUNT_LOCKED of the read of the signed-in user, which the contract does not list for it, as its status", () => {
+    expect(
+      presentSignInFailure(
+        errorResponse(429, "AUTH_ACCOUNT_LOCKED"),
+        "signed-in user",
+      ),
+    ).toEqual({ message: TOO_MANY, reference: undefined });
+  });
+
   test.each([
     ["sign-in", "sign-in"],
     ["the read of the signed-in user", "signed-in user"],
   ] as const)(
     "presents every other failure of %s as for sign-in",
     (_, request) => {
+      expect(presentSignInFailure(errorResponse(429), request)).toEqual({
+        message: TOO_MANY,
+        reference: undefined,
+      });
       expect(
         presentSignInFailure(
-          errorResponse(429, "AUTH_ACCOUNT_LOCKED"),
+          errorResponse(429, "AUTH_FICTIONAL_LIMIT"),
           request,
         ),
       ).toEqual({ message: TOO_MANY, reference: undefined });
