@@ -1,9 +1,11 @@
 import type { Locator, Page, Request } from "@playwright/test";
 import {
+  DATASET_PASSWORD,
   expect,
   expectAccessible,
   expectScreenshot,
   signIn,
+  submitSignIn,
   test,
   withFixedDates,
 } from "./fixtures";
@@ -7805,4 +7807,81 @@ test("shows Not found for a Ticket that the user cannot see", async ({
   await expect(
     page.getByText("This page doesn't exist, or you don't have access to it."),
   ).toBeVisible();
+});
+
+// The address of a CVE, /cves/{cve_id}, which leads to the Ticket screen of
+// its Ticket in place of itself in the browser history (docs/screen-map.md,
+// Contract URLs; Browser History). Each CVE of the dataset has one Ticket:
+// CVE-2099-0001 that of SNTL-1, and CVE-2099-0019 that of the confidential
+// SNTL-19, without access grant (Sentinel
+// docs/features/platform/example-dataset.md, CVEs; Tickets).
+test.describe("the address of a CVE", () => {
+  test("leads to the Ticket of the CVE, to which back does not return", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+
+    await page.goto("/cves/CVE-2099-0001");
+
+    await expect(heading(page, "SNTL-1")).toBeVisible();
+    await expect(page).toHaveURL("/tickets/SNTL-1");
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Tickets" }),
+    ).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page).toHaveURL("/tickets?view=new");
+  });
+
+  test("leads to the Ticket of a CVE ID with its prefix in lower case", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+
+    await page.goto("/cves/cve-2099-0001");
+
+    await expect(heading(page, "SNTL-1")).toBeVisible();
+    await expect(page).toHaveURL("/tickets/SNTL-1");
+  });
+
+  test("shows Not found for a CVE that does not exist, and stays at the address", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+
+    await page.goto("/cves/CVE-2099-9999");
+
+    await expect(heading(page, "Not found")).toBeVisible();
+    await expect(
+      page.getByText(
+        "This page doesn't exist, or you don't have access to it.",
+      ),
+    ).toBeVisible();
+    await expect(page).toHaveURL("/cves/CVE-2099-9999");
+  });
+
+  test("shows Not found for the CVE of a Ticket that the user cannot see", async ({
+    page,
+  }) => {
+    // hgray, the reader, sees no confidential Ticket (Users).
+    await signIn(page, "hgray");
+
+    await page.goto("/cves/CVE-2099-0019");
+
+    await expect(heading(page, "Not found")).toBeVisible();
+    await expect(page).toHaveURL("/cves/CVE-2099-0019");
+  });
+
+  test("leads to Sign in without a session, and after the sign-in to the Ticket of the CVE, whose heading takes the focus", async ({
+    page,
+  }) => {
+    await page.goto("/cves/CVE-2099-0001");
+    await expect(heading(page, "Sign in")).toBeVisible();
+
+    await submitSignIn(page, "asmith", DATASET_PASSWORD);
+
+    await expect(heading(page, "SNTL-1")).toBeFocused();
+    await expect(page).toHaveURL("/tickets/SNTL-1");
+  });
 });

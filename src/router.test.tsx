@@ -177,6 +177,7 @@ describe("Not found", () => {
       "a path under the path of a screen that matches none of its tabs",
       "/tickets/SNTL-42/fictional",
     ],
+    ["a path under the address of a CVE", "/cves/CVE-2099-0001/fictional"],
     ["/auth/callback, which is reserved", "/auth/callback?code=fictional"],
     // The paths of screens that docs/screen-map.md (Areas and Screens) no
     // longer has.
@@ -195,7 +196,7 @@ describe("Not found", () => {
       path,
     ]),
     // The paths of the screens that are not built yet, with or without a
-    // route (src/routes/unbuilt.ts), and the address of a CVE.
+    // route (src/routes/unbuilt.ts).
     ...[
       "/my-packages",
       "/fetchers",
@@ -204,7 +205,6 @@ describe("Not found", () => {
       "/admin/users",
       "/admin/api-keys",
       "/admin/identity-audit-log",
-      "/cves/CVE-2099-0001",
     ].map((path): [string, string] => [
       `${path}, of a screen that is not built yet`,
       path,

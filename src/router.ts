@@ -2,6 +2,7 @@ import { createRouter, type RouterHistory } from "@tanstack/react-router";
 import { NotFound } from "./components/not-found";
 import { UiFailurePage } from "./components/ui-failure";
 import { authCallbackRoute } from "./routes/auth-callback";
+import { cveRoute } from "./routes/cve";
 import { landingRoute } from "./routes/landing";
 import { ownPageRoutes } from "./routes/own-page";
 import { rootRoute } from "./routes/root";
@@ -32,6 +33,7 @@ const routeTree = rootRoute.addChildren([
     ticketAffectedVersionsRoute,
     ticketAuditLogRoute,
   ]),
+  cveRoute,
   userRoute.addChildren([
     userHomeRoute,
     userActivityRoute,
