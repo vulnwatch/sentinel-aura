@@ -62,6 +62,27 @@ function emptyStateCreate(screen: Screen) {
     .getByRole("button", { name: "Create Ticket", exact: true });
 }
 
+// Search all Tickets and Clear filters of the empty state, inside the frame
+// of the table.
+function searchAll(screen: Screen) {
+  return page
+    .elementLocator(frameOf(screen))
+    .getByRole("link", { name: "Search all Tickets" });
+}
+function emptyStateClear(screen: Screen) {
+  return page
+    .elementLocator(frameOf(screen))
+    .getByRole("button", { name: "Clear filters" });
+}
+
+// The list answers without Tickets in every view but All, and with one
+// Ticket in the All view, which has no filter of a view.
+function noneButInAll(query: URLSearchParams) {
+  return query.has("status") || query.has("is_confidential")
+    ? ticketPage([])
+    : ticketPage([ROW]);
+}
+
 describe("the table", () => {
   // The names of the columns that every view shows first.
   const FIRST = ["Ticket", "CVE", "Title", "Packages"];
@@ -692,27 +713,6 @@ describe("Search all Tickets", () => {
   const MATCH_SEARCH = "No Tickets in this view match the search.";
   const MATCH_FILTERS = "No Tickets in this view match the filters.";
 
-  // Search all Tickets and Clear filters of the empty state, inside the
-  // frame of the table.
-  function searchAll(screen: Screen) {
-    return page
-      .elementLocator(frameOf(screen))
-      .getByRole("link", { name: "Search all Tickets" });
-  }
-  function emptyStateClear(screen: Screen) {
-    return page
-      .elementLocator(frameOf(screen))
-      .getByRole("button", { name: "Clear filters" });
-  }
-
-  // The list answers without Tickets in every view but All, and with one
-  // Ticket in the All view, which has no filter of a view.
-  function noneButInAll(query: URLSearchParams) {
-    return query.has("status") || query.has("is_confidential")
-      ? ticketPage([])
-      : ticketPage([ROW]);
-  }
-
   const VIEWS = [
     ["New", "view=new"],
     ["Unassigned", "view=unassigned"],
@@ -879,6 +879,25 @@ describe("Search all Tickets", () => {
     await expect.element(emptyStateClear(screen)).toBeVisible();
     await expect.poll(() => announcements()).toEqual([MATCH_SEARCH]);
     await expect.element(screen.getByRole("heading", HEADING)).toHaveFocus();
+  });
+
+  test("wraps Clear filters below Search all Tickets in a narrow window, both inside the frame", async () => {
+    await page.viewport(320, 700);
+    stubTickets({ list: () => ticketPage([]) });
+    const { screen } = await renderApp("/tickets?view=new&search=curl");
+    const link = searchAll(screen);
+    const clear = emptyStateClear(screen);
+
+    await expect.element(link).toBeVisible();
+    await expect.element(clear).toBeVisible();
+    const first = link.element().getBoundingClientRect();
+    const second = clear.element().getBoundingClientRect();
+    const frame = frameOf(screen).getBoundingClientRect();
+    expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+    for (const action of [first, second]) {
+      expect(action.left).toBeGreaterThanOrEqual(frame.left);
+      expect(action.right).toBeLessThanOrEqual(frame.right);
+    }
   });
 
   test("moves the focus to the heading when it leaves while its view and the empty state stay, such as when back removes the search", async () => {

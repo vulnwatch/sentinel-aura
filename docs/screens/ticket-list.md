@@ -521,8 +521,9 @@ Creation; Title and Description; Create Ticket):
   Ticket in another status reaches the view that holds every Ticket that
   they see. A page beyond the last of a list with Tickets says "There are
   no Tickets on this page." and offers "Go to the first page", a link that
-  looks like a secondary button, in place of the pagination (`docs/behaviors.md`, Empty States). Each shows inside the
-  frame, below the header row, and keeps the tabs and the toolbar. The All
+  looks like a secondary button, in place of the pagination
+  (`docs/behaviors.md`, Empty States). Each shows inside the frame, below
+  the header row, and keeps the tabs and the toolbar. The All
   view without Tickets, not refined, also offers Create Ticket, a secondary
   button with `plus`, to a user who holds `create_ticket` (Actions): it is
   the one view that is sure to show the new Ticket, which Sentinel creates in
