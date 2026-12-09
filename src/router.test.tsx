@@ -177,7 +177,6 @@ describe("Not found", () => {
       "a path under the path of a screen that matches none of its tabs",
       "/tickets/SNTL-42/fictional",
     ],
-    ["a path under the address of a CVE", "/cves/CVE-2099-0001/fictional"],
     ["/auth/callback, which is reserved", "/auth/callback?code=fictional"],
     // The paths of screens that docs/screen-map.md (Areas and Screens) no
     // longer has.

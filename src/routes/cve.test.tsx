@@ -184,6 +184,7 @@ describe("the address of a CVE", () => {
   test.each([
     ["a year of two digits", "CVE-99-0012"],
     ["an encoded slash", "CVE-2099-0012%2Fx"],
+    ["a path under the address", "CVE-2099-0012/fictional"],
     ["the identifier of a Ticket", "SNTL-12"],
   ])("shows Not found for %s, without a request", async (_, address) => {
     const spy = stubCve();
@@ -368,5 +369,28 @@ describe("the address of a CVE", () => {
     ticket.resolve(ticketResponse(fictionalTicketDetail()));
     await expect.element(heading(screen, "SNTL-12")).toHaveFocus();
     expect(router.history.length).toBe(2);
+  });
+
+  test("moves the focus to the heading of the Ticket screen when another screen opens the address of a CVE that the UI has read, which leads to the Ticket at once", async () => {
+    stubCve();
+    const { router, screen } = await renderApp("/cves/CVE-2099-0012");
+    await expect.element(heading(screen, "SNTL-12")).toBeVisible();
+    await expect
+      .poll(() => router.state.resolvedLocation?.href)
+      .toBe("/tickets/SNTL-12");
+    router.history.push("/fictional/path");
+    await expect.element(heading(screen, "Not found")).toHaveFocus();
+    // The user clicks the text of the screen, which takes the focus from the
+    // heading, which no longer holds it as the screen changes.
+    await screen
+      .getByText("This page doesn't exist, or you don't have access to it.")
+      .click();
+    await expect.element(heading(screen, "Not found")).not.toHaveFocus();
+
+    router.history.push("/cves/CVE-2099-0012");
+
+    await expect.element(heading(screen, "SNTL-12")).toHaveFocus();
+    expect(router.state.location.href).toBe("/tickets/SNTL-12");
+    expect(router.history.length).toBe(3);
   });
 });
