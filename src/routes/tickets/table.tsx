@@ -1,5 +1,5 @@
 import { linkOptions } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useMemo } from "react";
 import type {
   TicketListResponse,
@@ -204,9 +204,36 @@ interface TicketTableProps {
   onCreate: (() => void) | undefined;
 }
 
+interface SearchAllTicketsProps {
+  // The search term that applies.
+  search: string;
+}
+
+// Search all Tickets, in the empty state of a view other than All that a
+// search leaves without Tickets, alone or with filters: a link that looks
+// like a secondary button with search, to the All view with the search alone,
+// at its first page and with its own sorting, without the filters, so that
+// the analyst who searched the wrong view finds the Ticket in every view
+// (docs/screens/ticket-list.md, States, Empty). It leaves the page as the
+// All view shows, also when the All view has no Ticket that matches either,
+// where the empty state stays; when it holds the focus then, the focus moves
+// to the screen's heading (docs/behaviors.md, Accessibility, Focus after an
+// action).
+function SearchAllTickets({ search }: SearchAllTicketsProps) {
+  return (
+    <FocusHandOff>
+      <ButtonLink href={linkOptions({ to: "/tickets", search: { search } })}>
+        <Search aria-hidden className="size-4" />
+        Search all Tickets
+      </ButtonLink>
+    </FocusHandOff>
+  );
+}
+
 // The table of the Tickets of a page, or the empty state of a page without
 // Tickets, whose action is "Go to the first page" on a page beyond the last,
-// Clear filters in a view that the user refined, and Create Ticket in the All
+// Clear filters in a view that the user refined, after Search all Tickets in
+// a view other than All while a search applies, and Create Ticket in the All
 // view, the one view that is sure to show the new Ticket, for a user who can
 // create one (docs/behaviors.md, Empty States).
 export function TicketTable({
@@ -239,7 +266,14 @@ export function TicketTable({
                 Go to the first page
               </ButtonLink>
             ) : refinedBy(shown.search) !== undefined ? (
-              <ClearFiltersAction onPress={clearFilters} />
+              shown.search.search !== undefined && shown.view !== ALL_VIEW ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <SearchAllTickets search={shown.search.search} />
+                  <ClearFiltersAction onPress={clearFilters} />
+                </div>
+              ) : (
+                <ClearFiltersAction onPress={clearFilters} />
+              )
             ) : shown.view === ALL_VIEW && onCreate !== undefined ? (
               <FocusHandOff>
                 <Button icon={Plus} onPress={onCreate}>

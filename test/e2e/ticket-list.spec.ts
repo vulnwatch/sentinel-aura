@@ -777,7 +777,7 @@ test.describe("refined by an analyst", () => {
     );
   });
 
-  test("searches the Tickets, also by their own titles and those of their CVEs, each row showing the title that names its Ticket, and tells when none match", async ({
+  test("searches the Tickets, also by their own titles and those of their CVEs, each row showing the title that names its Ticket, tells when none match, and searches all Tickets from another view", async ({
     page,
   }) => {
     await signIn(page, "asmith");
@@ -801,7 +801,29 @@ test.describe("refined by an analyst", () => {
 
     await expectScreenshot(page, "ticket-list-no-match.png");
 
-    await page.goto("/tickets?search=fictional-curl");
+    // Search all Tickets opens the All view with the search, as a new entry
+    // of the browser history, and back returns to the New view.
+    await page
+      .getByRole("tabpanel")
+      .getByRole("link", { name: "Search all Tickets" })
+      .click();
+    await expect(page).toHaveURL("/tickets?search=fictional-curl");
+    await expect(identifiers(page)).toHaveText(["SNTL-11"]);
+    await expect(views(page).filter({ hasText: "All" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(search).toHaveValue("fictional-curl");
+    await page.goBack();
+    await expect(page).toHaveURL("/tickets?view=new&search=fictional-curl");
+    await expect(
+      page
+        .getByRole("tabpanel")
+        .getByText("No Tickets in this view match the search."),
+    ).toBeVisible();
+    await page.goForward();
+
+    await expect(page).toHaveURL("/tickets?search=fictional-curl");
     await expect(identifiers(page)).toHaveText(["SNTL-11"]);
     await expect(
       table(page).getByRole("row", { name: /SNTL-11/ }),
