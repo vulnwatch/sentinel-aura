@@ -269,7 +269,7 @@ message follows Wording.
 | `404` | Missing and Inaccessible Records |
 | `409` | "This can't be done in the current state, which may have changed. Check it and try again." |
 | `422` | The field errors of a `VALIDATION_ERROR` of a form, or of the popover of a field, as Where Errors Appear states; every other `422`, and a `VALIDATION_ERROR` of a request that neither sent, as `400` |
-| `429` | "Sentinel is receiving too many requests right now. Try again later." A proxy in front of Sentinel rejects a request beyond its limits of the request rate with a `429` without a `code` (Sentinel `docs/api-spec.md`, Rate Limiting) |
+| `429` | "Sentinel is receiving too many requests right now. Try again later." A rejection by a proxy in front of Sentinel that limits the rate of requests, such as a `429`, has no `code` (Sentinel `docs/api-spec.md`, Rate Limiting) |
 | `500`, and a successful response that the UI cannot read | "Something went wrong in Sentinel. Try again, and if it happens again, report it with the reference below.", or, for a response without a request identifier, "Something went wrong in Sentinel. Try again, and if it happens again, report it." |
 | `502`, `503`, `504`, and every other `5xx` | "Sentinel isn't available right now. Try again later." |
 
