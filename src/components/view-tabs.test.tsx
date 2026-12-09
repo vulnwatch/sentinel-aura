@@ -242,8 +242,8 @@ function widthOf(element: Element): number {
 // one row, and the left edge of the toolbar, to set a window in which the
 // row holds only some of them.
 async function widthsOf(screen: Awaited<ReturnType<typeof render>>) {
-  const clear = screen.getByRole("button", { name: "Clear filters" });
-  await expect.element(clear).toBeVisible();
+  const filters = screen.getByRole("button", { name: "Filters" });
+  await expect.element(filters).toBeVisible();
   // Measured once the font has loaded, which changes the width of the
   // labels.
   await document.fonts.ready;
@@ -251,8 +251,8 @@ async function widthsOf(screen: Awaited<ReturnType<typeof render>>) {
   return {
     left: tabs.getBoundingClientRect().left,
     tabs: widthOf(tabs),
-    filters: widthOf(screen.getByRole("button", { name: "Filters" }).element()),
-    clear: widthOf(clear.element()),
+    add: widthOf(screen.getByRole("button", { name: "Add record" }).element()),
+    filters: widthOf(filters.element()),
   };
 }
 
@@ -270,13 +270,12 @@ describe("the toolbar", () => {
     await page.viewport(414, 896);
   });
 
-  // The controls of the toolbar of the tests.
+  // The controls of the toolbar of the tests: an action, then Filters, which
+  // ends the toolbar (docs/design-system.md, Lists).
   const TOOLBAR = (
     <>
+      <Button size="small">Add record</Button>
       <Button size="small">Filters</Button>
-      <Button size="small" variant="quiet">
-        Clear filters
-      </Button>
     </>
   );
 
@@ -285,23 +284,21 @@ describe("the toolbar", () => {
     const screen = await rendered;
     const tabs = screen.getByRole("tablist", { name: "Views" }).element();
     const all = screen.getByRole("tab", { name: "All 1,250" }).element();
+    const add = screen.getByRole("button", { name: "Add record" }).element();
     const filters = screen.getByRole("button", { name: "Filters" }).element();
-    const clear = screen
-      .getByRole("button", { name: "Clear filters" })
-      .element();
     const panel = screen.getByRole("tabpanel", { name: "New 12" }).element();
 
-    await expect.element(clear).toBeVisible();
-    expect(filters.getBoundingClientRect().left).toBeGreaterThan(
+    await expect.element(filters).toBeVisible();
+    expect(add.getBoundingClientRect().left).toBeGreaterThan(
       all.getBoundingClientRect().right,
     );
-    expect(clear.getBoundingClientRect().left).toBeGreaterThan(
-      filters.getBoundingClientRect().right,
+    expect(filters.getBoundingClientRect().left).toBeGreaterThan(
+      add.getBoundingClientRect().right,
     );
-    expect(filters.getBoundingClientRect().top).toBe(
+    expect(add.getBoundingClientRect().top).toBe(
       tabs.getBoundingClientRect().top,
     );
-    expect(clear.getBoundingClientRect().right).toBeCloseTo(
+    expect(filters.getBoundingClientRect().right).toBeCloseTo(
       panel.getBoundingClientRect().right,
     );
     expect(
@@ -316,32 +313,31 @@ describe("the toolbar", () => {
 
     await toolbarOf(
       widths.left,
-      widths.tabs + 8 + widths.filters + 8 + widths.clear - 4,
+      widths.tabs + 8 + widths.add + 8 + widths.filters - 4,
     );
 
     const tabs = screen.getByRole("tablist", { name: "Views" }).element();
+    const add = screen.getByRole("button", { name: "Add record" }).element();
     const filters = screen.getByRole("button", { name: "Filters" }).element();
-    const clear = screen
-      .getByRole("button", { name: "Clear filters" })
-      .element();
     const panel = screen.getByRole("tabpanel", { name: "New 12" }).element();
     await expect
-      .poll(() => clear.getBoundingClientRect().top)
+      .poll(() => filters.getBoundingClientRect().top)
       .toBeGreaterThan(tabs.getBoundingClientRect().top);
-    expect(filters.getBoundingClientRect().top).toBe(
+    expect(add.getBoundingClientRect().top).toBe(
       tabs.getBoundingClientRect().top,
     );
+    expect(add.getBoundingClientRect().right).toBeCloseTo(
+      panel.getBoundingClientRect().right,
+    );
+    expect(
+      filters.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom,
+    ).toBe(8);
     expect(filters.getBoundingClientRect().right).toBeCloseTo(
       panel.getBoundingClientRect().right,
     );
     expect(
-      clear.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom,
-    ).toBe(8);
-    expect(clear.getBoundingClientRect().right).toBeCloseTo(
-      panel.getBoundingClientRect().right,
-    );
-    expect(
-      panel.getBoundingClientRect().top - clear.getBoundingClientRect().bottom,
+      panel.getBoundingClientRect().top -
+        filters.getBoundingClientRect().bottom,
     ).toBe(16);
   });
 
@@ -350,33 +346,31 @@ describe("the toolbar", () => {
     const screen = await rendered;
     const widths = await widthsOf(screen);
 
-    await toolbarOf(widths.left, widths.tabs + 8 + widths.filters - 4);
+    await toolbarOf(widths.left, widths.tabs + 8 + widths.add - 4);
 
     const tabs = screen.getByRole("tablist", { name: "Views" }).element();
+    const add = screen.getByRole("button", { name: "Add record" }).element();
     const filters = screen.getByRole("button", { name: "Filters" }).element();
-    const clear = screen
-      .getByRole("button", { name: "Clear filters" })
-      .element();
     const panel = screen.getByRole("tabpanel", { name: "New 12" }).element();
     await expect
-      .poll(() => filters.getBoundingClientRect().top)
+      .poll(() => add.getBoundingClientRect().top)
       .toBeGreaterThan(tabs.getBoundingClientRect().top);
     expect(tabs.getBoundingClientRect().left).toBe(widths.left);
     expect(
-      filters.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom,
+      add.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom,
     ).toBe(8);
-    expect(clear.getBoundingClientRect().top).toBe(
-      filters.getBoundingClientRect().top,
+    expect(filters.getBoundingClientRect().top).toBe(
+      add.getBoundingClientRect().top,
     );
     expect(
-      clear.getBoundingClientRect().left -
-        filters.getBoundingClientRect().right,
+      filters.getBoundingClientRect().left - add.getBoundingClientRect().right,
     ).toBeCloseTo(8);
-    expect(clear.getBoundingClientRect().right).toBeCloseTo(
+    expect(filters.getBoundingClientRect().right).toBeCloseTo(
       panel.getBoundingClientRect().right,
     );
     expect(
-      panel.getBoundingClientRect().top - clear.getBoundingClientRect().bottom,
+      panel.getBoundingClientRect().top -
+        filters.getBoundingClientRect().bottom,
     ).toBe(16);
   });
 

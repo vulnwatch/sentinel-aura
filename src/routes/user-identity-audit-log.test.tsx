@@ -453,11 +453,12 @@ function fieldText(dialog: Locator, field: string): string | null {
   return dialog.getByRole("group", { name: field }).element().textContent;
 }
 
-// The Clear filters of the empty state, after the one of the toolbar.
+// The Clear filters of the empty state, the only one of the screen while the
+// popover of the filters is closed.
 function clearOfEmptyState(screen: Screen): HTMLElement {
-  const inPlace = screen
+  const inPlace = panelOf(screen)
     .getByRole("button", { name: "Clear filters" })
-    .elements()[1];
+    .element();
   if (!(inPlace instanceof HTMLElement)) {
     throw new Error("No Clear filters in the empty state");
   }
@@ -1380,37 +1381,87 @@ describe("the filters", () => {
 
 describe("Clear filters", () => {
   test.each([
-    ["without a filter", "", false],
-    ["with a kind", "?kind=roles", true],
-    ["with a period", "?to=2099-11-08", true],
-    ["on another page alone", "?page=2", false],
-  ])("shows %s: %s", async (_, search, shown) => {
+    ["a kind", "?kind=roles", "Filters 1 applied"],
+    ["a period", "?to=2099-11-08", "Filters 1 applied"],
+    ["a kind and a period", "?kind=roles&from=2099-11-01", "Filters 2 applied"],
+  ])(
+    "does not show in the toolbar with %s, which Filters ends, after the line, at the end of its line: %s",
+    async (_, search, filters) => {
+      stubLog();
+      const { screen } = await renderEvents(`${OWN_PATH}${search}`);
+
+      const panel = panelOf(screen);
+      const button = panel.getByRole("button", { name: filters, exact: true });
+      await expect.element(button).toBeVisible();
+      const line = panel.getByText(OWN_LINE, { exact: true });
+      expect(inPageOrder(button, line)).toEqual([
+        line.element(),
+        button.element(),
+      ]);
+      expect(button.element().getBoundingClientRect().right).toBeCloseTo(
+        panel.element().getBoundingClientRect().right,
+      );
+      expect(
+        screen.getByRole("button", { name: "Clear filters" }).elements(),
+      ).toHaveLength(0);
+    },
+  );
+
+  test.each([
+    ["disabled without a filter", "", false],
+    ["enabled with a filter", "?kind=roles", true],
+  ])("ends the popover of the filters, %s: %s", async (_, search, enabled) => {
     stubLog();
     const { screen } = await renderEvents(`${OWN_PATH}${search}`);
 
-    const clear = screen.getByRole("button", { name: "Clear filters" });
-    if (shown) {
-      await expect.element(clear).toBeVisible();
+    const dialog = await openFilters(screen);
+
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    if (enabled) {
+      await expect.element(clear).toBeEnabled();
     } else {
-      await expect.element(clear).not.toBeInTheDocument();
+      await expect.element(clear).toBeDisabled();
     }
   });
 
-  test("removes the filters, at the first page, as a new entry of the browser history, and moves the focus to the heading", async () => {
-    const { spy } = stubLog();
-    const { router, screen } = await renderEvents(
-      `${OWN_PATH}?kind=roles&from=2099-11-01&page=2`,
-    );
-    const clear = screen.getByRole("button", { name: "Clear filters" });
+  test("of the popover removes the filters, at the first page, as a new entry of the browser history, announces what the timeline shows, and leaves the popover open with the focus on its first field", async () => {
+    const { spy } = stubLog({
+      mine: (query) =>
+        query.has("event_type") || query.has("from_date")
+          ? eventPage(eventsOf({}))
+          : pageOfEvents(12, 12),
+    });
+    const filtered = `${OWN_PATH}?kind=roles&from=2099-11-01&page=2`;
+    const { router, screen } = await renderEvents(filtered);
+    const dialog = await openFilters(screen);
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    await expect.element(clear).toBeEnabled();
     clear.element().focus();
 
     await userEvent.keyboard("{Enter}");
 
     await expect.poll(() => router.state.location.href).toBe(OWN_PATH);
     expect(router.history.length).toBe(2);
-    await expect.element(heading(screen, "John Doe")).toHaveFocus();
     await expect.poll(() => eventReads(spy).at(-1)).toBe(FIRST_PAGE);
+    await expect.poll(() => announcements()).toEqual(["12 events"]);
+    await expect.element(dialog).toBeVisible();
+    await expect.element(clear).toBeDisabled();
+    await expect
+      .element(
+        dialog
+          .getByRole("group", { name: "Kind" })
+          .getByRole("checkbox", { name: "Account", exact: true }),
+      )
+      .toHaveFocus();
+    expect(fieldText(dialog, "From")).toBe("dd/mm/yyyy");
     await expect.element(filtersOf(screen)).toBeVisible();
+
+    router.history.back();
+
+    await expect.poll(() => router.state.location.href).toBe(filtered);
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 2 applied" }))
+      .toBeVisible();
   });
 });
 
@@ -1639,10 +1690,10 @@ describe("the empty states", () => {
           }),
         )
         .toBeVisible();
-      // The one of the toolbar, and the one of the empty state.
+      // The one of the empty state alone: the toolbar shows none.
       expect(
         screen.getByRole("button", { name: "Clear filters" }).elements(),
-      ).toHaveLength(2);
+      ).toHaveLength(1);
       clearOfEmptyState(screen).focus();
 
       await userEvent.keyboard("{Enter}");
@@ -1678,8 +1729,7 @@ describe("the empty states", () => {
     expect(
       panel.getByText("No events.", { exact: true }).elements(),
     ).toHaveLength(0);
-    // The action of the empty state stays with its message, and the one of
-    // the toolbar goes with the filters.
+    // The action of the empty state stays with its message.
     expect(
       panel.getByRole("button", { name: "Clear filters" }).elements(),
     ).toHaveLength(1);

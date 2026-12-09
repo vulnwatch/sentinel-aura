@@ -219,17 +219,13 @@ test.describe("Activity", () => {
         .filter({ hasText: "No events match the filters." }),
     ).toBeVisible();
     await expect(activity(page).getByRole("listitem")).toHaveCount(0);
-    // The one of the toolbar, and the one of the empty state.
-    await expect(
-      activity(page).getByRole("button", { name: "Clear filters" }),
-    ).toHaveCount(2);
+    // The one of the empty state alone: the toolbar shows none.
+    const clear = activity(page).getByRole("button", { name: "Clear filters" });
+    await expect(clear).toHaveCount(1);
     await expectAccessible(page);
     await expectScreenshot(page, "user-activity-no-match.png");
 
-    await activity(page)
-      .getByRole("button", { name: "Clear filters" })
-      .last()
-      .click();
+    await clear.click();
 
     await expect(page).toHaveURL("/users/asmith/activity");
     await expect(activity(page).getByRole("listitem").first()).toBeVisible();
@@ -1222,11 +1218,13 @@ test.describe("Identity audit log", () => {
     ).toBeVisible();
     await expectAccessible(page);
     await expectScreenshot(page, "user-identity-audit-log-no-match.png");
+    // The one of the empty state alone: the toolbar shows none.
+    const clear = identityAuditLog(page).getByRole("button", {
+      name: "Clear filters",
+    });
+    await expect(clear).toHaveCount(1);
 
-    await identityAuditLog(page)
-      .getByRole("button", { name: "Clear filters" })
-      .last()
-      .click();
+    await clear.click();
 
     await expect(page).toHaveURL("/users/asmith/identity-audit-log");
     await expect(created).toBeVisible();

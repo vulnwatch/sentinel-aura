@@ -159,7 +159,11 @@ describe("the assignee filter", () => {
       await expect
         .element(dialog.getByRole("group", { name: "Severity" }))
         .toBeVisible();
-      expect(dialog.getByRole("button").elements()).toHaveLength(0);
+      // No select among the fields: the one button is Clear filters, which
+      // ends the popover.
+      expect(dialog.getByRole("button").elements()).toEqual([
+        dialog.getByRole("button", { name: "Clear filters" }).element(),
+      ]);
       expect(assigneeReads(spy)).toEqual([]);
     },
   );
@@ -559,12 +563,23 @@ describe("the assignee filter", () => {
     expect(field.top).toBeGreaterThanOrEqual(0);
   });
 
-  test("is removed by Clear filters", async () => {
+  test("is removed by Clear filters of the popover, after which it shows Any assignee and takes the focus, as the first field", async () => {
     stubTickets();
     const { router, screen } = await renderApp("/tickets?assignee=none");
+    const dialog = await openFilters(screen);
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Unassigned Assignee");
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    clear.element().focus();
 
-    await screen.getByRole("button", { name: "Clear filters" }).click();
+    await userEvent.keyboard("{Enter}");
 
     await expect.poll(() => router.state.location.href).toBe("/tickets");
+    await expect
+      .element(fieldOf(screen))
+      .toHaveAccessibleName("Any assignee Assignee");
+    await expect.element(fieldOf(screen)).toHaveFocus();
+    await expect.element(clear).toBeDisabled();
   });
 });

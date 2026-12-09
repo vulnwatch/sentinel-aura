@@ -10,6 +10,7 @@ import { errorResponse, fictionalTicket, ticketPage } from "../test-api";
 import { pointerAwayFrom } from "../test-pointer";
 import {
   ALL_PAGE,
+  ancestorOf,
   ANALYST,
   ATTENTION,
   client,
@@ -82,6 +83,13 @@ function borderColumnsIn(
   return Array.from({ length: Math.round(to - from) - 4 }, (_, offset) =>
     picture.at(from + 2 - origin.left + offset + 0.5, middle - origin.top),
   ).filter((color) => color === "#d8dee4").length;
+}
+
+// The box of an element, its top, right, bottom, and left, to the nearest
+// pixel.
+function boxOf(element: Element): number[] {
+  const { top, right, bottom, left } = element.getBoundingClientRect();
+  return [top, right, bottom, left].map(Math.round);
 }
 
 describe("Create Ticket", () => {
@@ -1567,47 +1575,113 @@ describe("the search", () => {
 
 describe("Clear filters", () => {
   test.each([
-    ["without a search or a filter", "?view=new", false],
-    ["with a search", "?view=new&search=curl", true],
-    ["with a filter", "?view=new&overdue=triage", true],
-    ["with an ignore reason", "?ignore_reason=cna_policy", true],
-    ["with an assignee", "?view=analysis&assignee=none", true],
-    ["with a sorting alone", "?view=new&sort=deadline", false],
-  ])("shows %s: %s", async (_, search, shown) => {
+    ["a search", "?view=new&search=curl", "Filters"],
+    ["a filter", "?view=new&overdue=triage", "Filters 1 applied"],
+    ["an ignore reason", "?ignore_reason=cna_policy", "Filters 1 applied"],
+    ["an assignee", "?view=analysis&assignee=none", "Filters 1 applied"],
+    [
+      "a search and filters",
+      "?view=new&search=curl&severity=high&priority=p1",
+      "Filters 2 applied",
+    ],
+  ])(
+    "does not show in the toolbar with %s, which Filters ends, after the search field, at the end of its row: %s",
+    async (_, search, filters) => {
+      stubTickets();
+      const { screen } = await renderApp(`/tickets${search}`);
+      await expect
+        .element(tableOf(screen).getByRole("rowheader", { name: "SNTL-1" }))
+        .toBeVisible();
+      const button = screen.getByRole("button", { name: filters, exact: true });
+      await expect.element(button).toBeVisible();
+
+      expect(
+        searchFieldOf(screen)
+          .element()
+          .compareDocumentPosition(button.element()) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).not.toBe(0);
+      expect(button.element().getBoundingClientRect().right).toBeCloseTo(
+        screen.getByRole("tabpanel").element().getBoundingClientRect().right,
+      );
+      expect(
+        screen.getByRole("button", { name: "Clear filters" }).elements(),
+      ).toHaveLength(0);
+    },
+  );
+
+  test.each([
+    [
+      "disabled without a filter, also with a search and a sorting",
+      "?view=new&search=curl&sort=deadline",
+      false,
+    ],
+    ["enabled with a filter", "?view=new&overdue=triage", true],
+    ["enabled with an assignee", "?view=analysis&assignee=none", true],
+  ])("ends the popover of the filters, %s: %s", async (_, search, enabled) => {
     stubTickets();
     const { screen } = await renderApp(`/tickets${search}`);
-    await expect.element(searchFieldOf(screen)).toBeVisible();
 
-    const clear = screen.getByRole("button", { name: "Clear filters" });
-    if (shown) {
-      await expect.element(clear).toBeVisible();
+    const dialog = await openFilters(screen);
+
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    if (enabled) {
+      await expect.element(clear).toBeEnabled();
     } else {
-      await expect.element(clear).not.toBeInTheDocument();
+      await expect.element(clear).toBeDisabled();
     }
   });
 
-  test("removes the search and the filters, keeps the view and the sorting, and moves the focus to the heading", async () => {
-    const { spy } = stubTickets();
-    const { router, screen } = await renderApp(
-      "/tickets?view=new&search=curl&severity=high&phase=triage&sort=deadline&order=desc&page=2",
-    );
-    const clear = screen.getByRole("button", { name: "Clear filters" });
-    await expect.element(clear).toBeVisible();
+  test("of the popover removes the filters, keeps the view, the search, and the sorting, at the first page, as a new entry of the browser history, announces the Tickets, and leaves the popover open with the focus on its first field", async () => {
+    const { spy } = stubTickets({
+      list: (query) =>
+        query.has("severity")
+          ? pageOf(query)
+          : ticketPage([ROW, fictionalTicket({ ticket_id: "SNTL-2" })]),
+    });
+    const filtered =
+      "/tickets?view=new&search=curl&severity=high&phase=triage&sort=deadline&order=desc&page=2";
+    const { router, screen } = await renderApp(filtered);
+    await expect
+      .element(tableOf(screen).getByRole("rowheader", { name: "SNTL-21" }))
+      .toBeVisible();
+    const dialog = await openFilters(screen);
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    await expect.element(clear).toBeEnabled();
     clear.element().focus();
 
     await userEvent.keyboard("{Enter}");
 
     await expect
       .poll(() => router.state.location.href)
-      .toBe("/tickets?view=new&sort=deadline&order=desc");
+      .toBe("/tickets?view=new&search=curl&sort=deadline&order=desc");
     expect(router.history.length).toBe(2);
-    await expect.element(searchFieldOf(screen)).toHaveValue("");
     await expect
-      .element(screen.getByRole("heading", { level: 1, name: "Tickets" }))
+      .poll(() => queriesOf(spy, "list").at(-1))
+      .toBe(
+        `${FILTERS.New}&search=curl&sort_by=current_due_at&sort_order=desc&page=1&per_page=20`,
+      );
+    await expect.poll(() => announcements()).toEqual(["2 Tickets"]);
+    await expect.element(dialog).toBeVisible();
+    await expect.element(clear).toBeDisabled();
+    await expect
+      .element(
+        dialog
+          .getByRole("group", { name: "Severity" })
+          .getByRole("checkbox", { name: "Critical" }),
+      )
       .toHaveFocus();
-    expect(queriesOf(spy, "list").at(-1)).toBe(
-      `${FILTERS.New}&sort_by=current_due_at&sort_order=desc&page=1&per_page=20`,
-    );
+    await expect
+      .element(screen.getByRole("button", { name: "Filters", exact: true }))
+      .toBeVisible();
+    await expect.element(searchFieldOf(screen)).toHaveValue("curl");
+
+    router.history.back();
+
+    await expect.poll(() => router.state.location.href).toBe(filtered);
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 2 applied" }))
+      .toBeVisible();
   });
 });
 
@@ -1917,6 +1991,58 @@ describe("a list that the user refined", () => {
     await expect.element(high).toHaveFocus();
   });
 
+  test("keeps the end of Filters, its popover, and the next filter in place as the first filter applies, where the row of Filters has room for its number", async () => {
+    stubTickets({
+      list: (query) =>
+        query.has("severity")
+          ? ticketPage([ROW])
+          : ticketPage([ROW, fictionalTicket({ ticket_id: "SNTL-2" })]),
+    });
+    // A window in which the views, the search field, and Filters share a row
+    // that has room for the number of Filters in both browsers; at 1280 px,
+    // Firefox fills the row, and Filters moves to the next one with its
+    // number (docs/design-system.md, Lists).
+    await page.viewport(1600, 800);
+    const { screen } = await renderApp("/tickets?view=new");
+    // Once the counts, which move the views and the controls, have arrived.
+    await expectTabs(screen, [
+      "New 12",
+      "Unassigned 1",
+      "Analysis 5",
+      "Analyzed 3",
+      "All 1,250",
+      "Assigned to me 4",
+    ]);
+    await expectSummary(screen);
+    const filters = screen.getByRole("button", { name: /^Filters/ });
+    const dialog = await openFilters(screen);
+    const popover = ancestorOf(
+      dialog.element(),
+      (element) => getComputedStyle(element).borderTopWidth === "1px",
+    );
+    const severity = dialog.getByRole("group", { name: "Severity" });
+    const place = () => {
+      const [top, end] = boxOf(filters.element());
+      return {
+        // The row and the end of Filters, which widens toward the start with
+        // its number.
+        filters: [top, end],
+        popover: boxOf(popover),
+        next: boxOf(severity.getByRole("checkbox", { name: "High" }).element()),
+      };
+    };
+    const before = place();
+
+    await toggle(dialog, "Severity", "Critical");
+
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 1 applied" }))
+      .toBeVisible();
+    await expect.poll(() => announcements()).toEqual(["1 Ticket"]);
+    await nextFrames();
+    expect(place()).toEqual(before);
+  });
+
   test("announces the failure of a new read of the rows that show while the popover of the filters is open, also before any change", async () => {
     const { stub } = stubTickets();
     const { screen } = await renderApp("/tickets?view=new");
@@ -1984,14 +2110,11 @@ describe("a list that the user refined", () => {
         .element(screen.getByText("No Tickets in this view.", { exact: true }))
         .not.toBeInTheDocument();
       const clear = screen.getByRole("button", { name: "Clear filters" });
-      // The one of the toolbar, and the one of the empty state, inside the
-      // frame of the table.
-      expect(clear.elements()).toHaveLength(2);
-      const inFrame = clear
-        .elements()
-        .filter((button) => frameOf(screen).contains(button));
-      expect(inFrame).toHaveLength(1);
-      inFrame[0]!.focus();
+      // The one of the empty state alone, inside the frame of the table: the
+      // toolbar shows none.
+      expect(clear.elements()).toHaveLength(1);
+      expect(frameOf(screen).contains(clear.element())).toBe(true);
+      clear.element().focus();
 
       await userEvent.keyboard("{Enter}");
 
