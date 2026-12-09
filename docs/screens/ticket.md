@@ -895,11 +895,11 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
 
 - **The toolbar**, at the end of the line above the timeline
   (`docs/design-system.md`, Lists): the search field, "Search events", which
-  takes at most 500 characters and sends `search`; and Filters, whose
-  popover ends with Clear filters. Sentinel matches the term, without regard to case, against the
-  values as it records them, such as `NOT_AFFECTED` for a track that is Not
-  affected, not against the sentences or the names of the actors (same
-  section). Filters holds, in this order:
+  takes at most 500 characters and sends `search`; and Filters. Sentinel
+  matches the term, without regard to case, against the values as it
+  records them, such as `NOT_AFFECTED` for a track that is Not affected, not
+  against the sentences or the names of the actors (same section). Filters
+  holds, in this order, before Clear filters:
   - **Actor**, a select (`docs/design-system.md`, Forms) that sends `actor`:
     Any actor; System, with the Sentinel mark, which sends `system`; and the
     signed-in user with the label You (`docs/design-system.md`, Labels) when
