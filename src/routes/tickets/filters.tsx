@@ -79,6 +79,8 @@ interface TicketFiltersProps {
   search: TicketListSearch;
   // Applies a change of the filters (src/routes/tickets.tsx, TicketList).
   onRefine: (change: Partial<TicketListSearch>) => void;
+  // Removes the filters, and keeps the search, the view, and the sorting.
+  onClear: () => void;
 }
 
 // Filters, with the number of the filters that apply and a field for each
@@ -93,11 +95,12 @@ export function TicketFilters({
   view,
   search,
   onRefine: refine,
+  onClear,
 }: TicketFiltersProps) {
   // Read with the list, before the popover opens (useAssigneeUser).
   const assigneeUser = useAssigneeUser(search.assignee);
   return (
-    <Filters applied={filtersApplied(search)}>
+    <Filters applied={filtersApplied(search)} onClear={onClear}>
       {acceptsAssignee(view) && (
         <AssigneeFilter
           selected={search.assignee}

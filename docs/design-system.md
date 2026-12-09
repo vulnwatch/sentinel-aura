@@ -1278,9 +1278,10 @@ A list screen, such as the Ticket list, shows from top to bottom:
      range, as a typed value that is not applied does. The calendar is part
      of its field: the focus in it has not left the field, and Escape closes
      the calendar alone, not Filters.
-   - The popover of Filters ends with a `border` line across it, 16 px below
-     its last field, and, 12 px below the line, at its end, Clear filters, a
-     quiet button 32 px high with `x`, which scroll with the fields. Clear
+   - The popover of Filters ends with a `border` line across its content,
+     16 px below its last field, and, 12 px below the line, at its end, Clear
+     filters, a quiet button 32 px high with `x`, which scroll with the
+     fields. Clear
      filters is always there, so that the popover keeps its height as the
      first filter applies and as the last one goes, and it is disabled while
      no filter applies. It removes the filters, keeps the search, the view,

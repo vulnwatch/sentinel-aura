@@ -17,7 +17,7 @@ import {
   FIELD,
 } from "../components/description-list";
 import { DetailsName } from "../components/details-popover";
-import { ClearFilters, ClearFiltersAction } from "../components/filters";
+import { ClearFiltersAction } from "../components/filters";
 import { GroupBand } from "../components/group-band";
 import { Loading, UpdatingBar } from "../components/loading";
 import { MarkedValue, type MarkedName } from "../components/marked-value";
@@ -749,9 +749,9 @@ function Versions({ cveId, search, searched, onClear }: VersionsProps) {
 // The tab, which takes the whole width (docs/design-system.md, Detail
 // Screens): at the start of its toolbar, in fg-muted, what the entries are,
 // which takes the room that the controls leave, at least 240 px or the
-// whole row; then the search field and, while a search applies, Clear
-// filters, each an item of the row, so that the row wraps one control at a
-// time (docs/design-system.md, Lists); the products 16 px below. The toolbar
+// whole row; then the search field, whose clear button removes the search,
+// an item of the row (docs/design-system.md, Lists); the products 16 px
+// below. The toolbar
 // shows at once with the tabs, and goes once the Ticket shows without a CVE,
 // handing the focus to the screen's heading; the entries wait for the
 // Ticket, which names the CVE, and a Ticket without a CVE says so. The tab
@@ -794,7 +794,6 @@ function TicketAffectedVersions() {
               maxLength={SEARCH_MAX_LENGTH}
               onApply={refine}
             />
-            {search.search !== undefined && <ClearFilters onPress={clear} />}
           </div>
         </FocusHandOff>
       )}

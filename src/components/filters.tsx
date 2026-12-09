@@ -1,5 +1,5 @@
 import { ChevronDown, ListFilter, X } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   Autocomplete,
   Button as AriaButton,
@@ -16,10 +16,9 @@ import {
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
 import { FOCUS_RING } from "./focus-ring";
-import { FirstFieldFocus } from "./modal-dialog";
+import { FirstFieldFocus, focusFirstField } from "./modal-dialog";
 import { Option, OPTIONS_POPOVER } from "./options";
 import type { Read } from "./read-view";
-import { FocusHandOff } from "./screen-heading";
 import {
   userListOf,
   UserListStatus,
@@ -31,9 +30,10 @@ import {
 } from "./user-list";
 
 // The filters of a list (docs/design-system.md, Lists): Filters in the
-// toolbar, which opens a popover with a group of checkboxes for each filter,
-// and Clear filters, in the toolbar and in the empty state of a list whose
-// records do not match.
+// toolbar, which opens a popover with a group of checkboxes for each filter
+// and ends with Clear filters, which removes the filters, and Clear filters
+// in the empty state of a list whose records do not match, which removes the
+// search and the filters.
 
 export interface FilterOption<T extends string> {
   // The value that the filter sends.
@@ -327,21 +327,27 @@ export function FilterUserSelect({
 interface FiltersProps {
   // The number of the filters that apply, which follows the label.
   applied: number;
+  // Removes the filters of the list, and keeps its search, its view, and its
+  // sorting.
+  onClear: () => void;
   // The filters, each a FilterGroup, in their order.
   children: ReactNode;
 }
 
 // Filters, a secondary button 32 px high with list-filter, followed by the
 // number of the filters that apply, which assistive technologies read as
-// "2 applied". It opens below it, aligned to its end, a popover named
-// "Filters" with the filters 16 px apart, at most 448 px wide, on surface
-// with a border line, an 8 px radius, a shadow, and 16 px of padding, whose
-// first checkbox takes the focus. Its content scrolls within it when the
+// "2 applied". It ends the toolbar, where no control appears or leaves as the
+// user refines the list, so that it and its popover keep their place
+// (docs/design-system.md, Lists). It opens below it, aligned to its end, a
+// popover named "Filters" with the filters 16 px apart, at most 448 px wide,
+// on surface with a border line, an 8 px radius, a shadow, and 16 px of
+// padding, whose first checkbox takes the focus, and which ends with Clear
+// filters (PopoverClearFilters). Its content scrolls within it when the
 // window is shorter, such as at a high zoom. Escape or a click outside closes
 // it, and the focus returns to Filters. While it is open, the list announces
 // what it shows after a change through the announcer of the page, which the
 // popover leaves in reach (src/components/announcer.tsx).
-export function Filters({ applied, children }: FiltersProps) {
+export function Filters({ applied, onClear, children }: FiltersProps) {
   return (
     <DialogTrigger>
       <Button size="small">
@@ -367,9 +373,61 @@ export function Filters({ applied, children }: FiltersProps) {
           className="flex flex-col gap-4 outline-none"
         >
           <FirstFieldFocus>{children}</FirstFieldFocus>
+          <PopoverClearFilters disabled={applied === 0} onPress={onClear} />
         </Dialog>
       </Popover>
     </DialogTrigger>
+  );
+}
+
+interface PopoverClearFiltersProps {
+  // Whether no filter applies.
+  disabled: boolean;
+  // Removes the filters of the list (FiltersProps).
+  onPress: () => void;
+}
+
+// Clear filters at the end of the popover of Filters: a border line across
+// the popover, 16 px below the last filter, and 12 px below it, at its end, a
+// quiet button 32 px high with x, which scroll with the filters. It is always
+// there, so that the popover keeps its height as the first filter applies
+// and as the last one goes, and it is disabled while no filter applies. When
+// it becomes disabled while it holds the focus, as once it removed the
+// filters, the focus moves to the first field of the popover, as it opened,
+// rather than to the popover itself (docs/design-system.md, Lists): a
+// disabled button takes no focus.
+function PopoverClearFilters({ disabled, onPress }: PopoverClearFiltersProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+  // Whether the button held the focus as it became disabled: Chromium takes
+  // the focus from it as soon as it is disabled, before the effect below,
+  // so the loss of the focus of a disabled button does not count.
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (disabled) {
+      if (focused.current) {
+        focusFirstField(ref.current?.closest('[role="dialog"]'));
+      }
+      focused.current = false;
+    }
+  }, [disabled]);
+  return (
+    <div className="flex justify-end border-t border-border pt-3">
+      <Button
+        ref={ref}
+        variant="quiet"
+        size="small"
+        isDisabled={disabled}
+        onPress={onPress}
+        onFocusChange={(isFocused) => {
+          if (isFocused || ref.current?.disabled !== true) {
+            focused.current = isFocused;
+          }
+        }}
+      >
+        <X aria-hidden className="size-4" />
+        Clear filters
+      </Button>
+    </div>
   );
 }
 
@@ -381,8 +439,8 @@ interface ClearFiltersProps {
 
 // What the user refined a list with: filters, with or without the search;
 // the search alone; or nothing. It decides the empty state of a page
-// without records (docs/behaviors.md, Empty States), and whether Clear
-// filters shows.
+// without records (docs/behaviors.md, Empty States), and whether it offers
+// Clear filters.
 export function refinedBy(
   filtersApplied: number,
   search: string | undefined,
@@ -393,27 +451,10 @@ export function refinedBy(
   return search === undefined ? undefined : "search";
 }
 
-// Clear filters at the end of the toolbar of a list, while a filter or a
-// search applies: a quiet button 32 px high with x, which comes last, so
-// that it moves no other control to another row as it appears
-// (docs/design-system.md, Lists). When it leaves the page with the search
-// and the filters that it removed while it holds the focus, the focus moves
-// to the screen's heading (docs/behaviors.md, Accessibility, Focus after an
-// action).
-export function ClearFilters({ onPress }: ClearFiltersProps) {
-  return (
-    <FocusHandOff>
-      <Button variant="quiet" size="small" onPress={onPress}>
-        <X aria-hidden className="size-4" />
-        Clear filters
-      </Button>
-    </FocusHandOff>
-  );
-}
-
 // Clear filters as the action of the empty state of a list whose records do
-// not match its filters or its search: a secondary button with x
-// (docs/behaviors.md, Empty States; docs/design-system.md, Empty States).
+// not match its filters or its search: a secondary button with x, which
+// removes the search and the filters (docs/behaviors.md, Empty States;
+// docs/design-system.md, Lists; Empty States).
 export function ClearFiltersAction({ onPress }: ClearFiltersProps) {
   return (
     <Button onPress={onPress}>

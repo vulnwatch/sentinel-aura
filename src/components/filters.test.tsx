@@ -6,7 +6,6 @@ import { render } from "vitest-browser-react";
 import "../styles.css";
 import { pointerAwayFrom } from "../test-pointer";
 import {
-  ClearFilters,
   ClearFiltersAction,
   FilterGroup,
   Filters,
@@ -51,15 +50,24 @@ interface ListFiltersProps {
   initial?: readonly Severity[];
   // Called with the severities that the user selects.
   onChange?: (values: Severity[]) => void;
+  // Called as Clear filters removes the filters.
+  onClear?: () => void;
 }
 
 // The filters of a fictional list, at the end of its toolbar, which apply the
-// severities that the user selects, as the URL of a list keeps them.
-function ListFilters({ initial = [], onChange }: ListFiltersProps) {
+// severities that the user selects, as the URL of a list keeps them, and
+// remove them with Clear filters.
+function ListFilters({ initial = [], onChange, onClear }: ListFiltersProps) {
   const [severities, setSeverities] = useState<readonly Severity[]>(initial);
   return (
     <div className="flex justify-end p-8">
-      <Filters applied={severities.length > 0 ? 1 : 0}>
+      <Filters
+        applied={severities.length > 0 ? 1 : 0}
+        onClear={() => {
+          onClear?.();
+          setSeverities([]);
+        }}
+      >
         <FilterGroup
           label="Severity"
           options={SEVERITIES}
@@ -119,7 +127,7 @@ test("is a secondary button 32 px high named Filters while no filter applies", a
 
 test("shows the number of the filters that apply after its label, which assistive technologies read as applied", async () => {
   const screen = await render(
-    <Filters applied={2}>
+    <Filters applied={2} onClear={() => {}}>
       <FilterGroup
         label="Severity"
         options={SEVERITIES}
@@ -347,7 +355,7 @@ function ActorFilters({
   const [selected, setSelected] = useState(initial);
   return (
     <div className="flex justify-end p-8">
-      <Filters applied={0}>
+      <Filters applied={0} onClear={() => {}}>
         <FilterSelect
           label="Actor"
           groups={groups}
@@ -621,62 +629,154 @@ async function shapesOfX(): Promise<string> {
   return shapes;
 }
 
-// A fictional list whose toolbar shows Clear filters while its filters
-// apply, below the screen's heading.
-function ClearableList() {
-  const [applied, setApplied] = useState(true);
-  return (
-    <>
-      <h1 tabIndex={-1}>Tickets</h1>
-      {applied && (
-        <ClearFilters
-          onPress={() => {
-            setApplied(false);
-          }}
-        />
-      )}
-      <p>{applied ? "Filters apply" : "No filters apply"}</p>
-    </>
-  );
+// The box of an element, to the nearest pixel.
+function boxOf(element: Element) {
+  const { top, right, bottom, left } = element.getBoundingClientRect();
+  return [top, right, bottom, left].map(Math.round);
 }
 
 describe("Clear filters", () => {
-  test("shows in the toolbar a quiet button 32 px high, x at 16 px with its name, which removes the filters", async () => {
+  test("ends the popover at its end, a quiet button 32 px high with x at 16 px and its name, 12 px below a border line across its content 16 px below the last filter", async () => {
     const shapes = await shapesOfX();
-    const onPress = vi.fn();
-    const screen = await render(<ClearFilters onPress={onPress} />);
-    const button = screen.getByRole("button", {
+    const screen = await render(<ListFilters initial={["high"]} />);
+    const dialog = await openFilters(
+      screen.getByRole("button", { name: "Filters 1 applied" }),
+    );
+    const button = dialog.getByRole("button", {
       name: "Clear filters",
       exact: true,
     });
     await pointerAwayFrom(button);
 
+    const box = button.element().getBoundingClientRect();
     const style = getComputedStyle(button.element());
-    expect(button.element().getBoundingClientRect().height).toBe(32);
-    expect([style.backgroundColor, style.borderTopWidth]).toEqual([
+    expect([box.height, style.backgroundColor, style.borderTopWidth]).toEqual([
+      32,
       "rgba(0, 0, 0, 0)",
       "0px",
     ]);
     const icon = button.element().querySelector("svg")!;
     expect(icon.getBoundingClientRect().width).toBe(16);
     expect(icon.innerHTML).toBe(shapes);
-    await button.click();
-    expect(onPress).toHaveBeenCalledOnce();
+    // The line, at the top of the row of the button.
+    const row = button.element().parentElement!;
+    const line = row.getBoundingClientRect();
+    const lineStyle = getComputedStyle(row);
+    expect([lineStyle.borderTopWidth, lineStyle.borderTopColor]).toEqual([
+      "1px",
+      BORDER,
+    ]);
+    const content = dialog.element().getBoundingClientRect();
+    expect(line.left).toBeCloseTo(content.left);
+    expect(line.right).toBeCloseTo(content.right);
+    expect(
+      line.top -
+        dialog
+          .getByRole("group", { name: "Priority" })
+          .element()
+          .getBoundingClientRect().bottom,
+    ).toBe(16);
+    expect(box.top - (line.top + 1)).toBe(12);
+    expect(box.right).toBeCloseTo(content.right);
+    // The last element of the popover.
+    expect(box.bottom).toBeCloseTo(content.bottom);
   });
 
-  test("moves the focus to the screen's heading when it leaves the page with the filters that it removed", async () => {
-    const screen = await render(<ClearableList />);
-    const button = screen.getByRole("button", { name: "Clear filters" });
-    button.element().focus();
+  test("is disabled, at 60 % opacity, while no filter applies", async () => {
+    const screen = await render(<ListFilters />);
 
-    await userEvent.keyboard("{Enter}");
+    const dialog = await openFilters(
+      screen.getByRole("button", { name: "Filters" }),
+    );
+
+    const button = dialog.getByRole("button", { name: "Clear filters" });
+    await expect.element(button).toBeDisabled();
+    expect(getComputedStyle(button.element()).opacity).toBe("0.6");
+  });
+
+  test.each(["Enter", "a click"] as const)(
+    "removes the filters with %s, leaves the popover open, and moves the focus to the first field as it becomes disabled",
+    async (press) => {
+      const onClear = vi.fn();
+      const screen = await render(
+        <ListFilters initial={["high"]} onClear={onClear} />,
+      );
+      const dialog = await openFilters(
+        screen.getByRole("button", { name: "Filters 1 applied" }),
+      );
+      const button = dialog.getByRole("button", { name: "Clear filters" });
+      await expect.element(button).toBeEnabled();
+
+      if (press === "Enter") {
+        button.element().focus();
+        await userEvent.keyboard("{Enter}");
+      } else {
+        await button.click();
+      }
+
+      expect(onClear).toHaveBeenCalledOnce();
+      await expect.element(button).toBeDisabled();
+      await expect.element(dialog).toBeVisible();
+      await expect
+        .element(dialog.getByRole("checkbox", { name: "High" }))
+        .not.toBeChecked();
+      await expect
+        .element(dialog.getByRole("checkbox", { name: "Critical" }))
+        .toHaveFocus();
+      await expect
+        .element(screen.getByRole("button", { name: "Filters", exact: true }))
+        .toBeVisible();
+    },
+  );
+
+  test("leaves the focus where it is when it becomes disabled without it, as when the user unchecks the last filter", async () => {
+    const screen = await render(<ListFilters initial={["high"]} />);
+    const dialog = await openFilters(
+      screen.getByRole("button", { name: "Filters 1 applied" }),
+    );
+    const high = dialog.getByRole("checkbox", { name: "High" });
+    high.element().focus();
+
+    await userEvent.keyboard(" ");
 
     await expect
-      .element(screen.getByText("No filters apply", { exact: true }))
+      .element(dialog.getByRole("button", { name: "Clear filters" }))
+      .toBeDisabled();
+    await expect.element(high).not.toBeChecked();
+    await expect.element(high).toHaveFocus();
+  });
+
+  test("keeps Filters, the popover, and its filters in place as the first filter applies and as the last one goes", async () => {
+    const screen = await render(<ListFilters />);
+    const dialog = await openFilters(
+      screen.getByRole("button", { name: "Filters" }),
+    );
+    const popover = popoverOf(dialog);
+    const place = () => ({
+      // The end of Filters, which widens toward the start with its number.
+      filters: boxOf(
+        screen.getByRole("button", { name: /^Filters/ }).element(),
+      )[1],
+      popover: boxOf(popover),
+      high: boxOf(dialog.getByRole("checkbox", { name: "High" }).element()),
+      clear: boxOf(
+        dialog.getByRole("button", { name: "Clear filters" }).element(),
+      ),
+    });
+    const before = place();
+
+    // The first checkbox, Critical, holds the focus as the popover opens.
+    await userEvent.keyboard(" ");
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 1 applied" }))
       .toBeVisible();
+    expect(place()).toEqual(before);
+
+    await userEvent.keyboard(" ");
     await expect
-      .element(screen.getByRole("heading", { name: "Tickets" }))
-      .toHaveFocus();
+      .element(screen.getByRole("button", { name: "Filters", exact: true }))
+      .toBeVisible();
+    expect(place()).toEqual(before);
   });
 
   test("shows in an empty state a secondary button, x at 16 px with its name, which removes the filters", async () => {

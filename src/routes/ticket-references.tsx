@@ -20,7 +20,6 @@ import {
 } from "../components/data-table";
 import { DateTime } from "../components/date-time";
 import {
-  ClearFilters,
   ClearFiltersAction,
   FilterGroup,
   Filters,
@@ -313,9 +312,9 @@ const NO_REFERENCES = "No references.";
 // type, then by the time they were added (Sentinel
 // docs/features/tickets/ticket-references.md, List References): at the end
 // of the toolbar above them, Add reference for a user who holds
-// manage_references, then Filters, by type and by source, and Clear filters
-// while a filter applies, which comes last, so that it moves no other
-// control to another row as it appears (docs/design-system.md, Lists);
+// manage_references, then Filters, by type and by source, whose popover ends
+// with Clear filters, which comes last, so that it and its popover keep
+// their place as the filters change (docs/design-system.md, Lists);
 // then the references that match the filters as a table across the width of
 // the tab (docs/design-system.md, Tables; Lists), "No references match the
 // filters." with Clear filters inside its frame when none matches, or "No
@@ -434,7 +433,7 @@ function TicketReferences() {
             Add reference
           </Button>
         )}
-        <Filters applied={applied}>
+        <Filters applied={applied} onClear={clearFilters}>
           <FilterGroup
             label="Type"
             options={TYPE_FILTER_OPTIONS}
@@ -470,7 +469,6 @@ function TicketReferences() {
             }}
           />
         </Filters>
-        {applied > 0 && <ClearFilters onPress={clearFilters} />}
       </div>
       <div className="relative">
         {place.updating && <UpdatingBar />}

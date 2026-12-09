@@ -16,7 +16,6 @@ import { ButtonLink } from "../components/button-link";
 import { EmptyState } from "../components/data-table";
 import { DateRangeFilter, instantsOf } from "../components/date-range-filter";
 import {
-  ClearFilters,
   ClearFiltersAction,
   FilterGroup,
   Filters,
@@ -127,8 +126,8 @@ interface EventLogProps {
 }
 
 // The events of the user: at the end of the toolbar above them, a line that
-// says what they hold, then Filters, by kind and period, and Clear filters
-// while a filter applies (docs/design-system.md, Lists); then a page of the
+// says what they hold, then Filters, by kind and period, whose popover ends
+// with Clear filters (docs/design-system.md, Lists); then a page of the
 // events as a timeline, each with its actor, or System without one, and the
 // pagination below it (docs/design-system.md, Timelines). A change of the
 // page or of a filter announces what the timeline shows.
@@ -181,7 +180,7 @@ function EventLog({ username, own, read }: EventLogProps) {
             ? "The changes to your account and who made them. Sign-ins don't show here."
             : "The changes to this user's account and who made them. Sign-ins don't show here."}
         </p>
-        <Filters applied={filtersApplied(search)}>
+        <Filters applied={filtersApplied(search)} onClear={clearFilters}>
           <FilterGroup
             label="Kind"
             options={KIND_OPTIONS}
@@ -201,7 +200,6 @@ function EventLog({ username, own, read }: EventLogProps) {
             }}
           />
         </Filters>
-        {filtersApplied(search) > 0 && <ClearFilters onPress={clearFilters} />}
       </div>
       <div className="relative mt-4">
         {place.updating && <UpdatingBar />}

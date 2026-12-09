@@ -18,7 +18,6 @@ import { EmptyState } from "../components/data-table";
 import { DateRangeFilter, instantsOf } from "../components/date-range-filter";
 import { dayOf } from "../components/date-time";
 import {
-  ClearFilters,
   ClearFiltersAction,
   FilterGroup,
   Filters,
@@ -248,7 +247,6 @@ function TicketAuditLog() {
   // Sentinel's gives.
   const lastDay = firstDay !== undefined && firstDay > now ? firstDay : now;
   const shownSearch = useShownSearch(events, search);
-  const refined = refinedBy(search);
 
   const refine = (change: Partial<AuditLogSearch>) => {
     void navigate({
@@ -256,6 +254,16 @@ function TicketAuditLog() {
       to: "/tickets/$ticketId/audit-log",
       params: { ticketId },
       search: (previous) => ({ ...previous, ...change, page: undefined }),
+    });
+  };
+  // Clear filters of the popover of Filters removes the filters, and keeps
+  // the search; that of the empty state removes the search too.
+  const removeFilters = () => {
+    void navigate({
+      from: "/tickets/$ticketId/audit-log",
+      to: "/tickets/$ticketId/audit-log",
+      params: { ticketId },
+      search: (previous) => ({ search: previous.search }),
     });
   };
   const clearFilters = () => {
@@ -298,7 +306,7 @@ function TicketAuditLog() {
             refine({ search: term });
           }}
         />
-        <Filters applied={filtersApplied(search)}>
+        <Filters applied={filtersApplied(search)} onClear={removeFilters}>
           <ActorFilter
             ticketId={ticketId}
             selected={search.actor}
@@ -326,7 +334,6 @@ function TicketAuditLog() {
             }}
           />
         </Filters>
-        {refined !== undefined && <ClearFilters onPress={clearFilters} />}
       </div>
       <div className="relative mt-4">
         {place.updating && <UpdatingBar />}
