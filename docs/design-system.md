@@ -1281,15 +1281,15 @@ A list screen, such as the Ticket list, shows from top to bottom:
    - The popover of Filters ends with a `border` line across its content,
      16 px below its last field, and, 12 px below the line, at its end, Clear
      filters, a quiet button 32 px high with `x`, which scroll with the
-     fields. Clear
-     filters is always there, so that the popover keeps its height as the
-     first filter applies and as the last one goes, and it is disabled while
-     no filter applies. It removes the filters, keeps the search, the view,
-     and the sorting of the list, and leaves the popover open. When it
-     becomes disabled while it holds the focus, as once it removed the
-     filters, the focus moves to the first field of the popover, so that a
-     keyboard user goes on among the filters rather than from the popover
-     itself (`docs/behaviors.md`, Accessibility, Focus after an action).
+     fields. Clear filters is always there, so that the popover keeps its
+     height as the first filter applies and as the last one goes, and it is
+     disabled while no filter applies. It removes the filters, keeps the
+     search, the view, and the sorting of the list, and leaves the popover
+     open. When it becomes disabled while it holds the focus, as once it
+     removed the filters, the focus moves to the first field of the popover,
+     so that a keyboard user goes on among the filters rather than from the
+     popover itself (`docs/behaviors.md`, Accessibility, Focus after an
+     action).
 3. The table (Tables), 16 px below.
 4. The pagination, 16 px below, at the end of the line, when the list has
    more than one page: the range, such as "1–20 of 25", in `text-14` and

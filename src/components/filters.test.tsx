@@ -788,12 +788,15 @@ describe("Clear filters", () => {
     await expect
       .element(screen.getByRole("button", { name: "Filters 1 applied" }))
       .toBeVisible();
+    // Once React Aria would have placed the popover again.
+    await nextFrames();
     expect(place()).toEqual(before);
 
     await userEvent.keyboard(" ");
     await expect
       .element(screen.getByRole("button", { name: "Filters", exact: true }))
       .toBeVisible();
+    await nextFrames();
     expect(place()).toEqual(before);
   });
 

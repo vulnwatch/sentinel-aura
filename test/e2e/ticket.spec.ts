@@ -4208,6 +4208,7 @@ test.describe("the references", () => {
         popover.getByRole("button", { name: "Clear filters" }),
       ).toBeDisabled();
       await expect(referencesButton(page, "Filters")).toBeVisible();
+      await expectAccessible(page);
       await page.keyboard.press("Escape");
       await expect(popover).toHaveCount(0);
       // Sentinel normalizes the address, http to https (Sentinel

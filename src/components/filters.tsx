@@ -388,7 +388,7 @@ interface PopoverClearFiltersProps {
 }
 
 // Clear filters at the end of the popover of Filters: a border line across
-// the popover, 16 px below the last filter, and 12 px below it, at its end, a
+// its content, 16 px below the last filter, and 12 px below it, at its end, a
 // quiet button 32 px high with x, which scroll with the filters. It is always
 // there, so that the popover keeps its height as the first filter applies
 // and as the last one goes, and it is disabled while no filter applies. When

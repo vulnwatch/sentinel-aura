@@ -312,9 +312,9 @@ const NO_REFERENCES = "No references.";
 // type, then by the time they were added (Sentinel
 // docs/features/tickets/ticket-references.md, List References): at the end
 // of the toolbar above them, Add reference for a user who holds
-// manage_references, then Filters, by type and by source, whose popover ends
-// with Clear filters, which comes last, so that it and its popover keep
-// their place as the filters change (docs/design-system.md, Lists);
+// manage_references, then Filters, by type and by source, which comes last,
+// so that it and its popover keep their place as the filters change, and
+// whose popover ends with Clear filters (docs/design-system.md, Lists);
 // then the references that match the filters as a table across the width of
 // the tab (docs/design-system.md, Tables; Lists), "No references match the
 // filters." with Clear filters inside its frame when none matches, or "No
