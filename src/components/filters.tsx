@@ -419,7 +419,7 @@ function PopoverClearFilters({ disabled, onPress }: PopoverClearFiltersProps) {
         isDisabled={disabled}
         onPress={onPress}
         onFocusChange={(isFocused) => {
-          if (isFocused || ref.current?.disabled !== true) {
+          if (ref.current?.disabled !== true) {
             focused.current = isFocused;
           }
         }}

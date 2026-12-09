@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
+import { nextFrames } from "../test-frames";
 import { pointerAwayFrom } from "../test-pointer";
 import {
   ClearFiltersAction,
@@ -729,22 +730,39 @@ describe("Clear filters", () => {
     },
   );
 
-  test("leaves the focus where it is when it becomes disabled without it, as when the user unchecks the last filter", async () => {
-    const screen = await render(<ListFilters initial={["high"]} />);
-    const dialog = await openFilters(
-      screen.getByRole("button", { name: "Filters 1 applied" }),
-    );
-    const high = dialog.getByRole("checkbox", { name: "High" });
-    high.element().focus();
+  test.each([
+    ["as the popover opens", false],
+    ["once it moved the focus to the first field as it removed them", true],
+  ] as const)(
+    "leaves the focus where it is when it becomes disabled without it, as when the user unchecks the last filter, %s",
+    async (_, clearedBefore) => {
+      const screen = await render(<ListFilters initial={["high"]} />);
+      const dialog = await openFilters(
+        screen.getByRole("button", { name: "Filters 1 applied" }),
+      );
+      const high = dialog.getByRole("checkbox", { name: "High" });
+      const clear = dialog.getByRole("button", { name: "Clear filters" });
+      if (clearedBefore) {
+        clear.element().focus();
+        await userEvent.keyboard("{Enter}");
+        await expect
+          .element(dialog.getByRole("checkbox", { name: "Critical" }))
+          .toHaveFocus();
+        high.element().focus();
+        await userEvent.keyboard(" ");
+        await expect.element(clear).toBeEnabled();
+      }
+      high.element().focus();
 
-    await userEvent.keyboard(" ");
+      await userEvent.keyboard(" ");
 
-    await expect
-      .element(dialog.getByRole("button", { name: "Clear filters" }))
-      .toBeDisabled();
-    await expect.element(high).not.toBeChecked();
-    await expect.element(high).toHaveFocus();
-  });
+      await expect.element(clear).toBeDisabled();
+      await expect.element(high).not.toBeChecked();
+      // Once React has run the effects of the render that disabled it.
+      await nextFrames();
+      await expect.element(high).toHaveFocus();
+    },
+  );
 
   test("keeps Filters, the popover, and its filters in place as the first filter applies and as the last one goes", async () => {
     const screen = await render(<ListFilters />);
