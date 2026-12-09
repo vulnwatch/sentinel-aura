@@ -137,26 +137,25 @@ Access Grants).
   acted on it, the access grants of a confidential Ticket, and, for a
   maintainer, their work on the Ticket (`docs/design-system.md`, Main
   Content).
-- The address of the CVE of a Ticket, `/cves/{cve_id}`, leads to it, also
-  with the prefix `CVE` in any letter case, such as `/cves/cve-2099-0001`
+- The address of the CVE of a Ticket, `/cves/{cve_id}`, leads to it, also with
+  the prefix `CVE` in any letter case, such as `/cves/cve-2099-0001`
   (`docs/screen-map.md`, Contract URLs). The address reads Get CVE, `GET
   /api/v1/cves/{cve_id}`, with the prefix in capitals, each time it opens,
-  also when back returns to it, and meanwhile shows
-  the heading Ticket and, below it, the loading indicator, without the tabs.
-  Once the CVE names its Ticket, Overview of that Ticket takes the place of
-  the address in the browser history, with the search parameters and the
-  anchor of the address, which Overview removes where it does not accept
-  them, and the focus stays where it is: on the heading Ticket, which the
-  screen keeps, when the address opened from another screen, such as Sign in.
-  An address whose CVE ID, with its prefix in capitals, does not have the
-  form that the contract declares shows Not found without a request; a `404 CVE_NOT_FOUND`, a CVE without a
-  Ticket, and a Ticket whose identifier does not have the form `SNTL-{n}`
-  show Not found at the address; every other failure of the read shows as
-  that of the first read of the Ticket, with Try again where it offers it
-  (`docs/behaviors.md`, Missing and Inaccessible Records; Where Errors
-  Appear; Sentinel `docs/features/tickets/cve-tracking.md`, Get CVE;
-  Sentinel `docs/api-spec.md`, CVE Identifier Resolution; CVE Accessibility
-  Check).
+  also when back returns to it, and meanwhile shows the heading Ticket and,
+  below it, the loading indicator, without the tabs. Once the CVE names its
+  Ticket, Overview of that Ticket takes the place of the address in the
+  browser history, with the search parameters and the anchor of the address,
+  which Overview removes where it does not accept them, and the focus stays
+  where it is: on the heading Ticket, which the screen keeps, when the address
+  opened from another screen, such as Sign in. An address whose CVE ID, with
+  its prefix in capitals, does not have the form that the contract declares
+  shows Not found without a request; a `404 CVE_NOT_FOUND`, a CVE without a
+  Ticket, and a Ticket whose identifier does not have the form `SNTL-{n}` show
+  Not found at the address; every other failure of the read shows as that of
+  the first read of the Ticket, with Try again where it offers it
+  (`docs/behaviors.md`, Missing and Inaccessible Records; Where Errors Appear;
+  Sentinel `docs/features/tickets/cve-tracking.md`, Get CVE; Sentinel
+  `docs/api-spec.md`, CVE Identifier Resolution; CVE Accessibility Check).
 - The rows of the Ticket list lead to it, and so do the original and the
   duplicates in its details. Its CVE ID is not a link: the address of the CVE
   would lead to this screen (`docs/screen-map.md`, Links Between Areas). A

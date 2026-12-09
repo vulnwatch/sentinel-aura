@@ -553,13 +553,13 @@ changes this document first.
   every other failure of the read shows as that of the read of a screen
   (`docs/behaviors.md`, Where Errors Appear).
 - A Ticket is addressed by its `SNTL-{n}` identifier and a CVE by its CVE ID,
-  in the canonical forms that the API uses (Sentinel `docs/api-spec.md`, Ticket
-  Identifier Resolution; CVE Identifier Resolution). The address of a CVE
-  also takes the prefix `CVE` in any letter case, such as
+  in the canonical forms that the API uses (Sentinel `docs/api-spec.md`,
+  Ticket Identifier Resolution; CVE Identifier Resolution). The address of a
+  CVE also takes the prefix `CVE` in any letter case, such as
   `/cves/cve-2099-1234`, which it reads in capitals: a person types it, and
-  once the read names the Ticket, the address of the Ticket takes its place
-  in the browser history, as for the canonical form. A fetcher is addressed by its name and
-  a run by its `id`, as the API addresses them.
+  once the read names the Ticket, the address of the Ticket takes its place in
+  the browser history, as for the canonical form. A fetcher is addressed by
+  its name and a run by its `id`, as the API addresses them.
 - A user is addressed by their username, which a person can read and type,
   as the API addresses a user by it too (Sentinel `docs/api-spec.md`, User
   Identifier Resolution). A username can change, such as when the identity
