@@ -316,9 +316,9 @@ in `text-14`, `fg-muted`, "Scripts that use one of your API keys act as you,
 with your roles." on the user's own page, and "Only the owner of an API key
 can create it." on the page of another user; then, on the user's own page,
 Create API key, a secondary button 32 px high with `plus` (Actions); then
-Filters, with Status, a select of Any status, Active, Expired, and Revoked,
-since Sentinel filters by one status (`docs/design-system.md`, Lists), and
-Clear filters, which shows every key.
+Filters, whose popover holds Status, a select of Any status, Active,
+Expired, and Revoked, since Sentinel filters by one status
+(`docs/design-system.md`, Lists), before Clear filters.
 
 **Table** (`docs/design-system.md`, Tables), named "API keys", 16 px below
 the toolbar, its columns:

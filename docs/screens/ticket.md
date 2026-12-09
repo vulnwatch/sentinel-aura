@@ -753,9 +753,10 @@ of a source of the CVE that added them (same document, Purpose).
 - After a change of the filters, also one that Clear filters or the browser
   history makes, the screen announces what the tab shows, "3 references",
   "1 reference", "No references match the filters.", or "No references."
-  for a Ticket without any, with the focus where it was
-  (`docs/behaviors.md`, Accessibility, Focus after a navigation); the tab
-  announces nothing as it opens.
+  for a Ticket without any, with the focus where it was, unless Clear
+  filters held it (`docs/behaviors.md`, Accessibility, Focus after a
+  navigation; Focus after an action; `docs/design-system.md`, Lists); the
+  tab announces nothing as it opens.
 
 **Affected versions**, a tab that takes the whole width, without a side
 column (`docs/design-system.md`, Detail Screens): the products and versions
@@ -881,9 +882,9 @@ CVEAffectedVersion).
 - After a change of the search, also one that Clear filters or the browser
   history makes, the screen announces what the tab shows, "7 entries", "1
   entry", "No entries match the search.", or "Sentinel has no version data
-  for this CVE.", with the focus where it was (`docs/behaviors.md`,
-  Accessibility, Focus after a navigation); the tab announces nothing as it
-  opens. When a product or a source that holds the focus leaves the page, as
+  for this CVE.", with the focus where it was, unless Clear filters held it
+  (`docs/behaviors.md`, Accessibility, Focus after a navigation; Focus after
+  an action); the tab announces nothing as it opens. When a product or a source that holds the focus leaves the page, as
   after a search, the focus moves to the screen's heading
   (`docs/behaviors.md`, Accessibility, Focus after an action).
 
