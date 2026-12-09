@@ -503,7 +503,7 @@ Creation; Title and Description; Create Ticket):
   leaves the page while it holds the focus, such as "Go to the first page"
   once the rows arrive, the pagination when an error takes the place of the
   rows, Clear filters once it removed the search and the filters, Search all
-  Tickets once the All view shows, also when its empty state stays, or a tab,
+  Tickets once the All view shows or back removes the search, or a tab,
   a count, or Create Ticket that a read of the signed-in user removes
   (Access), the focus moves to the screen's heading (`docs/behaviors.md`,
   Accessibility, Focus after an action).

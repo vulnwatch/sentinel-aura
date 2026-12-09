@@ -880,4 +880,25 @@ describe("Search all Tickets", () => {
     await expect.poll(() => announcements()).toEqual([MATCH_SEARCH]);
     await expect.element(screen.getByRole("heading", HEADING)).toHaveFocus();
   });
+
+  test("moves the focus to the heading when it leaves while its view and the empty state stay, such as when back removes the search", async () => {
+    stubTickets({ list: () => ticketPage([]) });
+    const { router, screen } = await renderApp(
+      "/tickets?view=new&severity=high",
+    );
+    await expect
+      .element(screen.getByText(MATCH_FILTERS, { exact: true }))
+      .toBeVisible();
+    router.history.push("/tickets?view=new&severity=high&search=curl");
+    const link = searchAll(screen);
+    await expect.element(link).toBeVisible();
+    link.element().focus();
+    await expect.element(link).toHaveFocus();
+
+    router.history.back();
+
+    await expect.element(link).not.toBeInTheDocument();
+    await expect.element(emptyStateClear(screen)).toBeVisible();
+    await expect.element(screen.getByRole("heading", HEADING)).toHaveFocus();
+  });
 });

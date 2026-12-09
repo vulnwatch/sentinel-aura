@@ -214,11 +214,11 @@ interface SearchAllTicketsProps {
 // like a secondary button with search, to the All view with the search alone,
 // at its first page and with its own sorting, without the filters, so that
 // the analyst who searched the wrong view finds the Ticket in every view
-// (docs/screens/ticket-list.md, States, Empty). It leaves the page as the
-// All view shows, also when the All view has no Ticket that matches either,
-// where the empty state stays; when it holds the focus then, the focus moves
-// to the screen's heading (docs/behaviors.md, Accessibility, Focus after an
-// action).
+// (docs/screens/ticket-list.md, States, Empty). The All view opens in a panel
+// of its own, whose empty state, if any, takes the place of this one; when
+// the link leaves while the view and its empty state stay, such as when back
+// removes the search, and it holds the focus, the focus moves to the
+// screen's heading (docs/behaviors.md, Accessibility, Focus after an action).
 function SearchAllTickets({ search }: SearchAllTicketsProps) {
   return (
     <FocusHandOff>
