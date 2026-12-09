@@ -884,9 +884,10 @@ CVEAffectedVersion).
   entry", "No entries match the search.", or "Sentinel has no version data
   for this CVE.", with the focus where it was, unless Clear filters held it
   (`docs/behaviors.md`, Accessibility, Focus after a navigation; Focus after
-  an action); the tab announces nothing as it opens. When a product or a source that holds the focus leaves the page, as
-  after a search, the focus moves to the screen's heading
-  (`docs/behaviors.md`, Accessibility, Focus after an action).
+  an action); the tab announces nothing as it opens. When a product or a
+  source that holds the focus leaves the page, as after a search, the focus
+  moves to the screen's heading (`docs/behaviors.md`, Accessibility, Focus
+  after an action).
 
 **Audit log**, a tab that takes the whole width, without a side column
 (`docs/design-system.md`, Detail Screens): the events of the Ticket as a
