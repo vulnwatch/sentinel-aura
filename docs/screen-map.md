@@ -30,7 +30,6 @@ to its screen document (`docs/conventions.md`, Screen Documents).
   - [Sidebar](#sidebar)
   - [Links Between Areas](#links-between-areas)
   - [Browser History](#browser-history)
-  - [Search](#search)
 - [Landing](#landing)
 - [Ticket List Views](#ticket-list-views)
   - [Attention Summary](#attention-summary)
@@ -245,7 +244,6 @@ read of the signed-in user (`docs/behaviors.md`, Session State). The sidebar
 holds, from top to bottom:
 
 - the product name, which leads to the landing (`/`);
-- the search (Search);
 - the global navigation: Tickets, My packages, Fetchers, and Administration,
   in this order. Administration appears only to a user who holds
   `manage_users` (Roles); every other entry appears to every user;
@@ -343,12 +341,12 @@ takes the focus. Escape, its close button, or a click outside it closes it
 and returns the focus to the expand button, and so does a new message in the
 message area, such as the failure of a Sign out from it, so that the message
 shows (`docs/behaviors.md`, Outcome of a Change). A navigation, such as one
-from it, through an entry, the search, or an item of the account menu, or
-back and forward, closes it, also to the URL that shows, and the focus
-follows the navigation (`docs/behaviors.md`, Accessibility), or returns to
-the expand button after a navigation that keeps the screen, which leaves the
-focus where it was. Opening it changes no preference, and a window that
-grows past that width closes it, with the focus on the screen's heading.
+from it, through an entry or an item of the account menu, or back and
+forward, closes it, also to the URL that shows, and the focus follows the
+navigation (`docs/behaviors.md`, Accessibility), or returns to the expand
+button after a navigation that keeps the screen, which leaves the focus where
+it was. Opening it changes no preference, and a window that grows past that
+width closes it, with the focus on the screen's heading.
 Once it closes, in any of these ways, only the expand button opens it again.
 
 An entry is marked as current while the path of the URL is the path under
@@ -396,25 +394,6 @@ same Ticket.
   screen's default in place of a search parameter that it does not accept or
   that names that default, or its own form of a value in place of another form
   (`docs/behaviors.md`, Session; Invalid Search Parameters).
-
-### Search
-
-The search takes one term:
-
-- a term that, in upper case and without surrounding whitespace, is a Ticket
-  identifier opens that Ticket, and one that is a CVE ID opens the address of
-  that CVE, which leads to its Ticket (Contract URLs; Sentinel
-  `docs/api-spec.md`, Ticket Identifier Resolution; CVE Identifier
-  Resolution). A Ticket that does not exist or that the user cannot see shows
-  as missing (`docs/behaviors.md`, Missing and Inaccessible Records);
-- every other term opens the Ticket list in its All view with that search,
-  which matches the identifiers, CVE IDs, package names, external
-  identifiers, and titles of the Tickets and of their CVEs (Sentinel
-  `docs/features/tickets/tickets.md`, Search).
-
-The search finds Tickets only: a reader looks for SUSE's status of a CVE,
-which its Ticket holds (Users and Frequent Tasks), and no screen lists every
-user to every user (Areas and Screens).
 
 ## Landing
 
@@ -559,8 +538,8 @@ changes this document first.
 - `/cves/{cve_id}`, the address of a CVE, leads to the screen of its Ticket,
   in place of itself in the browser history (Browser History). Anyone can
   make it, such as in a message or in another tool, from a CVE ID, which
-  every security tool knows, and the search and a screen that knows only a
-  CVE ID open a Ticket through it. It reads the CVE (Sentinel
+  every security tool knows, and a screen that knows only a CVE ID opens a
+  Ticket through it. It reads the CVE (Sentinel
   `docs/features/tickets/cve-tracking.md`, Get CVE), whose `ticket` names its
   Ticket, and meanwhile shows as the Ticket screen shows while it reads its
   Ticket, under the heading "Ticket" (`docs/behaviors.md`, Accessibility,
