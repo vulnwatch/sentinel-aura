@@ -60,7 +60,11 @@ const MESSAGE_GONE =
   "This no longer exists, or you no longer have access to it.";
 const MESSAGE_CONFLICT =
   "This can't be done in the current state, which may have changed. Check it and try again.";
-const MESSAGE_TOO_MANY = "Too many attempts. Try again later.";
+// A rejection by the proxy in front of the API, which limits the rate of
+// requests, or a 429 whose code the screen does not handle (Sentinel
+// docs/api-spec.md, Rate Limiting).
+const MESSAGE_TOO_MANY =
+  "Sentinel is receiving too many requests right now. Try again later.";
 const MESSAGE_INTERNAL =
   "Something went wrong in Sentinel. Try again, and if it happens again, report it with the reference below.";
 // The same message for a response without a request identifier, such as one
@@ -1023,10 +1027,15 @@ export function validationErrorFields<TField extends string>(
 // read of the signed-in user answers a 401 whatever the cause (Sentinel
 // docs/features/identity/authentication.md, Frontend session behavior); right
 // after a successful sign-in, the likely cause is that the browser did not
-// keep the session cookie.
+// keep the session cookie. The lockout of a username after failed attempts
+// answers 429 AUTH_ACCOUNT_LOCKED, whose code tells it from a rejection by
+// the proxy in front of the API, which has none (Sentinel
+// docs/features/identity/local-authentication.md, Account lockout; Sentinel
+// docs/api-spec.md, Rate Limiting).
 const MESSAGE_SIGN_IN_REJECTED = "The username or password isn't correct.";
 const MESSAGE_SESSION_NOT_KEPT =
   "Sentinel signed you in, but this browser didn't keep the session. Allow cookies for Sentinel, then sign in again.";
+const MESSAGE_ACCOUNT_LOCKED = "Too many attempts. Try again later.";
 
 export interface MessagePresentation {
   message: string;
@@ -1036,12 +1045,21 @@ export interface MessagePresentation {
 }
 
 // The message at the top of the Sign in form after a failure of the sign-in,
-// or of the read of the signed-in user that follows it: a 401 as Sign in
-// handles it, and every other failure as for sign-in (presentFailure).
+// or of the read of the signed-in user that follows it: a 401, and the
+// lockout of the sign-in, as Sign in handles them, and every other failure
+// as for sign-in (presentFailure).
 export function presentSignInFailure(
   failure: RequestFailure,
   request: "sign-in" | "signed-in user",
 ): MessagePresentation {
+  if (
+    request === "sign-in" &&
+    failure instanceof ApiError &&
+    failure.status === 429 &&
+    failure.code === "AUTH_ACCOUNT_LOCKED"
+  ) {
+    return { message: MESSAGE_ACCOUNT_LOCKED, reference: undefined };
+  }
   const presentation = presentFailure(failure, "session");
   if (presentation !== undefined) {
     return {

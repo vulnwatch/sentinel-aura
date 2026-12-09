@@ -369,6 +369,12 @@ describe("Sign in, after a failure", () => {
       false,
     ],
     ["a locked account", locked, "Too many attempts. Try again later.", false],
+    [
+      "a 429 of the proxy in front of Sentinel, without a code",
+      () => new Response("Too Many Requests", { status: 429 }),
+      "Sentinel is receiving too many requests right now. Try again later.",
+      false,
+    ],
     ["a 500", () => errorResponse(500, "INTERNAL_ERROR"), INTERNAL, true],
     [
       "a 503",

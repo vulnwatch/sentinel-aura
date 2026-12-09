@@ -97,7 +97,7 @@ Login). It asks for no confirmation.
 | Request | Response | Shows |
 |---|---|---|
 | Sign-in | `401 AUTH_INVALID_CREDENTIALS`, and any other `401` | "The username or password isn't correct." Sentinel answers every credential failure alike, so Sign in never tells whether the username exists (Sentinel `docs/features/identity/local-authentication.md`, Login) |
-| Sign-in | `429 AUTH_ACCOUNT_LOCKED` | The message of `429`, "Too many attempts. Try again later." The time that the `Retry-After` header states is not shown (Sentinel `docs/features/identity/local-authentication.md`, Account lockout) |
+| Sign-in | `429 AUTH_ACCOUNT_LOCKED` | "Too many attempts. Try again later." The time that the `Retry-After` header states is not shown (Sentinel `docs/features/identity/local-authentication.md`, Account lockout). A `429` without this code, such as a rejection by the proxy in front of Sentinel, which has no `code` (Sentinel `docs/api-spec.md`, Rate Limiting), gets the message of `429` |
 | Sign-in | `422 VALIDATION_ERROR` | Each field error at its field, as `docs/behaviors.md` (Where Errors Appear) states |
 | Read of the signed-in user after a successful sign-in | `401` | "Sentinel signed you in, but this browser didn't keep the session. Allow cookies for Sentinel, then sign in again." Sentinel answers a `401` whatever the cause; right after a successful sign-in, the likely cause is that the browser did not keep the session cookie, for example because it refuses cookies for the site (Sentinel `docs/features/identity/authentication.md`, Session cookie; Frontend session behavior) |
 | Either | Any other failure | The message of its status for sign-in (`docs/behaviors.md`, Default Presentation by Status; Retries and Unconfirmed Changes) |
@@ -115,4 +115,4 @@ Login). It asks for no confirmation.
   Frontend session behavior; Get Current User; Logout
 - Sentinel `docs/features/identity/sso-authentication.md` — Status
 - Sentinel `docs/api-spec.md` — Published Input Constraints; Response Format;
-  Global Responses
+  Global Responses; Rate Limiting
