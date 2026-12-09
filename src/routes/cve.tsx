@@ -47,8 +47,12 @@ interface CveReadProps {
 // screen stays the Ticket screen (docs/behaviors.md, Accessibility, Focus
 // after a navigation; src/components/screen-heading.tsx): where the heading
 // Ticket holds it, the heading Ticket of the Ticket screen takes it.
+// The address reads the CVE each time it opens, so that its outcome follows
+// the CVE as Sentinel describes it then, rather than an earlier read of it,
+// such as one without a Ticket before a Ticket was created for it: the query
+// goes when the address leaves.
 function CveRead({ cveId }: CveReadProps) {
-  const read = useGetCve(cveId);
+  const read = useGetCve(cveId, { query: { gcTime: 0 } });
   const router = useRouter();
   const keepScreen = useKeepScreen();
   const named = read.data?.data.ticket?.ticket_id;
@@ -62,13 +66,9 @@ function CveRead({ cveId }: CveReadProps) {
       to: "/tickets/$ticketId",
       params: { ticketId },
     });
-    // Only once the router has shown the address: a navigation from another
-    // screen that the address leads on from at once, before the router has
-    // shown it, changes the screen, and moves the focus to the heading.
-    const { location, resolvedLocation } = router.state;
-    if (resolvedLocation?.href === location.href) {
-      keepScreen(router.buildLocation(destination).pathname);
-    }
+    // The CVE is read anew each time the address opens, so it arrives once
+    // the router has shown the address, whose screen the Ticket screen keeps.
+    keepScreen(router.buildLocation(destination).pathname);
     void router.navigate({
       ...destination,
       search: true,

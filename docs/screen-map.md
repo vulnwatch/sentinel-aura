@@ -542,10 +542,10 @@ changes this document first.
   Ticket through it. It reads the CVE (Sentinel
   `docs/features/tickets/cve-tracking.md`, Get CVE), whose `ticket` names its
   Ticket, and meanwhile shows as the Ticket screen shows while it reads its
-  Ticket, under the heading "Ticket" (`docs/behaviors.md`, Accessibility,
-  Focus after a navigation), which the Ticket screen then keeps without
-  moving the focus again, but without the tabs, which lead to the paths of a
-  Ticket that the read has yet to name. It leads to the Ticket with its own
+  Ticket, but without the tabs, which lead to the paths of a Ticket that the
+  read has yet to name, under the heading "Ticket" (`docs/behaviors.md`,
+  Accessibility, Focus after a navigation), which the Ticket screen then
+  keeps without moving the focus again. It leads to the Ticket with its own
   search parameters and anchor, which the Ticket screen keeps where it
   accepts them (`docs/behaviors.md`, Invalid Search Parameters). A CVE that
   does not exist, one that the user cannot see, and one without a Ticket show
@@ -557,8 +557,8 @@ changes this document first.
   Identifier Resolution; CVE Identifier Resolution). The address of a CVE
   also takes the prefix `CVE` in any letter case, such as
   `/cves/cve-2099-1234`, which it reads in capitals: a person types it, and
-  the address of the Ticket takes its place at once, so no other form of an
-  address stays in the browser history. A fetcher is addressed by its name and
+  once the read names the Ticket, the address of the Ticket takes its place
+  in the browser history, as for the canonical form. A fetcher is addressed by its name and
   a run by its `id`, as the API addresses them.
 - A user is addressed by their username, which a person can read and type,
   as the API addresses a user by it too (Sentinel `docs/api-spec.md`, User
