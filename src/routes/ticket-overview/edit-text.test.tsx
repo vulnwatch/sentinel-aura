@@ -29,7 +29,7 @@ import {
   client,
   colorOf,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectSuccessMessage,
   FG,
@@ -1147,7 +1147,7 @@ describe("the checks of Save", () => {
       LONGER_DESCRIPTION,
     ],
   ])(
-    "states the error of %s at the field alone, which takes the focus, without a request, until the field changes",
+    "states the error of %s at the field alone, announced after its label, while the focus stays on Save, without a request, until the field changes",
     async (_, member, text, message) => {
       const spy = showingText({
         title: OWN_TITLE,
@@ -1166,7 +1166,10 @@ describe("the checks of Save", () => {
           member === "title" ? message : `${DESCRIPTION_HELP} ${message}`,
         );
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `${member === "title" ? "Title" : "Description"}: ${message}`,
+        buttonOf(dialog, "Save"),
+      );
       // The checkbox is never invalid.
       await expect.element(choiceOf(dialog, member)).not.toBeInvalid();
       expect(updates(spy)).toEqual([]);
@@ -1176,14 +1179,14 @@ describe("the checks of Save", () => {
         boxOf(choiceOf(dialog, member)).top + 24,
       );
 
-      await userEvent.keyboard("{Backspace}F");
+      await field.fill(`${text.slice(0, -1)}F`);
 
       await expect.element(field).not.toBeInvalid();
       await expect.element(error).not.toBeInTheDocument();
     },
   );
 
-  test("asks for a title, or the title of the CVE, after its checkbox was unchecked on a Ticket without its own", async () => {
+  test("asks for a title, or the title of the CVE, after its checkbox was unchecked on a Ticket without its own, announced after its label, while the focus stays on Save", async () => {
     const spy = showingText();
     const { screen } = await renderTicket();
     const dialog = await openText(screen);
@@ -1194,7 +1197,10 @@ describe("the checks of Save", () => {
     await expect
       .element(titleField(dialog))
       .toHaveAccessibleDescription(ENTER_CVE.title);
-    await expect.element(titleField(dialog)).toHaveFocus();
+    await expectAnnounced(
+      `Title: ${ENTER_CVE.title}`,
+      buttonOf(dialog, "Save"),
+    );
     expect(updates(spy)).toEqual([]);
   });
 
@@ -1217,7 +1223,7 @@ describe("the checks of Save", () => {
     expect(updates(spy)).toEqual([{ title: null }]);
   });
 
-  test("asks for a title on a Ticket without a CVE, as Create Ticket does, and takes an empty Description", async () => {
+  test("asks for a title on a Ticket without a CVE, as Create Ticket does, announced after its label, while the focus stays on Save, and takes an empty Description", async () => {
     const spy = showingText({ title: OWN_TITLE, cve: null });
     const { screen } = await renderTicket();
     const dialog = await openText(screen);
@@ -1228,12 +1234,12 @@ describe("the checks of Save", () => {
     await expect
       .element(titleField(dialog))
       .toHaveAccessibleDescription(`${TITLE_REQUIRED} ${ENTER_TITLE}`);
-    await expect.element(titleField(dialog)).toHaveFocus();
+    await expectAnnounced(`Title: ${ENTER_TITLE}`, buttonOf(dialog, "Save"));
     await expect.element(descriptionField(dialog)).not.toBeInvalid();
     expect(updates(spy)).toEqual([]);
   });
 
-  test("asks for a title on a Ticket without a CVE and without a title once a description is typed, without a request", async () => {
+  test("asks for a title on a Ticket without a CVE and without a title once a description is typed, announced after its label, while the focus stays on Save, without a request", async () => {
     const spy = showingText({ cve: null });
     const { screen } = await renderTicket();
     const dialog = await openText(screen);
@@ -1245,13 +1251,13 @@ describe("the checks of Save", () => {
       .element(titleField(dialog))
       .toHaveAccessibleDescription(`${TITLE_REQUIRED} ${ENTER_TITLE}`);
     await expect.element(titleField(dialog)).toBeInvalid();
-    await expect.element(titleField(dialog)).toHaveFocus();
+    await expectAnnounced(`Title: ${ENTER_TITLE}`, buttonOf(dialog, "Save"));
     await expect.element(descriptionField(dialog)).not.toBeInvalid();
     await expect.element(dialog).toBeVisible();
     expect(updates(spy)).toEqual([]);
   });
 
-  test("shows each error at its field, the first field with an error taking the focus", async () => {
+  test("shows each error at its field, announced each after its label, in the order of the form, while the focus stays on Save, and announces the errors of each submission that fails", async () => {
     const spy = showingText({ title: OWN_TITLE, description: OWN_DESCRIPTION });
     const { screen } = await renderTicket();
     const dialog = await openText(screen);
@@ -1260,25 +1266,31 @@ describe("the checks of Save", () => {
 
     await buttonOf(dialog, "Save").click();
 
-    await expect.element(titleField(dialog)).toHaveFocus();
     await expect
       .element(titleField(dialog))
       .toHaveAccessibleDescription(ENTER_CVE.title);
     await expect
       .element(descriptionField(dialog))
       .toHaveAccessibleDescription(`${DESCRIPTION_HELP} ${LONGER_DESCRIPTION}`);
+    await expectAnnounced(
+      `Title: ${ENTER_CVE.title} Description: ${LONGER_DESCRIPTION}`,
+      buttonOf(dialog, "Save"),
+    );
     expect(updates(spy)).toEqual([]);
 
     // The error of Title goes as it changes, and the next submission that
-    // fails moves the focus to Description.
-    await userEvent.keyboard("F");
+    // fails announces the error of Description alone.
+    await titleField(dialog).fill("F");
     await expect.element(titleField(dialog)).not.toBeInvalid();
     await buttonOf(dialog, "Save").click();
-    await expect.element(descriptionField(dialog)).toHaveFocus();
+    await expectAnnounced(
+      `Description: ${LONGER_DESCRIPTION}`,
+      buttonOf(dialog, "Save"),
+    );
     expect(updates(spy)).toEqual([]);
   });
 
-  test("announces the error of Title in a status region of the form after Enter in it, which keeps the focus", async () => {
+  test("announces the error of Title after Enter in it, after its label, while Title keeps the focus", async () => {
     showingText({ title: OWN_TITLE });
     const { screen } = await renderTicket();
     const dialog = await openText(screen);
@@ -1286,9 +1298,8 @@ describe("the checks of Save", () => {
 
     await userEvent.keyboard("{Enter}");
 
-    await expect.poll(() => formStatus(dialog)).toBe(LONGER_TITLE);
-    await expect.element(titleField(dialog)).toHaveFocus();
     await expect.element(titleField(dialog)).toBeInvalid();
+    await expectAnnounced(`Title: ${LONGER_TITLE}`, titleField(dialog));
   });
 });
 
@@ -1329,7 +1340,7 @@ describe("a failure of Save", () => {
       ["title", "description"],
     ],
   ])(
-    "shows %s at its field, the first of which takes the focus, keeping the input, until the input changes",
+    "shows %s at its field, announced each after its label, in the order of the form, while the focus stays on Save, keeping the input, until the input changes",
     async (_, failure, members) => {
       showingText({}, { update: failure });
       const { screen } = await renderTicket();
@@ -1347,13 +1358,25 @@ describe("a failure of Save", () => {
           .element(fieldOf(dialog, member))
           .toHaveAccessibleDescription(new RegExp(`${MESSAGE_INVALID}$`));
       }
-      await expect.element(fieldOf(dialog, members[0]!)).toHaveFocus();
+      await expectAnnounced(
+        members
+          .map(
+            (member) =>
+              `${member === "title" ? "Title" : "Description"}: ${MESSAGE_INVALID}`,
+          )
+          .join(" "),
+        buttonOf(dialog, "Save"),
+      );
       expect(dialog.getByText(MESSAGE_NOT_ACCEPTED).query()).toBeNull();
       await expect
         .element(titleField(dialog))
         .toHaveValue("Fictional own title");
 
-      await userEvent.keyboard("F");
+      await fieldOf(dialog, members[0]!).fill(
+        members[0] === "title"
+          ? "Fictional own titleF"
+          : "Fictional own descriptionF",
+      );
 
       await expect.element(fieldOf(dialog, members[0]!)).not.toBeInvalid();
     },
@@ -1425,7 +1448,7 @@ describe("a failure of Save", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the input",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the input",
     async (_, failure, message, tone, referenced) => {
       const spy = showingText({ title: OWN_TITLE }, { update: failure });
       const { screen } = await renderTicket();
@@ -1436,7 +1459,10 @@ describe("a failure of Save", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(dialog, "Save"),
+      );
       expect(boxOf(error).bottom).toBeLessThan(boxOf(titleField(dialog)).top);
       if (referenced) {
         await expect

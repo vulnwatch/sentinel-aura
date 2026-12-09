@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -17,7 +10,10 @@ import {
 import { Button } from "../../components/button";
 import { useMounted } from "../../components/change-outcome";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import {
   DialogErrorMessage,
   FirstFieldFocus,
@@ -25,7 +21,6 @@ import {
   type DialogError,
 } from "../../components/modal-dialog";
 import {
-  chosenOrFirstRadio,
   RadioGroupField,
   type RadioOption,
 } from "../../components/radio-group";
@@ -88,25 +83,22 @@ interface ChoiceDialogProps<T extends string> {
 
 // A dialog at most 560 px wide (docs/design-system.md, Dialogs): the title;
 // what the change does, in fg-muted, and what follows it; then the group of
-// radio buttons, in a form (docs/design-system.md, Forms), whose chosen
-// option takes the focus as the dialog opens, or its first option without a
-// choice; then Cancel and the action, a primary button. The form checks that
-// a choice is made before it sends it, and the action with the choice with
-// which the dialog opened closes it without a request (docs/screens/ticket.md,
-// Actions, Forms). The errors at the group, of the check, of a code that the
-// dialog handles there, and of a field error of a VALIDATION_ERROR for its
-// member, show until another choice is made, and the chosen option, or the
-// first one without a choice, takes the focus, or the error is announced
-// when that option holds the focus already, as after Enter on it; every
-// other failure shows at the top of the form, which takes the focus, as a
-// warning when Sentinel did not confirm the change (docs/behaviors.md, Where
-// Errors Appear; Retries and Unconfirmed Changes; Accessibility,
-// Announcements). The change asks for no confirmation, since another change
-// reverses it (docs/behaviors.md, Confirmation): with input, another choice
-// than the one with which the dialog opened, Cancel, Escape, and every
-// navigation of the UI ask "Discard changes?" first. While the change is in
-// progress, the dialog cannot be closed, and the choice, read-only, keeps its
-// look and the focus.
+// radio buttons, in a form (docs/design-system.md, Forms), whose chosen option
+// takes the focus as the dialog opens, or its first option without a choice;
+// then Cancel and the action, a primary button. The form checks that a choice
+// is made before it sends it, and the action with the choice with which the
+// dialog opened closes it without a request (docs/screens/ticket.md, Actions,
+// Forms). The errors at the group, of the check, of a code that the dialog
+// handles there, and of a field error of a VALIDATION_ERROR for its member,
+// show until another choice is made; every other failure shows at the top of
+// the form, as a warning when Sentinel did not confirm the change; each is
+// announced, and the focus stays where it was (docs/behaviors.md, Where Errors
+// Appear; Retries and Unconfirmed Changes; Accessibility, Announcements). The
+// change asks for no confirmation, since another change reverses it
+// (docs/behaviors.md, Confirmation): with input, another choice than the one
+// with which the dialog opened, Cancel, Escape, and every navigation of the UI
+// ask "Discard changes?" first. While the change is in progress, the dialog
+// cannot be closed, and the choice, read-only, keeps its look and the focus.
 export function ChoiceDialog<T extends string>({
   title,
   intro,
@@ -125,7 +117,6 @@ export function ChoiceDialog<T extends string>({
 }: ChoiceDialogProps<T>) {
   const mounted = useMounted();
   const formId = useId();
-  const group = useRef<HTMLDivElement>(null);
   const [opened] = useState(openedWith);
   const [choice, setChoice] = useState<T | undefined>(opened);
   const [busy, setBusy] = useState(false);
@@ -133,19 +124,13 @@ export function ChoiceDialog<T extends string>({
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
   const submitting = useRef(false);
-  // With an error at the group alone, the chosen option takes the focus, or
-  // the first one without a choice, once the error is on the page, so that
-  // it is read with it, or the error is announced when that option holds the
-  // focus already (useFieldErrorFocus).
-  const { focusField, region } = useFieldErrorFocus(
-    failure.field !== undefined,
-  );
-  useEffect(() => {
-    if (failure.form !== undefined || failure.field === undefined) {
-      return;
-    }
-    focusField(chosenOrFirstRadio(group.current), failure.field);
-  }, [failure, focusField]);
+  const { announce, announcement } = useErrorAnnouncement();
+  // Fails with the error at the group, which it announces, and at the top
+  // of the form, which announces itself.
+  const failWith = (field: string | undefined, form?: DialogError) => {
+    setFailure({ field, form });
+    announce(fieldErrorsText([[label, field]]));
+  };
   const { close, question } = useDiscardQuestion({
     held: choice !== opened && !busy,
     consequence: discardConsequence,
@@ -162,14 +147,14 @@ export function ChoiceDialog<T extends string>({
     }
     const atField = fieldError?.(error);
     if (atField !== undefined) {
-      setFailure({ field: atField, form: undefined });
+      failWith(atField);
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, [name]);
-    setFailure({
-      field: fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
-      form: unmatched ? presentFailure(error) : undefined,
-    });
+    failWith(
+      fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
+      unmatched ? presentFailure(error) : undefined,
+    );
   };
 
   const send = async () => {
@@ -177,7 +162,7 @@ export function ChoiceDialog<T extends string>({
       return;
     }
     if (choice === undefined) {
-      setFailure({ field: emptyMessage, form: undefined });
+      failWith(emptyMessage);
       return;
     }
     if (choice === opened) {
@@ -252,9 +237,8 @@ export function ChoiceDialog<T extends string>({
               }
             }}
             isReadOnly={busy}
-            groupRef={group}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

@@ -23,6 +23,10 @@ import {
   useMounted,
   useOutcomeAfterRead,
 } from "../../components/change-outcome";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import { IconButton } from "../../components/icon-button";
 import { InfoPopover } from "../../components/info-popover";
 import { useShowMessage } from "../../components/message-area";
@@ -41,6 +45,10 @@ import { useReadAfterTicketChange } from "./shared";
 
 // The assignee of the Ticket in its details
 // (src/routes/ticket-overview/details.tsx), with its change from them.
+
+// The label of the search field of the popover, which names its error as it
+// is announced.
+const PICKER_LABEL = "Search users";
 
 // The assignment eligibility of the users who can be the assignee of a
 // Ticket: all for a confidential Ticket, all and non_confidential for every
@@ -100,18 +108,18 @@ type AssigneeError =
 // cannot be closed; once Sentinel confirms it, the popover closes, the focus
 // returns to the pencil, and the outcome is announced once the read of the
 // Ticket after it arrives, or shows in the message area when that read fails
-// (useOutcomeAfterRead). A failure shows in the popover: the errors of the
-// user field at the field, which keeps the focus as the choice leaves it
-// there, after which the users are read again; an assignee that changed
-// meanwhile, at the top of the popover, with the assignee that the Ticket has
-// now, once the read of the Ticket after it arrives; every other failure at
-// the top of the popover, as a warning when Sentinel did not confirm the
-// change. A change of layout closes the popover, also while its change is in
-// progress, whose failure then shows in the message area; the outcome of an
-// assignment that ends after the user left the tab shows there too, naming the
-// Ticket (docs/behaviors.md, Where Errors Appear; Outcome of a Change).
-// Whatever the outcome, the screen then reads again what the assignment
-// affects.
+// (useOutcomeAfterRead). A failure shows in the popover, which keeps the focus
+// where the choice left it: the errors of the user field at the field, after
+// which the users are read again; an assignee that changed meanwhile, at the
+// top of the popover, with the assignee that the Ticket has now, once the read
+// of the Ticket after it arrives; every other failure at the top of the
+// popover, as a warning when Sentinel did not confirm the change. Each is
+// announced (docs/behaviors.md, Accessibility, Announcements). A change of
+// layout closes the popover, also while its change is in progress, whose
+// failure then shows in the message area; the outcome of an assignment that
+// ends after the user left the tab shows there too, naming the Ticket
+// (docs/behaviors.md, Where Errors Appear; Outcome of a Change). Whatever the
+// outcome, the screen then reads again what the assignment affects.
 export function useAssignee(ticket: TicketDetail, twoColumns: boolean) {
   const ticketId = ticket.ticket_id;
   const client = useQueryClient();
@@ -142,6 +150,7 @@ export function useAssignee(ticket: TicketDetail, twoColumns: boolean) {
     setOpen(false);
   }
   const [fieldError, setFieldError] = useState<string>();
+  const { announce, announcement } = useErrorAnnouncement();
   const [error, setError] = useState<AssigneeError>();
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
@@ -183,6 +192,7 @@ export function useAssignee(ticket: TicketDetail, twoColumns: boolean) {
         : undefined);
     if (atField !== undefined) {
       setFieldError(atField);
+      announce(fieldErrorsText([[PICKER_LABEL, atField]]));
       void client.invalidateQueries({ queryKey: getListUsersQueryKey() });
       return;
     }
@@ -261,7 +271,12 @@ export function useAssignee(ticket: TicketDetail, twoColumns: boolean) {
     },
     error,
     ticketRead,
-    region: outcome.region,
+    region: (
+      <>
+        {outcome.region}
+        {announcement}
+      </>
+    ),
   };
 }
 
@@ -276,8 +291,8 @@ interface AssigneeErrorMessageProps {
 // changed meanwhile, once the read of the Ticket after the failure has
 // arrived, with the assignee that the Ticket has now, such as "The assignee
 // changed meanwhile: the Ticket is now assigned to Bob Wilson.", or without it
-// when that read failed; or another error of the change. It takes the focus
-// as it shows (docs/behaviors.md, Accessibility, Announcements).
+// when that read failed; or another error of the change. It is announced as
+// it shows (docs/behaviors.md, Accessibility, Announcements).
 function AssigneeErrorMessage({ ticket, assignee }: AssigneeErrorMessageProps) {
   const { error, ticketRead, userId: me } = assignee;
   let changed: string | undefined;
@@ -350,7 +365,7 @@ export function AssigneeField({ ticket, assignee }: AssigneeFieldProps) {
           <AssigneeErrorMessage ticket={ticket} assignee={assignee} />
           <FirstFieldFocus>
             <UserPicker
-              label="Search users"
+              label={PICKER_LABEL}
               eligibility={eligibilityOf(ticket)}
               first={me === undefined ? undefined : { user: me, label: "You" }}
               chosen={ticket.assignee?.id ?? null}

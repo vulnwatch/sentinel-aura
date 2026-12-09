@@ -1,11 +1,10 @@
 import { CalendarDate, CalendarDateTime } from "@internationalized/date";
-import { useRef, type RefObject } from "react";
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { nextFrames } from "../test-frames";
-import { DateField, firstPart, type Typed } from "./date-field";
+import { DateField, type Typed } from "./date-field";
 
 // A date and time field of a form, with its calendar (docs/design-system.md,
 // Forms; docs/behaviors.md, Dates and Times, Input), at a wide window, in the
@@ -33,7 +32,6 @@ interface FormFieldProps {
   description?: string;
   error?: string;
   isReadOnly?: boolean;
-  groupRef?: RefObject<HTMLDivElement | null>;
   onTyped?: (typed: Typed) => void;
   onEdit?: () => void;
   onEnter?: () => void;
@@ -48,7 +46,6 @@ function FormField({
   description,
   error,
   isReadOnly,
-  groupRef,
   onTyped = () => undefined,
   onEdit = () => undefined,
   onEnter = () => undefined,
@@ -67,7 +64,6 @@ function FormField({
         first={new CalendarDate(2099, 1, 1)}
         last={new CalendarDate(2099, 12, 30)}
         isReadOnly={isReadOnly}
-        groupRef={groupRef}
         onTyped={onTyped}
         onEdit={onEdit}
         onEnter={onEnter}
@@ -493,40 +489,4 @@ test("shows its error below its description, marks its parts invalid, and draws 
     "2px",
     DANGER_ICON,
   ]);
-});
-
-// A field whose first part a button of its form gives the focus, as a form
-// does for a field with an error.
-function FocusedByForm() {
-  const group = useRef<HTMLDivElement>(null);
-  return (
-    <>
-      <FormField groupRef={group} />
-      <button
-        type="button"
-        onClick={() => {
-          firstPart(group.current)?.focus();
-        }}
-      >
-        Focus the field
-      </button>
-    </>
-  );
-}
-
-test("gives its first part, the day, to a form that focuses the field", async () => {
-  const screen = await render(<FocusedByForm />);
-
-  await screen.getByRole("button", { name: "Focus the field" }).click();
-
-  await expect.element(partOf(screen, 0)).toHaveFocus();
-  await expect
-    .element(partOf(screen, 0))
-    .toHaveAccessibleName(/^day,? Release$/);
-});
-
-test("gives no first part without a field", () => {
-  expect(firstPart(null)).toBeNull();
-  expect(firstPart(undefined)).toBeNull();
-  expect(firstPart(document.createElement("div"))).toBeNull();
 });

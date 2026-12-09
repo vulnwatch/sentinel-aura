@@ -186,8 +186,6 @@ export interface DateFieldProps {
   isReadOnly?: boolean;
   // The popover of the calendar, in which the focus stays with the field.
   popoverRef?: RefObject<HTMLElement | null>;
-  // The parts of the date, which a form focuses when the field has an error.
-  groupRef?: RefObject<HTMLDivElement | null>;
   // Receives what the field holds as it starts and each time it changes.
   onTyped: (typed: Typed) => void;
   onEdit: () => void;
@@ -195,13 +193,6 @@ export interface DateFieldProps {
   onEnter: () => void;
   // Called with the day that the user chooses in the calendar.
   onChoose?: (date: CalendarDate) => void;
-}
-
-// The first part of a field, which takes the focus for the field.
-export function firstPart(
-  group: HTMLElement | null | undefined,
-): HTMLElement | null {
-  return group?.querySelector<HTMLElement>('[role="spinbutton"]') ?? null;
 }
 
 // A date field, 40 px high, with its name above it, and its description and
@@ -228,7 +219,6 @@ export function DateField({
   last,
   isReadOnly = false,
   popoverRef,
-  groupRef,
   onTyped,
   onEdit,
   onEnter,
@@ -257,7 +247,6 @@ export function DateField({
           )}
         </Label>
         <Group
-          ref={groupRef}
           // In the capture phase, as a part of the date stops the click.
           onClickCapture={() => {
             if (!isReadOnly) {

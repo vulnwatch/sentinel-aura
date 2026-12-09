@@ -730,7 +730,9 @@ that a read returns (Sentinel `docs/features/identity/user-service.md`,
     "Enter a name." without one, and "Use 1 to 128 letters, digits, dots,
     hyphens, and underscores." for a longer name or another character
     (Sentinel `docs/features/identity/api-key-management.md`, API Key Name
-    Rule). It sends the name as typed, which Sentinel normalizes.
+    Rule); the form leaves this check to the browser (`docs/behaviors.md`,
+    Accessibility, Announcements). It sends the name as typed, which
+    Sentinel normalizes.
   - **Expiration** (optional), a date and time field (`docs/behaviors.md`,
     Dates and Times, Input), whose calendar enables the days from today to the
     last day that a date field takes, since Sentinel states no latest
@@ -857,8 +859,8 @@ handles no error code
 specifically (Sentinel `docs/features/identity/identity-audit-log.md`, List
 My Identity Audit Events; List Identity Audit Events).
 
-Create API key handles these codes at its fields, which take the focus
-(`docs/behaviors.md`, Where Errors Appear; Accessibility, Announcements):
+Create API key handles these codes at its fields (`docs/behaviors.md`, Where
+Errors Appear; Accessibility, Announcements):
 
 | Status | Code | Field | Message |
 |---|---|---|---|
@@ -880,10 +882,10 @@ then changed nothing:
 
 | Status | Code | Action | Where | Message |
 |---|---|---|---|---|
-| `409` | `USER_ALREADY_EXISTS` | Edit profile | Email, which takes the focus | "Another user has this email." |
+| `409` | `USER_ALREADY_EXISTS` | Edit profile | Email | "Another user has this email." |
 | `409` | `USER_EXTERNAL_FIELD_READONLY` | Edit profile | Top of the form | "This user is external: their identity provider manages their email, their full name, and whether they're a bot account." |
 | `409` | `USER_SELF_ROLE_REMOVAL` | Edit roles | Top of the form | "You can't remove your own Admin role while no other origin grants it to you. Another administrator can remove it." |
-| `422` | `USER_PASSWORD_POLICY_VIOLATION` | Reset password | New password, which takes the focus | "Use 16 to 128 characters." |
+| `422` | `USER_PASSWORD_POLICY_VIOLATION` | Reset password | New password | "Use 16 to 128 characters." |
 | `409` | `USER_EXTERNAL_PASSWORD_FORBIDDEN` | Reset password | Top of the form | "This user is external: they sign in through their identity provider, so they have no password in Sentinel." |
 | `409` | `USER_EXTERNAL_STATUS_READONLY` | Deactivate, its impact, and Reactivate | Top of the confirmation; in place of the impact; the message area | "This user is external: their identity provider decides whether they're active." |
 | `409` | `USER_SELF_DEACTIVATION` | Deactivate and its impact | Top of the confirmation; in place of the impact | "You can't deactivate your own account. Another administrator can." |

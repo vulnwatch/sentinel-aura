@@ -132,9 +132,7 @@ interface SearchComboBoxProps<TItem extends object> {
 // 40 px high, on surface with a border-strong boundary, a 6 px radius, and
 // 16 px of side padding, which takes at most 500 characters; its description
 // and its error after it, as the error of every field of a form follows it,
-// after circle-alert, and assistive technologies read them with the field
-// (src/components/field-error-focus.tsx announces an error that shows while
-// the field holds the focus).
+// after circle-alert, and assistive technologies read them with the field.
 // Its options open below it, or above it where they do not fit below it and
 // the window has more room above (OPTIONS_POPOVER); while they load, the
 // loading indicator shows in their place, and the status below them, which a
@@ -260,7 +258,6 @@ interface FreeTextComboBoxProps<TItem extends object> {
   plural: string;
   disabledKeys?: Iterable<Key>;
   isReadOnly: boolean;
-  inputRef: Ref<HTMLInputElement>;
   error: string | undefined;
 }
 
@@ -289,7 +286,6 @@ export function FreeTextComboBox<TItem extends object>({
   plural,
   disabledKeys,
   isReadOnly,
-  inputRef,
   error,
 }: FreeTextComboBoxProps<TItem>) {
   // The text of the option that the user chose, while the field holds it:
@@ -342,7 +338,6 @@ export function FreeTextComboBox<TItem extends object>({
       allowsCustomValue
       disabledKeys={disabledKeys}
       isReadOnly={isReadOnly}
-      inputRef={inputRef}
       error={error}
     />
   );

@@ -1,9 +1,8 @@
 import { CircleAlert } from "lucide-react";
-import { useEffect, useId, useRef, type Key } from "react";
+import { useId, type Key } from "react";
 import { Autocomplete, FieldError, ListBox } from "react-aria-components";
 import type { ListUsersAssignmentEligibilityItem } from "../api/generated/model";
 import { useListUsers } from "../api/generated/users";
-import { useFieldErrorFocus } from "./field-error-focus";
 import type { UserFields } from "./user";
 import {
   LISTED_USERS,
@@ -65,11 +64,10 @@ interface UserPickerProps {
 // indicator or the message of the failure of their read, and that a choice
 // is in progress, which a status region announces. The error of the field
 // follows the field, after circle-alert, and assistive technologies read it
-// with the field; as it shows, the field takes the focus, or the error is
-// announced when the field holds the focus already, as it does while the
-// user chooses (docs/behaviors.md, Accessibility, Announcements). What the
-// picker reads is read once as it opens, and again for each term, and not
-// when the tab returns to the foreground (docs/behaviors.md, Loading).
+// with the field; the popover that holds the error announces it
+// (docs/behaviors.md, Accessibility, Announcements). What the picker reads is
+// read once as it opens, and again for each term, and not when the tab
+// returns to the foreground (docs/behaviors.md, Loading).
 export function UserPicker({
   label,
   eligibility,
@@ -83,13 +81,6 @@ export function UserPicker({
   onInput,
 }: UserPickerProps) {
   const statusId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { focusField, region } = useFieldErrorFocus(error !== undefined);
-  useEffect(() => {
-    if (error !== undefined) {
-      focusField(inputRef.current, error);
-    }
-  }, [error, focusField]);
   const users = useUserSearch();
   const { term, searching } = users.search;
   const read = useListUsers(
@@ -135,19 +126,14 @@ export function UserPicker({
         users.setInput(text);
       }}
     >
-      <UserSearchField
-        label={label}
-        isInvalid={error !== undefined}
-        inputRef={inputRef}
-      >
+      <UserSearchField label={label} isInvalid={error !== undefined}>
         {/* The place of the error, which keeps the space below the field
-            also without one, with the status region that announces it. */}
+            also without one. */}
         <div>
           <FieldError className="flex gap-1.5 text-13 font-medium text-danger-on-soft">
             <CircleAlert aria-hidden className="mt-0.75 size-3.5 shrink-0" />
             <span>{error}</span>
           </FieldError>
-          {region}
         </div>
       </UserSearchField>
       <ListBox

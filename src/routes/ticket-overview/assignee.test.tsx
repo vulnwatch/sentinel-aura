@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent, type Locator } from "vitest/browser";
 import "../../styles.css";
 import type { TicketDetail } from "../../api/generated/model";
 import {
@@ -40,6 +40,7 @@ import {
   prepareEachTest,
   readEnded,
   readsOf,
+  REFERENCE,
   renderApp,
   requestsWith,
   returnToForeground,
@@ -144,6 +145,40 @@ function assignments(spy: ReturnType<typeof stubApi>): unknown[] {
     .map(([, init]) =>
       typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
     );
+}
+
+// Chooses the option of the popover, whose assignment answers when the test
+// resolves the response, and waits until the assignment is in progress: the
+// element where the choice left the focus, inside the popover, which keeps
+// it after the failure.
+async function chooseAwaiting(screen: Screen, option: string) {
+  await userOption(screen, option).click();
+  await expect
+    .element(editAssignee(screen))
+    .toHaveAttribute("aria-disabled", "true");
+  const focused = document.activeElement;
+  expect(focused).not.toBeNull();
+  expect(assigneePopover(screen).element().contains(focused)).toBe(true);
+  return focused;
+}
+
+// Waits until the announcer of the page announces the words once, then
+// checks, once the effects of the render that showed the error have run,
+// that the focus is still where the choice left it, inside the popover, and
+// not on the error.
+async function expectAnnouncedInPopover(
+  screen: Screen,
+  words: string,
+  focused: Element | null,
+  error: Locator,
+) {
+  await expect.poll(() => timesAnnounced(words)).toBe(1);
+  await nextFrames();
+  expect(document.activeElement).toBe(focused);
+  expect(
+    assigneePopover(screen).element().contains(document.activeElement),
+  ).toBe(true);
+  expect(document.activeElement?.contains(error.element())).toBe(false);
 }
 
 // The queries of the reads of the directory.
@@ -564,38 +599,36 @@ describe("the assignee", () => {
       "This value isn't valid.",
     ],
   ])(
-    "shows %s at the user field, which keeps the focus and announces it, reads the users again, and drops the error once the term changes",
+    "shows %s at the user field, announced after its label, while the focus stays where the choice left it in the popover, reads the users again, and drops the error once the term changes",
     async (_, failure, message) => {
+      const response = later();
       const spy = stubTicket({
         ticket: () => assignedTo(null),
         users: () => usersPage([BOB_ENTRY]),
-        assign: failure,
+        assign: () => response.promise,
       });
       const { screen } = await renderDetails();
       await openAssignee(screen, "Bob Wilson @bwilson");
+      const focused = await chooseAwaiting(screen, "Bob Wilson @bwilson");
 
-      await userOption(screen, "Bob Wilson @bwilson").click();
+      response.resolve(failure());
 
       await expect
         .element(searchUsers(screen))
         .toHaveAccessibleDescription(message);
       await expect.element(searchUsers(screen)).toBeInvalid();
-      await expect.element(searchUsers(screen)).toHaveFocus();
-      // The field held the focus as the choice failed, so a status region of
-      // the popover announces the error.
-      await expect
-        .element(
-          assigneePopover(screen)
-            .getByRole("status")
-            .getByText(message, { exact: true }),
-        )
-        .toBeInTheDocument();
+      await expectAnnouncedInPopover(
+        screen,
+        `Search users: ${message}`,
+        focused,
+        assigneePopover(screen).getByText(message, { exact: true }),
+      );
       await expect.poll(() => directoryReads(spy)).toHaveLength(2);
       await expect
         .element(editAssignee(screen))
         .not.toHaveAttribute("aria-disabled");
 
-      await userEvent.keyboard("b");
+      await searchUsers(screen).fill("b");
 
       await expect.element(searchUsers(screen)).not.toBeInvalid();
       await expect.element(searchUsers(screen)).toHaveAccessibleDescription("");
@@ -611,34 +644,27 @@ describe("the assignee", () => {
     // Self-Unassignment).
     ["TICKET_ASSIGNEE_NOT_CALLER", ALICE, "Unassign yourself"],
   ])(
-    "says at the top of the popover who the assignee is now after 409 %s, once the Ticket is read again",
+    "says at the top of the popover who the assignee is now after 409 %s, once the Ticket is read again, announced, while the focus stays where the choice left it in the popover",
     async (code, before, choice) => {
       let assignee = before;
+      const response = later();
       stubTicket({
         ticket: () => assignedTo(assignee),
         users: () => usersPage([ANA_ENTRY, BOB_ENTRY]),
-        assign: () => {
-          assignee = BOB;
-          return errorResponse(409, code);
-        },
+        assign: () => response.promise,
       });
       const { screen } = await renderDetails();
       await openAssignee(screen, choice);
+      const focused = await chooseAwaiting(screen, choice);
 
-      await userOption(screen, choice).click();
+      assignee = BOB;
+      response.resolve(errorResponse(409, code));
 
-      const message = assigneePopover(screen).getByText(
-        "The assignee changed meanwhile: the Ticket is now assigned to Bob Wilson.",
-      );
+      const words =
+        "The assignee changed meanwhile: the Ticket is now assigned to Bob Wilson.";
+      const message = assigneePopover(screen).getByText(words);
       await expect.element(message).toBeVisible();
-      await expect
-        .poll(() =>
-          message
-            .element()
-            .closest("[tabindex]")
-            ?.contains(document.activeElement),
-        )
-        .toBe(true);
+      await expectAnnouncedInPopover(screen, words, focused, message);
       await expect
         .element(userOption(screen, "Bob Wilson @bwilson"))
         .toHaveAttribute("aria-selected", "true");
@@ -704,50 +730,62 @@ describe("the assignee", () => {
       .toBeVisible();
   });
 
-  test.each<[string, () => Response, string, "danger" | "warning"]>([
+  test.each<
+    [string, () => Response, string, "danger" | "warning", string | undefined]
+  >([
     [
       "409 TICKET_NOT_MUTABLE",
       () => errorResponse(409, "TICKET_NOT_MUTABLE"),
       "This can't be done in the current state, which may have changed. Check it and try again.",
       "danger",
+      undefined,
     ],
     [
       "a 503, which Sentinel did not confirm",
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       "Sentinel didn't confirm this change. It may have taken effect: check before trying again.",
       "warning",
+      REFERENCE,
     ],
     [
       "a code and a status that the pinned contract does not list",
       () => errorResponse(418, "FICTIONAL_CODE"),
       "Sentinel didn't accept this request.",
       "danger",
+      undefined,
     ],
     [
       "a field error of a VALIDATION_ERROR for no field of the popover",
       () => validationError([["body", "expected_assignee_id"]]),
       "Sentinel didn't accept this request.",
       "danger",
+      undefined,
     ],
   ])(
-    "shows %s at the top of the popover, which stays open and takes the focus",
-    async (_, failure, message, tone) => {
+    "shows %s at the top of the popover, which stays open, announced with its reference, while the focus stays where the choice left it in the popover",
+    async (_, failure, message, tone, reference) => {
+      const response = later();
       stubTicket({
         ticket: () => assignedTo(null),
         users: () => usersPage([BOB_ENTRY]),
-        assign: failure,
+        assign: () => response.promise,
       });
       const { screen } = await renderDetails();
       await openAssignee(screen, "Bob Wilson @bwilson");
+      const focused = await chooseAwaiting(screen, "Bob Wilson @bwilson");
 
-      await userOption(screen, "Bob Wilson @bwilson").click();
+      response.resolve(failure());
 
       const text = assigneePopover(screen).getByText(message);
       await expect.element(text).toBeVisible();
-      const box = text.element().closest("[tabindex]");
-      expect(box).not.toBeNull();
-      await expect.element(page.elementLocator(box!)).toHaveFocus();
       expect(backgroundBehind(text.element())).toBe(MESSAGE_TONES[tone]);
+      await expectAnnouncedInPopover(
+        screen,
+        reference === undefined ? message : `${message} ${reference}`,
+        focused,
+        text,
+      );
+      await expect.element(assigneePopover(screen)).toBeVisible();
       await expect
         .element(editAssignee(screen))
         .not.toHaveAttribute("aria-disabled");

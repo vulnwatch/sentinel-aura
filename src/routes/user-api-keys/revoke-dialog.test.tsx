@@ -7,7 +7,7 @@ import { nextFrames } from "../../test-frames";
 import {
   backgroundBehind,
   confirmationOf,
-  expectFocusOnError,
+  expectAnnounced,
   keyReads,
   later,
   MESSAGE_CONFLICT,
@@ -19,6 +19,7 @@ import {
   pathsWith,
   prepareEachTest,
   PRODUCTION,
+  REFERENCE,
   renderTab,
   revokedResponse,
   revokeKey,
@@ -140,34 +141,39 @@ describe("Revoke", () => {
       () => errorResponse(404, "AUTH_API_KEY_NOT_FOUND"),
       MESSAGE_GONE,
       MESSAGE_TONES.danger,
+      MESSAGE_GONE,
     ],
     [
       "a change that Sentinel did not confirm, as a warning",
       () => errorResponse(500, "INTERNAL_ERROR"),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      `${MESSAGE_UNCONFIRMED} ${REFERENCE}`,
     ],
     [
       "a network failure, as a warning",
       () => Promise.reject(new TypeError("Failed to fetch")),
       MESSAGE_UNCONFIRMED,
       MESSAGE_TONES.warning,
+      MESSAGE_UNCONFIRMED,
     ],
     [
       "a 409 with a code that the pinned contract does not list, as an error",
       () => errorResponse(409, "FICTIONAL_CODE"),
       MESSAGE_CONFLICT,
       MESSAGE_TONES.danger,
+      MESSAGE_CONFLICT,
     ],
     [
       "a status and a code that the pinned contract does not list, as an error",
       () => errorResponse(418, "FICTIONAL_CODE"),
       MESSAGE_NOT_ACCEPTED,
       MESSAGE_TONES.danger,
+      MESSAGE_NOT_ACCEPTED,
     ],
   ])(
-    "shows the failure of %s at the top of the confirmation, which stays open and takes the focus, and reads the keys again",
-    async (_, response, message, tone) => {
+    "shows the failure of %s at the top of the confirmation, which stays open, announced with its reference, while the focus stays on Revoke API key, and reads the keys again",
+    async (_, response, message, tone, words) => {
       const { spy } = stubKeys({ revoke: response });
       const { screen } = await renderTab();
       const reads = keyReads(spy, MY_KEYS).length;
@@ -177,7 +183,13 @@ describe("Revoke", () => {
       const error = confirmation.getByText(message);
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(tone);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        words,
+        confirmation.getByRole("button", {
+          name: "Revoke API key",
+          exact: true,
+        }),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         confirmation.getByText(STOPS_SCRIPTS).element().getBoundingClientRect()
           .top,

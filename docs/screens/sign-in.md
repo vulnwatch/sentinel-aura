@@ -80,13 +80,16 @@ Login). It asks for no confirmation.
 - Loading: the button is busy (`docs/behaviors.md`, Loading).
 - Errors of the sign-in, and of the read of the signed-in user that follows
   it, show at the top of the form, as a `danger` message, and the form keeps
-  its input (`docs/behaviors.md`, Where Errors Appear). The focus then moves to
-  the message, or, when only fields have errors, to the first of them in the
-  form (`docs/behaviors.md`, Accessibility, Announcements). The button is then
-  no longer busy, and the user can sign in again.
-- When the check before sending stops the form, the focus moves to the first
-  field with an error, even while a message of an earlier failure stays at
-  the top of the form.
+  its input (`docs/behaviors.md`, Where Errors Appear). The message, or the
+  error of each field, is announced, and the focus stays where it was, on the
+  button or in the field from which Enter submitted the form
+  (`docs/behaviors.md`, Accessibility, Announcements). The button is then no
+  longer busy, and the user can sign in again.
+- The check before sending is left to the browser: when it stops the form,
+  the focus moves to the first field with an error, even while a message of
+  an earlier failure stays at the top of the form, and that error is
+  announced when the field holds the focus already (`docs/behaviors.md`,
+  Accessibility, Announcements).
 - A field error goes once its value changes and the focus leaves the field;
   the message at the top of the form goes when the form sends its request
   again.

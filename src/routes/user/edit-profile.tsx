@@ -1,11 +1,4 @@
-import {
-  createRef,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -24,7 +17,10 @@ import { useChangeOutcome, useMounted } from "../../components/change-outcome";
 import { CheckboxField } from "../../components/checkbox";
 import { COUNT } from "../../components/count";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import type { MessageRecord } from "../../components/message-area";
 import {
   DialogErrorMessage,
@@ -139,25 +135,25 @@ interface EditProfileDialogProps {
 }
 
 // The dialog of Edit profile (docs/design-system.md, Dialogs; Forms), whose
-// content is a form alone, titled such as "Edit the profile of Alice
-// Smith", which shows the user as it opened until it closes: Email; Full
-// name (optional); and Bot account, a checkbox that stands alone, whose
-// meaning says, before Save, that a bot account has no profile picture and
-// is never the assignee of a Ticket, so that marking it removes its picture
-// and unassigns its Tickets in New, Analysis, and Analyzed (Sentinel
+// content is a form alone, titled such as "Edit the profile of Alice Smith",
+// which shows the user as it opened until it closes: Email; Full name
+// (optional); and Bot account, a checkbox that stands alone, whose meaning
+// says, before Save, that a bot account has no profile picture and is never the
+// assignee of a Ticket, so that marking it removes its picture and unassigns
+// its Tickets in New, Analysis, and Analyzed (Sentinel
 // docs/features/identity/user-management.md, Bot Accounts); then Cancel and
-// Save, a primary button. Email takes the focus as
-// the dialog opens. Save closes the dialog without a request when the input
-// is the one with which it opened; otherwise it checks the email and the
-// length of the full name, and sends only the members that changed. An
-// email that another user has shows at the email; a field error of a
-// VALIDATION_ERROR at its field; every other failure, such as an external
-// user, at the top of the form, as a warning when Sentinel did not confirm
-// the change (docs/behaviors.md, Where Errors Appear). It asks for no
-// confirmation, since another edit reverses it; with changed input, Cancel,
-// Escape, and every navigation of the UI ask "Discard changes?" first. While
-// the change is in progress, the dialog cannot be closed and its fields are
-// read-only.
+// Save, a primary button. Email takes the focus as the dialog opens. Save
+// closes the dialog without a request when the input is the one with which it
+// opened; otherwise it checks the email and the length of the full name, and
+// sends only the members that changed. An email that another user has shows at
+// the email; a field error of a VALIDATION_ERROR at its field; every other
+// failure, such as an external user, at the top of the form, as a warning when
+// Sentinel did not confirm the change; each is announced, and the focus stays
+// where it was (docs/behaviors.md, Where Errors Appear; Accessibility,
+// Announcements). It asks for no confirmation, since another edit reverses it;
+// with changed input, Cancel, Escape, and every navigation of the UI ask
+// "Discard changes?" first. While the change is in progress, the dialog cannot
+// be closed and its fields are read-only.
 export function EditProfileDialog({
   user: shown,
   record,
@@ -185,35 +181,20 @@ export function EditProfileDialog({
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [refs] = useState(() => ({
-    email: createRef<HTMLInputElement>(),
-    full_name: createRef<HTMLInputElement>(),
-  }));
   const busy = change.isPending;
-  // After a failure with errors of fields alone, the first of them takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements). It moves once for each submission that fails.
-  const focusPending = useRef(false);
-  const { focusField, region } = useFieldErrorFocus(
-    failure.email !== undefined || failure.full_name !== undefined,
-  );
-  useEffect(() => {
-    if (!focusPending.current) {
-      return;
-    }
-    focusPending.current = false;
-    if (failure.form !== undefined) {
-      return;
-    }
-    const field = (["email", "full_name"] as const).find(
-      (each) => failure[each] !== undefined,
+  // After a failure, the errors of the fields are announced, and the error
+  // of the form announces itself, while the focus stays where it was
+  // (docs/behaviors.md, Accessibility, Announcements).
+  const { announce, announcement } = useErrorAnnouncement();
+  const failWith = (failed: FormFailure) => {
+    setFailure(failed);
+    announce(
+      fieldErrorsText([
+        ["Email", failed.email],
+        ["Full name", failed.full_name],
+      ]),
     );
-    const error = field === undefined ? undefined : failure[field];
-    if (field !== undefined && error !== undefined) {
-      focusField(refs[field].current, error);
-    }
-  }, [failure, refs, focusField]);
+  };
   const { close, question } = useDiscardQuestion({
     held: changedFrom(opened, input) && !busy,
     consequence: `The profile of ${name} isn't changed.`,
@@ -228,16 +209,15 @@ export function EditProfileDialog({
       setUiFailure({ error });
       return;
     }
-    focusPending.current = true;
     const atEmail = userEmailError(error);
     if (atEmail !== undefined) {
-      setFailure({ ...NO_FAILURE, email: atEmail });
+      failWith({ ...NO_FAILURE, email: atEmail });
       return;
     }
     const { fields, unmatched } = validationErrorFields<Member>(error, MEMBERS);
     const at = (member: Member) =>
       fields.includes(member) ? MESSAGE_INVALID_VALUE : undefined;
-    setFailure({
+    failWith({
       email: at("email"),
       full_name: at("full_name"),
       // The bot marker is a checkbox, which Sentinel refuses only with a
@@ -269,8 +249,7 @@ export function EditProfileDialog({
       return;
     }
     const checks = checked(input);
-    focusPending.current = true;
-    setFailure({ ...checks, form: undefined });
+    failWith({ ...checks, form: undefined });
     if (checks.email !== undefined || checks.full_name !== undefined) {
       return;
     }
@@ -334,7 +313,6 @@ export function EditProfileDialog({
             }}
             isReadOnly={busy}
             error={failure.email}
-            inputRef={refs.email}
           />
           <TextField
             label="Full name"
@@ -348,7 +326,6 @@ export function EditProfileDialog({
             }}
             isReadOnly={busy}
             error={failure.full_name}
-            inputRef={refs.full_name}
           />
           <CheckboxField
             description="An automation operates the account, not a person. A bot account has no profile picture and is never the assignee of a Ticket, so marking it removes its picture and unassigns its Tickets in New, Analysis, and Analyzed, which unmarking it doesn't assign again."
@@ -360,7 +337,7 @@ export function EditProfileDialog({
           >
             Bot account
           </CheckboxField>
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

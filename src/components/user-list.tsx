@@ -1,5 +1,5 @@
 import { Search, X } from "lucide-react";
-import { useState, type ReactNode, type Ref } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Button as AriaButton,
   Input,
@@ -235,8 +235,6 @@ interface UserSearchFieldProps {
   label: string;
   // Whether the field is invalid, which a 2 px boundary in danger-icon shows.
   isInvalid?: boolean;
-  // The input element.
-  inputRef?: Ref<HTMLInputElement>;
   // What follows the field, such as the place of its error.
   children?: ReactNode;
 }
@@ -248,7 +246,6 @@ interface UserSearchFieldProps {
 export function UserSearchField({
   label,
   isInvalid = false,
-  inputRef,
   children,
 }: UserSearchFieldProps) {
   return (
@@ -263,7 +260,6 @@ export function UserSearchField({
           className="pointer-events-none absolute start-3 size-4 text-fg-muted"
         />
         <Input
-          ref={inputRef}
           placeholder={label}
           maxLength={SEARCH_MAX_LENGTH}
           className={`h-10 w-full rounded-md border border-border-strong bg-surface ps-9 pe-9 text-15 text-fg placeholder:text-fg-muted data-invalid:border-2 data-invalid:border-danger-icon [&::-webkit-search-cancel-button]:hidden ${FOCUS_RING}`}

@@ -1035,9 +1035,10 @@ depart from them:
   the change removes that button (`docs/behaviors.md`, Accessibility,
   Dialogs).
 - **Forms.** A form checks before sending what its entry states, and the error
-  of a check shows at its field when the user submits the form, the field takes
-  the focus, and the error goes once the input changes (`docs/behaviors.md`,
-  Where Errors Appear; Accessibility, Announcements). A dialog that edits
+  of a check shows at its field when the user submits the form, is announced
+  while the focus stays where it was, unless the entry leaves the check to
+  the browser, and goes once the input changes (`docs/behaviors.md`, Where
+  Errors Appear; Accessibility, Announcements). A dialog that edits
   values closes without a request when its values are those with which it
   opened.
 - **Outcome.** The screen announces an outcome once the read after the
@@ -2140,11 +2141,13 @@ document, Manual-Zone Exception):
   (`docs/behaviors.md`, Links to Other Sites) says "Enter a web address that
   starts with https:// or http://.". Sentinel then checks and normalizes the
   address itself (same document, URL Normalization).
-- A check shows at its field when the user submits the form, and when the
-  user leaves a field after changing it. The error of a field, that of a
-  check or one that Sentinel returns (States), goes once the user leaves
-  the field after changing it, or, at Type, chooses another type; a check
-  that the new value fails shows in its place.
+- The form leaves these checks to the browser (`docs/behaviors.md`,
+  Accessibility, Announcements). A check shows at its field when the user
+  submits the form, and when the user leaves a field after changing it. The
+  error of a field, that of a check or one that Sentinel returns (States),
+  goes once the user leaves the field after changing it, or, at Type,
+  chooses another type; a check that the new value fails shows in its
+  place.
 - Add reference sends the address without its surrounding whitespace, the title
   and the description as typed, or `null` when they are empty or hold only
   whitespace, which Sentinel does not accept (Sentinel
@@ -2208,13 +2211,13 @@ document, Manual-Zone Exception):
   failure of a change submitted from a form, a dialog, or the popover of a
   field shows in it, which keeps the input (`docs/behaviors.md`, Where Errors
   Appear): the codes that the entries below handle at a field, and a field
-  error of a `VALIDATION_ERROR` for a member of the request, at their field,
-  which takes the focus, or, in a group of radio buttons, its chosen option
-  (`docs/design-system.md`, Forms); every other failure at the top of the form,
-  which takes the focus, in the presentation of its status, as a warning when
-  Sentinel did not confirm the change (`docs/behaviors.md`, Default
-  Presentation by Status; Retries and Unconfirmed Changes), such as the `409
-  TICKET_NOT_MUTABLE` of a Ticket that became Ignored or Duplicated meanwhile.
+  error of a `VALIDATION_ERROR` for a member of the request, at their field;
+  every other failure at the top of the form, in the presentation of its
+  status, as a warning when Sentinel did not confirm the change
+  (`docs/behaviors.md`, Default Presentation by Status; Retries and
+  Unconfirmed Changes), such as the `409 TICKET_NOT_MUTABLE` of a Ticket that
+  became Ignored or Duplicated meanwhile. Each is announced, and the focus
+  stays where it was (`docs/behaviors.md`, Accessibility, Announcements).
   The failure of the first read of Get Ticket replaces the screen, its heading
   row and tabs included; `404 TICKET_NOT_FOUND`, for a Ticket that does not
   exist or that the user cannot see, shows Not found (`docs/behaviors.md`,

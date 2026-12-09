@@ -1,15 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { linkOptions, useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
-import {
-  createRef,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   cveIdError,
@@ -40,7 +32,10 @@ import {
   typedCveId,
 } from "../../components/cve-id";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import { useShowMessage } from "../../components/message-area";
 import {
   DialogErrorMessage,
@@ -106,7 +101,6 @@ const EMPTY_INPUT: CreateInput = {
 };
 
 const FIELDS = ["title", "description", "cve_id"] as const;
-type Field = (typeof FIELDS)[number];
 
 // What a submission that failed shows: the error of each field, and the
 // error at the top of the form, a new object for each failure, so that each
@@ -238,10 +232,11 @@ interface CreateTicketDialogProps {
 // checks its input before sending it: a check, a field error of a
 // VALIDATION_ERROR, 422 CVE_INVALID_FORMAT, and 409 TICKET_CVE_CONFLICT,
 // which names the Ticket that holds the CVE as a link, show at their fields,
-// the first of which takes the focus, each until its input changes; every
-// other failure shows at the top of the form, which takes the focus, in the
-// presentation of a change, as a warning when Sentinel did not confirm it
-// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes).
+// each until its input changes; every other failure shows at the top of the
+// form, in the presentation of a change, as a warning when Sentinel did not
+// confirm it; each is announced, and the focus stays where it was
+// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes;
+// Accessibility, Announcements).
 // It asks for no confirmation; with input, Cancel, Escape, and every
 // navigation of the UI ask "Discard changes?" first. While the creation is
 // in progress, the dialog cannot be closed. Once Sentinel creates the
@@ -312,42 +307,20 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
   const [mayExist, setMayExist] = useState(false);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [refs] = useState(() => ({
-    title: createRef<HTMLInputElement>(),
-    description: createRef<HTMLTextAreaElement>(),
-    cve_id: createRef<HTMLInputElement>(),
-  }));
-  // After a failure with errors of fields alone, the first of them takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements). It moves once for each submission that fails, not as an
-  // error goes while the user types, which would move the input to another
-  // field (WCAG 2.2, 3.2.2 On Input).
-  const focusPending = useRef(false);
-  const { focusField, region } = useFieldErrorFocus(
-    failure.title !== undefined ||
-      failure.description !== undefined ||
-      failure.cve !== undefined,
-  );
-  useEffect(() => {
-    if (!focusPending.current) {
-      return;
-    }
-    focusPending.current = false;
-    if (failure.form !== undefined) {
-      return;
-    }
-    const errors: Record<Field, string | undefined> = {
-      title: failure.title,
-      description: failure.description,
-      cve_id: failure.cve?.message,
-    };
-    const field = FIELDS.find((name) => errors[name] !== undefined);
-    const error = field === undefined ? undefined : errors[field];
-    if (field !== undefined && error !== undefined) {
-      focusField(refs[field].current, error);
-    }
-  }, [failure, refs, focusField]);
+  // After a failure, the errors of the fields are announced, and the error
+  // of the form announces itself, while the focus stays where it was
+  // (docs/behaviors.md, Accessibility, Announcements).
+  const { announce, announcement } = useErrorAnnouncement();
+  const failWith = (failed: FormFailure) => {
+    setFailure(failed);
+    announce(
+      fieldErrorsText([
+        ["Title", failed.title],
+        ["Description", failed.description],
+        ["CVE ID", failed.cve?.message],
+      ]),
+    );
+  };
   const entered =
     input.title.trim() !== "" ||
     input.description.trim() !== "" ||
@@ -372,10 +345,9 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
       setUiFailure({ error });
       return;
     }
-    focusPending.current = true;
     const atCve = cveId === "" ? undefined : cveIdError(error, cveId);
     if (atCve !== undefined) {
-      setFailure({ ...NO_FAILURE, cve: atCve });
+      failWith({ ...NO_FAILURE, cve: atCve });
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, FIELDS);
@@ -383,7 +355,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
     if (presentation?.unconfirmed === true) {
       setMayExist(true);
     }
-    setFailure({
+    failWith({
       title: fields.includes("title") ? MESSAGE_INVALID_VALUE : undefined,
       description: fields.includes("description")
         ? MESSAGE_INVALID_VALUE
@@ -400,11 +372,11 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
   // form has more than one.
   const submit = async () => {
     const checks = checked(input);
-    focusPending.current = true;
-    setFailure(checks);
     if (hasFailure(checks)) {
+      failWith(checks);
       return;
     }
+    setFailure(checks);
     const data = createBody(input);
     sent.current = data.cve_id ?? "";
     setBusy(true);
@@ -486,7 +458,6 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
               change("title", value);
             }}
             isReadOnly={busy}
-            inputRef={refs.title}
             error={failure.title}
           />
           <TextAreaField
@@ -505,7 +476,6 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
               change("description", value);
             }}
             isReadOnly={busy}
-            inputRef={refs.description}
             error={failure.description}
           />
           <div className="flex flex-wrap items-start gap-3">
@@ -534,7 +504,6 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
                   change("cve", value);
                 }}
                 isReadOnly={busy}
-                inputRef={refs.cve_id}
                 error={
                   failure.cve === undefined ? undefined : (
                     <CveIdErrorText error={failure.cve} />
@@ -573,7 +542,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
               <Lock aria-hidden className="size-3.5 shrink-0 text-fg-muted" />
             </CheckboxField>
           )}
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

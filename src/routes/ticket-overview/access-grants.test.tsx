@@ -34,6 +34,7 @@ import {
   confidentialTicket,
   declassifiedTicket,
   EMMA,
+  expectAnnounced,
   expectFocusSettledOn,
   expectGoesOnItsOwn,
   fakeMessageClock,
@@ -50,6 +51,7 @@ import {
   participantNames,
   prepareEachTest,
   readsOf,
+  REFERENCE,
   renderParticipants,
   requestsWith,
   returnToForeground,
@@ -423,7 +425,7 @@ describe("the access grants", () => {
     await expect.element(accessGrantsDialog(screen)).toBeVisible();
   });
 
-  test("ask for a user before granting access", async () => {
+  test("ask for a user before granting access, announced after the label of the field, while the focus stays on Grant access", async () => {
     const spy = stubTicket({
       user: MANAGER,
       ticket: () => confidentialTicket(),
@@ -437,7 +439,7 @@ describe("the access grants", () => {
     await expect
       .element(accessGrantsDialog(screen).getByText("Choose a user."))
       .toBeVisible();
-    await expect.element(userField(screen)).toHaveFocus();
+    await expectAnnounced("User: Choose a user.", grantButton(screen));
     await expect
       .element(userField(screen))
       .toHaveAttribute("aria-invalid", "true");
@@ -449,7 +451,7 @@ describe("the access grants", () => {
       .not.toHaveAttribute("aria-invalid", "true");
   });
 
-  test("announce Choose a user. after Enter in the user field in a status region of the dialog, while the field keeps the focus", async () => {
+  test("announce Choose a user. after Enter in the user field, after its label, while the field keeps the focus", async () => {
     const spy = stubTicket({
       user: MANAGER,
       ticket: () => confidentialTicket(),
@@ -464,28 +466,8 @@ describe("the access grants", () => {
     await expect
       .element(userField(screen))
       .toHaveAccessibleDescription("Choose a user.");
-    await expect.poll(() => dialogStatus(screen)).toBe("Choose a user.");
-    await expect.element(userField(screen)).toHaveFocus();
+    await expectAnnounced("User: Choose a user.", userField(screen));
     expect(requestsWith(spy, "POST")).toHaveLength(0);
-  });
-
-  test("do not announce Choose a user. as well when the user field takes the focus from Grant access", async () => {
-    stubTicket({
-      user: MANAGER,
-      ticket: () => confidentialTicket(),
-      grants: () => grantsResponse(),
-    });
-    const { screen } = await renderParticipants();
-    await openAccessGrants(screen);
-
-    await grantButton(screen).click();
-
-    await expect
-      .element(userField(screen))
-      .toHaveAccessibleDescription("Choose a user.");
-    await expect.element(userField(screen)).toHaveFocus();
-    await nextFrames();
-    expect(dialogStatus(screen)).toBe("");
   });
 
   test("keep Choose a user. after Enter in the user field once the field loses the focus, until the input changes", async () => {
@@ -534,7 +516,7 @@ describe("the access grants", () => {
       "This value isn't valid.",
     ],
   ])(
-    "show the error of %s at the user field, which takes the focus",
+    "show the error of %s at the user field, announced after its label, while the focus stays on Grant access",
     async (_case, response, message) => {
       stubTicket({
         user: MANAGER,
@@ -552,14 +534,14 @@ describe("the access grants", () => {
       await expect
         .element(accessGrantsDialog(screen).getByText(message))
         .toBeVisible();
-      await expect.element(userField(screen)).toHaveFocus();
+      await expectAnnounced(`User: ${message}`, grantButton(screen));
       await expect
         .element(userField(screen))
         .toHaveAttribute("aria-invalid", "true");
     },
   );
 
-  test("announce the error of 404 USER_NOT_FOUND after Enter in the user field in a status region of the dialog, while the field keeps the focus", async () => {
+  test("announce the error of 404 USER_NOT_FOUND after Enter in the user field, after its label, while the field keeps the focus", async () => {
     stubTicket({
       user: MANAGER,
       ticket: () => confidentialTicket(),
@@ -577,10 +559,10 @@ describe("the access grants", () => {
     await expect
       .element(userField(screen))
       .toHaveAccessibleDescription("Sentinel doesn't know this user.");
-    await expect
-      .poll(() => dialogStatus(screen))
-      .toBe("Sentinel doesn't know this user.");
-    await expect.element(userField(screen)).toHaveFocus();
+    await expectAnnounced(
+      "User: Sentinel doesn't know this user.",
+      userField(screen),
+    );
     await expect.element(userField(screen)).toHaveValue("Ana Garcia @agarcia");
   });
 
@@ -622,22 +604,25 @@ describe("the access grants", () => {
       () => errorResponse(503, "SERVICE_UNAVAILABLE"),
       "Sentinel didn't confirm this change. It may have taken effect: check before trying again.",
       MESSAGE_TONES.warning,
+      true,
     ],
     [
       "a VALIDATION_ERROR of no field, as an error",
       () => validationError([["body"]]),
       "Sentinel didn't accept this request.",
       MESSAGE_TONES.danger,
+      false,
     ],
     [
       "a status and a code that the pinned contract does not list, as an error",
       () => errorResponse(418, "FICTIONAL_CODE"),
       "Sentinel didn't accept this request.",
       MESSAGE_TONES.danger,
+      false,
     ],
   ])(
-    "show %s at the top of the form, which takes the focus and keeps the user",
-    async (_case, response, message, tone) => {
+    "show %s at the top of the form, announced with its reference, while the focus stays on Grant access, and keeps the user",
+    async (_case, response, message, tone, referenced) => {
       const spy = stubTicket({
         user: MANAGER,
         ticket: () => confidentialTicket(),
@@ -655,15 +640,10 @@ describe("the access grants", () => {
       const error = accessGrantsDialog(screen).getByText(message);
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(tone);
-      // The error takes the focus once it has shown, after the response.
-      await expect
-        .poll(() =>
-          error
-            .element()
-            .closest("[tabindex]")
-            ?.contains(document.activeElement),
-        )
-        .toBe(true);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        grantButton(screen),
+      );
       await expect
         .element(userField(screen))
         .toHaveValue("Ana Garcia @agarcia");

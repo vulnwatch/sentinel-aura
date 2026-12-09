@@ -1790,11 +1790,11 @@ rather than on a record, such as their actions on Tickets on their own page
   one selected, and is read with each option after its meaning, so that the
   option that holds the focus states it. Read-only, as while the change that
   sends it is in progress, it keeps its look and the focus. Its chosen option,
-  or its first option without a choice, takes the focus for the group: as the
-  first field of a dialog as the dialog opens, and as a field with an error
-  (`docs/behaviors.md`, Accessibility, Announcements). A choice among a few
-  short values that need no meaning, such as the values of a metric of a CVSS
-  vector, is a segmented control instead (above).
+  or its first option without a choice, takes the focus for the group as the
+  first field of a dialog as the dialog opens (`docs/behaviors.md`,
+  Accessibility, Dialogs). A choice among a few short values that need no
+  meaning, such as the values of a metric of a CVSS vector, is a segmented
+  control instead (above).
 - A checkbox that stands alone in a form, a choice that the user turns on,
   such as Confidential for a new Ticket, shows as an option of a group of
   radio buttons does: its box, then, 8 px later, its label in `text-15`, and

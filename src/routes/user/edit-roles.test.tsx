@@ -11,7 +11,7 @@ import { errorResponse, validationError } from "../../test-api";
 import { nextFrames } from "../../test-frames";
 import {
   backgroundBehind,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   later,
   mainContent,
@@ -799,7 +799,7 @@ describe("the submission", () => {
 });
 
 describe("the failures", () => {
-  test("shows 409 USER_SELF_ROLE_REMOVAL of the signed-in administrator's own Admin role at the top of the form, as an error without a reference, which takes the focus and keeps the checkboxes", async () => {
+  test("shows 409 USER_SELF_ROLE_REMOVAL of the signed-in administrator's own Admin role at the top of the form, as an error without a reference, announced, the focus returning from the confirmation to Save, and keeps the checkboxes", async () => {
     const { spy, stub } = stubPage();
     stub.setRoles = () => errorResponse(409, "USER_SELF_ROLE_REMOVAL");
     const { screen } = await renderPage(OWN_PROFILE, "John Doe");
@@ -815,7 +815,7 @@ describe("the failures", () => {
     const error = dialog.getByText(MESSAGE_SELF_REMOVAL, { exact: true });
     await expect.element(error).toBeVisible();
     expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.danger);
-    await expectFocusOnError(error);
+    await expectAnnounced(MESSAGE_SELF_REMOVAL, buttonOf(dialog, "Save"));
     expect(dialog.getByText(/^Reference:/).query()).toBeNull();
     expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
       roleBox(dialog, "Admin")
@@ -895,7 +895,7 @@ describe("the failures", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the checkboxes, and reads the user again",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the checkboxes, and reads the user again",
     async (_, failure, message, tone, referenced) => {
       const { spy, stub } = stubPage();
       stub.setRoles = failure;
@@ -909,7 +909,10 @@ describe("the failures", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(dialog, "Save"),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         roleBox(dialog, "Admin")
           .element()

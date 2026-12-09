@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import {
   Button as AriaButton,
   Label,
@@ -36,9 +36,6 @@ interface SelectFieldProps<T extends string> {
   // Whether the field may stay empty, which its label states.
   optional?: boolean;
   onChange: (value: T) => void;
-  // The button of the field, which a form focuses when the field has an
-  // error.
-  buttonRef?: Ref<HTMLButtonElement>;
   // What sets the value while another field of the form disables the field,
   // such as "From the CVE" for the severity of a Ticket with a CVE ID, or
   // undefined while the field is enabled.
@@ -60,7 +57,6 @@ export function SelectField<T extends string>({
   value,
   optional = false,
   onChange,
-  buttonRef,
   disabledValue,
 }: SelectFieldProps<T>) {
   const chosen = options.find((option) => option.value === value);
@@ -85,7 +81,6 @@ export function SelectField<T extends string>({
         )}
       </Label>
       <AriaButton
-        ref={buttonRef}
         className={`flex h-10 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-4 text-start text-15 text-fg group-data-invalid/select:border-2 group-data-invalid/select:border-danger-icon group-data-invalid/select:px-3.75 data-disabled:opacity-60 ${FOCUS_RING}`}
       >
         <SelectValue className="flex min-w-0 items-center">

@@ -636,10 +636,14 @@ test.describe("for an analyst", () => {
     await expect(dialog).toBeVisible();
     await expect(field).toBeFocused();
 
-    // Grant access without a user, which sends nothing.
-    await dialog.getByRole("button", { name: "Grant access" }).click();
+    // Grant access without a user, which sends nothing: the error is
+    // announced, and the focus stays on Grant access (docs/behaviors.md,
+    // Accessibility, Announcements).
+    const grantAccess = dialog.getByRole("button", { name: "Grant access" });
+    await grantAccess.click();
     await expect(dialog.getByText("Choose a user.")).toBeVisible();
-    await expect(field).toBeFocused();
+    await expect(announcement(page, "User: Choose a user.")).toBeAttached();
+    await expect(grantAccess).toBeFocused();
     await expectScreenshot(page, "ticket-access-grants-no-user.png");
     await expectAccessible(page);
 
@@ -1857,8 +1861,9 @@ test.describe("for an analyst", () => {
     await field.press("Enter");
 
     await expectAnnouncedFieldError(
-      dialog,
+      page,
       field,
+      "Package name",
       "Enter only letters, digits, and . _ + -, starting with a letter or a digit.",
     );
     await expect(field).toHaveValue("-openssl");
@@ -2634,7 +2639,13 @@ test.describe("for an analyst", () => {
         { exact: true },
       ),
     ).toBeVisible();
-    await expect(vector).toBeFocused();
+    await expect(
+      announcement(
+        page,
+        "Vector: SUSE already has a CVSS v3.1 assessment: edit it in its row.",
+      ),
+    ).toBeAttached();
+    await expect(submit).toBeFocused();
     expect(sent).toEqual([]);
     // Neither is the vector scored.
     await expect(
@@ -2758,8 +2769,16 @@ test.describe("for an analyst", () => {
       });
       await submit.click();
 
+      // Save checks the vector, announces the error, and keeps the focus
+      // (docs/behaviors.md, Accessibility, Announcements).
       await expect(rejected).toBeVisible();
-      await expect(vector).toBeFocused();
+      await expect(
+        announcement(
+          page,
+          "Vector: Sentinel doesn't accept this vector. Enter a complete CVSS v3.1 Base vector.",
+        ),
+      ).toBeAttached();
+      await expect(submit).toBeFocused();
       await expect(vector).toHaveValue(temporal);
 
       // A choice of a metric writes the vector of the metrics chosen,
@@ -3924,7 +3943,12 @@ test.describe("the references", () => {
     // Without an address, from the keyboard, which sends nothing.
     await address.press("Enter");
 
-    await expectAnnouncedFieldError(dialog, address, "Enter the address.");
+    await expectAnnouncedFieldError(
+      page,
+      address,
+      "Address",
+      "Enter the address.",
+    );
     await expectAccessible(page);
 
     // The address of “Fictional advisory” of SNTL-12 with http, which
@@ -3938,8 +3962,9 @@ test.describe("the references", () => {
     await address.press("Enter");
 
     await expectAnnouncedFieldError(
-      dialog,
+      page,
       address,
+      "Address",
       "This Ticket already has a reference with this address.",
     );
     await expect(address).toHaveValue(
@@ -4534,7 +4559,8 @@ async function pressWhereShown(page: Page, element: Locator) {
 }
 
 // The announcer of the page, the one status region through which the UI
-// announces what appears outside an open overlay, also while one is open
+// announces what appears outside an open overlay, also while one is open,
+// and the errors of a submission, also inside an overlay
 // (src/components/announcer.tsx).
 function announcer(page: Page) {
   return page.getByRole("status", { name: "Announcements", exact: true });
@@ -4548,19 +4574,18 @@ function announcement(page: Page, text: string | RegExp) {
 
 // Checks the error that a submission from a field shows at it while the
 // field keeps the focus: the field ends its description with the error, and
-// a status region of its form, or of its dialog, announces it
+// the announcer of the page announces it after the label of the field
 // (docs/behaviors.md, Accessibility, Announcements).
 async function expectAnnouncedFieldError(
-  container: Locator,
+  page: Page,
   field: Locator,
+  label: string,
   text: string,
 ) {
   const escaped = text.replaceAll(/[.*+?^$()|[\]\\{}]/g, String.raw`\$&`);
   await expect(field).toHaveAccessibleDescription(new RegExp(`${escaped}$`));
   await expect(field).toBeFocused();
-  await expect(
-    container.getByRole("status").getByText(text, { exact: true }),
-  ).toBeAttached();
+  await expect(announcement(page, `${label}: ${text}`)).toBeAttached();
 }
 
 // The dialog of Ignore…, by the Ticket that it ignores.
@@ -4599,12 +4624,6 @@ async function expectReasons(dialog: Locator, names: readonly string[]) {
     await expect(offered.nth(index)).toHaveAccessibleName(name);
     await expect(offered.nth(index)).not.toBeChecked();
   }
-}
-
-// The text of the element that has the focus, such as the error at the top
-// of a form, which takes the focus without a role or a name of its own.
-function focusedText(page: Page): Promise<string> {
-  return page.evaluate(() => document.activeElement?.textContent ?? "");
 }
 
 // The dialog of Mark as duplicate…, by the Ticket that it marks.
@@ -5121,8 +5140,8 @@ test.describe("the actions of a Ticket", () => {
     await expect(dialog).toHaveCount(0);
     await expect(actions).toBeFocused();
 
-    // Submitted without a reason, the form sends nothing, says so at Reason,
-    // and gives the first reason the focus.
+    // Submitted without a reason, the form sends nothing, and says so at
+    // Reason, which it announces, while the focus stays on Ignore.
     await actions.click();
     await pressWhereShown(page, ignore);
     await expectReasons(dialog, ["Not shipped", "CVE rejected", "Other"]);
@@ -5131,7 +5150,8 @@ test.describe("the actions of a Ticket", () => {
 
     const check = dialog.getByText("Choose a reason.", { exact: true });
     await expect(check).toBeVisible();
-    await expect(reason(dialog, "Not shipped")).toBeFocused();
+    await expect(announcement(page, "Reason: Choose a reason.")).toBeAttached();
+    await expect(submit).toBeFocused();
     expect(sent).toEqual([]);
     await expectAccessible(page);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
@@ -5269,8 +5289,9 @@ test.describe("the actions of a Ticket", () => {
     await field.press("Enter");
 
     await expectAnnouncedFieldError(
-      dialog,
+      page,
       field,
+      "Original",
       "Choose a Ticket, or enter its identifier, such as SNTL-42.",
     );
     expect(sent).toEqual([]);
@@ -5315,8 +5336,9 @@ test.describe("the actions of a Ticket", () => {
 
     expect((await refused).status()).toBe(409);
     await expectAnnouncedFieldError(
-      dialog,
+      page,
       field,
+      "Original",
       "SNTL-32 is a duplicate of this Ticket: to make it the original, use Revert duplicate on SNTL-32 first.",
     );
     await expect(field).toHaveValue("SNTL-32");
@@ -5385,8 +5407,9 @@ test.describe("the actions of a Ticket", () => {
 
     expect((await refused).status()).toBe(409);
     await expectAnnouncedFieldError(
-      dialog,
+      page,
       field,
+      "Original",
       "SNTL-22 is a duplicate of SNTL-21: choose SNTL-21 instead.",
     );
     await expect(field).toHaveValue("SNTL-22");
@@ -5562,7 +5585,7 @@ test.describe("the actions of a Ticket", () => {
   );
 
   test(
-    "shows in Ignore… a failure of the ignore at the top of the form, with the focus, keeping the reason",
+    "shows in Ignore… a failure of the ignore at the top of the form, announced while the focus stays on Ignore, keeping the reason",
     { tag: "@changes-data" },
     async ({ page }) => {
       // A Ticket of this test's own, which asmith creates, then ignores
@@ -5606,7 +5629,12 @@ test.describe("the actions of a Ticket", () => {
       const failure =
         "This can't be done in the current state, which may have changed. Check it and try again.";
       await expect(dialog.getByText(failure, { exact: true })).toBeVisible();
-      await expect.poll(() => focusedText(page)).toBe(failure);
+      // The error is announced, and the focus stays on Ignore
+      // (docs/behaviors.md, Accessibility, Announcements).
+      await expect(announcement(page, failure)).toBeAttached();
+      await expect(
+        dialog.getByRole("button", { name: "Ignore", exact: true }),
+      ).toBeFocused();
       await expect(reason(dialog, "Other")).toBeChecked();
       await readAgain;
       await expectAccessible(page);
@@ -6283,7 +6311,18 @@ test.describe("the corrections of a Ticket", () => {
     await expect(field).toHaveAccessibleDescription(
       "Such as CVE-2099-1234. CVE-2099-0012 is already the CVE of SNTL-12.",
     );
-    await expect(field).toBeFocused();
+    // The error is announced, and the focus returns to Associate CVE, which
+    // opened the confirmation (docs/behaviors.md, Accessibility,
+    // Announcements; Dialogs).
+    await expect(
+      announcement(
+        page,
+        "CVE ID: CVE-2099-0012 is already the CVE of SNTL-12.",
+      ),
+    ).toBeAttached();
+    await expect(
+      dialog.getByRole("button", { name: "Associate CVE" }),
+    ).toBeFocused();
     await expect(
       dialog.getByRole("link", { name: "SNTL-12", exact: true }),
     ).toHaveAttribute("href", "/tickets/SNTL-12");
@@ -6814,7 +6853,7 @@ test.describe("the confidentiality and the Coordinated Release Date of a Ticket"
     await expect(releasePencil(page)).toHaveCount(0);
   });
 
-  test("shows on Save with only some parts of the Coordinated Release Date the error at the field, which takes the focus, and sends nothing", async ({
+  test("shows on Save with only some parts of the Coordinated Release Date the error at the field, announced, and sends nothing", async ({
     page,
   }) => {
     // SNTL-18 is confidential, with a Coordinated Release Date (Embargoes).
@@ -6847,11 +6886,15 @@ test.describe("the confidentiality and the Coordinated Release Date of a Ticket"
     await page.keyboard.press("Backspace");
     await expect(parts.last()).toHaveText("––");
 
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await save.click();
 
     const incomplete = "Enter the day, the month, the year, and the time.";
     await expect(dialog.getByText(incomplete, { exact: true })).toBeVisible();
-    await expect(day).toBeFocused();
+    await expect(
+      announcement(page, `Coordinated Release Date: ${incomplete}`),
+    ).toBeAttached();
+    await expect(save).toBeFocused();
     await expect(day).toHaveAccessibleDescription(endingWith(incomplete));
     expect(sent).toEqual([]);
     await expectAccessible(page);
@@ -7068,8 +7111,8 @@ test.describe("the confidentiality and the Coordinated Release Date of a Ticket"
       const pencil = releasePencil(page);
 
       // The dialog opens empty, without Remove date; Save with only the day
-      // shows the check at the field, which takes the focus, and sends
-      // nothing.
+      // shows the check at the field, which it announces while the focus
+      // stays on Save, and sends nothing.
       await pencil.click();
 
       let dialog = releaseDialog(page, ticketId);
@@ -7090,15 +7133,21 @@ test.describe("the confidentiality and the Coordinated Release Date of a Ticket"
       ).toHaveCount(0);
       await expectAccessible(page);
       await page.keyboard.type("25");
-      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+      const save = dialog.getByRole("button", { name: "Save", exact: true });
+      await save.click();
 
       const incomplete = "Enter the day, the month, the year, and the time.";
       await expect(dialog.getByText(incomplete, { exact: true })).toBeVisible();
-      await expect(day).toBeFocused();
+      await expect(
+        announcement(page, `Coordinated Release Date: ${incomplete}`),
+      ).toBeAttached();
+      await expect(save).toBeFocused();
       await expect(day).toHaveAccessibleDescription(endingWith(incomplete));
       await expectAccessible(page);
 
-      // The whole date and time, which the description shows in UTC too.
+      // The whole date and time, from the day, which the user returns to,
+      // and which the description shows in UTC too.
+      await day.focus();
       await page.keyboard.type(SET_RELEASE_DIGITS);
 
       await expect(dialog.getByText(incomplete)).toHaveCount(0);
@@ -7389,8 +7438,9 @@ test.describe("the title and the description of a Ticket", () => {
     await expect(dialog.getByText(removes)).toHaveCount(0);
     await expect(useTitle).toHaveAccessibleDescription(cveTitle);
 
-    // Description unchecked and left empty: Save shows at the field, which
-    // takes the focus, that it needs a text or the CVE's, and sends nothing.
+    // Description unchecked and left empty: Save shows at the field, and
+    // announces, that it needs a text or the CVE's, keeps the focus, and
+    // sends nothing.
     await pressCveChoice(dialog, "description", "CVE-2099-0027");
     await expect(useDescription).not.toBeChecked();
     await expect(descriptionField).toBeEnabled();
@@ -7400,7 +7450,8 @@ test.describe("the title and the description of a Ticket", () => {
     const needed =
       "Enter a description, or use the description of CVE-2099-0027.";
     await expect(dialog.getByText(needed, { exact: true })).toBeVisible();
-    await expect(descriptionField).toBeFocused();
+    await expect(announcement(page, `Description: ${needed}`)).toBeAttached();
+    await expect(save).toBeFocused();
     await expect(descriptionField).toHaveAccessibleDescription(
       endingWith(needed),
     );
@@ -7472,15 +7523,17 @@ test.describe("the title and the description of a Ticket", () => {
     await expectAccessible(page);
     await expectScreenshot(page, "ticket-edit-text-without-cve.png");
 
-    // Title emptied: Save shows at the field, which takes the focus, that the
-    // Ticket needs a title, and sends nothing.
+    // Title emptied: Save shows at the field, and announces, that the Ticket
+    // needs a title, keeps the focus, and sends nothing.
     await titleField.fill("");
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await save.click();
 
     await expect(
       dialog.getByText("Enter a title.", { exact: true }),
     ).toBeVisible();
-    await expect(titleField).toBeFocused();
+    await expect(announcement(page, "Title: Enter a title.")).toBeAttached();
+    await expect(save).toBeFocused();
     await expect(titleField).toHaveAccessibleDescription(
       endingWith("Enter a title."),
     );

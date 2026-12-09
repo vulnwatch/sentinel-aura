@@ -33,7 +33,10 @@ import { PREVIEW_DELAY_MS } from "../../components/user-preview";
 import { createQueryClient } from "../../query-client";
 import { createAppRouter } from "../../router";
 import { RETURN_URL_KEY, SESSION_RECORD_KEY } from "../../session";
-import { announcements as announcementsOfPage } from "../../test-announcements";
+import {
+  announcements as announcementsOfPage,
+  timesAnnounced,
+} from "../../test-announcements";
 import {
   actorsResponse,
   cvssResponse,
@@ -1058,14 +1061,17 @@ export function leftInvalidated(path: string): boolean {
   );
 }
 
-// Waits until the error at the top of a dialog holds the focus, which it
-// takes once it has shown, in a render after the response.
-export async function expectFocusOnError(error: Locator) {
-  await expect
-    .poll(() =>
-      error.element().closest("[tabindex]")?.contains(document.activeElement),
-    )
-    .toBe(true);
+// Waits until the announcer of the page announces the words once, such as
+// the message at the top of a dialog with its reference, or the errors of
+// its fields each after the label of its field, and checks that the focus
+// stays where it was, on the element given, such as the action that the user
+// pressed (docs/behaviors.md, Accessibility, Announcements), also once the
+// effects of the render that showed the errors have run.
+export async function expectAnnounced(words: string, holder: Locator) {
+  await expect.poll(() => timesAnnounced(words)).toBe(1);
+  await expect.element(holder).toHaveFocus();
+  await nextFrames();
+  expect(document.activeElement).toBe(holder.element());
 }
 
 // Waits until the element has the focus, and checks that it keeps it once the

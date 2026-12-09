@@ -25,7 +25,6 @@ import { Button } from "../../components/button";
 import { useChangeOutcome } from "../../components/change-outcome";
 import {
   DateField,
-  firstPart,
   LAST_DAY,
   MESSAGE_INCOMPLETE_DATE_TIME,
   UNTYPED,
@@ -33,7 +32,10 @@ import {
 } from "../../components/date-field";
 import { formatUtcDateTime, timeZoneName } from "../../components/date-time";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import type { MessageRecord } from "../../components/message-area";
 import {
   DialogErrorMessage,
@@ -157,6 +159,12 @@ function createdElsewhereText({ data }: CreatedApiKeyResponse): string {
 
 const FIELDS = ["name", "expires_at"] as const;
 type Field = (typeof FIELDS)[number];
+
+// The labels of the fields, which name their errors as they are announced.
+const LABELS: Record<Field, string> = {
+  name: "Name",
+  expires_at: "Expiration",
+};
 
 // What a submission that failed shows: the errors of its fields, and the
 // error at the top of the form, or undefined.
@@ -283,36 +291,22 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const nameRef = useRef<HTMLInputElement>(null);
-  const group = useRef<HTMLDivElement>(null);
   const busy = create.isPending;
   const created = create.data?.data;
-  const { focusField, formRef, region } = useFieldErrorFocus();
-  // After a failure with errors of fields alone, the first of them takes the
-  // focus, the expiration on its first part unless one of its parts holds it
-  // already, as after Enter in it, or its error is announced when it holds
-  // the focus already (docs/behaviors.md, Accessibility, Announcements).
-  useEffect(() => {
-    if (failure.form !== undefined) {
-      return;
-    }
-    const field = FIELDS.find((each) => failure.fields[each] !== undefined);
-    const error = field === undefined ? undefined : failure.fields[field];
-    if (field === undefined || error === undefined) {
-      return;
-    }
-    if (field === "name") {
-      focusField(nameRef.current, error);
-      return;
-    }
-    const active = document.activeElement;
-    focusField(
-      active instanceof HTMLElement && group.current?.contains(active)
-        ? active
-        : firstPart(group.current),
-      error,
+  // After a failure, the errors of the fields are announced, and the error
+  // of the form announces itself, while the focus stays where it was; the
+  // check of the name is left to the browser, which moves the focus to the
+  // name when it fails it, and whose error is announced when the name holds
+  // the focus already, as after Enter in it (docs/behaviors.md,
+  // Accessibility, Announcements).
+  const { announce, formRef, announcement } = useErrorAnnouncement();
+  // Fails with the errors of the fields, which it announces, and of the form.
+  const failWith = (fields: FormFailure["fields"], form?: DialogError) => {
+    setFailure({ fields, form });
+    announce(
+      fieldErrorsText(FIELDS.map((field) => [LABELS[field], fields[field]])),
     );
-  }, [failure, focusField]);
+  };
   const { close, question } = useDiscardQuestion({
     held: created === undefined && (name !== "" || typed.edited) && !busy,
     consequence: "The API key that you entered isn't created.",
@@ -330,27 +324,21 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
     const atName = apiKeyNameError(error);
     const atExpiration = apiKeyExpiryError(error);
     if (atName !== undefined || atExpiration !== undefined) {
-      setFailure({
-        fields: { name: atName, expires_at: atExpiration },
-        form: undefined,
-      });
+      failWith({ name: atName, expires_at: atExpiration });
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, FIELDS);
     const presentation = unmatched ? presentChangeFailure(error) : undefined;
-    setFailure({
-      fields: Object.fromEntries(
-        fields.map((field) => [field, MESSAGE_INVALID_VALUE]),
-      ),
-      form:
-        presentation === undefined
-          ? undefined
-          : {
-              message: presentation.message,
-              reference: presentation.reference,
-              unconfirmed: presentation.unconfirmed,
-            },
-    });
+    failWith(
+      Object.fromEntries(fields.map((field) => [field, MESSAGE_INVALID_VALUE])),
+      presentation === undefined
+        ? undefined
+        : {
+            message: presentation.message,
+            reference: presentation.reference,
+            unconfirmed: presentation.unconfirmed,
+          },
+    );
   };
 
   const submit = async () => {
@@ -359,7 +347,7 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
     }
     const expiration = expirationOf(typed, Date.now());
     if ("error" in expiration) {
-      setFailure({ fields: { expires_at: expiration.error }, form: undefined });
+      failWith({ expires_at: expiration.error });
       return;
     }
     setFailure(NO_FAILURE);
@@ -442,7 +430,6 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
             value={name}
             onChange={setName}
             validate={nameError}
-            inputRef={nameRef}
           />
           <DateField
             label="Expiration"
@@ -457,7 +444,6 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
             first={today(getLocalTimeZone())}
             last={LAST_DAY}
             isReadOnly={busy}
-            groupRef={group}
             onTyped={setTyped}
             onEdit={() => {
               if (failure.fields.expires_at !== undefined) {
@@ -471,7 +457,7 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
               void submit();
             }}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

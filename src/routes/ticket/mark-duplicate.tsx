@@ -1,13 +1,5 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import {
-  createRef,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type RefObject,
-} from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   duplicateOriginalError,
@@ -32,7 +24,10 @@ import {
 import { Button } from "../../components/button";
 import { ConfidentialMark } from "../../components/confidential-mark";
 import { COUNT } from "../../components/count";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import { useChangeOutcome, useMounted } from "../../components/change-outcome";
 import { useDiscardQuestion } from "../../components/discard-question";
 import { Label } from "../../components/label";
@@ -166,7 +161,6 @@ interface OriginalFieldProps {
   value: string;
   onChange: (value: string) => void;
   isReadOnly: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
   error: string | undefined;
 }
 
@@ -188,7 +182,6 @@ function OriginalField({
   value,
   onChange,
   isReadOnly,
-  inputRef,
   error,
 }: OriginalFieldProps) {
   const search = useSearchTerm(value);
@@ -215,7 +208,6 @@ function OriginalField({
         .filter((ticket) => notOffered(ticket, ticketId) !== null)
         .map((ticket) => ticket.ticket_id)}
       isReadOnly={isReadOnly}
-      inputRef={inputRef}
       error={error}
     />
   );
@@ -327,12 +319,13 @@ interface MarkDuplicateDialogProps {
 // opens; then Cancel and Mark as duplicate, a primary button. The form
 // checks the original before it sends it. A check, a field error of a
 // VALIDATION_ERROR, and 400 TICKET_SELF_DUPLICATE, 404 TICKET_NOT_FOUND, and
-// 409 TICKET_DUPLICATE_TARGET_DUPLICATED show at the field, which takes the
-// focus, until the input changes; every other failure at the top of the
-// form, which takes it, 409 TICKET_DUPLICATE_CONCURRENT_MODIFICATION as an
-// error and the others in the presentation of a change, as a warning when
-// Sentinel did not confirm it (docs/behaviors.md, Where Errors Appear;
-// Retries and Unconfirmed Changes). It asks for no confirmation: Revert
+// 409 TICKET_DUPLICATE_TARGET_DUPLICATED show at the field until the input
+// changes; every other failure at the top of the form,
+// 409 TICKET_DUPLICATE_CONCURRENT_MODIFICATION as an error and the others in
+// the presentation of a change, as a warning when Sentinel did not confirm
+// it; each is announced, and the focus stays where it was
+// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed Changes;
+// Accessibility, Announcements). It asks for no confirmation: Revert
 // duplicate reverses it (docs/behaviors.md, Confirmation). With input,
 // Cancel, Escape, and every navigation of the UI ask "Discard changes?"
 // first. While the change is in progress, the dialog cannot be closed, and
@@ -368,20 +361,14 @@ export function MarkDuplicateDialog({
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [inputRef] = useState(() => createRef<HTMLInputElement>());
   const submitting = useRef(false);
-  // After a failure with an error of the field alone, the field takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements).
-  const { focusField, region } = useFieldErrorFocus(
-    failure.field !== undefined,
-  );
-  useEffect(() => {
-    if (failure.form === undefined && failure.field !== undefined) {
-      focusField(inputRef.current, failure.field);
-    }
-  }, [failure, inputRef, focusField]);
+  const { announce, announcement } = useErrorAnnouncement();
+  // Fails with the error of the field, which it announces, and at the top of
+  // the form, which announces itself.
+  const failWith = (field: string | undefined, form?: DialogError) => {
+    setFailure({ field, form });
+    announce(fieldErrorsText([["Original", field]]));
+  };
   const { close, question } = useDiscardQuestion({
     held: text.trim() !== "" && !busy,
     consequence: `${ticketId} isn't marked as a duplicate.`,
@@ -402,16 +389,16 @@ export function MarkDuplicateDialog({
       ticketId,
     });
     if (atField !== undefined) {
-      setFailure({ field: atField, form: undefined });
+      failWith(atField);
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, [
       "duplicate_of_ticket_id",
     ]);
-    setFailure({
-      field: fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
-      form: unmatched ? presentMarkDuplicateFailure(error) : undefined,
-    });
+    failWith(
+      fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined,
+      unmatched ? presentMarkDuplicateFailure(error) : undefined,
+    );
   };
 
   const submit = async () => {
@@ -424,7 +411,11 @@ export function MarkDuplicateDialog({
     if (error === null && original === ticketId) {
       error = MESSAGE_DUPLICATE_OF_ITSELF;
     }
-    setFailure(error === null ? NO_FAILURE : { field: error, form: undefined });
+    if (error === null) {
+      setFailure(NO_FAILURE);
+    } else {
+      failWith(error);
+    }
     if (error !== null || original === undefined) {
       return;
     }
@@ -499,10 +490,9 @@ export function MarkDuplicateDialog({
               setText(value);
             }}
             isReadOnly={busy}
-            inputRef={inputRef}
             error={failure.field}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Form } from "react-aria-components";
 import { afterEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
-import { Button } from "./button";
 import { SelectField, type FieldOption } from "./select-field";
 import { Severity } from "./severity";
 import { TextField } from "./text-field";
@@ -211,40 +210,6 @@ test("states no error of another field of the form", async () => {
   expect(getComputedStyle(selectOf(screen).element()).borderTopWidth).toBe(
     "1px",
   );
-});
-
-// A select whose form focuses its button.
-function FocusedSelect() {
-  const ref = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      <SelectField
-        label="Type"
-        name="type"
-        options={TYPES}
-        value="patch"
-        onChange={() => undefined}
-        buttonRef={ref}
-      />
-      <Button
-        onPress={() => {
-          ref.current?.focus();
-        }}
-      >
-        Focus the type
-      </Button>
-    </>
-  );
-}
-
-test("lets the form reach its button", async () => {
-  const screen = await render(<FocusedSelect />);
-
-  await screen.getByRole("button", { name: "Focus the type" }).click();
-
-  await expect
-    .element(screen.getByRole("button", { name: "Patch Type" }))
-    .toHaveFocus();
 });
 
 test("states in its label that it may stay empty, in fg-muted at weight 400 after the name at weight 500", async () => {

@@ -1,11 +1,4 @@
-import {
-  createRef,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   cveIdError,
@@ -30,7 +23,10 @@ import {
   typedCveId,
 } from "../../components/cve-id";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import type { MessageRecord } from "../../components/message-area";
 import {
   ConfirmationDialog,
@@ -146,13 +142,15 @@ interface AssociateCveDialogProps {
 // with the consequences, Cancel, and Associate CVE, a danger button, which
 // sends it. A check, a field error of a VALIDATION_ERROR, 422
 // CVE_INVALID_FORMAT, and 409 TICKET_CVE_CONFLICT, which names the Ticket
-// that holds the CVE as a link, show at the field, which takes the focus,
-// until the input changes; every other failure at the top of the form,
-// which takes the focus, 400 TICKET_CVE_ALREADY_SET, for a Ticket that has
-// a CVE since the dialog opened, as an error and the others in the
-// presentation of a change, as a warning when Sentinel did not confirm it
-// (docs/behaviors.md, Where Errors Appear; Retries and Unconfirmed
-// Changes). A failure closes the confirmation, so that the form,
+// that holds the CVE as a link, show at the field until the input changes;
+// every other failure at the top of the form, 400 TICKET_CVE_ALREADY_SET,
+// for a Ticket that has a CVE since the dialog opened, as an error and the
+// others in the presentation of a change, as a warning when Sentinel did not
+// confirm it; each is announced, and the focus stays where it was, or, once
+// the confirmation closes, returns where it was before the confirmation
+// opened (docs/behaviors.md,
+// Where Errors Appear; Retries and Unconfirmed Changes; Accessibility,
+// Announcements; Dialogs). A failure closes the confirmation, so that the form,
 // which keeps the CVE ID, shows it. With input, Cancel, Escape, and every
 // navigation of the UI ask "Discard changes?" first, a navigation over the
 // confirmation too, whose Keep editing returns to it; once a read shows the
@@ -191,20 +189,14 @@ export function AssociateCveDialog({
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [inputRef] = useState(() => createRef<HTMLInputElement>());
   const submitting = useRef(false);
-  // After a failure with an error of the field alone, the field takes the
-  // focus, or its error is announced when it holds the focus already; the
-  // error of the form takes it itself (docs/behaviors.md, Accessibility,
-  // Announcements).
-  const { focusField, region } = useFieldErrorFocus(
-    failure.field !== undefined,
-  );
-  useEffect(() => {
-    if (failure.form === undefined && failure.field !== undefined) {
-      focusField(inputRef.current, failure.field.message);
-    }
-  }, [failure, inputRef, focusField]);
+  const { announce, announcement } = useErrorAnnouncement();
+  // Fails as the failure states, announcing the error of the field; the
+  // error at the top of the form announces itself.
+  const failWith = (failed: FormFailure) => {
+    setFailure(failed);
+    announce(fieldErrorsText([["CVE ID", failed.field?.message]]));
+  };
   // The CVE ID is input until a read shows the Ticket with a CVE, as after
   // another user's association, which Sentinel then refuses
   // (400 TICKET_CVE_ALREADY_SET).
@@ -224,11 +216,11 @@ export function AssociateCveDialog({
     }
     const field = cveIdError(error, cveId);
     if (field !== undefined) {
-      setFailure({ field, form: undefined });
+      failWith({ field, form: undefined });
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, ["cve_id"]);
-    setFailure({
+    failWith({
       field:
         fields.length > 0
           ? { message: MESSAGE_INVALID_VALUE, holder: undefined }
@@ -246,7 +238,7 @@ export function AssociateCveDialog({
     const cveId = typedCveId(text);
     const error = cveIdCheck(cveId);
     if (error !== undefined) {
-      setFailure(atField(error));
+      failWith(atField(error));
       return;
     }
     setFailure(NO_FAILURE);
@@ -343,14 +335,13 @@ export function AssociateCveDialog({
               setText(value);
             }}
             isReadOnly={busy}
-            inputRef={inputRef}
             error={
               failure.field === undefined ? undefined : (
                 <CveIdErrorText error={failure.field} />
               )
             }
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

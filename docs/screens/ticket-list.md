@@ -429,10 +429,10 @@ Creation; Title and Description; Create Ticket):
     sent.
 
   Every error of a check shows at its field, and each error goes once the
-  input of its field changes. After each submission that fails, the first
-  field with an error takes the focus (`docs/behaviors.md`, Accessibility,
-  Announcements), and an error that goes as the user types moves the focus
-  nowhere.
+  input of its field changes. After each submission that fails, its errors
+  are announced and the focus stays where it was (`docs/behaviors.md`,
+  Accessibility, Announcements), and an error that goes as the user types
+  moves the focus nowhere.
 - The request sends only what the user entered: the title and the
   description as typed, since Sentinel stores them without trimming them;
   the CVE ID in capitals, as Associate CVE… sends it; the severity chosen,

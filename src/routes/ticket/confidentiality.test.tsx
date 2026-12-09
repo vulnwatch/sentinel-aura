@@ -26,7 +26,7 @@ import {
   CAROL,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   later,
   leaveForTickets,
@@ -872,7 +872,7 @@ describe("a failure of a change of the confidentiality", () => {
       ),
     ),
   )(
-    "of %s shows at the top of the confirmation, which stays open and takes the focus: %s",
+    "of %s shows at the top of the confirmation, which stays open, announced once with its reference, while the focus stays on the action: %s",
     async (_, __, confidential, response, message, tone, referenced) => {
       showing({ is_confidential: !confidential }, { ticketChange: response });
       const { screen } = await renderTicket();
@@ -882,7 +882,10 @@ describe("a failure of a change of the confidentiality", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        actionOf(dialog, confidential),
+      );
       const text = dialog.getByText(confidential ? RESTRICTED : DISCLOSED, {
         exact: true,
       });
@@ -898,7 +901,6 @@ describe("a failure of a change of the confidentiality", () => {
       await expect
         .element(actionOf(dialog, confidential))
         .not.toHaveAttribute("aria-disabled");
-      expect(announcements()).not.toContain(message);
     },
   );
 

@@ -11,6 +11,7 @@ import {
   ticketResponse,
   validationError,
 } from "../../test-api";
+import { announcementNode, timesAnnounced } from "../../test-announcements";
 import { nextFrames } from "../../test-frames";
 import {
   ALL_PAGE,
@@ -204,14 +205,17 @@ function backgroundBehind(element: Element): string {
   return "transparent";
 }
 
-// Waits until the error at the top of the dialog holds the focus, which it
-// takes once it has shown, in a render after the response.
-async function expectFocusOnError(error: Locator) {
-  await expect
-    .poll(() =>
-      error.element().closest("[tabindex]")?.contains(document.activeElement),
-    )
-    .toBe(true);
+// Waits until the announcer of the page announces the words once, such as
+// the message at the top of the dialog with its reference, or the errors of
+// its fields each after the label of its field, and checks that the focus
+// stays where it was, on the element given, such as Create Ticket, which the
+// user pressed (docs/behaviors.md, Accessibility, Announcements), also once
+// the effects of the render that showed the errors have run.
+async function expectAnnounced(words: string, holder: Locator) {
+  await expect.poll(() => timesAnnounced(words)).toBe(1);
+  await expect.element(holder).toHaveFocus();
+  await nextFrames();
+  expect(document.activeElement).toBe(holder.element());
 }
 
 // A message of the message area, by its words (src/components/message-area.tsx).
@@ -435,7 +439,7 @@ describe("the checks of Create Ticket", () => {
     ["neither a title nor a CVE ID", "", ""],
     ["a title and a CVE ID of whitespace alone", "   ", " \t "],
   ])(
-    "asks at Title for a title or a CVE ID with %s, Title taking the focus, without a request, until Title changes",
+    "asks at Title for a title or a CVE ID with %s, announced after its label, while the focus stays on Create Ticket, without a request, until Title changes",
     async (_, title, cveId) => {
       const { spy } = stubTickets({ user: CREATOR });
       const { screen } = await renderList();
@@ -455,11 +459,14 @@ describe("the checks of Create Ticket", () => {
           `${TITLE_DESCRIPTION} ${MESSAGE_TITLE_OR_CVE}`,
         );
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(
+        `Title: ${MESSAGE_TITLE_OR_CVE}`,
+        submitButton(dialog),
+      );
       await expect.element(cveField(dialog)).not.toBeInvalid();
       expect(creations(spy)).toEqual([]);
 
-      await userEvent.keyboard("F");
+      await field.fill(`${title}F`);
 
       await expect
         .element(field)
@@ -489,16 +496,18 @@ describe("the checks of Create Ticket", () => {
       "a title of more than 256 characters",
       "a".repeat(257),
       `${TITLE_DESCRIPTION} Enter at most 256 characters.`,
+      "Title: Enter at most 256 characters.",
     ],
     [
       "Description (optional)",
       "a description of more than 4,096 characters",
       "a".repeat(4097),
       `${DESCRIPTION_DESCRIPTION} Enter at most 4,096 characters.`,
+      "Description: Enter at most 4,096 characters.",
     ],
   ])(
-    "states at %s the error of %s, the field taking the focus, without a request, until the field changes",
-    async (label, _, value, description) => {
+    "states at %s the error of %s, announced after its label, while the focus stays on Create Ticket, without a request, until the field changes",
+    async (label, _, value, description, words) => {
       const { spy } = stubTickets({ user: CREATOR });
       const { screen } = await renderList();
       const dialog = await openCreate(screen);
@@ -510,10 +519,10 @@ describe("the checks of Create Ticket", () => {
 
       await expect.element(field).toHaveAccessibleDescription(description);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(words, submitButton(dialog));
       expect(creations(spy)).toEqual([]);
 
-      await userEvent.keyboard("{Backspace}");
+      await field.fill(value.slice(0, -1));
 
       await expect.element(field).not.toBeInvalid();
     },
@@ -547,7 +556,7 @@ describe("the checks of Create Ticket", () => {
       MESSAGE_FORMAT,
     ],
   ])(
-    "states at CVE ID the error of %s, the field taking the focus, without a request, until the field changes",
+    "states at CVE ID the error of %s, announced after its label, while the focus stays on Create Ticket, without a request, until the field changes",
     async (_, cveId, message) => {
       const { spy } = stubTickets({ user: CREATOR });
       const { screen } = await renderList();
@@ -559,19 +568,19 @@ describe("the checks of Create Ticket", () => {
       const field = cveField(dialog);
       await expect.element(field).toHaveAccessibleDescription(message);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`CVE ID: ${message}`, submitButton(dialog));
       // A CVE ID was entered, so Title has no error.
       await expect.element(titleField(dialog)).not.toBeInvalid();
       expect(creations(spy)).toEqual([]);
 
-      await userEvent.keyboard("9");
+      await field.fill(`${cveId}9`);
 
       await expect.element(field).not.toHaveAccessibleDescription();
       await expect.element(field).not.toBeInvalid();
     },
   );
 
-  test("shows each error at its field, the first field with an error taking the focus", async () => {
+  test("shows each error at its field, announced each after its label, in the order of the form, while the focus stays on Create Ticket", async () => {
     const { spy } = stubTickets({ user: CREATOR });
     const { screen } = await renderList();
     const dialog = await openCreate(screen);
@@ -581,25 +590,30 @@ describe("the checks of Create Ticket", () => {
 
     await submitButton(dialog).click();
 
-    await expect.element(descriptionField(dialog)).toHaveFocus();
     await expect.element(descriptionField(dialog)).toBeInvalid();
     await expect
       .element(cveField(dialog))
       .toHaveAccessibleDescription(MESSAGE_FORMAT);
     await expect.element(titleField(dialog)).not.toBeInvalid();
+    await expectAnnounced(
+      `Description: Enter at most 4,096 characters. CVE ID: ${MESSAGE_FORMAT}`,
+      submitButton(dialog),
+    );
     expect(creations(spy)).toEqual([]);
   });
 
-  test("moves the focus to the first field with an error once for each submission that fails, and not as an error goes while the user types in another field", async () => {
+  test("announces the errors of each submission that fails, and not again as an error goes while the user types in another field, which keeps the focus", async () => {
     const { spy } = stubTickets({ user: CREATOR });
     const { screen } = await renderList();
     const dialog = await openCreate(screen);
     const description = "a".repeat(4097);
+    const words = `Title: ${MESSAGE_TITLE_OR_CVE} Description: Enter at most 4,096 characters.`;
     await descriptionField(dialog).fill(description);
     await submitButton(dialog).click();
-    await expect.element(titleField(dialog)).toHaveFocus();
     await expect.element(titleField(dialog)).toBeInvalid();
     await expect.element(descriptionField(dialog)).toBeInvalid();
+    await expectAnnounced(words, submitButton(dialog));
+    const announced = announcementNode(words);
 
     // The first character of the CVE ID removes the error at Title, which
     // asks for a title or a CVE ID, while Description keeps its own.
@@ -607,17 +621,22 @@ describe("the checks of Create Ticket", () => {
     await userEvent.keyboard("CVE-2099-1234");
 
     await expect.element(cveField(dialog)).toHaveValue("CVE-2099-1234");
-    await expect.element(cveField(dialog)).toHaveFocus();
     await expect.element(titleField(dialog)).not.toBeInvalid();
     await expect.element(descriptionField(dialog)).toBeInvalid();
     await expect.element(descriptionField(dialog)).toHaveValue(description);
+    await nextFrames();
+    expect(document.activeElement).toBe(cveField(dialog).element());
+    expect(announcementNode(words)).toBe(announced);
 
-    // The next submission that fails moves the focus again.
+    // The next submission that fails announces its errors.
     await submitButton(dialog).click();
 
-    await expect.element(descriptionField(dialog)).toHaveFocus();
     await expect.element(descriptionField(dialog)).toBeInvalid();
     await expect.element(cveField(dialog)).not.toBeInvalid();
+    await expectAnnounced(
+      "Description: Enter at most 4,096 characters.",
+      submitButton(dialog),
+    );
     expect(creations(spy)).toEqual([]);
   });
 
@@ -628,8 +647,11 @@ describe("the checks of Create Ticket", () => {
     await titleField(dialog).fill("a".repeat(257));
     await cveField(dialog).fill("2099-1234");
     await submitButton(dialog).click();
-    await expect.element(titleField(dialog)).toHaveFocus();
     await expect.element(cveField(dialog)).toBeInvalid();
+    await expectAnnounced(
+      `Title: Enter at most 256 characters. CVE ID: ${MESSAGE_FORMAT}`,
+      submitButton(dialog),
+    );
 
     await cveField(dialog).fill("CVE-2099-1234");
 
@@ -876,7 +898,7 @@ describe("Confidential of Create Ticket", () => {
 });
 
 describe("a failure of Create Ticket", () => {
-  test("shows 409 TICKET_CVE_CONFLICT at CVE ID, naming the Ticket that holds the CVE as a link to its screen, the field taking the focus, until the input changes, and reads again the Tickets of the list and the CVE", async () => {
+  test("shows 409 TICKET_CVE_CONFLICT at CVE ID, naming the Ticket that holds the CVE as a link to its screen, announced after its label, while the focus stays on Create Ticket, until the input changes, and reads again the Tickets of the list and the CVE", async () => {
     const { spy } = stubTickets({
       user: CREATOR,
       create: () => conflict("SNTL-12"),
@@ -899,7 +921,10 @@ describe("a failure of Create Ticket", () => {
       .toHaveAccessibleDescription(
         "CVE-2099-0012 is already the CVE of SNTL-12.",
       );
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(
+      "CVE ID: CVE-2099-0012 is already the CVE of SNTL-12.",
+      submitButton(dialog),
+    );
     await expect.element(field).toHaveValue("CVE-2099-0012");
     const link = dialog.getByRole("link", { name: "SNTL-12", exact: true });
     await expect.element(link).toHaveAttribute("href", "/tickets/SNTL-12");
@@ -907,7 +932,7 @@ describe("a failure of Create Ticket", () => {
     await expect.poll(reads).toBe(before + 1);
     expect(invalidated(getGetCveQueryKey("CVE-2099-0012"))).toBe(true);
 
-    await userEvent.keyboard("3");
+    await field.fill("CVE-2099-00123");
 
     await expect.element(link).not.toBeInTheDocument();
     await expect.element(field).not.toBeInvalid();
@@ -942,28 +967,32 @@ describe("a failure of Create Ticket", () => {
       () => errorResponse(422, "CVE_INVALID_FORMAT"),
       "CVE ID (optional)",
       MESSAGE_FORMAT,
+      `CVE ID: ${MESSAGE_FORMAT}`,
     ],
     [
       "a field error of a VALIDATION_ERROR for cve_id",
       () => validationError([["body", "cve_id"]]),
       "CVE ID (optional)",
       MESSAGE_INVALID,
+      `CVE ID: ${MESSAGE_INVALID}`,
     ],
     [
       "a field error of a VALIDATION_ERROR for title",
       () => validationError([["body", "title"]]),
       "Title",
       `${TITLE_DESCRIPTION} ${MESSAGE_INVALID}`,
+      `Title: ${MESSAGE_INVALID}`,
     ],
     [
       "a field error of a VALIDATION_ERROR for description",
       () => validationError([["body", "description"]]),
       "Description (optional)",
       `${DESCRIPTION_DESCRIPTION} ${MESSAGE_INVALID}`,
+      `Description: ${MESSAGE_INVALID}`,
     ],
   ])(
-    "shows %s at its field, which takes the focus, keeping the input, until the field changes",
-    async (_, failure, label, description) => {
+    "shows %s at its field, announced after its label, while the focus stays on Create Ticket, keeping the input, until the field changes",
+    async (_, failure, label, description, words) => {
       stubTickets({ user: CREATOR, create: failure });
       const { screen } = await renderList();
       const dialog = await openCreate(screen);
@@ -976,7 +1005,7 @@ describe("a failure of Create Ticket", () => {
       const field = dialog.getByRole("textbox", { name: label, exact: true });
       await expect.element(field).toHaveAccessibleDescription(description);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(words, submitButton(dialog));
       expect(
         dialog
           .getByRole("textbox")
@@ -991,7 +1020,8 @@ describe("a failure of Create Ticket", () => {
         .toHaveValue("A fictional description.");
       await expect.element(cveField(dialog)).toHaveValue("CVE-2099-0012");
 
-      await userEvent.keyboard("1");
+      await field.click();
+      await userEvent.keyboard("{End}1");
 
       await expect.element(field).not.toBeInvalid();
     },
@@ -1063,7 +1093,7 @@ describe("a failure of Create Ticket", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, not in the message area, which takes the focus, keeps the input, and stays open",
+    "shows %s at the top of the form, not in the message area, announced with its reference, while the focus stays on Create Ticket, keeps the input, and stays open",
     async (_, failure, message, tone, referenced) => {
       stubTickets({ user: CREATOR, create: failure });
       const { screen } = await renderList();
@@ -1075,7 +1105,10 @@ describe("a failure of Create Ticket", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        submitButton(dialog),
+      );
       // The message area, behind the dialog, shows no message.
       await nextFrames();
       expect(
@@ -1107,7 +1140,7 @@ describe("a failure of Create Ticket", () => {
     },
   );
 
-  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of a field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Create Ticket", async () => {
     stubTickets({
       user: CREATOR,
       create: () =>
@@ -1127,10 +1160,11 @@ describe("a failure of Create Ticket", () => {
     await expect
       .element(titleField(dialog))
       .toHaveAccessibleDescription(`${TITLE_DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expectFocusOnError(error);
+    await expectAnnounced(MESSAGE_NOT_ACCEPTED, submitButton(dialog));
+    await expectAnnounced(`Title: ${MESSAGE_INVALID}`, submitButton(dialog));
   });
 
-  test("moves the focus to the first field of a VALIDATION_ERROR with errors at two fields, and not as the user corrects the second", async () => {
+  test("announces the errors of a VALIDATION_ERROR at two fields each after its label, in the order of the form, while the focus stays on Create Ticket, and not again as the user corrects the second", async () => {
     stubTickets({
       user: CREATOR,
       create: () =>
@@ -1144,9 +1178,11 @@ describe("a failure of Create Ticket", () => {
     await titleField(dialog).fill("Fictional embargoed flaw");
     await descriptionField(dialog).fill("A fictional description.");
     await submitButton(dialog).click();
-    await expect.element(titleField(dialog)).toHaveFocus();
     await expect.element(titleField(dialog)).toBeInvalid();
     await expect.element(descriptionField(dialog)).toBeInvalid();
+    const words = `Title: ${MESSAGE_INVALID} Description: ${MESSAGE_INVALID}`;
+    await expectAnnounced(words, submitButton(dialog));
+    const announced = announcementNode(words);
 
     // The first character typed removes the error of Description.
     await descriptionField(dialog).click();
@@ -1161,6 +1197,9 @@ describe("a failure of Create Ticket", () => {
     await expect
       .element(titleField(dialog))
       .toHaveValue("Fictional embargoed flaw");
+    await nextFrames();
+    expect(announcementNode(words)).toBe(announced);
+    expect(timesAnnounced(`Title: ${MESSAGE_INVALID}`)).toBe(0);
   });
 
   test("leaves an answer that the UI cannot show to the page of a failure of the UI", async () => {

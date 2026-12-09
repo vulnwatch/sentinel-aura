@@ -110,25 +110,7 @@ async function renderPicker(props: PickerProps = {}) {
   return {
     screen,
     field: screen.getByRole("searchbox", { name: "Search users" }),
-    // Renders the picker again with other props, as its popover does after
-    // a choice.
-    rerender: (next: PickerProps) => screen.rerender(<Picker {...next} />),
   };
-}
-
-// The node that a status region of the picker added for a text, which
-// assistive technologies announce as it is added.
-function announcedNode(
-  screen: Awaited<ReturnType<typeof renderPicker>>["screen"],
-  text: string,
-): Element | undefined {
-  return (
-    screen
-      .getByRole("status")
-      .elements()
-      .find((status) => status.textContent === text)?.firstElementChild ??
-    undefined
-  );
 }
 
 // The text of the status regions of the picker.
@@ -538,7 +520,7 @@ test("ends its search field with Clear search while it holds a term, which bring
     ]);
 });
 
-test("shows its error at the field, which takes the focus, and tells when the term changes", async () => {
+test("shows its error at the field, read with the field, which it neither focuses nor announces, and tells when the term changes", async () => {
   stubApi(() => usersPage([]));
   const onInput = vi.fn();
   const { screen, field } = await renderPicker({
@@ -557,41 +539,12 @@ test("shows its error at the field, which takes the focus, and tells when the te
     .toHaveAccessibleDescription(
       "This user can't be the assignee of this Ticket.",
     );
-  // The field that takes the focus is read with its error, which is then
-  // not announced as well.
-  await expect.element(field).toHaveFocus();
   await nextFrames();
+  await expect.element(field).not.toHaveFocus();
   expect(statusTexts(screen)).not.toContain(
     "This user can't be the assignee of this Ticket.",
   );
 
   await field.fill("b");
   expect(onInput).toHaveBeenCalled();
-});
-
-test("announces its error while the field holds the focus, as after a choice, for each new error, until the term changes", async () => {
-  stubApi(() => usersPage([]));
-  const { screen, field, rerender } = await renderPicker();
-  await field.click();
-  await expect.element(field).toHaveFocus();
-  const message = "This user can't be the assignee of this Ticket.";
-
-  await rerender({ error: message });
-
-  await expect.poll(() => statusTexts(screen)).toContain(message);
-  await expect.element(field).toHaveFocus();
-  await expect.element(field).toHaveAccessibleDescription(message);
-
-  // A new failure with the same error is announced again: the region adds
-  // the text anew, which assistive technologies announce.
-  const announced = announcedNode(screen, message);
-  await rerender({});
-  await rerender({ error: message });
-
-  await expect.poll(() => announcedNode(screen, message)).not.toBe(announced);
-  expect(announcedNode(screen, message)).toBeDefined();
-
-  await userEvent.keyboard("b");
-
-  await expect.poll(() => statusTexts(screen)).not.toContain(message);
 });

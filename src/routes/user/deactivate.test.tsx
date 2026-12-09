@@ -11,7 +11,7 @@ import { focusSettledFrames, nextFrames } from "../../test-frames";
 import {
   areaMessage,
   backgroundBehind,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   later,
   mainContent,
@@ -668,7 +668,7 @@ describe("Deactivate", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the confirmation, which stays open and takes the focus, and reads the user again",
+    "shows %s at the top of the confirmation, which stays open, announced with its reference, while the focus stays on Deactivate, and reads the user again",
     async (_, failure, message, tone, referenced) => {
       const { spy, stub } = stubPage();
       stub.deactivate = failure;
@@ -681,7 +681,10 @@ describe("Deactivate", () => {
       const error = confirmation.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        buttonOf(confirmation, "Deactivate"),
+      );
       expect(error.element().getBoundingClientRect().bottom).toBeLessThan(
         confirmation
           .getByText(CANNOT_SIGN_IN, { exact: true })

@@ -37,7 +37,7 @@ import {
   client,
   EVENTS,
   excludedPackage,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   expectGoesOnItsOwn,
   expectStays,
@@ -273,14 +273,6 @@ async function addWithEnter(screen: Screen, name: string) {
   return dialog;
 }
 
-// The texts of the status regions of the dialog.
-function statusTexts(dialog: Locator): string[] {
-  return dialog
-    .getByRole("status")
-    .elements()
-    .map((status) => status.textContent ?? "");
-}
-
 // Waits until the message area shows the text as a success message, outside
 // the part, rather than only announcing it: the element of the main content
 // with the text.
@@ -486,7 +478,7 @@ describe("the dialog of Add package", () => {
     ["a name with a space", "open ssl", MESSAGE_PATTERN],
     ["a name with a letter outside ASCII", "café", MESSAGE_PATTERN],
   ])(
-    "states the error of %s at Package name, which takes the focus, without a request",
+    "states the error of %s at Package name, announced after its label, while the focus stays on Add package, without a request",
     async (_, name, message) => {
       const spy = showingAddable();
       const { screen } = await renderTree();
@@ -502,7 +494,7 @@ describe("the dialog of Add package", () => {
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Package name: ${message}`, submitButton(dialog));
       await expect.element(field).toHaveValue(name);
       expect(additions(spy)).toHaveLength(0);
     },
@@ -547,11 +539,10 @@ describe("the dialog of Add package", () => {
     ).toEqual({ pattern: NAME_PATTERN.source, maxLength: NAME_MAX_LENGTH });
   });
 
-  test("announces the error of a check after Enter in the field in a status region that was there before it, while the field keeps the focus", async () => {
+  test("announces the error of a check after Enter in the field, after its label, while the field keeps the focus", async () => {
     showingAddable();
     const { screen } = await renderTree();
     const dialog = await openAdd(screen);
-    const statuses = dialog.getByRole("status").elements();
 
     await userEvent.keyboard("{Enter}");
 
@@ -559,14 +550,7 @@ describe("the dialog of Add package", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription(`${DESCRIPTION} Enter the package name.`);
-    await expect.element(field).toHaveFocus();
-    const announced = dialog
-      .getByRole("status")
-      .getByText("Enter the package name.", { exact: true });
-    await expect.element(announced).toBeInTheDocument();
-    expect(
-      statuses.some((status) => status.contains(announced.element())),
-    ).toBe(true);
+    await expectAnnounced("Package name: Enter the package name.", field);
   });
 
   test("submits the form with Enter in the field once its menu is closed, the field keeping the focus while the addition is in progress, and sends one request", async () => {
@@ -629,9 +613,8 @@ describe("the dialog of Add package", () => {
     await submitFromField(dialog);
     const field = nameField(dialog);
     await expect.element(field).toBeInvalid();
-    await expect.element(field).toHaveFocus();
 
-    await userEvent.keyboard("f");
+    await field.fill("f");
 
     await expect.element(field).not.toBeInvalid();
     await expect.element(field).toHaveAccessibleDescription(DESCRIPTION);
@@ -663,21 +646,6 @@ describe("the dialog of Add package", () => {
     await userEvent.keyboard("x");
     await expect.element(field).not.toBeInvalid();
     await expect.element(field).toHaveAccessibleDescription(DESCRIPTION);
-  });
-
-  test("does not announce the error of a check as well when the field takes the focus from Add package", async () => {
-    showingAddable();
-    const { screen } = await renderTree();
-
-    await addName(screen, "-openssl");
-
-    const field = nameField(addDialog(screen));
-    await expect
-      .element(field)
-      .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_PATTERN}`);
-    await expect.element(field).toHaveFocus();
-    await nextFrames();
-    expect(statusTexts(addDialog(screen))).not.toContain(MESSAGE_PATTERN);
   });
 });
 
@@ -1030,7 +998,7 @@ describe("a failure of Add package", () => {
       MESSAGE_INVALID,
     ],
   ])(
-    "shows %s at Package name, which takes the focus and keeps the name, until the name changes",
+    "shows %s at Package name, announced after its label, while the focus stays on Add package, and keeps the name, until the name changes",
     async (_, failure, message) => {
       const spy = showingAddable({ addPackage: failure });
       const { screen } = await renderTree();
@@ -1043,21 +1011,21 @@ describe("a failure of Add package", () => {
         .element(field)
         .toHaveAccessibleDescription(`${DESCRIPTION} ${message}`);
       await expect.element(field).toBeInvalid();
-      await expect.element(field).toHaveFocus();
+      await expectAnnounced(`Package name: ${message}`, submitButton(dialog));
       await expect.element(field).toHaveValue("fictional-openssl");
       // The message shows at the field alone.
       expect(dialog.getByText(message).elements()).toHaveLength(1);
       // Whatever its outcome, the screen reads again what it affects.
       await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
 
-      await userEvent.keyboard("-3");
+      await field.fill("fictional-openssl-3");
 
       await expect.element(field).not.toBeInvalid();
       await expect.element(field).toHaveAccessibleDescription(DESCRIPTION);
     },
   );
 
-  test("announces 422 PACKAGE_NOT_FOUND_IN_SMELT after Enter in the field in a status region of the dialog, while the field keeps the focus", async () => {
+  test("announces 422 PACKAGE_NOT_FOUND_IN_SMELT after Enter in the field, after its label, while the field keeps the focus", async () => {
     showingAddable({
       maintainedPackages: suggestingOpenssl,
       addPackage: () => errorResponse(422, "PACKAGE_NOT_FOUND_IN_SMELT"),
@@ -1070,10 +1038,7 @@ describe("a failure of Add package", () => {
     await expect
       .element(field)
       .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_NOT_IN_SMELT}`);
-    await expect
-      .poll(() => statusTexts(dialog))
-      .toContain(MESSAGE_NOT_IN_SMELT);
-    await expect.element(field).toHaveFocus();
+    await expectAnnounced(`Package name: ${MESSAGE_NOT_IN_SMELT}`, field);
     await expect.element(field).toHaveValue("fictional-opensll");
   });
 
@@ -1157,7 +1122,7 @@ describe("a failure of Add package", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the name",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Add package, and keeps the name",
     async (_, failure, message, tone, referenced) => {
       const spy = showingAddable({ addPackage: failure });
       const { screen } = await renderTree();
@@ -1168,7 +1133,10 @@ describe("a failure of Add package", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        submitButton(dialog),
+      );
       expect(boxOf(error).bottom).toBeLessThan(boxOf(nameField(dialog)).top);
       if (referenced) {
         await expect
@@ -1185,7 +1153,7 @@ describe("a failure of Add package", () => {
     },
   );
 
-  test("shows the error of the field and of the form for a VALIDATION_ERROR with an error of another member, the form taking the focus", async () => {
+  test("shows the error of the field and of the form for a VALIDATION_ERROR with an error of another member, and announces both, while the focus stays on Add package", async () => {
     showingAddable({
       addPackage: () =>
         validationError([
@@ -1202,7 +1170,11 @@ describe("a failure of Add package", () => {
     await expect
       .element(nameField(dialog))
       .toHaveAccessibleDescription(`${DESCRIPTION} ${MESSAGE_INVALID}`);
-    await expectFocusOnError(error);
+    await expectAnnounced(MESSAGE_NOT_ACCEPTED, submitButton(dialog));
+    await expectAnnounced(
+      `Package name: ${MESSAGE_INVALID}`,
+      submitButton(dialog),
+    );
   });
 
   test("is busy while the addition is in progress, its field read-only with the name sent, sends one request, and cannot be closed", async () => {

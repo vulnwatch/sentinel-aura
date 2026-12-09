@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type Ref } from "react";
+import { useId, type ReactNode } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { FieldErrorMessage } from "./text-field";
 
@@ -25,15 +25,12 @@ interface RadioGroupFieldProps<T extends string> {
   // Whether the choice cannot change, as while the change that sends it is
   // in progress: the options keep their look and the focus.
   isReadOnly?: boolean | undefined;
-  // The element of the group, which a form searches for the button that
-  // takes the focus with an error (chosenOrFirstRadio).
-  groupRef?: Ref<HTMLDivElement> | undefined;
 }
 
 // The button of a group of radio buttons that takes the focus for the
-// group, as the first field of a dialog as it opens (FirstFieldFocus) or
-// with an error: its chosen option, the one stop of the Tab key of the
-// group, or its first option without a choice.
+// group, as the first field of a dialog as it opens (FirstFieldFocus): its
+// chosen option, the one stop of the Tab key of the group, or its first
+// option without a choice.
 export function chosenOrFirstRadio(
   group: Element | null | undefined,
 ): HTMLInputElement | null {
@@ -66,12 +63,10 @@ export function RadioGroupField<T extends string>({
   value,
   onChange,
   isReadOnly = false,
-  groupRef,
 }: RadioGroupFieldProps<T>) {
   const id = useId();
   return (
     <RadioGroup
-      ref={groupRef}
       name={name}
       value={value ?? null}
       onChange={(next) => {

@@ -1,4 +1,4 @@
-import { createRef, useEffect, useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -22,7 +22,10 @@ import { Button } from "../../components/button";
 import { useChangeOutcome } from "../../components/change-outcome";
 import { COUNT } from "../../components/count";
 import { useDiscardQuestion } from "../../components/discard-question";
-import { useFieldErrorFocus } from "../../components/field-error-focus";
+import {
+  fieldErrorsText,
+  useErrorAnnouncement,
+} from "../../components/error-announcement";
 import {
   DialogErrorMessage,
   FirstFieldFocus,
@@ -190,6 +193,14 @@ function changedText({ data }: TicketReferenceDataResponse): string {
 const FIELDS = ["url", "title", "type", "description"] as const;
 type Field = (typeof FIELDS)[number];
 
+// The labels of the fields, which name their errors as they are announced.
+const LABELS: Record<Field, string> = {
+  url: "Address",
+  title: "Title",
+  type: "Type",
+  description: "Description",
+};
+
 // What a submission that failed shows: the errors of its fields, and the
 // error at the top of the form, or undefined.
 interface FormFailure {
@@ -212,27 +223,27 @@ interface ReferenceDialogProps {
   onDone: (text: string, reference: TicketReferenceResponse) => void;
 }
 
-// Add reference and Edit reference, Add Reference,
-// POST /api/v1/tickets/{ticket_id}/references, and Update Reference,
-// PATCH /api/v1/tickets/{ticket_id}/references/{reference_id}, in a dialog
-// with a form (docs/design-system.md, Dialogs; Forms): Address, Title, Type,
-// and Description, the first taking the focus as the dialog opens. The form
-// checks before sending what the contract declares of its fields: the
-// address, required, a web address of at most 2,048 characters, the title of
-// at most 500, and the description of at most 2,000. Add sends the type only
-// when the user chose one; Edit sends only the fields that the user changed,
-// and closes without a request when they changed none. An address that
-// another reference of the Ticket has, 409 RESOURCE_CONFLICT, and a field
-// error of a VALIDATION_ERROR show at their field, which takes the focus;
-// every other failure at the top of the form, which takes it, as a warning
-// when Sentinel did not confirm the change (docs/behaviors.md, Where Errors
-// Appear). With input that the user changed, Cancel, Escape, and every
-// navigation of the UI, such as Back, ask "Discard changes?" first, and
-// closing or reloading the page shows the browser's own prompt
-// (docs/behaviors.md, Confirmation). While the change is in progress, the
-// dialog cannot be closed, and its input counts as submitted: a navigation
-// goes on without a question, and the outcome shows on the screen that the
-// user is on (useChangeOutcome).
+// Add reference and Edit reference, Add Reference, POST
+// /api/v1/tickets/{ticket_id}/references, and Update Reference, PATCH
+// /api/v1/tickets/{ticket_id}/references/{reference_id}, in a dialog with a
+// form (docs/design-system.md, Dialogs; Forms): Address, Title, Type, and
+// Description, the first taking the focus as the dialog opens. The form checks
+// before sending what the contract declares of its fields: the address,
+// required, a web address of at most 2,048 characters, the title of at most
+// 500, and the description of at most 2,000. Add sends the type only when the
+// user chose one; Edit sends only the fields that the user changed, and closes
+// without a request when they changed none. An address that another reference
+// of the Ticket has, 409 RESOURCE_CONFLICT, and a field error of a
+// VALIDATION_ERROR show at their field; every other failure at the top of the
+// form, as a warning when Sentinel did not confirm the change; each is
+// announced, and the focus stays where it was (docs/behaviors.md, Where Errors
+// Appear; Accessibility, Announcements). With input that the user changed,
+// Cancel, Escape, and every navigation of the UI, such as Back, ask "Discard
+// changes?" first, and closing or reloading the page shows the browser's own
+// prompt (docs/behaviors.md, Confirmation). While the change is in progress,
+// the dialog cannot be closed, and its input counts as submitted: a navigation
+// goes on without a question, and the outcome shows on the screen that the user
+// is on (useChangeOutcome).
 export function ReferenceDialog({
   ticketId,
   mode,
@@ -260,28 +271,13 @@ export function ReferenceDialog({
   const [failure, setFailure] = useState<FormFailure>(NO_FAILURE);
   // A failure of the UI itself, which the router shows (src/router.ts).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
-  const [refs] = useState(() => ({
-    url: createRef<HTMLInputElement>(),
-    title: createRef<HTMLInputElement>(),
-    type: createRef<HTMLButtonElement>(),
-    description: createRef<HTMLTextAreaElement>(),
-  }));
-  // After a failure with errors of fields alone, the first of them takes the
-  // focus, or its error is announced when it holds the focus already, as
-  // after Enter in it, also when the checks of the form stop it; the error
-  // of the form takes it itself (docs/behaviors.md, Accessibility,
+  // After a failure, the errors of the fields are announced, and the error
+  // of the form announces itself, while the focus stays where it was; the
+  // checks of the form are left to the browser, which moves the focus to the
+  // first field that fails them, whose error is announced when it holds the
+  // focus already, as after Enter in it (docs/behaviors.md, Accessibility,
   // Announcements).
-  const { focusField, formRef, region } = useFieldErrorFocus();
-  useEffect(() => {
-    if (failure.form !== undefined) {
-      return;
-    }
-    const field = FIELDS.find((name) => failure.fields[name] !== undefined);
-    const error = field === undefined ? undefined : failure.fields[field];
-    if (field !== undefined && error !== undefined) {
-      focusField(refs[field].current, error);
-    }
-  }, [failure, refs, focusField]);
+  const { announce, formRef, announcement } = useErrorAnnouncement();
   const changed =
     input.url !== initial.url ||
     input.title !== initial.title ||
@@ -311,10 +307,19 @@ export function ReferenceDialog({
     const atAddress = referenceAddressError(error);
     if (atAddress !== undefined) {
       setFailure({ fields: { url: atAddress }, form: undefined });
+      announce(fieldErrorsText([[LABELS.url, atAddress]]));
       return;
     }
     const { fields, unmatched } = validationErrorFields(error, FIELDS);
     const presentation = unmatched ? presentChangeFailure(error) : undefined;
+    announce(
+      fieldErrorsText(
+        FIELDS.filter((field) => fields.includes(field)).map((field) => [
+          LABELS[field],
+          MESSAGE_INVALID_VALUE,
+        ]),
+      ),
+    );
     setFailure({
       fields: Object.fromEntries(
         fields.map((field) => [field, MESSAGE_INVALID_VALUE]),
@@ -414,7 +419,6 @@ export function ReferenceDialog({
             value={input.url}
             onChange={change("url")}
             validate={validateAddress}
-            inputRef={refs.url}
           />
           <TextField
             label="Title"
@@ -423,7 +427,6 @@ export function ReferenceDialog({
             value={input.title}
             onChange={change("title")}
             validate={validateLength(TITLE_MAX_LENGTH)}
-            inputRef={refs.title}
           />
           <SelectField
             label="Type"
@@ -448,7 +451,6 @@ export function ReferenceDialog({
             onChange={(value) => {
               setInput((current) => ({ ...current, type: value }));
             }}
-            buttonRef={refs.type}
           />
           <TextAreaField
             label="Description"
@@ -457,9 +459,8 @@ export function ReferenceDialog({
             value={input.description}
             onChange={change("description")}
             validate={validateLength(DESCRIPTION_MAX_LENGTH)}
-            inputRef={refs.description}
           />
-          {region}
+          {announcement}
         </Form>
       </FirstFieldFocus>
     </ModalDialog>

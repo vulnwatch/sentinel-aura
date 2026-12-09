@@ -23,7 +23,7 @@ import {
   boxOf,
   client,
   EVENTS,
-  expectFocusOnError,
+  expectAnnounced,
   expectFocusSettledOn,
   FG_MUTED,
   later,
@@ -274,7 +274,7 @@ describe("the dialog of Set severity…", () => {
     await expect.element(optionOf(dialog, "Low")).toBeChecked();
   });
 
-  test("chooses none for a severity that the pinned contract does not list, and says Choose a severity. on Save, without a request", async () => {
+  test("chooses none for a severity that the pinned contract does not list, and says Choose a severity. on Save, announced after its label, while the focus stays on Save, without a request", async () => {
     const spy = showingSettable(
       {},
       {
@@ -298,7 +298,7 @@ describe("the dialog of Set severity…", () => {
     await expect
       .element(severityGroup(dialog))
       .toHaveAccessibleDescription("Choose a severity.");
-    await expect.element(optionOf(dialog, "Critical")).toHaveFocus();
+    await expectAnnounced("Severity: Choose a severity.", saveButton(dialog));
     expect(severities(spy)).toEqual([]);
   });
 });
@@ -486,7 +486,7 @@ describe("a failure of Set severity…", () => {
       false,
     ],
   ])(
-    "shows %s at the top of the form, which takes the focus and keeps the choice",
+    "shows %s at the top of the form, announced with its reference, while the focus stays on Save, and keeps the choice",
     async (_, failure, message, tone, referenced) => {
       showingSettable({}, { ticketChange: failure });
       const { screen } = await renderTicket();
@@ -496,7 +496,10 @@ describe("a failure of Set severity…", () => {
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
-      await expectFocusOnError(error);
+      await expectAnnounced(
+        referenced ? `${message} ${REFERENCE}` : message,
+        saveButton(dialog),
+      );
       expect(boxOf(error).bottom).toBeLessThan(
         boxOf(severityGroup(dialog)).top,
       );
@@ -514,7 +517,7 @@ describe("a failure of Set severity…", () => {
     },
   );
 
-  test("shows a field error of a VALIDATION_ERROR for severity at Severity, until another severity is chosen", async () => {
+  test("shows a field error of a VALIDATION_ERROR for severity at Severity, announced after its label, while the focus stays on Save, until another severity is chosen", async () => {
     showingSettable(
       {},
       { ticketChange: () => validationError([["body", "severity"]]) },
@@ -525,7 +528,7 @@ describe("a failure of Set severity…", () => {
 
     const group = severityGroup(dialog);
     await expect.element(group).toHaveAccessibleDescription(MESSAGE_INVALID);
-    await expect.element(optionOf(dialog, "Low")).toHaveFocus();
+    await expectAnnounced(`Severity: ${MESSAGE_INVALID}`, saveButton(dialog));
 
     await choose(dialog, "Medium");
 
