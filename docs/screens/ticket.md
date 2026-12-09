@@ -701,8 +701,8 @@ of a source of the CVE that added them (same document, Purpose).
 
 - **The toolbar** of a tab without a heading, since the selected tab names
   the panel (`docs/design-system.md`, Lists): Add reference with `plus`, for
-  a user who holds `manage_references` (Actions), Filters, and Clear filters.
-  The table follows 16 px below. The screen
+  a user who holds `manage_references` (Actions), and Filters, whose popover
+  ends with Clear filters. The table follows 16 px below. The screen
   applies the filters itself to the complete list that List References
   returns, whose own `type` and `source` filters take one value each and
   cannot select a reference without a type (Sentinel `docs/api-spec.md`, Enum
@@ -753,9 +753,10 @@ of a source of the CVE that added them (same document, Purpose).
 - After a change of the filters, also one that Clear filters or the browser
   history makes, the screen announces what the tab shows, "3 references",
   "1 reference", "No references match the filters.", or "No references."
-  for a Ticket without any, with the focus where it was
-  (`docs/behaviors.md`, Accessibility, Focus after a navigation); the tab
-  announces nothing as it opens.
+  for a Ticket without any, with the focus where it was, unless Clear
+  filters held it (`docs/behaviors.md`, Accessibility, Focus after a
+  navigation; Focus after an action; `docs/design-system.md`, Lists); the
+  tab announces nothing as it opens.
 
 **Affected versions**, a tab that takes the whole width, without a side
 column (`docs/design-system.md`, Detail Screens): the products and versions
@@ -774,7 +775,7 @@ CVEAffectedVersion).
 - **The toolbar** of a tab without a heading (`docs/design-system.md`,
   Lists): at its start, "The versions of the affected software as the CVE
   record and other databases report them."; then the search field, "Search
-  entries", and Clear filters while a search applies. The tab applies the
+  entries", whose clear button removes the search. The tab applies the
   search itself to the entries that it read, since the operation takes no
   parameter (Sentinel `docs/features/tickets/cve-tracking.md`, Get CVE
   Affected Versions, Filtering and sorting): an entry matches when one of its
@@ -881,11 +882,12 @@ CVEAffectedVersion).
 - After a change of the search, also one that Clear filters or the browser
   history makes, the screen announces what the tab shows, "7 entries", "1
   entry", "No entries match the search.", or "Sentinel has no version data
-  for this CVE.", with the focus where it was (`docs/behaviors.md`,
-  Accessibility, Focus after a navigation); the tab announces nothing as it
-  opens. When a product or a source that holds the focus leaves the page, as
-  after a search, the focus moves to the screen's heading
-  (`docs/behaviors.md`, Accessibility, Focus after an action).
+  for this CVE.", with the focus where it was, unless Clear filters held it
+  (`docs/behaviors.md`, Accessibility, Focus after a navigation; Focus after
+  an action); the tab announces nothing as it opens. When a product or a
+  source that holds the focus leaves the page, as after a search, the focus
+  moves to the screen's heading (`docs/behaviors.md`, Accessibility, Focus
+  after an action).
 
 **Audit log**, a tab that takes the whole width, without a side column
 (`docs/design-system.md`, Detail Screens): the events of the Ticket as a
@@ -895,11 +897,11 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
 
 - **The toolbar**, at the end of the line above the timeline
   (`docs/design-system.md`, Lists): the search field, "Search events", which
-  takes at most 500 characters and sends `search`; Filters; and Clear
-  filters. Sentinel matches the term, without regard to case, against the
-  values as it records them, such as `NOT_AFFECTED` for a track that is Not
-  affected, not against the sentences or the names of the actors (same
-  section). Filters holds, in this order:
+  takes at most 500 characters and sends `search`; and Filters. Sentinel
+  matches the term, without regard to case, against the values as it
+  records them, such as `NOT_AFFECTED` for a track that is Not affected, not
+  against the sentences or the names of the actors (same section). Filters
+  holds, in this order, before Clear filters:
   - **Actor**, a select (`docs/design-system.md`, Forms) that sends `actor`:
     Any actor; System, with the Sentinel mark, which sends `system`; and the
     signed-in user with the label You (`docs/design-system.md`, Labels) when
@@ -2535,10 +2537,9 @@ document, Manual-Zone Exception):
   first event shows nowhere (Audit log); the screen handles
   no error code specifically (Sentinel
   `docs/features/tickets/ticket-audit-log.md`, List Ticket Events; List
-  Ticket Actors). When Clear filters, the pagination, or the action of an
-  empty state leaves the page while it holds the focus, the focus moves to
-  the screen's heading (`docs/behaviors.md`, Accessibility, Focus after an
-  action).
+  Ticket Actors). When the pagination or the action of an empty state
+  leaves the page while it holds the focus, the focus moves to the screen's
+  heading (`docs/behaviors.md`, Accessibility, Focus after an action).
 - **Errors of Add SUSE assessment, Edit, and Delete.** The screen handles one
   code of Set or Update SUSE CVSS Assessment specifically: `422
   CVSS_INVALID_VECTOR`, a vector that Sentinel does not accept, such as one

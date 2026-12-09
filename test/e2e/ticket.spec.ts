@@ -3567,10 +3567,10 @@ test.describe("the audit log", () => {
         .filter({ hasText: "No events match the search." }),
     ).toBeVisible();
     await expect(events(page)).toHaveCount(0);
-    // The one of the toolbar, and the one of the empty state.
+    // The one of the empty state alone: the toolbar shows none.
     await expect(
       panel.getByRole("button", { name: "Clear filters" }),
-    ).toHaveCount(2);
+    ).toHaveCount(1);
     await expectAccessible(page);
     await expectScreenshot(page, "ticket-audit-log-no-match.png");
 
@@ -3887,13 +3887,13 @@ test.describe("the references", () => {
       }),
     ).toBeVisible();
     await expect(referenceLinks(page)).toHaveCount(0);
-    // The one of the line above the table, and the one of the empty state.
+    // The one of the empty state alone: the line above the table shows none.
     const clear = referencesButton(page, "Clear filters");
-    await expect(clear).toHaveCount(2);
+    await expect(clear).toHaveCount(1);
     await expectAccessible(page);
     await expectScreenshot(page, "ticket-references-no-match.png");
 
-    await clear.last().click();
+    await clear.click();
 
     await expect(page).toHaveURL("/tickets/SNTL-12/references");
     await expect(referenceLinks(page)).toHaveCount(2);
@@ -4197,9 +4197,20 @@ test.describe("the references", () => {
       ).toBeVisible();
       await expect(add).toBeFocused();
 
-      await referencesButton(page, "Clear filters").first().click();
+      // Clear filters of the popover of the filters removes them, and leaves
+      // the popover open.
+      await referencesButton(page, "Filters 1 applied").click();
+      const popover = page.getByRole("dialog", { name: "Filters" });
+      await popover.getByRole("button", { name: "Clear filters" }).click();
 
       await expect(page).toHaveURL("/tickets/SNTL-17/references");
+      await expect(
+        popover.getByRole("button", { name: "Clear filters" }),
+      ).toBeDisabled();
+      await expect(referencesButton(page, "Filters")).toBeVisible();
+      await expectAccessible(page);
+      await page.keyboard.press("Escape");
+      await expect(popover).toHaveCount(0);
       // Sentinel normalizes the address, http to https (Sentinel
       // docs/features/tickets/ticket-references.md, URL Normalization).
       const draft = referenceRow(page, "Fictional advisory draft");
@@ -4440,11 +4451,13 @@ test.describe("the affected versions", () => {
     await expect(affectedPackages(page)).toHaveCount(0);
     await expectAccessible(page);
     await expectScreenshot(page, "ticket-affected-versions-no-match.png");
+    // The one of the empty state alone: the toolbar shows none.
+    const clear = affectedPanel(page).getByRole("button", {
+      name: "Clear filters",
+    });
+    await expect(clear).toHaveCount(1);
 
-    await affectedPanel(page)
-      .getByRole("button", { name: "Clear filters" })
-      .last()
-      .click();
+    await clear.click();
 
     await expect(page).toHaveURL("/tickets/SNTL-9/affected-versions");
     await expect(affectedPackages(page)).toHaveCount(3);

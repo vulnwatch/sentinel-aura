@@ -14,7 +14,6 @@ import { ConfidentialMark } from "../components/confidential-mark";
 import { EmptyState } from "../components/data-table";
 import { DateRangeFilter, instantsOf } from "../components/date-range-filter";
 import {
-  ClearFilters,
   ClearFiltersAction,
   FilterGroup,
   Filters,
@@ -157,7 +156,6 @@ function UserActivity() {
   );
   const lastDay = today(getLocalTimeZone()).toString();
   const shownSearch = useShownSearch(events, search);
-  const refined = refinedBy(search);
 
   const refine = (change: Partial<ActivitySearch>) => {
     void navigate({
@@ -165,6 +163,16 @@ function UserActivity() {
       to: "/users/$username/activity",
       params: { username },
       search: (previous) => ({ ...previous, ...change, page: undefined }),
+    });
+  };
+  // Clear filters of the popover of Filters removes the filters, and keeps
+  // the search; that of the empty state removes the search too.
+  const removeFilters = () => {
+    void navigate({
+      from: "/users/$username/activity",
+      to: "/users/$username/activity",
+      params: { username },
+      search: (previous) => ({ search: previous.search }),
     });
   };
   const clearFilters = () => {
@@ -209,7 +217,7 @@ function UserActivity() {
             refine({ search: term });
           }}
         />
-        <Filters applied={filtersApplied(search)}>
+        <Filters applied={filtersApplied(search)} onClear={removeFilters}>
           <FilterGroup
             label="Kind"
             options={KIND_OPTIONS}
@@ -229,7 +237,6 @@ function UserActivity() {
             }}
           />
         </Filters>
-        {refined !== undefined && <ClearFilters onPress={clearFilters} />}
       </div>
       <div className="relative mt-4">
         {place.updating && <UpdatingBar />}

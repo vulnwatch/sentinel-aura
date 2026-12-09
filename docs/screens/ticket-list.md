@@ -199,8 +199,8 @@ Landing; Ticket List Views; Attention Summary).
     Ticket's own title, and the title of the CVE of each Ticket (Sentinel
     `docs/features/tickets/tickets.md`, Search);
   - Filters, whose popover holds Assignee, then a group of checkboxes for
-    each other filter below;
-  - Clear filters.
+    each other filter below, and ends with Clear filters
+    (`docs/design-system.md`, Lists).
 
   | Filter | Values | Of List Tickets |
   |---|---|---|
@@ -499,14 +499,14 @@ Creation; Title and Description; Create Ticket):
   place of the rows, the table leaves with them, and so does the table that
   shows without data, while the data loads, once the data arrives. When the
   rows, the table without data, the action of an empty state, the
-  pagination, a tab, a count of the attention summary, or Clear filters
-  leaves the page while it holds the focus, such as "Go to the first page"
-  once the rows arrive, the pagination when an error takes the place of the
-  rows, Clear filters once it removed the search and the filters, Search all
-  Tickets once the All view shows or back removes the search, or a tab,
-  a count, or Create Ticket that a read of the signed-in user removes
-  (Access), the focus moves to the screen's heading (`docs/behaviors.md`,
-  Accessibility, Focus after an action).
+  pagination, a tab, or a count of the attention summary leaves the page
+  while it holds the focus, such as "Go to the first page" once the rows
+  arrive, the pagination when an error takes the place of the rows, the
+  Clear filters of the empty state once it removed the search and the
+  filters, Search all Tickets once the All view shows or back removes the
+  search, or a tab, a count, or Create Ticket that a read of the signed-in
+  user removes (Access), the focus moves to the screen's heading
+  (`docs/behaviors.md`, Accessibility, Focus after an action).
 - **Empty.** A view without Tickets says "No Tickets in this view.", on any
   page. A view that the user refined without Tickets that match says "No
   Tickets in this view match the search." when only a search applies and "No

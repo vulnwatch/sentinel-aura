@@ -28,7 +28,6 @@ import {
 } from "../components/data-table";
 import { DateTime } from "../components/date-time";
 import {
-  ClearFilters,
   ClearFiltersAction,
   Filters,
   FilterSelect,
@@ -342,8 +341,8 @@ interface ApiKeyListProps {
 
 // The keys of the user: at the end of the toolbar above them, a line that
 // says who creates them, then Create API key on the signed-in user's own
-// page, then Filters, by status, and Clear filters while the filter applies,
-// which comes last (docs/design-system.md, Lists); then a page of the keys as
+// page, then Filters, by status, which comes last, and whose popover ends
+// with Clear filters (docs/design-system.md, Lists); then a page of the keys as
 // a table across the width of the tab, which the user sorts by Created and by
 // Last used, and the pagination below it (docs/design-system.md, Tables). A
 // change of the page, the filter, or the sorting announces what the table
@@ -447,7 +446,10 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
             Create API key
           </Button>
         )}
-        <Filters applied={search.status === undefined ? 0 : 1}>
+        <Filters
+          applied={search.status === undefined ? 0 : 1}
+          onClear={clearFilters}
+        >
           <FilterSelect
             label="Status"
             groups={[STATUS_OPTIONS]}
@@ -458,7 +460,6 @@ function ApiKeyList({ user, own, revokes, read }: ApiKeyListProps) {
             }}
           />
         </Filters>
-        {search.status !== undefined && <ClearFilters onPress={clearFilters} />}
       </div>
       <div className="mt-4">
         <DataTable

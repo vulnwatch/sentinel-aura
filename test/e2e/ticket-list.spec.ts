@@ -832,10 +832,39 @@ test.describe("refined by an analyst", () => {
     // Tickets).
     await expect(titleCell(page, "SNTL-11")).toHaveText("–Not set");
 
-    // Once the counts have arrived, which can move Clear filters to the next
-    // row of the toolbar.
+    // Clear filters of the popover of the filters removes the filters and
+    // keeps the search, once the counts have arrived, which widen the tabs
+    // and can move the controls of the toolbar.
     await expectViewCounts(page);
-    await page.getByRole("button", { name: "Clear filters" }).first().click();
+    await expectAttentionCounts(page, true);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await filters
+      .getByRole("group", { name: "Status" })
+      .getByText("Analysis", { exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      "/tickets?search=fictional-curl&status=analysis",
+    );
+    await expect(identifiers(page)).toHaveText(["SNTL-11"]);
+    const clear = filters.getByRole("button", { name: "Clear filters" });
+
+    await clear.click();
+
+    await expect(page).toHaveURL("/tickets?search=fictional-curl");
+    await expect(clear).toBeDisabled();
+    await expect(filters).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Filters", exact: true }),
+    ).toBeVisible();
+    await expect(search).toHaveValue("fictional-curl");
+    await expect(identifiers(page)).toHaveText(["SNTL-11"]);
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await expect(filters).toHaveCount(0);
+
+    // The clear button of the search field removes the search.
+    await page.getByRole("button", { name: "Clear search" }).click();
     await expect(page).toHaveURL("/tickets");
     await expect(identifiers(page)).toHaveCount(20);
 

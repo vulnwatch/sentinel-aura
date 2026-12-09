@@ -498,13 +498,14 @@ describe("the table", () => {
 
   test.each([
     ["without a filter", "", ["Add reference", "Filters"]],
+    ["with a filter", "?type=patch", ["Add reference", "Filters 1 applied"]],
     [
-      "with a filter",
-      "?type=patch",
-      ["Add reference", "Filters 1 applied", "Clear filters"],
+      "with filters",
+      "?type=patch&source=manual",
+      ["Add reference", "Filters 2 applied"],
     ],
   ])(
-    "puts Add reference, Filters, and Clear filters while a filter applies, last, in this order at the end of the line above the table, %s",
+    "puts Add reference, then Filters, last, in this order at the end of the line above the table, without Clear filters, %s",
     async (_, search, names) => {
       stubReferences();
       const { screen } = await renderTab(`${PATH}${search}`);
@@ -527,6 +528,9 @@ describe("the table", () => {
       expect(Math.abs((boxes.at(-1)?.right ?? 0) - table.right)).toBeLessThan(
         1.5,
       );
+      expect(
+        screen.getByRole("button", { name: "Clear filters" }).elements(),
+      ).toHaveLength(0);
     },
   );
 
@@ -961,36 +965,53 @@ describe("the filters", () => {
 
 describe("Clear filters", () => {
   test.each([
-    ["without a filter", "", false],
-    ["with a type", "?type=patch", true],
-    ["with a source", "?source=manual", true],
-  ])("shows in the toolbar %s: %s", async (_, search, shown) => {
+    ["disabled without a filter", "", false],
+    ["enabled with a type", "?type=patch", true],
+    ["enabled with a source", "?source=manual", true],
+  ])("ends the popover of the filters, %s: %s", async (_, search, enabled) => {
     stubReferences();
     const { screen } = await renderTab(`${PATH}${search}`);
 
-    const clear = panelOf(screen).getByRole("button", {
-      name: "Clear filters",
-    });
-    if (shown) {
-      await expect.element(clear).toBeVisible();
+    const dialog = await openFilters(screen);
+
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    if (enabled) {
+      await expect.element(clear).toBeEnabled();
     } else {
-      expect(clear.query()).toBeNull();
+      await expect.element(clear).toBeDisabled();
     }
   });
 
-  test("removes the filters, as a new entry of the browser history, and moves the focus to the heading", async () => {
+  test("of the popover removes the filters, as a new entry of the browser history, and leaves the popover open with the focus on its first field", async () => {
     stubReferences();
-    const { router, screen } = await renderTab(
-      `${PATH}?type=patch&source=manual`,
-    );
+    const filtered = `${PATH}?type=patch&source=manual`;
+    const { router, screen } = await renderTab(filtered);
     await expect.poll(() => namesOf(screen)).toEqual([PATCH.url]);
+    const dialog = await openFilters(screen);
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
 
-    await press(panelOf(screen).getByRole("button", { name: "Clear filters" }));
+    await press(clear);
 
     await expect.poll(() => router.state.location.href).toBe(PATH);
     expect(router.history.length).toBe(2);
     await expect.poll(() => namesOf(screen)).toHaveLength(5);
-    await expect.element(heading(screen, "SNTL-12")).toHaveFocus();
+    await expect.element(dialog).toBeVisible();
+    await expect.element(clear).toBeDisabled();
+    await expect
+      .element(
+        dialog
+          .getByRole("group", { name: "Type" })
+          .getByRole("checkbox", { name: "Advisory" }),
+      )
+      .toHaveFocus();
+    await expect
+      .element(screen.getByRole("button", { name: "Filters", exact: true }))
+      .toBeVisible();
+
+    router.history.back();
+
+    await expect.poll(() => router.state.location.href).toBe(filtered);
+    await expect.poll(() => namesOf(screen)).toEqual([PATCH.url]);
   });
 
   test("shows that no reference matches the filters inside the frame of the table, below its header row, with Clear filters, which shows them all and moves the focus to the heading", async () => {
@@ -1011,13 +1032,13 @@ describe("Clear filters", () => {
     const clear = panelOf(screen).getByRole("button", {
       name: "Clear filters",
     });
-    // The one of the toolbar, and the one of the empty state.
-    expect(clear.elements()).toHaveLength(2);
-    expect(clear.elements()[1]!.getBoundingClientRect().top).toBeGreaterThan(
+    // The one of the empty state alone: the toolbar shows none.
+    expect(clear.elements()).toHaveLength(1);
+    expect(clear.element().getBoundingClientRect().top).toBeGreaterThan(
       message.element().getBoundingClientRect().bottom,
     );
 
-    await press(clear.nth(1));
+    await press(clear);
 
     await expect.poll(() => namesOf(screen)).toHaveLength(5);
     expect(router.state.location.href).toBe(PATH);
@@ -1050,14 +1071,18 @@ describe("the announcements of the filters", () => {
     await expect.element(dialog).toBeVisible();
   });
 
-  test("say in the tab what the table shows after Clear filters on the line above it", async () => {
+  test("say in the tab what the table shows after Clear filters of the popover, while it stays open", async () => {
     stubReferences();
     const { screen } = await renderTab(`${PATH}?type=patch`);
     await expect.poll(() => namesOf(screen)).toEqual([PATCH.url]);
+    const dialog = await openFilters(screen);
 
-    await press(panelOf(screen).getByRole("button", { name: "Clear filters" }));
+    await press(dialog.getByRole("button", { name: "Clear filters" }));
 
     await expect.poll(() => announcementsOf()).toEqual(["5 references"]);
+    // Not again by a status region of the popover.
+    expect(statusRegionsWith(dialog, "5 references")).toEqual([]);
+    await expect.element(dialog).toBeVisible();
   });
 
   test("say in the tab what the table shows after Clear filters of the empty state", async () => {
@@ -1066,9 +1091,9 @@ describe("the announcements of the filters", () => {
     const clear = panelOf(screen).getByRole("button", {
       name: "Clear filters",
     });
-    await expect.poll(() => clear.elements()).toHaveLength(2);
+    await expect.element(clear).toBeVisible();
 
-    await press(clear.nth(1));
+    await press(clear);
 
     await expect.poll(() => announcementsOf()).toEqual(["5 references"]);
   });
@@ -1154,16 +1179,16 @@ describe("the announcements of the filters", () => {
     expect(announcementsOf()).toEqual(["1 reference"]);
   });
 
-  test("say No references. after a change of the filters of a Ticket without references, in the tab and in the popover", async () => {
+  test("say No references. after a change of the filters of a Ticket without references, with Clear filters and a filter of the popover", async () => {
     showing();
     const { screen } = await renderTab(`${PATH}?type=patch`);
+    const dialog = await openFilters(screen);
 
-    await press(panelOf(screen).getByRole("button", { name: "Clear filters" }));
+    await press(dialog.getByRole("button", { name: "Clear filters" }));
 
     await expect.poll(() => announcementsOf()).toEqual(["No references."]);
     const node = announcementNode("No references.");
     expect(node).not.toBeNull();
-    const dialog = await openFilters(screen);
     await toggleType(dialog, "Issue");
     await expect.poll(() => announcedAgain("No references.", node)).toBe(true);
     expect(announcementsOf()).toEqual(["No references."]);

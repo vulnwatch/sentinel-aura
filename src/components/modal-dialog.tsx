@@ -115,24 +115,30 @@ interface FirstFieldFocusProps {
   children: ReactNode;
 }
 
-// Content of a dialog whose first field, or first button, that is not
-// disabled, nor a hidden input, takes the focus as the dialog opens
-// (docs/behaviors.md, Accessibility, Dialogs), such as the field of a form, the checkbox that
-// disables the field before it, or Cancel in a confirmation; a group of
-// radio buttons takes it on its chosen option, or on its first option
+// Focuses the first field, or first button, of the container that is not
+// disabled, nor a hidden input, such as the field of a form, the checkbox
+// that disables the field before it, or Cancel in a confirmation; a group of
+// radio buttons takes the focus on its chosen option, or on its first option
 // without a choice, and a date field on its first part
-// (docs/design-system.md, Forms). It adds no box of its own to the layout.
+// (docs/design-system.md, Forms).
+export function focusFirstField(container: ParentNode | null | undefined) {
+  const first = container?.querySelector<HTMLElement>(
+    'input:not(:disabled):not([hidden]), button:not(:disabled), [role="spinbutton"]:not([aria-disabled="true"])',
+  );
+  if (first instanceof HTMLInputElement && first.type === "radio") {
+    chosenOrFirstRadio(first.closest('[role="radiogroup"]'))?.focus();
+    return;
+  }
+  first?.focus();
+}
+
+// Content of a dialog whose first field takes the focus as the dialog opens
+// (focusFirstField; docs/behaviors.md, Accessibility, Dialogs). It adds no
+// box of its own to the layout.
 export function FirstFieldFocus({ children }: FirstFieldFocusProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>(
-      'input:not(:disabled):not([hidden]), button:not(:disabled), [role="spinbutton"]:not([aria-disabled="true"])',
-    );
-    if (first instanceof HTMLInputElement && first.type === "radio") {
-      chosenOrFirstRadio(first.closest('[role="radiogroup"]'))?.focus();
-      return;
-    }
-    first?.focus();
+    focusFirstField(ref.current);
   }, []);
   return (
     <div ref={ref} className="contents">

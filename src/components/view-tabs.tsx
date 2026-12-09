@@ -106,9 +106,9 @@ interface ViewTabsProps {
 // and a line sets a group of views apart from the views before it
 // (GROUP_LINE), also when its first tab starts a row.
 // When the width runs short, the toolbar wraps one control at a time, the
-// last first, so that a control that appears, such as Clear filters, moves
-// no other control to another row; a row of controls alone keeps them at its
-// end. The panel of the selected view follows the toolbar, 16 px below.
+// last first, so that Filters, which its number widens, moves no other
+// control to another row; a row of controls alone keeps them at its end. The
+// panel of the selected view follows the toolbar, 16 px below.
 export function ViewTabs({
   label,
   views,

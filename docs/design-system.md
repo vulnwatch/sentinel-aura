@@ -1196,11 +1196,18 @@ A list screen, such as the Ticket list, shows from top to bottom:
    also when that tab starts a row, where the line stands 4 px after the
    start of the row. A tab opens when the user clicks it or presses Enter or
    Space, not when the arrow keys move the focus to it. At the end of the
-   toolbar come the search field, Filters, and, while a filter or a search
-   applies, Clear filters. On a tab of a detail screen, whose panel has no
+   toolbar come the search field and Filters. No control appears or leaves
+   there as the user refines the list, so that Filters, which ends the
+   toolbar, and its popover keep their place while the user checks one
+   filter after another: only Filters widens toward the start with its
+   number, which moves it to the next row only where its row has no room
+   left for the number. The popover of Filters clears the filters, and the
+   empty state of a list whose records do not match clears the search and
+   the filters, and keeps the view and the sorting of the list (Empty
+   States). On a tab of a detail screen, whose panel has no
    heading, the action that adds an item to its list, such as Add reference,
    starts the controls at the end of the toolbar, before Filters, as a
-   secondary button 32 px high, so that Clear filters stays last. Such a
+   secondary button 32 px high, so that Filters stays last. Such a
    toolbar can start with a line in `text-14`, `fg-muted`, at most as wide as
    running text (Main Content), that says what the tab shows, such as where
    its data comes from: it takes the room that the controls leave, at least
@@ -1208,8 +1215,8 @@ A list screen, such as the Ticket list, shows from top to bottom:
    moving a control to another row. The tabs and the controls are 8 px
    apart. When the width runs short, the toolbar wraps one control at a
    time, the last first, and a row of controls keeps them at its end, so
-   that a control that appears, such as Clear filters, moves no other
-   control to another row.
+   that Filters, which its number widens, moves no other control to another
+   row.
    - The search field, 224 px wide and 32 px high (Forms), has the
      placeholder "Search {records}", such as "Search Tickets", which is also
      its accessible name, and takes at most the longest term that the API
@@ -1271,8 +1278,18 @@ A list screen, such as the Ticket list, shows from top to bottom:
      range, as a typed value that is not applied does. The calendar is part
      of its field: the focus in it has not left the field, and Escape closes
      the calendar alone, not Filters.
-   - Clear filters, a quiet button 32 px high with `x`, removes the search and
-     the filters, and keeps the view and the sorting of the list.
+   - The popover of Filters ends with a `border` line across its content,
+     16 px below its last field, and, 12 px below the line, at its end, Clear
+     filters, a quiet button 32 px high with `x`, which scroll with the
+     fields. Clear filters is always there, so that the popover keeps its
+     height as the first filter applies and as the last one goes, and it is
+     disabled while no filter applies. It removes the filters, keeps the
+     search, the view, and the sorting of the list, and leaves the popover
+     open. When it becomes disabled while it holds the focus, as once it
+     removed the filters, the focus moves to the first field of the popover,
+     so that a keyboard user goes on among the filters rather than from the
+     popover itself (`docs/behaviors.md`, Accessibility, Focus after an
+     action).
 3. The table (Tables), 16 px below.
 4. The pagination, 16 px below, at the end of the line, when the list has
    more than one page: the range, such as "1–20 of 25", in `text-14` and
@@ -1418,8 +1435,8 @@ rather than on a record, such as their actions on Tickets on their own page
   heading of the day or 12 px below the events of the group before, and its
   events follow 4 px below it, the vertical line joining the markers of the
   group.
-- Above the timeline, the toolbar of a list without views: the search field,
-  Filters, and Clear filters, at the end of its line, as they are in a list;
+- Above the timeline, the toolbar of a list without views: the search field
+  and Filters, at the end of its line, as they are in a list;
   below it, the pagination of a list (Lists). The loading indicator, an
   error, and an empty state show in place of the events, as in a list,
   without the frame of a table (Loading; Errors in Place of Content; Empty

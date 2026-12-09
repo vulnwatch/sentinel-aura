@@ -480,16 +480,14 @@ describe("the tab", () => {
     expect((band?.getBoundingClientRect().top ?? 0) - search.bottom).toBe(16);
   });
 
-  test("keeps the explanation and the search on their row when Clear filters appears, which wraps alone to the end of the next row", async () => {
+  test("holds the explanation and the search field alone, on one row, also while a search applies, without Clear filters", async () => {
     stubVersions();
     // A main content of 496 px beside the collapsed sidebar: room for the
-    // explanation, at least 240 px, and the search field, but not for Clear
-    // filters too.
+    // explanation, at least 240 px, and the search field.
     await page.viewport(600, 800);
     const { router, screen } = await renderTab();
-    const explanation = panelOf(screen)
-      .getByText(EXPLANATION, { exact: true })
-      .element();
+    const panel = panelOf(screen);
+    const explanation = panel.getByText(EXPLANATION, { exact: true }).element();
     const search = searchOf(screen).element();
     const row = search.getBoundingClientRect().top;
     expect(
@@ -498,14 +496,29 @@ describe("the tab", () => {
 
     router.history.push(`${PATH}?search=npm`);
 
-    const clear = panelOf(screen).getByRole("button", {
-      name: "Clear filters",
-    });
-    await expect.element(clear.first()).toBeVisible();
+    await expect.poll(() => packageNames(screen)).toEqual(["fictional-tar"]);
     expect(search.getBoundingClientRect().top).toBe(row);
-    const clearBox = clear.first().element().getBoundingClientRect();
-    expect(clearBox.top).toBeGreaterThan(search.getBoundingClientRect().bottom);
-    expect(clearBox.right).toBeCloseTo(search.getBoundingClientRect().right, 1);
+    expect(
+      Math.abs(explanation.getBoundingClientRect().top - row),
+    ).toBeLessThan(20);
+    expect(
+      panel.getByRole("button", { name: "Clear filters" }).elements(),
+    ).toHaveLength(0);
+    // The search field ends the toolbar, at the end of its row, and nothing
+    // follows it on another row: the products start 16 px below the row, as
+    // tall as the explanation or the search field, whichever is taller.
+    expect(search.getBoundingClientRect().right).toBeCloseTo(
+      panel.element().getBoundingClientRect().right,
+    );
+    const band = panel.getByRole("heading", { level: 2 }).first().element()
+      .parentElement?.parentElement;
+    expect(
+      (band?.getBoundingClientRect().top ?? 0) -
+        Math.max(
+          explanation.getBoundingClientRect().bottom,
+          search.getBoundingClientRect().bottom,
+        ),
+    ).toBe(16);
   });
 
   test("reads the Ticket and the affected versions of its CVE, without parameters, as it opens, and none of the reads of the other tabs", async () => {
@@ -1215,31 +1228,31 @@ describe("the search", () => {
     const clear = panelOf(screen).getByRole("button", {
       name: "Clear filters",
     });
-    // The one of the toolbar, and the one of the empty state.
-    await expect.poll(() => clear.elements()).toHaveLength(2);
+    // The one of the empty state alone: the toolbar shows none.
+    await expect.element(clear).toBeVisible();
+    expect(clear.elements()).toHaveLength(1);
 
-    await press(clear.nth(1));
+    await press(clear);
 
     await expect.poll(() => packageNames(screen)).toHaveLength(3);
     expect(router.state.location.href).toBe(PATH);
     await expect.element(heading(screen, "SNTL-12")).toHaveFocus();
   });
 
-  test("shows Clear filters in the toolbar while a search applies, which removes it", async () => {
+  test("shows no Clear filters in the toolbar while a search applies, whose own clear button removes it, as a new entry of the browser history", async () => {
     stubVersions();
     const { router, screen } = await renderTab();
-    const clear = panelOf(screen).getByRole("button", {
-      name: "Clear filters",
-    });
-    expect(clear.query()).toBeNull();
     await searchFor(screen, "npm");
-    await expect.element(clear).toBeVisible();
+    await expect.poll(() => packageNames(screen)).toEqual(["fictional-tar"]);
+    expect(
+      panelOf(screen).getByRole("button", { name: "Clear filters" }).elements(),
+    ).toHaveLength(0);
 
-    await press(clear);
+    await panelOf(screen).getByRole("button", { name: "Clear search" }).click();
 
     await expect.poll(() => router.state.location.href).toBe(PATH);
+    expect(router.history.length).toBe(3);
     await expect.poll(() => packageNames(screen)).toHaveLength(3);
-    await expect.element(heading(screen, "SNTL-12")).toHaveFocus();
     await expect.element(searchOf(screen)).toHaveValue("");
   });
 

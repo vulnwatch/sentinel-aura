@@ -15,7 +15,6 @@ import type {
 } from "../api/generated/model";
 import { useListTickets } from "../api/generated/tickets";
 import { Button } from "../components/button";
-import { ClearFilters } from "../components/filters";
 import type { TableSort } from "../components/data-table";
 import { Pagination } from "../components/pagination";
 import { ScreenRead } from "../components/read-view";
@@ -42,7 +41,6 @@ import {
   EMBARGO_VIEW,
   isSortColumn,
   pageHref,
-  refinedBy,
   refinementOf,
   searchOf,
   SORTING,
@@ -235,7 +233,6 @@ function TicketList({ user }: TicketListProps) {
   const page = search.page ?? 1;
   useShownView(url, view);
   const sorting = sortingOf(search, view);
-  const refined = refinedBy(search);
   // Create Ticket, for a user who holds create_ticket (docs/screen-map.md,
   // Roles, Principles), and whether its dialog is open. A read of the
   // signed-in user that takes the capability away removes Create Ticket, and
@@ -280,8 +277,22 @@ function TicketList({ user }: TicketListProps) {
       search: (previous) => ({ ...previous, ...change, page: undefined }),
     });
   };
-  // Clear filters removes the search and the filters, and keeps the view and
-  // the sorting.
+  // Clear filters of the popover of Filters removes the filters, and keeps the
+  // search, the view, and the sorting.
+  const removeFilters = () => {
+    void navigate({
+      from: "/tickets",
+      to: "/tickets",
+      search: (previous) => ({
+        view: previous.view,
+        search: previous.search,
+        sort: previous.sort,
+        order: previous.order,
+      }),
+    });
+  };
+  // Clear filters of the empty state removes the search and the filters, and
+  // keeps the view and the sorting.
   const clearFilters = () => {
     void navigate({
       from: "/tickets",
@@ -374,10 +385,8 @@ function TicketList({ user }: TicketListProps) {
                       view={view}
                       search={search}
                       onRefine={refine}
+                      onClear={removeFilters}
                     />
-                    {refined !== undefined && (
-                      <ClearFilters onPress={clearFilters} />
-                    )}
                   </>
                 }
               >

@@ -194,10 +194,10 @@ describe("the tab", () => {
     [
       "with a filter",
       "?status=active",
-      ["Create API key", "Filters 1 applied", "Clear filters"],
+      ["Create API key", "Filters 1 applied"],
     ],
   ])(
-    "says on the user's own page that scripts act as the user, then puts Create API key, Filters, and Clear filters while a filter applies, in this order above the table, %s",
+    "says on the user's own page that scripts act as the user, then puts Create API key and Filters, which ends the toolbar without Clear filters, in this order above the table, %s",
     async (_, search, names) => {
       stubKeys();
 
@@ -567,14 +567,37 @@ describe("the filters", () => {
     expect(keyReads(spy, ALL_KEYS)).toEqual([readOf("status=revoked", ANA.id)]);
   });
 
-  test("Clear filters removes the status, keeping the sorting, at the first page, as a new entry of the browser history, and moves the focus to the heading", async () => {
-    const { spy } = stubKeys({ mine: pagesOf });
-    const { router, screen } = await renderTab(
-      `${OWN_PATH}?status=active&sort=last-used&page=2`,
-    );
-    const clear = panelOf(screen).getByRole("button", {
-      name: "Clear filters",
+  test.each([
+    [
+      "disabled without a status, also with a sorting",
+      "?sort=last-used",
+      false,
+    ],
+    ["enabled with a status", "?status=revoked", true],
+  ])("end with Clear filters, %s: %s", async (_, search, enabled) => {
+    stubKeys();
+    const { screen } = await renderTab(`${OWN_PATH}${search}`);
+
+    const dialog = await openFilters(screen);
+
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    if (enabled) {
+      await expect.element(clear).toBeEnabled();
+    } else {
+      await expect.element(clear).toBeDisabled();
+    }
+  });
+
+  test("Clear filters of the popover removes the status, keeping the sorting, at the first page, as a new entry of the browser history, announces what the table shows, and leaves the popover open with the focus on the status", async () => {
+    const { spy } = stubKeys({
+      mine: (query) =>
+        query.has("status") ? pagesOf(query) : keysResponse(EVERY_KEY),
     });
+    const filtered = `${OWN_PATH}?status=active&sort=last-used&page=2`;
+    const { router, screen } = await renderTab(filtered);
+    const dialog = await openFilters(screen);
+    const clear = dialog.getByRole("button", { name: "Clear filters" });
+    await expect.element(clear).toBeEnabled();
     clear.element().focus();
 
     await userEvent.keyboard("{Enter}");
@@ -583,10 +606,27 @@ describe("the filters", () => {
       .poll(() => router.state.location.href)
       .toBe(`${OWN_PATH}?sort=last-used`);
     expect(router.history.length).toBe(2);
-    await expect.element(heading(screen, "John Doe")).toHaveFocus();
     await expect
       .poll(() => keyReads(spy, MY_KEYS).at(-1))
       .toBe("page=1&per_page=20&sort_by=last_used_at&sort_order=desc");
+    await expect
+      .poll(() => announcementsOf())
+      .toEqual([`${String(EVERY_KEY.length)} API keys`]);
+    await expect.element(dialog).toBeVisible();
+    await expect.element(clear).toBeDisabled();
+    const status = dialog.getByRole("button", { name: /Status$/ });
+    await expect.element(status).toHaveFocus();
+    expect(readText(status.element())).toBe("Any status");
+    await expect
+      .element(screen.getByRole("button", { name: "Filters", exact: true }))
+      .toBeVisible();
+
+    router.history.back();
+
+    await expect.poll(() => router.state.location.href).toBe(filtered);
+    await expect
+      .element(screen.getByRole("button", { name: "Filters 1 applied" }))
+      .toBeVisible();
   });
 });
 
@@ -860,16 +900,16 @@ describe("the empty states", () => {
     const clear = panelOf(screen).getByRole("button", {
       name: "Clear filters",
     });
-    // The one of the toolbar, and the one of the empty state.
-    expect(clear.elements()).toHaveLength(2);
+    // The one of the empty state alone: the toolbar shows none.
+    expect(clear.elements()).toHaveLength(1);
+    expect(toolbarButtons(screen)).toEqual([
+      "Create API key",
+      "Filters 1 applied",
+    ]);
     expect(
       panelOf(screen).getByText("No API keys.", { exact: true }).query(),
     ).toBeNull();
-    const inPlace = clear.elements()[1];
-    if (!(inPlace instanceof HTMLElement)) {
-      throw new Error("No Clear filters in the empty state");
-    }
-    inPlace.focus();
+    clear.element().focus();
 
     await userEvent.keyboard("{Enter}");
 
