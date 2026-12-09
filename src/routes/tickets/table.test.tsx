@@ -13,7 +13,9 @@ import {
 } from "../../test-api";
 import { focusSettledFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
+import { announcements } from "../../test-announcements";
 import {
+  ALL_PAGE,
   ANALYST,
   ancestorOf,
   createButton,
@@ -23,8 +25,10 @@ import {
   frameOf,
   openCreate,
   prepareEachTest,
+  queriesOf,
   renderApp,
   returnToForeground,
+  ROW,
   type Screen,
   stubTickets,
   tableOf,
@@ -56,6 +60,27 @@ function emptyStateCreate(screen: Screen) {
   return page
     .elementLocator(frameOf(screen))
     .getByRole("button", { name: "Create Ticket", exact: true });
+}
+
+// Search all Tickets and Clear filters of the empty state, inside the frame
+// of the table.
+function searchAll(screen: Screen) {
+  return page
+    .elementLocator(frameOf(screen))
+    .getByRole("link", { name: "Search all Tickets" });
+}
+function emptyStateClear(screen: Screen) {
+  return page
+    .elementLocator(frameOf(screen))
+    .getByRole("button", { name: "Clear filters" });
+}
+
+// The list answers without Tickets in every view but All, and with one
+// Ticket in the All view, which has no filter of a view.
+function noneButInAll(query: URLSearchParams) {
+  return query.has("status") || query.has("is_confidential")
+    ? ticketPage([])
+    : ticketPage([ROW]);
 }
 
 describe("the table", () => {
@@ -680,5 +705,219 @@ describe("the table", () => {
     );
     expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
     expect(frameOf(screen).contains(scroller)).toBe(true);
+  });
+});
+
+describe("Search all Tickets", () => {
+  const HEADING = { level: 1, name: "Tickets" } as const;
+  const MATCH_SEARCH = "No Tickets in this view match the search.";
+  const MATCH_FILTERS = "No Tickets in this view match the filters.";
+
+  const VIEWS = [
+    ["New", "view=new"],
+    ["Unassigned", "view=unassigned"],
+    ["Analysis", "view=analysis"],
+    ["Analyzed", "view=analyzed"],
+    ["Assigned to me", "view=assigned-to-me"],
+    ["Embargo", "view=embargo"],
+  ] as const;
+  const REFINEMENTS = [
+    ["a search alone", "search=fictional%20curl", MATCH_SEARCH],
+    [
+      "a search and filters",
+      "search=fictional%20curl&severity=high&priority=p1",
+      MATCH_FILTERS,
+    ],
+  ] as const;
+
+  test.each(
+    VIEWS.flatMap(([name, view]) =>
+      REFINEMENTS.map(
+        ([refined, refinement, message]) =>
+          [name, refined, `${view}&${refinement}`, message] as const,
+      ),
+    ),
+  )(
+    "shows in %s, which %s leaves without Tickets, before Clear filters, as a secondary button to the All view with the search alone",
+    async (_, _refined, search, message) => {
+      stubTickets({ user: EMBARGO_ANALYST, list: noneButInAll });
+      const { screen } = await renderApp(`/tickets?${search}`);
+      const link = searchAll(screen);
+
+      await expect
+        .element(screen.getByText(message, { exact: true }))
+        .toBeVisible();
+      await expect
+        .element(link)
+        .toHaveAttribute("href", "/tickets?search=fictional+curl");
+      const clear = emptyStateClear(screen);
+      await expect.element(clear).toBeVisible();
+      // secondary: surface, with fg and a border-strong boundary
+      // (docs/design-system.md, Buttons and Links).
+      await pointerAwayFrom(link);
+      const style = getComputedStyle(link.element());
+      expect([
+        style.backgroundColor,
+        style.color,
+        style.borderTopWidth,
+      ]).toEqual(["rgb(255, 255, 255)", "rgb(31, 35, 40)", "1px"]);
+      // Search all Tickets first, then Clear filters, 8 px apart.
+      const first = link.element().getBoundingClientRect();
+      const second = clear.element().getBoundingClientRect();
+      expect(second.top).toBeCloseTo(first.top, 1);
+      expect(second.left - first.right).toBeCloseTo(8, 1);
+    },
+  );
+
+  test.each([
+    [
+      "in the All view that a search leaves without Tickets",
+      "/tickets?search=curl",
+      MATCH_SEARCH,
+    ],
+    [
+      "in the All view that a search and filters leave without Tickets",
+      "/tickets?search=curl&severity=high",
+      MATCH_FILTERS,
+    ],
+    [
+      "in a view that filters alone leave without Tickets",
+      "/tickets?view=new&severity=high",
+      MATCH_FILTERS,
+    ],
+    [
+      "in a view without Tickets that the user did not refine",
+      "/tickets?view=new",
+      "No Tickets in this view.",
+    ],
+  ])("offers no Search all Tickets %s", async (_, path, message) => {
+    stubTickets({ list: () => ticketPage([]) });
+    const { screen } = await renderApp(path);
+
+    await expect
+      .element(screen.getByText(message, { exact: true }))
+      .toBeVisible();
+    expect(searchAll(screen).query()).toBeNull();
+  });
+
+  test("offers no Search all Tickets on a page beyond the last of a view that a search refines", async () => {
+    stubTickets({ list: () => ticketPage([], { total: 3, page: 3 }) });
+    const { screen } = await renderApp("/tickets?view=new&search=curl&page=3");
+
+    await expect
+      .element(screen.getByText("There are no Tickets on this page."))
+      .toBeVisible();
+    expect(searchAll(screen).query()).toBeNull();
+  });
+
+  test("opens the All view with the search alone, as a new entry of the history, announced, with the focus on the heading; back returns", async () => {
+    const { spy } = stubTickets({ list: noneButInAll });
+    const searched =
+      "/tickets?view=new&search=curl&severity=high&sort=deadline&order=desc&page=2";
+    const { router, screen } = await renderApp(searched);
+    const link = searchAll(screen);
+    await expect.element(link).toBeVisible();
+    link.element().focus();
+
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .element(tableOf(screen).getByRole("rowheader", { name: "SNTL-1" }))
+      .toBeVisible();
+    expect(router.state.location.href).toBe("/tickets?search=curl");
+    expect(queriesOf(spy, "list").at(-1)).toBe(`search=curl&${ALL_PAGE}`);
+    await expect
+      .element(screen.getByRole("tab", { name: /^All/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(screen.getByRole("searchbox", { name: "Search Tickets" }))
+      .toHaveValue("curl");
+    await expect.poll(() => announcements()).toEqual(["1 Ticket"]);
+    // The link left the page with the empty state.
+    await expect.element(screen.getByRole("heading", HEADING)).toHaveFocus();
+
+    router.history.back();
+
+    await expect
+      .element(screen.getByRole("link", { name: "Search all Tickets" }))
+      .toBeVisible();
+    expect(router.state.location.href).toBe(searched);
+    await expect
+      .element(screen.getByRole("tab", { name: /^New/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(
+        screen.getByRole("tabpanel").getByText(MATCH_FILTERS, { exact: true }),
+      )
+      .toBeVisible();
+  });
+
+  test("leaves alone when the All view has no match either, and moves the focus to the heading", async () => {
+    const { spy } = stubTickets({ list: () => ticketPage([]) });
+    const { router, screen } = await renderApp("/tickets?view=new&search=curl");
+    const link = searchAll(screen);
+    await expect.element(link).toBeVisible();
+    link.element().focus();
+
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .poll(() => queriesOf(spy, "list").at(-1))
+      .toBe(`search=curl&${ALL_PAGE}`);
+    await expect
+      .element(screen.getByRole("link", { name: "Search all Tickets" }))
+      .not.toBeInTheDocument();
+    expect(router.state.location.href).toBe("/tickets?search=curl");
+    await expect
+      .element(screen.getByRole("tab", { name: /^All/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(
+        screen.getByRole("tabpanel").getByText(MATCH_SEARCH, { exact: true }),
+      )
+      .toBeVisible();
+    await expect.element(emptyStateClear(screen)).toBeVisible();
+    await expect.poll(() => announcements()).toEqual([MATCH_SEARCH]);
+    await expect.element(screen.getByRole("heading", HEADING)).toHaveFocus();
+  });
+
+  test("wraps Clear filters below Search all Tickets in a narrow window, both inside the frame", async () => {
+    await page.viewport(320, 700);
+    stubTickets({ list: () => ticketPage([]) });
+    const { screen } = await renderApp("/tickets?view=new&search=curl");
+    const link = searchAll(screen);
+    const clear = emptyStateClear(screen);
+
+    await expect.element(link).toBeVisible();
+    await expect.element(clear).toBeVisible();
+    const first = link.element().getBoundingClientRect();
+    const second = clear.element().getBoundingClientRect();
+    const frame = frameOf(screen).getBoundingClientRect();
+    expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+    for (const action of [first, second]) {
+      expect(action.left).toBeGreaterThanOrEqual(frame.left);
+      expect(action.right).toBeLessThanOrEqual(frame.right);
+    }
+  });
+
+  test("moves the focus to the heading when it leaves while its view and the empty state stay, such as when back removes the search", async () => {
+    stubTickets({ list: () => ticketPage([]) });
+    const { router, screen } = await renderApp(
+      "/tickets?view=new&severity=high",
+    );
+    await expect
+      .element(screen.getByText(MATCH_FILTERS, { exact: true }))
+      .toBeVisible();
+    router.history.push("/tickets?view=new&severity=high&search=curl");
+    const link = searchAll(screen);
+    await expect.element(link).toBeVisible();
+    link.element().focus();
+    await expect.element(link).toHaveFocus();
+
+    router.history.back();
+
+    await expect.element(link).not.toBeInTheDocument();
+    await expect.element(emptyStateClear(screen)).toBeVisible();
+    await expect.element(screen.getByRole("heading", HEADING)).toHaveFocus();
   });
 });

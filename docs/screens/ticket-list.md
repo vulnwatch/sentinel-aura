@@ -114,7 +114,10 @@ Landing; Ticket List Views; Attention Summary).
   search, a change of the filters, and a sorting, which keep the view
   (`docs/design-system.md`, Lists). A tab opens its view at its first page,
   without the search, the filters, and the sorting that the user applied, so
-  that the list agrees with the count of the tab.
+  that the list agrees with the count of the tab. Search all Tickets, in a
+  view that a search leaves empty (States, Empty), opens the All view with
+  the search alone, as a new entry of the browser history, so that back
+  returns to the view with its search, filters, and sorting.
 - Each row links to its Ticket, `/tickets/{ticket_id}`. Its CVE ID is not a
   link: the address of the CVE would lead to the same Ticket
   (`docs/screen-map.md`, Links Between Areas). Each count of Tickets of the
@@ -499,7 +502,8 @@ Creation; Title and Description; Create Ticket):
   pagination, a tab, a count of the attention summary, or Clear filters
   leaves the page while it holds the focus, such as "Go to the first page"
   once the rows arrive, the pagination when an error takes the place of the
-  rows, Clear filters once it removed the search and the filters, or a tab,
+  rows, Clear filters once it removed the search and the filters, Search all
+  Tickets once the All view shows or back removes the search, or a tab,
   a count, or Create Ticket that a read of the signed-in user removes
   (Access), the focus moves to the screen's heading (`docs/behaviors.md`,
   Accessibility, Focus after an action).
@@ -508,11 +512,18 @@ Creation; Title and Description; Create Ticket):
   Tickets in this view match the search." when only a search applies and "No
   Tickets in this view match the filters." otherwise, on any page, and offers
   Clear filters as a secondary button: the search of the list searches the
-  view alone, as a tab opens its view without it. A page beyond the last of a
-  list with Tickets says "There are no Tickets on this page." and offers "Go
-  to the first page", a link that looks like a secondary button, in place of
-  the pagination (`docs/behaviors.md`, Empty States). Each shows inside the
-  frame, below the header row, and keeps the tabs and the toolbar. The All
+  view alone, as a tab opens its view without it. In a view other than All,
+  while a search applies, alone or with filters, Search all Tickets comes
+  before Clear filters, 8 px apart on a row that wraps: a link that looks
+  like a secondary button with `search`, to the All view with the search
+  alone, at its first page and with its own sorting, without the filters,
+  `/tickets?search={term}`, so that an analyst who searched a queue for a
+  Ticket in another status reaches the view that holds every Ticket that
+  they see. A page beyond the last of a list with Tickets says "There are
+  no Tickets on this page." and offers "Go to the first page", a link that
+  looks like a secondary button, in place of the pagination
+  (`docs/behaviors.md`, Empty States). Each shows inside the frame, below
+  the header row, and keeps the tabs and the toolbar. The All
   view without Tickets, not refined, also offers Create Ticket, a secondary
   button with `plus`, to a user who holds `create_ticket` (Actions): it is
   the one view that is sure to show the new Ticket, which Sentinel creates in
