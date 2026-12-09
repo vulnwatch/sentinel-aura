@@ -859,7 +859,7 @@ test("keeps in view the focus ring of the last field of its content, 4 px outsid
   expect(cancel.top - field.bottom).toBe(20);
 });
 
-test("keeps in view the focus ring of the first element of its content, 4 px outside it, such as the error at the top of a form", async () => {
+test("keeps in view the focus ring of the first element of its content, 4 px outside it, such as a field at the start of a form", async () => {
   const screen = await render(
     <ModalDialog
       isOpen

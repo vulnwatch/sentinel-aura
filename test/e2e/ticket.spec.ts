@@ -7111,8 +7111,8 @@ test.describe("the confidentiality and the Coordinated Release Date of a Ticket"
       const pencil = releasePencil(page);
 
       // The dialog opens empty, without Remove date; Save with only the day
-      // shows the check at the field, which takes the focus, and sends
-      // nothing.
+      // shows the check at the field, which it announces while the focus
+      // stays on Save, and sends nothing.
       await pencil.click();
 
       let dialog = releaseDialog(page, ticketId);
