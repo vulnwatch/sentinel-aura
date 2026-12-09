@@ -130,7 +130,7 @@ sidebar is the one exception (Spacing and Sizes).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `canvas` | `#F6F8FA` | `#0D1117` | The page behind the content; the search field of the sidebar |
+| `canvas` | `#F6F8FA` | `#0D1117` | The page behind the content |
 | `surface` | `#FFFFFF` | `#151B23` | Cards, the frame of a table and of a box within a part of a detail screen, menus, popovers, dialogs, and fields; a line of a list of the items of a group of a detail screen whose lines can hold a value at their end, under the pointer (Detail Screens) |
 | `surface-2` | `#F6F8FA` | `#1A212A` | The header row of a table |
 | `surface-hover` | `#F3F5F8` | `#1E2630` | A row, a menu item, or a quiet control under the pointer |
@@ -279,7 +279,6 @@ Graphical elements, minimum 3:1:
 | `border-strong` | `canvas` | 3.24 | 4.11 |
 | `border-strong` | `surface` | 3.45 | 3.76 |
 | `border-strong` | `surface-hover` | 3.16 | 3.32 |
-| `border-strong` | `sidebar` | 3.45 | 4.47 |
 | `border-strong` | `neutral-soft` | 3.07 | 3.05 |
 | `focus` | `canvas` | 4.87 | 6.10 |
 | `focus` | `surface` | 5.19 | 5.58 |
@@ -577,9 +576,6 @@ into its entry, and the 20 px mark 10 px into its link.
 
 - the product name, a link to the landing: the Sentinel mark at 20 px and
   "Sentinel" in `text-16`, weight 600, in a row 56 px high;
-- the search field, 36 px high with 8 px margins, on `canvas` with a
-  `border-strong` boundary, the `search` icon at its start on the axis, and
-  the placeholder "Search";
 - the navigation entries, 36 px high with 8 px margins and a 6 px radius:
   the icon at 18 px on the axis and the name in `text-15`, in `fg-muted`, on
   `sidebar-active` under the pointer. The current entry has the
@@ -604,16 +600,15 @@ into its entry, and the 20 px mark 10 px into its link.
 **Collapsed, 56 px wide,** the same parts at the same places, each row
 narrowed to 40 px around the axis, without their names, while the toggle
 keeps its 32 px target: the product name as the Sentinel mark, named
-"Sentinel"; the search as the `search` button, 36 px high, which opens the
-search field in a popover beside the sidebar; each entry as its icon, named
-by its entry, the current one with the `sidebar-active` background, its icon
-in `link`, and the 3 px bar along its left edge, and an entry with a number
-with a dot of 8 px in `info-icon` in place of the number, centered on the
-upper right corner of its icon, inside a 2 px ring in the background of the
-entry, so that the dot stands apart from the icon's lines, while the
-accessible name and the tooltip state the number, such as "My packages, 2
-pending"; the expand button, `panel-left-open`, named "Expand navigation";
-and the account button as the avatar alone, the compact form of the user.
+"Sentinel"; each entry as its icon, named by its entry, the current one with
+the `sidebar-active` background, its icon in `link`, and the 3 px bar along
+its left edge, and an entry with a number with a dot of 8 px in `info-icon`
+in place of the number, centered on the upper right corner of its icon,
+inside a 2 px ring in the background of the entry, so that the dot stands
+apart from the icon's lines, while the accessible name and the tooltip state
+the number, such as "My packages, 2 pending"; the expand button,
+`panel-left-open`, named "Expand navigation"; and the account button as the
+avatar alone, the compact form of the user.
 Each shows its name in a tooltip to its right, on hover and on keyboard
 focus; in the expanded sidebar, where the names show, only the collapse
 button has a tooltip.
