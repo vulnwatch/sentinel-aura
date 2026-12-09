@@ -231,8 +231,8 @@ and the page of the URL (Navigation; Sentinel
   the search field,
   "Search events", which takes at most 500 characters and sends `search`,
   matched as in the Audit log of a Ticket against the values as Sentinel
-  records them (`docs/screens/ticket.md`, Audit log); Filters; and Clear
-  filters. Filters holds, in this order:
+  records them (`docs/screens/ticket.md`, Audit log); and Filters. Filters
+  holds, in this order, before Clear filters:
   - **Kind**, a group of checkboxes, the kinds of the Audit log of a Ticket
     with their icons, each of which sends its event types as `event_type`
     (`docs/screens/ticket.md`, Audit log).
@@ -317,8 +317,8 @@ with your roles." on the user's own page, and "Only the owner of an API key
 can create it." on the page of another user; then, on the user's own page,
 Create API key, a secondary button 32 px high with `plus` (Actions); then
 Filters, with Status, a select of Any status, Active, Expired, and Revoked,
-since Sentinel filters by one status (`docs/design-system.md`, Lists); and
-Clear filters while a status applies.
+since Sentinel filters by one status (`docs/design-system.md`, Lists), and
+Clear filters, which shows every key.
 
 **Table** (`docs/design-system.md`, Tables), named "API keys", 16 px below
 the toolbar, its columns:
@@ -387,8 +387,7 @@ actor, so the tab offers neither, on any page.
   here." on the page of another user, since Sentinel records no session as
   an identity event (Sentinel
   `docs/features/identity/identity-audit-log.md`, Service Contract); then
-  Filters and Clear filters. Filters holds, in this
-  order:
+  Filters. Filters holds, in this order, before Clear filters:
   - **Kind**, a group of checkboxes, each with the icon of its kind
     (`docs/design-system.md`, Icons by Need), that sends the event types of
     each kind chosen as `event_type`:
@@ -849,10 +848,10 @@ first page" (`docs/behaviors.md`, Empty States). On the page of another
 user, a user without `manage_users` sees the refusal of List Identity Audit
 Events in place of the events, "You don't have permission to do this.", and
 the tab reads the events again when a read of the signed-in user changes
-`manage_users`, as API keys does. When Clear filters, the pagination, or
-the action of an empty state leaves the page while it holds the focus, the
-focus moves to the screen's heading (`docs/behaviors.md`, Accessibility,
-Focus after an action). A creation or a revocation of an API key reads the
+`manage_users`, as API keys does. When the pagination or the action of an
+empty state leaves the page while it holds the focus, the focus moves to the
+screen's heading (`docs/behaviors.md`, Accessibility, Focus after an
+action). A creation or a revocation of an API key reads the
 events again, since Sentinel records it as an identity event (Sentinel
 `docs/features/identity/identity-audit-log.md`, Service Contract). The tab
 handles no error code

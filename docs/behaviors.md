@@ -1065,7 +1065,7 @@ cannot check, and some of which go beyond WCAG:
 | Discard, Keep editing | Drop input not yet submitted, or keep it |
 | Try again | Repeat a read that failed |
 | Reload page | Load the whole page again after a failure of the UI itself (Default Presentation by Status) |
-| Clear filters | Remove the filters and the search of a list |
+| Clear filters | Remove the filters of a list, in the popover of its filters, or its filters and its search, in the empty state of a list whose records do not match them (`docs/design-system.md`, Lists) |
 | Copy | Put a value on the clipboard, such as a new API key |
 | Dismiss | Remove a message from the message area |
 
