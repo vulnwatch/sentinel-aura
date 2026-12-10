@@ -1660,10 +1660,21 @@ rather than on a record, such as their actions on Tickets on their own page
   high, three lines of text; a select is a field-like button that ends with
   `chevron-down` and opens its options as a menu below it, at least as wide
   as it, its groups of options separated by `border` lines, and shows the
-  chosen option as the option shows; a combobox is a field that opens its
-  options below it, or above it where they do not fit below it and the
-  window has more room above. Their options that are users show in the full
-  form at the small size, and while options that they read load, or when
+  chosen option as the option shows, except a user (below); a combobox is a
+  field that opens its options below it, or above it where they do not fit
+  below it and the window has more room above. Their options that are users
+  show in the full form at the medium size with the username on a line of
+  its own (Representation of a User): the display name and its labels on the
+  first line, and below them `@` and the username in `text-13`, `fg-muted`,
+  at weight 400, the two lines centered on the avatar, 6 px from the edges of
+  the option, which is as high as they need; the name and the username wrap
+  where the menu is too narrow, instead of ending with an ellipsis, so that
+  the option shows them whole, and its `check` or `loader-circle` follows
+  them. A choice that stands where users do, such as System among the actors
+  of a Ticket, has its mark at the size of their avatars. A select shows the
+  user that it holds on one line, in the full form at the small size with the
+  username after the name, of which only the name with its username ends with
+  an ellipsis. While options that they read load, or when
   their read fails, the loading indicator or the message of the failure
   shows in their place, as does, in a combobox, a line such as "No users
   match." when none matches; a select keeps the options that do not depend
@@ -1693,8 +1704,8 @@ rather than on a record, such as their actions on Tickets on their own page
   such as the assignees of the Tickets. Once the user has
   typed at least 2 characters, without their surrounding whitespace, the
   shortest term that List Users searches, and has paused for 250 ms, it reads
-  the first 20 users that match, by username, and opens them, each in the
-  full form at the small size with the username and the labels
+  the first 20 users that match, by username, and opens them, each as an
+  option that is a user (above), with the username and the labels
   (`docs/behaviors.md`, Representation of a User). With fewer characters, the
   menu says "Enter at least 2 characters.", without users that match "No
   users match.", and, below the users, when more match, how many, such as
@@ -1729,7 +1740,8 @@ rather than on a record, such as their actions on Tickets on their own page
   (Menus, Popovers, and Tooltips): its search field at the top, which takes
   the focus as the menu opens, and its list 8 px below the field, which
   scrolls beneath it. The select shows the value that applies as its option
-  does, a user in the full form with the username and the labels. A choice
+  does, or a user on one line, as a select shows a user (above), with the
+  username and the labels. A choice
   applies and closes the menu, as choosing the value that applies does,
   without a change. Escape empties the field while it holds a term, then
   closes the menu, whose field is empty each time it opens.
@@ -2092,37 +2104,42 @@ the preview of a user, and the roles of a user.
 
 | Size | Avatar | Use |
 |---|---|---|
-| Small | 24 px | Text, table rows, and the options of a field |
-| Medium | 32 px | Other lists of users, such as the access grants of a Ticket, a group of users, the account button, and the account menu |
+| Small | 24 px | Text, table rows, and the value of a select |
+| Medium | 32 px | The options of a field, other lists of users, such as the access grants of a Ticket, a group of users, the account button, and the account menu |
 | Large | 64 px | The heading of the page of a user, and the preview of a user |
 
 - **Full form:** the avatar, 6 px of space, or 12 px at the large size, and
   the display name in the surrounding text's style; where the username
   follows, as `@` and the username (`docs/behaviors.md`, Representation of a
   User), it comes after a space, in `fg-muted` at weight 400, or, in the
-  account menu and the heading of the page of a user, on a line of its own
-  below the name and its labels (Account Menu; Heading of the page of a user),
-  and in the preview of a user on a line of its own between the name and the
+  account menu, an option of a field, and the heading of the page of a user,
+  on a line of its own below the name and its labels (Account Menu; Forms;
+  Heading of the page of a user), and in the preview of a user on a line of
+  its own between the name and the
   labels (Preview of a user). The `@` sets it apart from the name without
   relying on color, also for an inactive user, whose name is in `fg-muted`
   too. In running text, such as the sentence of an event (Timelines), the name
   stands on the baseline of the text around it, and the avatar is centered on
   the line, as the dot of a severity is (Severity); elsewhere, the name and
-  the labels are centered on the avatar, except in the account menu, whose
-  two lines are, in the heading of the page of a user, whose three lines
+  the labels are centered on the avatar, except in the account menu and an
+  option of a field, whose two lines are, in the heading of the page of a user, whose three lines
   are, and in the preview of a user, whose two lines, or three with the
   labels, are (Account Menu; Heading of the page of a user; Preview of a
   user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
   where it follows the name, or, in the preview of a user, stands on the line
-  below the username (Preview of a user). An inactive user's name is in
-  `fg-muted`, and its avatar is the generated one, in gray (Avatar). Where the
-  place is too narrow, only the name, with the username that follows it, ends
-  with an ellipsis, unless a table, the account menu, the heading of the page
-  of a user, the preview of a user, the explanation of a priority, or the
-  description list of a popover wraps it (Tables; Account Menu; Heading of the
-  page of a user; Preview of a user; Priority, Explanation; Menus, Popovers,
-  and Tooltips); the labels always show. A name that ends with an ellipsis
+  below the username (Preview of a user). A label that a place adds to a
+  user, such as You for the signed-in user or the label that says why a field
+  does not offer a user (Forms), follows Bot and Inactive on their line. An
+  inactive user's name is in `fg-muted`, and its avatar is the generated one,
+  in gray (Avatar). Where the place is too narrow, only the name, with the
+  username that follows it, ends with an ellipsis, unless a table, the
+  account menu, an option of a field, the heading of the page of a user, the
+  preview of a user, the explanation of a priority, or the description list
+  of a popover wraps it (Tables; Account Menu; Forms; Heading of the page of a
+  user; Preview of a user; Priority, Explanation; Menus, Popovers, and
+  Tooltips); the labels always show whole, before whatever ends the line,
+  such as the `check` of an option or the `chevron-down` of a select. A name that ends with an ellipsis
   shows whole in the preview of its user where it links to their page, such
   as at a zoom of 400 %, and in the account menu for the account button.
 - **Compact form:** the avatar alone in its control, with the tooltip of its

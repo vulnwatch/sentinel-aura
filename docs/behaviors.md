@@ -1132,10 +1132,12 @@ complete profile and its manager, and the signed-in user alike: `id`,
   users must be told apart exactly, such as in a user picker, the access
   grants of a Ticket, the page of a user, or the screens of Administration,
   the username follows the display name, as `@` and the username, such as
-  `@jdoe`, before the labels; the account menu and the heading of the page of
-  a user show it on a line of its own, below the name and its labels, and the
-  preview of a user on a line of its own between the name and the labels
-  (`docs/design-system.md`, Account Menu; Representation of a User). In these
+  `@jdoe`, before the labels; the account menu, the heading of the page of a
+  user, and the options of a field of users, such as a user picker, show it on
+  a line of its own, below the name and its labels, so that a narrow menu
+  shows it whole, and the preview of a user on a line of its own between the
+  name and the labels (`docs/design-system.md`, Account Menu; Forms;
+  Representation of a User). In these
   places it shows also when it is the display name, so that it is always found
   in the same place and never taken for a name.
 - **Compact form.** The avatar alone, in a link, a button, or another
