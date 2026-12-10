@@ -457,7 +457,7 @@ describe("the assignee filter", () => {
 
   test("shows the user that applies on one line, in a narrow window, cutting only the name with its username and keeping You whole before chevron-down", async () => {
     await page.viewport(320, 640);
-    const name = "Alexandra Konstantina Papadopoulou";
+    const name = "Alexandra Konstantina Papadopoulou-Fictional";
     const alice: UserDirectoryResponse = {
       data: fictionalDirectoryUser({
         id: ALICE_ID,

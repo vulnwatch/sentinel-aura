@@ -1674,12 +1674,13 @@ rather than on a record, such as their actions on Tickets on their own page
   of a Ticket, has its mark at the size of their avatars. A select shows the
   user that it holds on one line, in the full form at the small size with the
   username after the name, of which only the name with its username ends with
-  an ellipsis. While options that they read load, or when
-  their read fails, the loading indicator or the message of the failure
-  shows in their place, as does, in a combobox, a line such as "No users
-  match." when none matches; a select keeps the options that do not depend
-  on the read. A select whose value another field sets while it holds a
-  value, such as the severity of a new Ticket with a CVE ID, is disabled, at
+  an ellipsis, and such a choice with its mark at the small size too. While
+  options that they read load, or when their read fails, the loading
+  indicator or the message of the failure shows in their place, as does, in
+  a combobox, a line such as "No users match." when none matches; a select
+  keeps the options that do not depend on the read. A select whose value
+  another field sets while it holds a value, such as the severity of a new
+  Ticket with a CVE ID, is disabled, at
   60 % opacity as a disabled button is, and shows in place of a value what
   sets it, in `fg-muted`, such as "From the CVE"; it keeps its choice for
   when that field is empty again. Disabled, it leaves the order of the
@@ -2122,10 +2123,10 @@ the preview of a user, and the roles of a user.
   stands on the baseline of the text around it, and the avatar is centered on
   the line, as the dot of a severity is (Severity); elsewhere, the name and
   the labels are centered on the avatar, except in the account menu and an
-  option of a field, whose two lines are, in the heading of the page of a user, whose three lines
-  are, and in the preview of a user, whose two lines, or three with the
-  labels, are (Account Menu; Heading of the page of a user; Preview of a
-  user).
+  option of a field, whose two lines are, in the heading of the page of a
+  user, whose three lines are, and in the preview of a user, whose two
+  lines, or three with the labels, are (Account Menu; Heading of the page of
+  a user; Preview of a user).
 - **Inactive and Bot:** the label (Labels) follows the name, or the username
   where it follows the name, or, in the preview of a user, stands on the line
   below the username (Preview of a user). A label that a place adds to a
@@ -2139,9 +2140,10 @@ the preview of a user, and the roles of a user.
   of a popover wraps it (Tables; Account Menu; Forms; Heading of the page of a
   user; Preview of a user; Priority, Explanation; Menus, Popovers, and
   Tooltips); the labels always show whole, before whatever ends the line,
-  such as the `check` of an option or the `chevron-down` of a select. A name that ends with an ellipsis
-  shows whole in the preview of its user where it links to their page, such
-  as at a zoom of 400 %, and in the account menu for the account button.
+  such as the `check` of an option or the `chevron-down` of a select. A name
+  that ends with an ellipsis shows whole in the preview of its user where it
+  links to their page, such as at a zoom of 400 %, and in the account menu
+  for the account button.
 - **Compact form:** the avatar alone in its control, with the tooltip of its
   name, or, where it links to the user's page, the preview of its user in
   place of the tooltip (below).

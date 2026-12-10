@@ -83,8 +83,9 @@ export function UserLabels({ user, labels = [] }: LabelsProps) {
 
 interface UserProps {
   user: UserFields;
-  // Small in text, table rows, and the options of a field; medium in other
-  // lists of users; large in the heading of a user's screen.
+  // Small in text, table rows, and the value of a select; medium in the
+  // options of a field and other lists of users; large in the heading of a
+  // user's screen.
   size?: AvatarSize;
   // Whether the avatar shows, as in the full form, or not, as in the name
   // form, which has no size, where the user is a detail of another value,
@@ -92,7 +93,7 @@ interface UserProps {
   withAvatar?: boolean;
   // Whether the username follows the display name, as @ and the username in
   // fg-muted, also when it is the display name, where users must be told
-  // apart exactly, such as in a user picker.
+  // apart exactly, such as in the value of a select of a user.
   withUsername?: boolean;
   // Whether the name, with its username, wraps where the place is too
   // narrow, instead of ending with an ellipsis, where nothing else shows it

@@ -382,7 +382,7 @@ test("shows each user on two lines, the name and its labels above the username, 
   const long = fictionalDirectoryUser({
     id: "00000000-0000-0000-0000-000000000008",
     username: "apapadopoulou-fictional",
-    full_name: "Alexandra Konstantina Papadopoulou",
+    full_name: "Alexandra Konstantina Papadopoulou-Fictional",
     bot: true,
   });
   stubApi(() => usersPage([ANA, long]));
@@ -406,7 +406,7 @@ test("shows each user on two lines, the name and its labels above the username, 
   // Bot, then You.
   expect(labels[0]!.right).toBeLessThanOrEqual(labels[1]!.left);
   const name = option
-    .getByText("Alexandra Konstantina Papadopoulou", { exact: true })
+    .getByText("Alexandra Konstantina Papadopoulou-Fictional", { exact: true })
     .element();
   const username = option.getByText("@apapadopoulou-fictional").element();
   // The name and the username whole, wrapping rather than cut, the username
