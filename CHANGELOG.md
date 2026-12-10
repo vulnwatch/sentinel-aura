@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.16.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.15.0...v0.16.0) (2026-12-10)
+
+
+### Features
+
+* announce form errors and keep the focus where it was ([#434](https://github.com/vulnwatch/sentinel-aura/issues/434)) ([a4d1ebc](https://github.com/vulnwatch/sentinel-aura/commit/a4d1ebc58cd071562b5e245f1a82cf56d585a35f))
+* clear the filters of a list from the Filters popover ([#446](https://github.com/vulnwatch/sentinel-aura/issues/446)) ([0974e97](https://github.com/vulnwatch/sentinel-aura/commit/0974e97d1f888f0e258032601fe423df8629b309)), closes [#445](https://github.com/vulnwatch/sentinel-aura/issues/445)
+* **deps:** Update Sentinel to v0.33.0 ([#370](https://github.com/vulnwatch/sentinel-aura/issues/370)) ([e5d9ac0](https://github.com/vulnwatch/sentinel-aura/commit/e5d9ac047342bd82fa856cd729f50ef89f8d5f46))
+* lead the address of a CVE to its Ticket ([#443](https://github.com/vulnwatch/sentinel-aura/issues/443)) ([25fa55f](https://github.com/vulnwatch/sentinel-aura/commit/25fa55f94e15ff5dea417be3fbf2ea756b6cf2a9))
+* search all Tickets from a view that a search leaves empty ([#444](https://github.com/vulnwatch/sentinel-aura/issues/444)) ([d7e18cc](https://github.com/vulnwatch/sentinel-aura/commit/d7e18cc5bc5e3a16730f1a2ae23a3460fbebf473))
+* simplify the focus toward React Aria's defaults ([#432](https://github.com/vulnwatch/sentinel-aura/issues/432)) ([5087229](https://github.com/vulnwatch/sentinel-aura/commit/5087229bec73d91d36e0af55997e71275f9516b7))
+
+
+### Bug Fixes
+
+* show user options on two lines, with their labels whole ([#449](https://github.com/vulnwatch/sentinel-aura/issues/449)) ([1984add](https://github.com/vulnwatch/sentinel-aura/commit/1984add1cfee08e3c32fc1f154a47d87bbe6fae6))
+* tell the proxy's 429 from the account lockout ([#438](https://github.com/vulnwatch/sentinel-aura/issues/438)) ([0c722a2](https://github.com/vulnwatch/sentinel-aura/commit/0c722a29927b72f168d2f38a36ce808bd28d89e6))
+
+
+### Dependencies
+
+* **deps:** Update nginx ([#427](https://github.com/vulnwatch/sentinel-aura/issues/427)) ([6fb3d53](https://github.com/vulnwatch/sentinel-aura/commit/6fb3d531560528ea9af404a7339abdecaf961150))
+* **deps:** Update nginx ([#447](https://github.com/vulnwatch/sentinel-aura/issues/447)) ([6562797](https://github.com/vulnwatch/sentinel-aura/commit/6562797aa8cf360ab33b6b261649074c32ef78be))
+
 ## [0.15.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.14.0...v0.15.0) (2026-12-07)
 
 
