@@ -1133,13 +1133,12 @@ complete profile and its manager, and the signed-in user alike: `id`,
   grants of a Ticket, the page of a user, or the screens of Administration,
   the username follows the display name, as `@` and the username, such as
   `@jdoe`, before the labels; the account menu, the options of a field of
-  users, such as a user picker, where a narrow menu so shows it whole, and
-  the heading of the page of a user show it on a line of its own, below the
-  name and its labels, and the preview of a user on a line of its own between
-  the name and the labels (`docs/design-system.md`, Account Menu; Forms;
-  Representation of a User). In these places it shows also when it is the
-  display name, so that it is always found in the same place and never taken
-  for a name.
+  users, such as a user picker, and the heading of the page of a user show it
+  on a line of its own, below the name and its labels, and the preview of a
+  user on a line of its own between the name and the labels
+  (`docs/design-system.md`, Account Menu; Forms; Representation of a User). In
+  these places it shows also when it is the display name, so that it is always
+  found in the same place and never taken for a name.
 - **Compact form.** The avatar alone, in a link, a button, or another
   interactive element without room for the name. The display name is its
   accessible name and shows in a tooltip on hover and on keyboard focus, or,

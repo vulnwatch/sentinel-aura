@@ -1660,27 +1660,27 @@ rather than on a record, such as their actions on Tickets on their own page
   high, three lines of text; a select is a field-like button that ends with
   `chevron-down` and opens its options as a menu below it, at least as wide
   as it, its groups of options separated by `border` lines, and shows the
-  chosen option as the option shows, except a user (below); a combobox is a
-  field that opens its options below it, or above it where they do not fit
-  below it and the window has more room above. Their options that are users
-  show in the full form at the medium size with the username on a line of
-  its own (Representation of a User): the display name and its labels on the
-  first line, and below them `@` and the username in `text-13`, `fg-muted`,
-  at weight 400, the two lines centered on the avatar, 6 px from the edges of
-  the option, which is as high as they need; the name and the username wrap
-  where the menu is too narrow, instead of ending with an ellipsis, so that
-  the option shows them whole, and its `check` or `loader-circle` follows
-  them. A choice that stands where users do, such as System among the actors
-  of a Ticket, has its mark at the size of their avatars. A select shows the
-  user that it holds on one line, in the full form at the small size with the
-  username after the name, of which only the name with its username ends with
-  an ellipsis, and such a choice with its mark at the small size too. While
-  options that they read load, or when their read fails, the loading
-  indicator or the message of the failure shows in their place, as does, in
-  a combobox, a line such as "No users match." when none matches; a select
-  keeps the options that do not depend on the read. A select whose value
-  another field sets while it holds a value, such as the severity of a new
-  Ticket with a CVE ID, is disabled, at
+  chosen option as the option shows, except a user or System (below); a
+  combobox is a field that opens its options below it, or above it where they
+  do not fit below it and the window has more room above. Their options that
+  are users show in the full form at the medium size with the username on a
+  line of its own (Representation of a User): the display name and its labels
+  on the first line, and below them `@` and the username in `text-13`,
+  `fg-muted`, at weight 400, the two lines centered on the avatar, 6 px from
+  the edges of the option, which is as high as they need; the name and the
+  username wrap where the menu is too narrow, instead of ending with an
+  ellipsis, so that the option shows them whole, the labels staying beside
+  the name, centered on its lines, and its `check` or `loader-circle`, centered
+  on the option, follows them. A select shows the user that it holds, or
+  System (Representation of a User, No recorded actor), on one line, at the
+  small size, with the username after the name, of which only the name with
+  its username ends with an ellipsis, since the option of the user shows them
+  whole. While options that they read load, or when their read fails, the
+  loading indicator or the message of the failure shows in their place, as
+  does, in a combobox, a line such as "No users match." when none matches; a
+  select keeps the options that do not depend on the read. A select whose
+  value another field sets while it holds a value, such as the severity of a
+  new Ticket with a CVE ID, is disabled, at
   60 % opacity as a disabled button is, and shows in place of a value what
   sets it, in `fg-muted`, such as "From the CVE"; it keeps its choice for
   when that field is empty again. Disabled, it leaves the order of the
