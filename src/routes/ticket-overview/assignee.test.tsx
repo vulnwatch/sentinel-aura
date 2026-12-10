@@ -331,7 +331,7 @@ describe("the assignee", () => {
 
     await expect.element(searchUsers(screen)).toHaveFocus();
     expect(assigneeOptions(screen)).toEqual([
-      "Alice Smith @asmithYou",
+      "Alice Smith You @asmith",
       "Ana Garcia @agarcia",
       "Bob Wilson @bwilson",
     ]);
@@ -360,13 +360,13 @@ describe("the assignee", () => {
       "all, on a confidential Ticket",
       "all",
       true,
-      ["Alice Smith @asmithYou", "Bob Wilson @bwilson"],
+      ["Alice Smith You @asmith", "Bob Wilson @bwilson"],
     ],
     [
       "non_confidential, on a non-confidential Ticket",
       "non_confidential",
       false,
-      ["Alice Smith @asmithYou", "Bob Wilson @bwilson"],
+      ["Alice Smith You @asmith", "Bob Wilson @bwilson"],
     ],
     [
       "non_confidential, on a confidential Ticket",
@@ -492,9 +492,9 @@ describe("the assignee", () => {
       },
     });
     const { screen } = await renderDetails();
-    await openAssignee(screen, "Alice Smith @asmith You");
+    await openAssignee(screen, "Alice Smith You @asmith");
 
-    await userOption(screen, "Alice Smith @asmith You").click();
+    await userOption(screen, "Alice Smith You @asmith").click();
 
     await expect.poll(() => announcements()).toContain("Assigned to you.");
     expect(assignments(spy)).toEqual([
@@ -550,7 +550,7 @@ describe("the assignee", () => {
     await openAssignee(screen, "Bob Wilson @bwilson");
     expect(assigneeOptions(screen)).toEqual([
       "Unassign yourself",
-      "Alice Smith @asmithYou",
+      "Alice Smith You @asmith",
       "Bob Wilson @bwilson",
     ]);
 
@@ -813,7 +813,7 @@ describe("the assignee", () => {
     const { screen } = await renderDetails();
     await openAssignee(screen, "Bob Wilson @bwilson");
 
-    await userOption(screen, "Alice Smith @asmith You").click();
+    await userOption(screen, "Alice Smith You @asmith").click();
 
     await expect
       .element(
@@ -828,7 +828,7 @@ describe("the assignee", () => {
     await nextFrames();
     await expect.element(assigneePopover(screen)).toBeVisible();
     expect(assigneeOptions(screen)).toEqual([
-      "Alice Smith @asmithYou",
+      "Alice Smith You @asmith",
       "Bob Wilson @bwilson",
     ]);
 

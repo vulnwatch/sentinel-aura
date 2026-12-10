@@ -2,7 +2,6 @@ import { useState, type Ref } from "react";
 import type { UserDirectoryData } from "../api/generated/model";
 import { useListUsers } from "../api/generated/users";
 import { COUNT } from "./count";
-import { Label as UserLabel } from "./label";
 import { userOptionText, UserOptionLabel } from "./options";
 import { placeMessage } from "./read-view";
 import {
@@ -46,8 +45,9 @@ interface UserComboBoxProps {
 // The field (SearchComboBox): once the user has typed at least 2 characters
 // without their surrounding whitespace, and has stopped typing, it reads the
 // active users whose username, email, or full name contain them, the first
-// 20 by username, and opens them below it, each in the full form at the small
-// size with the username and the labels; while they load, or when their read
+// 20 by username, and opens them below it, each in the full form at the
+// medium size with the username on a line of its own and the labels
+// (UserOptionLabel); while they load, or when their read
 // fails, the loading indicator or the message of the failure shows in their
 // place, and "No users match." when none does, or, below the users, how many
 // match when more do, which a status region of the menu announces. A user
@@ -114,9 +114,9 @@ export function UserComboBox({
           <UserOptionLabel
             user={user}
             labels={
-              isUnavailable && unavailable !== undefined ? (
-                <UserLabel>{unavailable.label}</UserLabel>
-              ) : undefined
+              isUnavailable && unavailable !== undefined
+                ? [unavailable.label]
+                : undefined
             }
           />
         );

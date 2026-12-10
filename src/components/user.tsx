@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { RoleValue, UserReference } from "../api/generated/model";
 import { Avatar, NoActorPicture, type AvatarSize } from "./avatar";
 import { Label, LabelList } from "./label";
@@ -45,14 +46,17 @@ export function fullName(user: UserFields, withUsername: boolean): string {
 
 interface LabelsProps {
   user: UserFields;
+  // The labels that the place adds after the user's own, such as You.
+  labels?: readonly string[] | undefined;
 }
 
-// The labels of a user after the name: Bot, then Inactive. A space precedes
-// each, which the flex container around them does not show, so that the
-// text of the representation reads the label as a word of its own, as the
-// accessible name of a control that holds it does (fullName; WCAG 2.2, 2.5.3
-// Label in Name).
-export function UserLabels({ user }: LabelsProps) {
+// The labels of a user after the name: Bot, then Inactive, then those that
+// the place adds, such as You. A space precedes each, which the flex
+// container around them does not show, so that the text of the
+// representation reads the label as a word of its own, as the accessible
+// name of a control that holds it does (fullName; WCAG 2.2, 2.5.3 Label in
+// Name).
+export function UserLabels({ user, labels = [] }: LabelsProps) {
   return (
     <>
       {user.bot && (
@@ -67,14 +71,21 @@ export function UserLabels({ user }: LabelsProps) {
           <Label>Inactive</Label>
         </>
       )}
+      {labels.map((label) => (
+        <Fragment key={label}>
+          {" "}
+          <Label>{label}</Label>
+        </Fragment>
+      ))}
     </>
   );
 }
 
 interface UserProps {
   user: UserFields;
-  // Small in text, table rows, and the options of a field; medium in other
-  // lists of users; large in the heading of a user's screen.
+  // Small in text, table rows, and the value of a select; medium in the
+  // options of a field and other lists of users; large in the heading of a
+  // user's screen.
   size?: AvatarSize;
   // Whether the avatar shows, as in the full form, or not, as in the name
   // form, which has no size, where the user is a detail of another value,
@@ -82,7 +93,7 @@ interface UserProps {
   withAvatar?: boolean;
   // Whether the username follows the display name, as @ and the username in
   // fg-muted, also when it is the display name, where users must be told
-  // apart exactly, such as in a user picker.
+  // apart exactly, such as in the value of a select of a user.
   withUsername?: boolean;
   // Whether the name, with its username, wraps where the place is too
   // narrow, instead of ending with an ellipsis, where nothing else shows it
@@ -94,6 +105,8 @@ interface UserProps {
   // pointer and on keyboard focus of the link (docs/design-system.md,
   // Representation of a User).
   isLink?: boolean;
+  // The labels that the place adds after Bot and Inactive, such as You.
+  labels?: readonly string[] | undefined;
 }
 
 // The underline of the name of a user that links to the user's page, under
@@ -112,11 +125,12 @@ const NAME_LINES = {
 
 // A user in the full form: the avatar, then the display name in the style of
 // the surrounding text, the username when asked, at weight 400, and the labels
-// Bot, then Inactive; or in the name form, the same without the avatar. An
-// inactive user's name is in fg-muted, and the @ sets its username apart from
-// it. Where the place is too narrow, only the name, with its username, ends
-// with an ellipsis, and assistive technologies read it whole, or wraps when
-// asked. In either form, the name stands on the baseline of the text around
+// Bot, then Inactive, then those that the place adds; or in the name form,
+// the same without the avatar. An inactive user's name is in fg-muted, and
+// the @ sets its username apart from it. Where the place is too narrow, only
+// the name, with its username, ends with an ellipsis, and assistive
+// technologies read it whole, or wraps when asked: the labels always show
+// whole. In either form, the name stands on the baseline of the text around
 // it, and the full form centers the avatar on the line.
 export function User({
   user,
@@ -125,6 +139,7 @@ export function User({
   withUsername = false,
   wrap = false,
   isLink = false,
+  labels,
 }: UserProps) {
   const name = displayName(user);
   return (
@@ -138,7 +153,7 @@ export function User({
           <span className="font-normal text-fg-muted"> @{user.username}</span>
         )}
       </span>
-      <UserLabels user={user} />
+      <UserLabels user={user} labels={labels} />
     </span>
   );
 }
@@ -146,15 +161,19 @@ export function User({
 interface StackedUserProps {
   user: UserFields;
   size: AvatarSize;
+  // The labels that the place adds after Bot and Inactive, such as You.
+  labels?: readonly string[] | undefined;
 }
 
 // A user with the username on a line of its own, as the account menu shows
-// the signed-in user (docs/design-system.md, Account Menu): the avatar, then
-// the display name in the style of the surrounding text with its labels, and
-// below them @ and the username in text-13, fg-muted, at weight 400. The name
-// and the username wrap where the place is too narrow, instead of ending with
-// an ellipsis.
-export function StackedUser({ user, size }: StackedUserProps) {
+// the signed-in user (docs/design-system.md, Account Menu) and an option of a
+// field (Forms): the avatar, then the display name in the style of the
+// surrounding text with its labels, and below them @ and the username in
+// text-13, fg-muted, at weight 400. The name and the username wrap where the
+// place is too narrow, instead of ending with an ellipsis, and the labels
+// show whole. A space, which the start of its line does not show, sets the
+// username apart from the labels in the text of the user.
+export function StackedUser({ user, size, labels }: StackedUserProps) {
   return (
     <span className="flex max-w-full items-center gap-1.5">
       <Avatar user={user} size={size} />
@@ -165,9 +184,10 @@ export function StackedUser({ user, size }: StackedUserProps) {
           >
             {displayName(user)}
           </span>
-          <UserLabels user={user} />
+          <UserLabels user={user} labels={labels} />
         </span>
         <span className="text-13 font-normal wrap-anywhere text-fg-muted">
+          {" "}
           @{user.username}
         </span>
       </span>

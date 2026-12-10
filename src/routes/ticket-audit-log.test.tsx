@@ -729,10 +729,10 @@ describe("the actor", () => {
       .toEqual([
         "Any actor",
         "System",
-        "Alice Smith @asmith You",
+        "Alice Smith You @asmith",
         "Ana Garcia @agarcia",
-        "Fictional Bot @fictional-bot Bot",
-        "Robert Lee @rlee Inactive",
+        "Fictional Bot Bot @fictional-bot",
+        "Robert Lee Inactive @rlee",
       ]);
     await expect
       .element(options.getByRole("option", { name: "Any actor" }))
@@ -744,12 +744,12 @@ describe("the actor", () => {
     expect(optionNames(groups.first())).toEqual([
       "Any actor",
       "System",
-      "Alice Smith @asmith You",
+      "Alice Smith You @asmith",
     ]);
     expect(optionNames(groups.nth(1))).toEqual([
       "Ana Garcia @agarcia",
-      "Fictional Bot @fictional-bot Bot",
-      "Robert Lee @rlee Inactive",
+      "Fictional Bot Bot @fictional-bot",
+      "Robert Lee Inactive @rlee",
     ]);
   });
 
@@ -758,7 +758,7 @@ describe("the actor", () => {
     [
       "only the signed-in user acted on it",
       [ALICE],
-      ["Any actor", "System", "Alice Smith @asmith You"],
+      ["Any actor", "System", "Alice Smith You @asmith"],
       0,
     ],
     [
@@ -819,6 +819,17 @@ describe("the actor", () => {
 
     await expect.poll(() => router.state.location.href).toBe(PATH);
     expect(router.history.length).toBe(4);
+  });
+
+  test("shows the signed-in user that applies in the select with You", async () => {
+    stubLog();
+    const { screen } = await renderEvents(`${PATH}?actor=${ALICE.id}`);
+
+    const dialog = await openFilters(screen);
+
+    await expect
+      .poll(() => readText(actorSelectOf(dialog).element()))
+      .toBe("Alice Smith @asmith You");
   });
 
   test("shows the loading indicator in place of the users while List Ticket Actors loads, with Any actor and System", async () => {
@@ -926,7 +937,7 @@ describe("the actor", () => {
     expect(requestsTo(spy, ACTORS)).toBe(1);
   });
 
-  test("ends the name of a user too long for the options with an ellipsis, on one line, in a narrow window", async () => {
+  test("wraps the name of a user too long for the options, above the username, and shows the user that applies on one line, ending with an ellipsis, in a narrow window", async () => {
     await page.viewport(320, 640);
     const name = "Alexandra Konstantina Papadopoulou-Fictional";
     stubLog({
@@ -951,26 +962,38 @@ describe("the actor", () => {
 
     const option = options.getByRole("option", { name: /^Alexandra/ });
     await expect.element(option).toBeVisible();
-    // The name with the username after it, which ends with the ellipsis.
-    const shown = [...option.element().querySelectorAll("span")].find(
-      (element) => element.firstChild?.textContent === name,
+    // The name whole, on more than one line, and the username below it.
+    const shownName = option.getByText(name, { exact: true }).element();
+    const username = option.getByText("@apapadopoulou").element();
+    expect(shownName.scrollWidth).toBeLessThanOrEqual(shownName.clientWidth);
+    expect(shownName.getBoundingClientRect().height).toBeGreaterThan(24);
+    expect(username.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      shownName.getBoundingClientRect().bottom,
     );
-    if (shown === undefined) {
-      throw new Error("The option shows no name");
-    }
-    const style = getComputedStyle(shown);
-    expect([style.whiteSpace, style.textOverflow]).toEqual([
-      "nowrap",
-      "ellipsis",
-    ]);
-    expect(shown.scrollWidth).toBeGreaterThan(shown.clientWidth);
-    // An option of one line, 36 px high, within the menu and the window.
+    // The option as high as its lines, within the menu and the window.
     const box = option.element().getBoundingClientRect();
-    expect(box.height).toBe(36);
+    expect(box.height).toBeGreaterThan(56);
     expect(box.right).toBeLessThanOrEqual(
       actorMenuOf().element().getBoundingClientRect().right,
     );
     expect(box.right).toBeLessThanOrEqual(320);
+
+    await option.click();
+
+    // The select shows the user on one line, in its 40 px, the name with
+    // the username after it ending with the ellipsis.
+    const select = actorSelectOf(dialog);
+    const value = select.getByText(`${name} @apapadopoulou`);
+    await expect.element(value).toBeVisible();
+    const style = getComputedStyle(value.element());
+    expect([style.whiteSpace, style.textOverflow]).toEqual([
+      "nowrap",
+      "ellipsis",
+    ]);
+    expect(value.element().scrollWidth).toBeGreaterThan(
+      value.element().clientWidth,
+    );
+    expect(select.element().getBoundingClientRect().height).toBe(40);
   });
 });
 

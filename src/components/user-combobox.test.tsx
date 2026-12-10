@@ -145,7 +145,7 @@ test("lists a user that it does not offer with the label that says why, disabled
   await field.fill("an");
 
   const option = screen.getByRole("option", {
-    name: "Carol White @cwhite Has access",
+    name: "Carol White Has access @cwhite",
   });
   await expect.element(option).toHaveAttribute("aria-disabled", "true");
 });

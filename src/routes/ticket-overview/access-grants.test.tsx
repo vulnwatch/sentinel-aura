@@ -346,7 +346,7 @@ describe("the access grants", () => {
       .toBeVisible();
     await expect
       .element(
-        screen.getByRole("option", { name: "Carol White @cwhite Granted" }),
+        screen.getByRole("option", { name: "Carol White Granted @cwhite" }),
       )
       .toHaveAttribute("aria-disabled", "true");
   });

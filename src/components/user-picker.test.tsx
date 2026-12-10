@@ -212,7 +212,7 @@ test("puts the first user first with its label, also when the page does not hold
     .toBeVisible();
   const names = optionNames(screen);
   expect(names).toHaveLength(20);
-  expect(names[0]).toBe("Alice Smith @asmithYou");
+  expect(names[0]).toBe("Alice Smith You @asmith");
   expect(names[19]).toBe("Fictional User 18 @user18");
 });
 
@@ -224,7 +224,7 @@ test("lists the first user once when the page holds them, in a group of their ow
     .element(screen.getByRole("option", { name: "Bob Wilson @bwilson" }))
     .toBeVisible();
   expect(groupsOf(screen)).toEqual([
-    ["Alice Smith @asmithYou"],
+    ["Alice Smith You @asmith"],
     ["Ana Garcia @agarcia", "Bob Wilson @bwilson"],
   ]);
 });
@@ -240,7 +240,7 @@ test("shows the first user at once, while the others load", async () => {
   const { screen } = await renderPicker({ first: ALICE });
 
   await expect
-    .element(screen.getByRole("option", { name: "Alice Smith @asmith You" }))
+    .element(screen.getByRole("option", { name: "Alice Smith You @asmith" }))
     .toBeVisible();
   await expect
     .element(screen.getByRole("progressbar", { name: "Loading" }))
@@ -316,7 +316,7 @@ test("puts the first user first among the users that match when they match", asy
 
   await expect
     .poll(() => optionNames(screen))
-    .toEqual(["Alice Smith @asmithYou", "Ana Garcia @agarcia"]);
+    .toEqual(["Alice Smith You @asmith", "Ana Garcia @agarcia"]);
 });
 
 test("says how many users match when more match than it lists, and that none match", async () => {
@@ -376,6 +376,54 @@ test("marks the user who holds the field as chosen, and takes no choice of them"
   expect(onChoose).not.toHaveBeenCalled();
   await screen.getByRole("option", { name: "Ana Garcia @agarcia" }).click();
   expect(onChoose).toHaveBeenCalledExactlyOnceWith(ANA);
+});
+
+test("shows each user on two lines, the name and its labels above the username, all whole and before check in a popover 320 px wide", async () => {
+  const long = fictionalDirectoryUser({
+    id: "00000000-0000-0000-0000-000000000008",
+    username: "apapadopoulou-fictional",
+    full_name: "Alexandra Konstantina Papadopoulou-Fictional",
+    bot: true,
+  });
+  stubApi(() => usersPage([ANA, long]));
+  const { screen } = await renderPicker({ first: long, chosen: long.id });
+  const option = screen.getByRole("option", { name: /^Alexandra/ });
+  await expect.element(option).toHaveAttribute("aria-selected", "true");
+  await expect
+    .element(screen.getByRole("option", { name: "Ana Garcia @agarcia" }))
+    .toBeVisible();
+
+  const box = option.element().getBoundingClientRect();
+  const boxOf = (text: string) =>
+    option.getByText(text, { exact: true }).element().getBoundingClientRect();
+  const labels = [boxOf("Bot"), boxOf("You")];
+  for (const label of labels) {
+    // Whole, before check at the end of the option: 10 px of padding, check
+    // at 16 px, and 8 px between them.
+    expect(label.right).toBeLessThanOrEqual(box.right - 34);
+    expect(label.left).toBeGreaterThanOrEqual(box.left);
+  }
+  // Bot, then You.
+  expect(labels[0]!.right).toBeLessThanOrEqual(labels[1]!.left);
+  const name = option
+    .getByText("Alexandra Konstantina Papadopoulou-Fictional", { exact: true })
+    .element();
+  const username = option.getByText("@apapadopoulou-fictional").element();
+  // The name and the username whole, wrapping rather than cut, the username
+  // below the name and its labels.
+  for (const text of [name, username]) {
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    expect(getComputedStyle(text).textOverflow).not.toBe("ellipsis");
+  }
+  for (const label of labels) {
+    expect(username.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.bottom,
+    );
+  }
+  expect(getComputedStyle(username).fontSize).toBe("13px");
+  // The two lines 6 px from the edges of the option.
+  expect(name.getBoundingClientRect().top - box.top).toBe(6);
+  expect(box.bottom - username.getBoundingClientRect().bottom).toBe(6);
 });
 
 test("chooses a user from the keyboard, from the search field", async () => {

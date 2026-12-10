@@ -9,7 +9,6 @@ import {
 import { SEARCH_MAX_LENGTH } from "../search-params";
 import { COUNT } from "./count";
 import { FOCUS_RING } from "./focus-ring";
-import { Label as UserLabel } from "./label";
 import { Loading } from "./loading";
 import {
   Option,
@@ -151,16 +150,14 @@ interface UserOptionProps {
   label: string | undefined;
 }
 
-// A user as an option: the full form at the small size with the username and
-// the labels.
+// A user as an option: the full form at the medium size with the username on
+// a line of its own and the labels (UserOptionLabel).
 function UserOption({ user, isBusy, label }: UserOptionProps) {
   return (
     <Option id={user.id} textValue={userOptionText(user)} isBusy={isBusy}>
       <UserOptionLabel
         user={user}
-        labels={
-          label === undefined ? undefined : <UserLabel>{label}</UserLabel>
-        }
+        labels={label === undefined ? undefined : [label]}
       />
     </Option>
   );

@@ -1048,10 +1048,10 @@ test.describe("refined by an analyst", () => {
     await expect(options).toHaveText([
       "Any assignee",
       "Unassigned",
-      "Alice Smith @asmithYou",
+      "Alice Smith You @asmith",
       "Bob Wilson @bwilson",
       "Carol White @cwhite",
-      "Eve Black @eblack Inactive",
+      "Eve Black Inactive @eblack",
     ]);
     await expect(
       page.getByRole("searchbox", { name: "Search users" }),
@@ -1061,7 +1061,7 @@ test.describe("refined by an analyst", () => {
     await expectScreenshot(page, "ticket-list-assignee.png");
 
     await menu
-      .getByRole("option", { name: "Eve Black @eblack Inactive" })
+      .getByRole("option", { name: "Eve Black Inactive @eblack" })
       .click();
 
     await expect(page).toHaveURL(/\/tickets\?assignee=[0-9a-f-]{36}$/);
