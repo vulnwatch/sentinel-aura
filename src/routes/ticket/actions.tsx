@@ -367,15 +367,19 @@ export function TicketActions({ ticket, record, compact }: TicketActionsProps) {
       if (!mounted.current) {
         return;
       }
+      // A failure of the UI itself replaces the screen; the rerun's own
+      // shows through its onError (above).
+      if (!isRequestFailure(failure)) {
+        if (action !== "rerun") {
+          setUiFailure({ error: failure });
+        }
+        return;
+      }
       closeOnAnswer(() => {
         setOpen(false);
       });
       // The rerun shows its own failure (above).
       if (action === "rerun") {
-        return;
-      }
-      if (!isRequestFailure(failure)) {
-        setUiFailure({ error: failure });
         return;
       }
       const left =

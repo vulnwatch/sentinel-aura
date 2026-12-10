@@ -709,6 +709,24 @@ describe("a failure of Associate CVE…", () => {
     expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.danger);
     expect(screen.getByRole("link", { name: "SNTL-21" }).query()).toBeNull();
   });
+
+  test("leaves an answer that the UI cannot show to the page of a failure of the UI", async () => {
+    // The answer of a later release that lacks the Ticket, whose CVE the
+    // outcome cannot state.
+    showingAssociable({}, { ticketChange: () => jsonResponse(200, {}) });
+    const { screen } = await renderTicket();
+
+    await associate(screen, "CVE-2099-1234");
+
+    await expect
+      .element(
+        screen.getByRole("heading", {
+          level: 1,
+          name: "Something went wrong",
+        }),
+      )
+      .toBeVisible();
+  });
 });
 
 describe("leaving Associate CVE…", () => {
