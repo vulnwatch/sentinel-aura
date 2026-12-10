@@ -2,7 +2,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { ListBoxItem } from "react-aria-components";
 import { ITEM_FOCUS_RING } from "./focus-ring";
-import { displayName, User, type UserFields } from "./user";
+import { displayName, StackedUser, User, type UserFields } from "./user";
 
 // The options of a select or a combobox, which open as a menu below their
 // field (docs/design-system.md, Forms; Menus, Popovers, and Tooltips).
@@ -26,7 +26,7 @@ interface OptionProps {
   isBusy?: boolean;
 }
 
-// An option, 36 px high with a 6 px radius and 10 px of side padding, in
+// An option, at least 36 px high, as high as its label needs, with a 6 px radius and 10 px of side padding, in
 // text-15, on surface-hover under the pointer and on focus, with the focus
 // ring inside it on keyboard focus, and check at its end when it is chosen.
 // A disabled option shows at 60 % opacity, as a disabled button does
@@ -81,17 +81,28 @@ export function userOptionText(user: UserFields): string {
 interface UserOptionLabelProps {
   user: UserFields;
   // The labels that follow the user's own, such as You.
-  labels?: ReactNode;
+  labels?: readonly string[] | undefined;
 }
 
-// A user as the label of an option: the full form at the small size with
-// the username and the labels, where users must be told apart exactly
-// (docs/behaviors.md, Representation of a User).
+// A user as the label of an option, where users must be told apart exactly
+// (docs/behaviors.md, Representation of a User): the full form at the medium
+// size with the username on a line of its own, below the name and the
+// labels, the two lines 6 px from the edges of the option, which is as high
+// as they need; the name and the username wrap where the menu is too narrow,
+// so that the option shows them whole, and the labels show whole before the
+// end of the option (docs/design-system.md, Forms).
 export function UserOptionLabel({ user, labels }: UserOptionLabelProps) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5">
-      <User user={user} withUsername />
-      {labels}
+    <span className="flex min-w-0 py-1.5">
+      <StackedUser user={user} size="medium" labels={labels} />
     </span>
   );
+}
+
+// A user as the value of a select, on one line: the full form at the small
+// size with the username after the name and the labels, of which only the
+// name with its username ends with an ellipsis, so that the labels show
+// whole before chevron-down (docs/design-system.md, Forms).
+export function UserSelectValue({ user, labels }: UserOptionLabelProps) {
+  return <User user={user} withUsername labels={labels} />;
 }

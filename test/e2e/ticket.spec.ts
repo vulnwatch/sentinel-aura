@@ -652,7 +652,7 @@ test.describe("for an analyst", () => {
     // The active users of the directory that match, a grantee as granted.
     await field.fill("white");
     const granted = page.getByRole("option", {
-      name: "Carol White @cwhite Granted",
+      name: "Carol White Granted @cwhite",
     });
     await expect(granted).toHaveAttribute("aria-disabled", "true");
     await expectScreenshot(page, "ticket-access-grants-users.png");
@@ -3079,7 +3079,7 @@ test.describe("for an analyst", () => {
       await pencil.click();
       await expect(options).toHaveText([
         "Unassign yourself",
-        "Alice Smith @asmithYou",
+        "Alice Smith You @asmith",
         "Bob Wilson @bwilson",
         "Carol White @cwhite",
       ]);
@@ -3089,7 +3089,7 @@ test.describe("for an analyst", () => {
       popover.getByRole("searchbox", { name: "Search users" }),
     ).toBeFocused();
     await expect(
-      popover.getByRole("option", { name: "Alice Smith @asmith You" }),
+      popover.getByRole("option", { name: "Alice Smith You @asmith" }),
     ).toHaveAttribute("aria-selected", "true");
     await expectAccessible(page);
 
@@ -3122,7 +3122,7 @@ test.describe("for an analyst", () => {
       page.getByRole("dialog", { name: "Assignee" }).getByRole("option"),
     ).toHaveText([
       "Unassign yourself",
-      "Alice Smith @asmithYou",
+      "Alice Smith You @asmith",
       "Bob Wilson @bwilson",
     ]);
     await expectAccessible(page);
@@ -3153,13 +3153,13 @@ test.describe("for an analyst", () => {
       // The popover of an unassigned Ticket offers no Unassign yourself.
       await pencil.click();
       await expect(popover.getByRole("option")).toHaveText([
-        "Alice Smith @asmithYou",
+        "Alice Smith You @asmith",
         "Bob Wilson @bwilson",
         "Carol White @cwhite",
       ]);
       await expectAccessible(page);
       await popover
-        .getByRole("option", { name: "Alice Smith @asmith You" })
+        .getByRole("option", { name: "Alice Smith You @asmith" })
         .click();
 
       await expect(popover).toHaveCount(0);
@@ -3171,7 +3171,7 @@ test.describe("for an analyst", () => {
       await pencil.click();
       await expect(popover.getByRole("option")).toHaveText([
         "Unassign yourself",
-        "Alice Smith @asmithYou",
+        "Alice Smith You @asmith",
         "Bob Wilson @bwilson",
         "Carol White @cwhite",
       ]);
@@ -3323,7 +3323,7 @@ test.describe("the audit log", () => {
     await expect(options).toHaveText([
       "Any actor",
       "System",
-      /^Alice Smith @asmith\s*You$/,
+      "Alice Smith You @asmith",
       "Bob Wilson @bwilson",
     ]);
     await expectAccessible(page);

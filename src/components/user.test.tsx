@@ -276,6 +276,39 @@ test("cuts only the name, with its username, when the place is too narrow, and k
   }
 });
 
+test("shows the labels that the place adds after Bot and Inactive, whole within a place too narrow for the name", async () => {
+  const longName = "Alice Fictional Smith-Wilson-Brown";
+  const screen = await render(
+    <section aria-label="Narrow place" className="flex w-60">
+      <User
+        user={{ ...SCANNER, full_name: longName, active: false }}
+        withUsername
+        labels={["You"]}
+      />
+    </section>,
+  );
+  const region = screen.getByRole("region").element();
+  const place = region.getBoundingClientRect();
+  const name = screen.getByText(`${longName} @security-scanner`).element();
+
+  await expect.element(screen.getByText("You", { exact: true })).toBeVisible();
+  expect(region.textContent).toBe(
+    `${longName} @security-scanner Bot Inactive You`,
+  );
+  expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
+  expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  const boxes = ["Bot", "Inactive", "You"].map((label) =>
+    screen.getByText(label, { exact: true }).element().getBoundingClientRect(),
+  );
+  for (const [index, box] of boxes.entries()) {
+    expect(box.right).toBeLessThanOrEqual(place.right);
+    expect(box.left).toBeGreaterThan(name.getBoundingClientRect().right);
+    if (index > 0) {
+      expect(box.left).toBeGreaterThan(boxes[index - 1]!.right);
+    }
+  }
+});
+
 test("wraps the name, with its username, where the place is too narrow when asked, and keeps the labels within it", async () => {
   const longName = "Alice Fictional Smith-Wilson-Brown";
   const screen = await render(
@@ -489,6 +522,42 @@ describe("with the username on a line of its own", () => {
     }
     expect(usernameBox.top).toBeGreaterThanOrEqual(nameBox.bottom);
     expect(getComputedStyle(name.element()).color).toBe(FG_MUTED);
+  });
+
+  test("shows the labels that the place adds after Bot and Inactive, whole on the line of the name, and the username after them in its text", async () => {
+    const screen = await render(
+      <section aria-label="Narrow place" className="w-48">
+        <StackedUser
+          user={{
+            ...SCANNER,
+            full_name: "Alice Fictional Smith-Wilson-Brown",
+            active: false,
+          }}
+          size="medium"
+          labels={["You"]}
+        />
+      </section>,
+    );
+    const region = screen.getByRole("region").element();
+    const place = region.getBoundingClientRect();
+    const you = screen.getByText("You", { exact: true });
+
+    await expect.element(you).toBeVisible();
+    expect(region.textContent).toBe(
+      "Alice Fictional Smith-Wilson-Brown Bot Inactive You @security-scanner",
+    );
+    const box = you.element().getBoundingClientRect();
+    expect(box.left).toBeGreaterThan(
+      screen
+        .getByText("Inactive", { exact: true })
+        .element()
+        .getBoundingClientRect().right,
+    );
+    expect(box.right).toBeLessThanOrEqual(place.right);
+    expect(box.bottom).toBeLessThanOrEqual(
+      screen.getByText("@security-scanner").element().getBoundingClientRect()
+        .top,
+    );
   });
 
   test("shows a person's profile picture as the avatar", async () => {

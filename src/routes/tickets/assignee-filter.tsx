@@ -2,9 +2,8 @@ import { useState, type ReactNode } from "react";
 import { useListTicketAssignees } from "../../api/generated/tickets";
 import { useGetUser } from "../../api/generated/users";
 import { FilterUserSelect } from "../../components/filters";
-import { Label } from "../../components/label";
 import { Loading } from "../../components/loading";
-import { UserOptionLabel } from "../../components/options";
+import { UserSelectValue } from "../../components/options";
 import {
   LISTED_USERS,
   useUserSearch,
@@ -84,9 +83,9 @@ export function AssigneeFilter({
     value = selected === UNASSIGNED ? "Unassigned" : "Any assignee";
   } else if (chosen.data !== undefined) {
     value = (
-      <UserOptionLabel
+      <UserSelectValue
         user={chosen.data.data}
-        labels={userId === me?.id ? <Label>You</Label> : undefined}
+        labels={userId === me?.id ? ["You"] : undefined}
       />
     );
   } else if (chosen.status === "error") {
