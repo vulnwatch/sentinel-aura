@@ -99,6 +99,19 @@ export interface SelectOption<T extends string> {
   text: string;
   // Its label, such as a user in the full form.
   label: ReactNode;
+  // What the field shows when the option applies, where it differs from the
+  // label, such as a user on one line; the label otherwise.
+  shown?: ReactNode;
+}
+
+// What the field of a select shows for the option that applies, among its
+// groups: what the option shows there, or its label.
+function shownValue<T extends string>(
+  groups: readonly (readonly SelectOption<T>[])[],
+  selected: T,
+): ReactNode {
+  const option = groups.flat().find((item) => item.value === selected);
+  return option?.shown ?? option?.label;
 }
 
 interface FilterSelectProps<T extends string> {
@@ -126,9 +139,10 @@ interface FilterSelectProps<T extends string> {
 
 // A filter of one value among a short list that the screen reads, as a
 // select (docs/design-system.md, Lists; Forms): its name above it, then a
-// field-like button 40 px high that shows the option that applies and ends
-// with chevron-down, which opens the options below it as a menu, at least as
-// wide as the button, each 36 px high with check at its end when it applies,
+// field-like button 40 px high that shows the option that applies, as the
+// option shows it or on one line (SelectOption), and ends with chevron-down,
+// which opens the options below it as a menu, at least as wide as the
+// button, each at least 36 px high with check at its end when it applies,
 // and the groups separated by border lines. A choice applies at once.
 export function FilterSelect<T extends string>({
   label,
@@ -157,9 +171,7 @@ export function FilterSelect<T extends string>({
       <AriaButton className={SELECT_BUTTON}>
         <SelectValue className="flex min-w-0 items-center">
           {({ isPlaceholder }) =>
-            isPlaceholder
-              ? unlisted
-              : shown.flat().find((option) => option.value === selected)?.label
+            isPlaceholder ? unlisted : shownValue(shown, selected)
           }
         </SelectValue>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-fg-muted" />
@@ -237,7 +249,7 @@ interface FilterUserSelectProps {
 // least as wide as the button, a menu with 8 px of padding: the search field
 // at its top, which takes the focus, then, 8 px below it, the choices while
 // no term is typed, apart from the users by a border line, and the users,
-// each in the full form at the small size with the username and the labels,
+// each on two lines with the username and the labels (UserOptionLabel),
 // which scroll beneath the field; below them, how many more there are, "No
 // users match.", the loading indicator, or the message of the failure of
 // their read, which a status region announces. The value that applies shows

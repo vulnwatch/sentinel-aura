@@ -25,12 +25,12 @@ import {
   refinedBy as refinedWith,
   type SelectOption,
 } from "../components/filters";
-import { Label } from "../components/label";
 import { Loading, UpdatingBar } from "../components/loading";
 import {
   OptionsStatus,
   userOptionText,
   UserOptionLabel,
+  UserSelectValue,
 } from "../components/options";
 import { Pagination } from "../components/pagination";
 import {
@@ -125,17 +125,15 @@ function refinedBy(search: AuditLogSearch) {
 const ANY_ACTOR = "any";
 
 // An actor as an option of the filter, in the full form with the username
-// and the labels, and the label You for the signed-in user.
+// and the labels, and the label You for the signed-in user: on two lines as
+// an option, on one line as the value of the select.
 function actorOption(actor: UserFields, you: boolean): SelectOption<string> {
+  const labels = you ? ["You"] : undefined;
   return {
     value: actor.id,
     text: userOptionText(actor),
-    label: (
-      <UserOptionLabel
-        user={actor}
-        labels={you ? <Label>You</Label> : undefined}
-      />
-    ),
+    label: <UserOptionLabel user={actor} labels={labels} />,
+    shown: <UserSelectValue user={actor} labels={labels} />,
   };
 }
 
@@ -159,7 +157,9 @@ function ActorFilter({ ticketId, selected, onChange }: ActorFilterProps) {
     {
       value: "system",
       text: "System",
-      label: <Actor actor={null} />,
+      // Its mark at the size of the avatars of the options.
+      label: <Actor actor={null} size="medium" />,
+      shown: <Actor actor={null} />,
     },
     ...(mine === undefined ? [] : [actorOption(mine, true)]),
   ];

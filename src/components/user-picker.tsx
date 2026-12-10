@@ -57,8 +57,8 @@ interface UserPickerProps {
 // characters, once the user has stopped typing, the first 20 users of the
 // eligibility that match the term, the first user when they match. The
 // action, without a term, and the first user stand before the others, apart
-// by a border line. Each user shows in the full form at the small size with
-// the username and the labels, the chosen one with check, and the busy
+// by a border line. Each user shows on two lines with the username and the
+// labels (UserOptionLabel), the chosen one with check, and the busy
 // choice with loader-circle in its place, the others unavailable meanwhile.
 // Below them, how many more there are, or "No users match.", the loading
 // indicator or the message of the failure of their read, and that a choice

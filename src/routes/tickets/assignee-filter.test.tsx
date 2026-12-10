@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
 import type { UserDirectoryResponse } from "../../api/generated/model";
 import { SEARCH_DELAY_MS } from "../../components/search-combobox";
@@ -50,9 +50,9 @@ const OPTIONS = [
   "Any assignee",
   "Unassigned",
   "Ana Garcia @agarcia",
-  "Alice Smith @asmith You",
-  "Fictional Bot @fictional-bot Bot",
-  "Robert Lee @rlee Inactive",
+  "Alice Smith You @asmith",
+  "Fictional Bot Bot @fictional-bot",
+  "Robert Lee Inactive @rlee",
 ];
 
 // Get User's response for a user of the dataset of the tests.
@@ -183,9 +183,9 @@ describe("the assignee filter", () => {
         "Any assignee",
         "Unassigned",
         "Ana Garcia @agarcia",
-        "Alice Smith @asmithYou",
-        "Fictional Bot @fictional-bot Bot",
-        "Robert Lee @rlee Inactive",
+        "Alice Smith You @asmith",
+        "Fictional Bot Bot @fictional-bot",
+        "Robert Lee Inactive @rlee",
       ]);
     for (const name of OPTIONS) {
       await expect
@@ -251,7 +251,7 @@ describe("the assignee filter", () => {
 
     await expect
       .poll(() => optionNames(screen))
-      .toEqual(["Robert Lee @rlee Inactive"]);
+      .toEqual(["Robert Lee Inactive @rlee"]);
     expect(assigneeReads(spy)).toEqual([
       "per_page=20",
       "search=ro&per_page=20",
@@ -290,7 +290,7 @@ describe("the assignee filter", () => {
     await openMenu(screen);
 
     await menuOf(screen)
-      .getByRole("option", { name: "Robert Lee @rlee Inactive" })
+      .getByRole("option", { name: "Robert Lee Inactive @rlee" })
       .click();
 
     await expect
@@ -390,7 +390,7 @@ describe("the assignee filter", () => {
     await userEvent.keyboard("ro");
     await expect
       .poll(() => optionNames(screen))
-      .toEqual(["Robert Lee @rlee Inactive"]);
+      .toEqual(["Robert Lee Inactive @rlee"]);
     // Once React Aria has followed the users of the term.
     await nextFrames();
     await userEvent.keyboard("{Enter}");
@@ -419,9 +419,9 @@ describe("the assignee filter", () => {
         "Any assignee",
         "Unassigned",
         "Ana Garcia @agarcia",
-        "Alice Smith @asmithYou",
-        "Fictional Bot @fictional-bot Bot",
-        "Robert Lee @rlee Inactive",
+        "Alice Smith You @asmith",
+        "Fictional Bot Bot @fictional-bot",
+        "Robert Lee Inactive @rlee",
       ]);
     expect(
       assigneeReads(spy).filter((query) => query.startsWith("search=")),
@@ -453,6 +453,42 @@ describe("the assignee filter", () => {
       .element(fieldOf(screen))
       .toHaveAccessibleName("Alice Smith @asmith You Assignee");
     expect(userReads(spy)).toEqual([`/api/v1/users/${ALICE_ID}`]);
+  });
+
+  test("shows the user that applies on one line, in a narrow window, cutting only the name with its username and keeping You whole before chevron-down", async () => {
+    await page.viewport(320, 640);
+    const name = "Alexandra Konstantina Papadopoulou-Fictional";
+    const alice: UserDirectoryResponse = {
+      data: fictionalDirectoryUser({
+        id: ALICE_ID,
+        username: "asmith",
+        full_name: name,
+      }),
+    };
+    stubTickets({ directoryUser: () => jsonResponse(200, alice) });
+    const { screen } = await renderApp(`/tickets?assignee=${ALICE_ID}`);
+
+    await openFilters(screen);
+
+    const field = fieldOf(screen);
+    await expect
+      .element(field)
+      .toHaveAccessibleName(`${name} @asmith You Assignee`);
+    const box = field.element().getBoundingClientRect();
+    const shown = field.getByText(`${name} @asmith`).element();
+    expect(getComputedStyle(shown).textOverflow).toBe("ellipsis");
+    expect(shown.scrollWidth).toBeGreaterThan(shown.clientWidth);
+    // One line, in the field 40 px high.
+    expect(box.height).toBe(40);
+    expect(shown.getBoundingClientRect().height).toBe(24);
+    // You before chevron-down: 16 px of padding, chevron-down at 16 px, and
+    // 8 px between them.
+    const you = field
+      .getByText("You", { exact: true })
+      .element()
+      .getBoundingClientRect();
+    expect(you.left).toBeGreaterThan(shown.getBoundingClientRect().right);
+    expect(you.right).toBeLessThanOrEqual(box.right - 40);
   });
 
   test.each([
@@ -520,7 +556,7 @@ describe("the assignee filter", () => {
 
     await fieldOf(screen).click();
     await menuOf(screen)
-      .getByRole("option", { name: "Robert Lee @rlee Inactive" })
+      .getByRole("option", { name: "Robert Lee Inactive @rlee" })
       .click();
 
     await expect
