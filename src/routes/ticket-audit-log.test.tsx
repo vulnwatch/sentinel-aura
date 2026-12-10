@@ -821,6 +821,17 @@ describe("the actor", () => {
     expect(router.history.length).toBe(4);
   });
 
+  test("shows the signed-in user that applies in the select with You", async () => {
+    stubLog();
+    const { screen } = await renderEvents(`${PATH}?actor=${ALICE.id}`);
+
+    const dialog = await openFilters(screen);
+
+    await expect
+      .poll(() => readText(actorSelectOf(dialog).element()))
+      .toBe("Alice Smith @asmith You");
+  });
+
   test("shows the loading indicator in place of the users while List Ticket Actors loads, with Any actor and System", async () => {
     const actors = later();
     stubLog({ actors: () => actors.promise });

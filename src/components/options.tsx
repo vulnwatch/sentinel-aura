@@ -93,7 +93,7 @@ interface UserOptionLabelProps {
 // end of the option (docs/design-system.md, Forms).
 export function UserOptionLabel({ user, labels }: UserOptionLabelProps) {
   return (
-    <span className="flex min-w-0 py-1.5">
+    <span className="py-1.5">
       <StackedUser user={user} size="medium" labels={labels} />
     </span>
   );

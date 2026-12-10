@@ -553,6 +553,14 @@ describe("with the username on a line of its own", () => {
         .element()
         .getBoundingClientRect().right,
     );
+    // On the line of the name, which wraps: after it, within its lines.
+    const name = screen
+      .getByText("Alice Fictional Smith-Wilson-Brown", { exact: true })
+      .element()
+      .getBoundingClientRect();
+    expect(box.left).toBeGreaterThan(name.right);
+    expect(box.top).toBeGreaterThanOrEqual(name.top);
+    expect(box.bottom).toBeLessThanOrEqual(name.bottom);
     expect(box.right).toBeLessThanOrEqual(place.right);
     expect(box.bottom).toBeLessThanOrEqual(
       screen.getByText("@security-scanner").element().getBoundingClientRect()
