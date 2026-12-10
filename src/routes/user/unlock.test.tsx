@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../styles.css";
+import { answerClosing } from "../../test-announcements";
 import { errorResponse } from "../../test-api";
 import { nextFrames } from "../../test-frames";
 import { animationsIn, interactOutside } from "../ticket-overview/test-support";
@@ -158,6 +159,35 @@ describe("Unlock", () => {
     // sent.
     await nextFrames();
     expect(everyRead(spy)).toBe(reads);
+  });
+
+  test("closes once Sentinel confirms it while the message area shows the outcome of an earlier Unlock, the focus returning to Actions", async () => {
+    const response = later();
+    let earlier = true;
+    const { stub } = stubPage();
+    const { unlock } = stub;
+    stub.unlock = (id) => {
+      if (earlier) {
+        earlier = false;
+        return unlock(id);
+      }
+      return response.promise;
+    };
+    const { screen } = await renderPage();
+    await buttonOf(await openUnlock(screen), "Unlock").click();
+    await expect.element(areaMessage(screen, UNLOCKED_TEXT)).toBeVisible();
+    const confirmation = await openUnlock(screen);
+    const action = buttonOf(confirmation, "Unlock");
+    await action.click();
+    await expect.element(action).toHaveAttribute("aria-disabled", "true");
+
+    const closing = answerClosing(confirmation, actionsButton(screen), () => {
+      response.resolve(actionDetailResponse());
+    });
+
+    await expect.element(confirmation).not.toBeInTheDocument();
+    expect(closing.couldTakeFocus()).toBe(true);
+    await expectFocusSettledOn(actionsButton(screen));
   });
 
   test("unlocks the signed-in user's own account on their own page, naming them", async () => {

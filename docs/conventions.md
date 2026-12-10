@@ -513,13 +513,17 @@ that needs it; content of another kind needs a new row first.
   Styling) include one that gives that answer with `answerClosing` of
   `src/test-announcements.ts`, once the change is in progress, and checks
   that the element to which the focus returns could take the focus as the
-  overlay left the page. A check of where the focus ends up passes or fails
-  with the timing of the answer, since an answer that arrives during the
-  event that sent the change, as a prepared response can, closes the overlay
-  as the user does; `answerClosing` gives the answer as the network does, so
-  that its check fails whenever the close does not run through
-  `closeOnAnswer` and nothing else of the same render runs its effects at
-  once.
+  overlay left the page, wherever that check fails when the close does not
+  run through `closeOnAnswer`, which the break of the test shows (above). A
+  check of where the focus ends up passes or fails with the timing of the
+  answer, since an answer that arrives during the event that sent the
+  change, as a prepared response can, closes the overlay as the user does;
+  `answerClosing` gives the answer as the network does. Other state that the
+  render of the close updates can run its effects at once whatever the close
+  runs through, such as that of a field with a label in the overlay, of an
+  overlay that stays on the page closed, or of a table that the screen
+  renders again, so that no test sees the defect there; such a close still
+  runs through `closeOnAnswer`, which does not depend on that state.
 - A test that checks how an element looks at rest, such as a color or an
   underline that changes under the pointer, first moves the pointer to a point
   that the element does not cover, such as with `pointerAwayFrom` of

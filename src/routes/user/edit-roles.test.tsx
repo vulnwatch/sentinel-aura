@@ -6,7 +6,7 @@ import type {
   UserData,
   UserRoleAssignmentData,
 } from "../../api/generated/model";
-import { announcements } from "../../test-announcements";
+import { announcements, answerClosing } from "../../test-announcements";
 import { errorResponse, validationError } from "../../test-api";
 import { nextFrames } from "../../test-frames";
 import {
@@ -612,7 +612,7 @@ describe("the submission", () => {
     },
   );
 
-  test("sends the removal once Remove role confirms it, closing the confirmation, then closes the dialog once Sentinel confirms the change", async () => {
+  test("sends the removal once Remove role confirms it, closing the confirmation, then closes the dialog once Sentinel confirms the change, returning the focus to Actions", async () => {
     const response = later();
     const { spy, stub } = stubPage();
     stub.setRoles = () => response.promise;
@@ -632,9 +632,12 @@ describe("the submission", () => {
       { add: [], remove: ["vulnerability_analyst"] },
     ]);
 
-    response.resolve(profileResponse(profileOf(ANA, { roles: [] })));
+    const closing = answerClosing(dialog, actionsButton(screen), () => {
+      response.resolve(profileResponse(profileOf(ANA, { roles: [] })));
+    });
 
     await expect.element(dialog).not.toBeInTheDocument();
+    expect(closing.couldTakeFocus()).toBe(true);
     await expectFocusSettledOn(actionsButton(screen));
     await expect.poll(() => announcements()).toContain(ROLES_CHANGED);
   });

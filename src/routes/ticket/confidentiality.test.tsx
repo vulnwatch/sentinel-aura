@@ -15,6 +15,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { answerClosing } from "../../test-announcements";
 import { focusSettledFrames, nextFrames } from "../../test-frames";
 import {
   ACCESS,
@@ -451,11 +452,14 @@ describe("confirming a change of the confidentiality", () => {
     await expect.element(dialog).toBeVisible();
     expect(changes(spy)).toHaveLength(1);
 
-    response.resolve(
-      ticketIn("analyzed", { is_confidential: true, assignee: YOU }),
-    );
+    const closing = answerClosing(dialog, actionsButton(screen), () => {
+      response.resolve(
+        ticketIn("analyzed", { is_confidential: true, assignee: YOU }),
+      );
+    });
 
     await expect.element(dialog).not.toBeInTheDocument();
+    expect(closing.couldTakeFocus()).toBe(true);
     await expectFocusSettledOn(actionsButton(screen));
     await expect.poll(() => requestsTo(spy, TICKET)).toBe(reads + 1);
     await focusSettledFrames();

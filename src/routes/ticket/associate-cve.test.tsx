@@ -18,6 +18,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
+import { answerClosing } from "../../test-announcements";
 import { nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import { screenshot } from "../../test-screenshot";
@@ -612,13 +613,7 @@ describe("a failure of Associate CVE…", () => {
   );
 
   test.each<
-    [
-      string,
-      () => Response | Promise<Response>,
-      string,
-      keyof typeof MESSAGE_TONES,
-      boolean,
-    ]
+    [string, () => Response, string, keyof typeof MESSAGE_TONES, boolean]
   >([
     [
       "400 TICKET_CVE_ALREADY_SET, of a Ticket that has a CVE since the dialog opened, as an error",
@@ -658,12 +653,20 @@ describe("a failure of Associate CVE…", () => {
   ])(
     "closes the confirmation and shows %s at the top of the form, announced with its reference, the focus returning to Associate CVE of the form, and keeps the CVE ID",
     async (_, failure, message, tone, referenced) => {
-      showingAssociable({}, { ticketChange: failure });
+      const response = later();
+      showingAssociable({}, { ticketChange: () => response.promise });
       const { screen } = await renderTicket();
-
       const { dialog, asked } = await associate(screen, "CVE-2099-1234");
+      await expect
+        .element(associateButton(asked))
+        .toHaveAttribute("aria-disabled", "true");
+
+      const closing = answerClosing(asked, associateButton(dialog), () => {
+        response.resolve(failure());
+      });
 
       await expect.element(asked).not.toBeInTheDocument();
+      expect(closing.couldTakeFocus()).toBe(true);
       const error = dialog.getByText(message, { exact: true });
       await expect.element(error).toBeVisible();
       expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES[tone]);
