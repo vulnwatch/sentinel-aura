@@ -31,6 +31,7 @@ import { themePreference, type ThemePreference } from "../theme";
 import { AboutDialog } from "./about-dialog";
 import { Avatar } from "./avatar";
 import { FOCUS_RING } from "./focus-ring";
+import { closeOnAnswer } from "./change-outcome";
 import { afterMenuCloses, MENU_SEPARATOR, MenuAction as Item } from "./menu";
 import { useShowMessage } from "./message-area";
 import { Tooltip } from "./tooltip";
@@ -162,19 +163,23 @@ export function AccountMenu({ user, compact }: AccountMenuProps) {
   // (src/routes/root.tsx).
   const [uiFailure, setUiFailure] = useState<{ error: unknown }>();
   const signOut = useSignOut((failure) => {
-    setOpen(false);
     if (!isRequestFailure(failure)) {
       setUiFailure({ error: failure });
       return;
     }
-    const presentation = presentFailure(failure, "session");
-    if (presentation !== undefined) {
-      showMessage({
-        tone: "danger",
-        text: presentation.message,
-        reference: presentation.reference,
-      });
-    }
+    // The message also closes the sidebar opened over the content, which
+    // holds the menu (src/components/sidebar.tsx).
+    closeOnAnswer(() => {
+      setOpen(false);
+      const presentation = presentFailure(failure, "session");
+      if (presentation !== undefined) {
+        showMessage({
+          tone: "danger",
+          text: presentation.message,
+          reference: presentation.reference,
+        });
+      }
+    });
   });
   if (uiFailure !== undefined) {
     throw uiFailure.error;

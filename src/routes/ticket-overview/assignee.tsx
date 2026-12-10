@@ -19,6 +19,7 @@ import { useAssignTicket, useGetTicket } from "../../api/generated/tickets";
 import { getListUsersQueryKey } from "../../api/generated/users";
 import { AbsentValue } from "../../components/absent-value";
 import {
+  closeOnAnswer,
   useChangeOutcome,
   useMounted,
   useOutcomeAfterRead,
@@ -228,7 +229,9 @@ export function useAssignee(ticket: TicketDetail, twoColumns: boolean) {
         },
       });
       if (mounted.current) {
-        setOpen(false);
+        closeOnAnswer(() => {
+          setOpen(false);
+        });
         outcome.after(assignedText(response, user?.id));
       }
     } catch (failure) {

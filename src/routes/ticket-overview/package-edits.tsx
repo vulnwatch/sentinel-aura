@@ -19,7 +19,11 @@ import {
   useRestoreTrack,
 } from "../../api/generated/ticket-packages";
 import { ActionsMenu } from "../../components/actions-menu";
-import { useChangeOutcome, useMounted } from "../../components/change-outcome";
+import {
+  closeOnAnswer,
+  useChangeOutcome,
+  useMounted,
+} from "../../components/change-outcome";
 import { ChoiceMenu } from "../../components/choice-menu";
 import { MarkedValue, type MarkedName } from "../../components/marked-value";
 import { MenuAction } from "../../components/menu";
@@ -198,8 +202,10 @@ function MarkerActions({
       if (!mounted.current) {
         return;
       }
-      setOpen(false);
-      setConfirming(false);
+      closeOnAnswer(() => {
+        setOpen(false);
+        setConfirming(false);
+      });
     } catch (failure) {
       if (!mounted.current) {
         return;
@@ -210,8 +216,10 @@ function MarkerActions({
       }
       const conflict = presentMarkerConflict(failure, which, subject);
       if (conflict !== undefined) {
-        setOpen(false);
-        setConfirming(false);
+        closeOnAnswer(() => {
+          setOpen(false);
+          setConfirming(false);
+        });
         showMessage({ tone: "info", text: conflict, goesOnItsOwn: true });
         return;
       }
@@ -223,7 +231,9 @@ function MarkerActions({
         setError(presentation);
         return;
       }
-      setOpen(false);
+      closeOnAnswer(() => {
+        setOpen(false);
+      });
       showMessage({
         tone: presentation.unconfirmed ? "warning" : "danger",
         text: presentation.message,
@@ -397,7 +407,9 @@ export function TrackAffectedness({
         data: { status },
       });
       if (mounted.current) {
-        setOpen(false);
+        closeOnAnswer(() => {
+          setOpen(false);
+        });
       }
     } catch (failure) {
       if (!mounted.current) {
@@ -407,7 +419,9 @@ export function TrackAffectedness({
         setUiFailure({ error: failure });
         return;
       }
-      setOpen(false);
+      closeOnAnswer(() => {
+        setOpen(false);
+      });
       const presentation = presentChangeFailure(failure);
       if (presentation !== undefined) {
         showMessage({

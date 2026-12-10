@@ -40,6 +40,7 @@ import {
 import { AbsentValue } from "../../components/absent-value";
 import { Button } from "../../components/button";
 import {
+  closeOnAnswer,
   useChangeOutcome,
   useMounted,
   useOutcomeAfterRead,
@@ -529,8 +530,10 @@ function ProductName({
       }
     }
     if (mounted.current) {
-      setRunning(undefined);
-      setOpen(false);
+      closeOnAnswer(() => {
+        setRunning(undefined);
+        setOpen(false);
+      });
     }
   };
 

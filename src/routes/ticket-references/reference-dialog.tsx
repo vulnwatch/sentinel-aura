@@ -19,7 +19,10 @@ import {
   useUpdateReference,
 } from "../../api/generated/ticket-references";
 import { Button } from "../../components/button";
-import { useChangeOutcome } from "../../components/change-outcome";
+import {
+  closeOnAnswer,
+  useChangeOutcome,
+} from "../../components/change-outcome";
 import { COUNT } from "../../components/count";
 import { useDiscardQuestion } from "../../components/discard-question";
 import {
@@ -355,14 +358,18 @@ export function ReferenceDialog({
           ticketId,
           data: createBody(input),
         });
-        onDone(addedText(response), response.data);
+        closeOnAnswer(() => {
+          onDone(addedText(response), response.data);
+        });
       } else if (data !== undefined) {
         const response = await update.mutateAsync({
           ticketId,
           referenceId: mode.reference.id,
           data,
         });
-        onDone(changedText(response), response.data);
+        closeOnAnswer(() => {
+          onDone(changedText(response), response.data);
+        });
       }
     } catch (error) {
       fail(error);

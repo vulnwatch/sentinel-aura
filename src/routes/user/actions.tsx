@@ -13,6 +13,7 @@ import type { UserDirectoryData } from "../../api/generated/model";
 import { useGetUser, useReactivateUserAdmin } from "../../api/generated/users";
 import { ScreenActionsMenu } from "../../components/actions-menu";
 import {
+  closeOnAnswer,
   useChangeOutcome,
   useMounted,
   useOutcomeAfterRead,
@@ -177,6 +178,9 @@ export function UserActions({ user, identifier }: UserActionsProps) {
         setUiFailure({ error: failure });
         return;
       }
+      closeOnAnswer(() => {
+        setOpen(false);
+      });
       const presentation = presentReactivateFailure(failure);
       if (presentation !== undefined) {
         showMessage({
@@ -185,10 +189,12 @@ export function UserActions({ user, identifier }: UserActionsProps) {
           reference: presentation.reference,
         });
       }
-    } finally {
-      if (mounted.current) {
+      return;
+    }
+    if (mounted.current) {
+      closeOnAnswer(() => {
         setOpen(false);
-      }
+      });
     }
   };
 

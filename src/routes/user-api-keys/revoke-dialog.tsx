@@ -5,7 +5,10 @@ import {
   useRevokeMyApiKey,
 } from "../../api/generated/api-keys";
 import type { ApiKeyData } from "../../api/generated/model";
-import { useChangeOutcome } from "../../components/change-outcome";
+import {
+  closeOnAnswer,
+  useChangeOutcome,
+} from "../../components/change-outcome";
 import type { MessageRecord } from "../../components/message-area";
 import {
   ConfirmationDialog,
@@ -64,7 +67,9 @@ export function RevokeDialog({
     setError(undefined);
     try {
       await revoke.mutateAsync({ keyId: apiKey.id });
-      onDone(revoked);
+      closeOnAnswer(() => {
+        onDone(revoked);
+      });
     } catch (failure) {
       if (!isRequestFailure(failure)) {
         setUiFailure({ error: failure });

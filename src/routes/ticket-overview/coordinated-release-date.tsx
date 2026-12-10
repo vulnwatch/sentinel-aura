@@ -35,6 +35,7 @@ import {
 import { AbsentValue } from "../../components/absent-value";
 import { Button } from "../../components/button";
 import {
+  closeOnAnswer,
   useChangeOutcome,
   useMounted,
   useOutcomeAfterRead,
@@ -294,8 +295,10 @@ function CoordinatedReleaseDialog({
       setRemoveError(form);
       return;
     }
-    setConfirmingRemove(false);
-    failWith(fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined, form);
+    closeOnAnswer(() => {
+      setConfirmingRemove(false);
+      failWith(fields.length > 0 ? MESSAGE_INVALID_VALUE : undefined, form);
+    });
   };
 
   const send = async (
