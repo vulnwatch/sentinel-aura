@@ -905,7 +905,7 @@ headers, which Sentinel requires (Same Origin; Security Headers).
 
 | Header | Value |
 |---|---|
-| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self' '<hash>'; img-src 'self' https://avatars.slack-edge.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types default` |
+| `Content-Security-Policy` | `default-src 'none'; script-src 'self'; style-src 'self' '<hash>'; img-src 'self' https://avatars.slack-edge.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `no-referrer` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
@@ -935,22 +935,19 @@ that shows the theme from the first paint (`docs/behaviors.md`, Preferences)
 runs before the page renders, so it is a script file of the UI's origin as
 well; the policy is not relaxed for it.
 
-React Aria empties the region through which it announces changes to
-assistive technologies, such as each part that the user types into a date
-field, by assigning an empty string to `innerHTML`, which Trusted Types
-blocks without a policy. The UI therefore creates the Trusted Types policy
-`default`, the only one that `trusted-types` allows, before it renders
-(`src/trusted-types.ts`, which `src/main.tsx` imports before the modules
-that render). The policy turns the empty string into HTML and refuses every
-other string, and it creates no script and no script URL, so every other
-string that reaches a sink of HTML, script, or script URL stays blocked. No
-code of the UI assigns HTML (`docs/conventions.md`, No Raw HTML Injection):
-the policy exists for the libraries alone.
+`trusted-types 'none'` allows no Trusted Types policy: no script of the page
+can create one, so every string that reaches a sink of HTML, script, or
+script URL is blocked, the empty string included. No code of the UI assigns
+HTML (`docs/conventions.md`, No Raw HTML Injection), and neither do its
+libraries on the paths that the UI uses: React Aria empties the region
+through which it announces changes to assistive technologies, such as each
+part that the user types into a date field, by removing its children, which
+is no sink.
 
 | Option | Impact |
 |---|---|
-| **A policy `default` that allows only the empty string** (chosen) | A library that empties an element works, an update of it that does so elsewhere too, and every string that holds markup stays blocked |
-| `trusted-types 'none'`, with the assignment rewritten in the library's code at build time | The policy stays as it was, but the build depends on the text of the library's code, which any update can change |
+| **No policy, `trusted-types 'none'`** (chosen) | No string reaches a sink, and no script can create a policy that would let one through. A library update that assigns a string to a sink, even an empty one, fails where it runs, and the end-to-end tests fail on that violation on the paths that they cover |
+| A policy `default` that allows only the empty string | A library that empties an element through `innerHTML` keeps working, but the UI loads a module before it renders for a policy that no library needs |
 | A policy `default` that allows any HTML | Removes the protection of Trusted Types against HTML injection |
 
 `img-src` allows, besides the UI's origin, exactly
@@ -1004,8 +1001,7 @@ image sets (Sentinel `docs/deployment.md`, Sentinel Host).
 **Rationale:** the UI displays text from external sources, such as CVE
 descriptions. React escapes it, and a strict policy with Trusted Types blocks
 the common forms of script injection that an escaping mistake would allow.
-An empty string holds no markup, so the policy `default` keeps that
-protection.
+Without a policy, that protection has no exception.
 
 ### Supported Browsers
 

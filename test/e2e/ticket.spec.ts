@@ -3517,7 +3517,7 @@ test.describe("the audit log", () => {
     await expect(filters).toBeVisible();
 
     // Each typed part is announced, which empties the region of the
-    // announcements under Trusted Types.
+    // announcements under Trusted Types, which allow no policy.
     await expect(to.getByRole("spinbutton").first()).toBeFocused();
     await page.keyboard.type(`${day}${month}${year}`);
     await page.keyboard.press("Enter");
