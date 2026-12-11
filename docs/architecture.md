@@ -930,7 +930,8 @@ time. A production build of the stack runs under this policy without
 violations in Chromium and Firefox: it needs no inline script, no evaluated
 code, and no inserted style except the hashed one, once Zod's run-time code
 generation is disabled. The end-to-end tests fail on any policy violation, so
-a library update that breaks the policy is caught before release. The code
+a library update that breaks the policy on the paths that they cover is
+caught before release. The code
 that shows the theme from the first paint (`docs/behaviors.md`, Preferences)
 runs before the page renders, so it is a script file of the UI's origin as
 well; the policy is not relaxed for it.
@@ -946,7 +947,7 @@ is no sink.
 
 | Option | Impact |
 |---|---|
-| **No policy, `trusted-types 'none'`** (chosen) | No string reaches a sink, and no script can create a policy that would let one through. A library update that assigns a string to a sink, even an empty one, fails where it runs, and the end-to-end tests fail on that violation on the paths that they cover |
+| **No policy, `trusted-types 'none'`** (chosen) | No string passes a sink, and no script can create a policy that would let one through. A library update that assigns a string to a sink, even an empty one, fails where it runs, and the end-to-end tests fail on that violation on the paths that they cover |
 | A policy `default` that allows only the empty string | A library that empties an element through `innerHTML` keeps working, but the UI loads a module before it renders for a policy that no library needs |
 | A policy `default` that allows any HTML | Removes the protection of Trusted Types against HTML injection |
 
