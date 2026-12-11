@@ -19,15 +19,18 @@ indent_size = 2
 [*.md]
 trim_trailing_whitespace = false
 
-# Shell scripts and Git hooks, whose settings shfmt reads (docs/conventions.md,
-# Shell Scripting). A glob with a slash is relative to this directory, so the
-# hooks have their own section.
+# Shell scripts and Git hooks: the settings that shfmt reads, and the optional
+# checks that shellcheck enables, which it reads from its shellcheck.* keys
+# (docs/conventions.md, Shell Scripting). A glob with a slash is relative to
+# this directory, so the hooks have their own section.
 [*.sh]
 indent_style = space
 indent_size = 4
 switch_case_indent = true
+shellcheck.enable = require-variable-braces,require-double-brackets,require-double-equals
 
 [.githooks/*]
 indent_style = space
 indent_size = 4
 switch_case_indent = true
+shellcheck.enable = require-variable-braces,require-double-brackets,require-double-equals

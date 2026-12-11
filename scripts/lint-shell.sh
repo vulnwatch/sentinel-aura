@@ -2,7 +2,8 @@
 # Lint the shell code of the repository (docs/conventions.md, Shell
 # Scripting): shellcheck and shfmt on every shell script, library, and Git
 # hook, and actionlint on every workflow, which also runs the shellcheck of its
-# image on their run: blocks. shfmt takes its settings from .editorconfig.
+# image on their run: blocks. shellcheck and shfmt take their settings from
+# .editorconfig, which enables optional checks of shellcheck.
 # Each tool runs from its official image, pinned by version and digest,
 # through Docker Engine, in a disposable container without network that reads
 # the repository only: the script changes no file, and for a file that shfmt
@@ -88,8 +89,12 @@ main() {
     cd "${REPO_ROOT}"
     local -a shell_files workflow_files images=()
     local status=0
+    # The status of a process substitution is lost unless it is waited for:
+    # when git failed, the lint would pass on no file.
     mapfile -d '' -t shell_files < <(selected_files "${SHELL_PATHSPECS[@]}")
+    wait "$!" || die "cannot list the shell scripts and hooks"
     mapfile -d '' -t workflow_files < <(selected_files "${WORKFLOW_PATHSPECS[@]}")
+    wait "$!" || die "cannot list the workflows"
 
     if ((${#shell_files[@]} > 0)); then
         images+=("${SHELLCHECK_IMAGE}" "${SHFMT_IMAGE}")

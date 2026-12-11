@@ -862,6 +862,17 @@ The rules of the shell code apply to:
 
 All shell scripts MUST pass `shellcheck` with no findings.
 
+- Besides its default checks, shellcheck runs three optional checks on the
+  scripts, libraries, and hooks: `require-variable-braces`, braces around
+  every variable expansion (`"${var}"`, Interpreter and Safety);
+  `require-double-brackets`, `[[ ]]` instead of `[ ]`; and
+  `require-double-equals`, `==` instead of `=` inside `[[ ]]`.
+  `.editorconfig` enables them, with the `shellcheck.enable` key of the
+  sections that hold the settings of shfmt (Formatting — shfmt), so that
+  `scripts/lint-shell.sh` and the editors whose shellcheck reads
+  `.editorconfig` apply them. They do not apply to the `run:` blocks of the
+  workflows, because actionlint runs its shellcheck without configuration
+  files (Workflow Shell — actionlint)
 - Suppressions MUST be **inline**, **narrowly scoped** (a single check
   ID, applied to the smallest possible span — a command or a function),
   and **justified** with a trailing comment explaining why the finding is
