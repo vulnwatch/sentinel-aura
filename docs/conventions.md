@@ -187,7 +187,7 @@ rules; review enforces the rest.
 | `src/api/generated/` | The API client that Orval generates from the pinned OpenAPI document (API Access) |
 | `src/test-api.ts` | What several unit and component tests share: fictional responses of the API, which replace the browser's `fetch` beneath the shared request function (Tests) |
 | `src/test-pointer.ts` | What several component tests share: the move of the pointer away from an element, before a check of how the element looks at rest (Tests) |
-| `src/test-announcements.ts` | What several component tests share: what the announcer of the page holds, read as assistive technologies reach it, and whether an element is in their reach while a modal overlay is open (Tests) |
+| `src/test-announcements.ts` | What several component tests share: what the announcer of the page holds, read as assistive technologies reach it, whether an element is in their reach while a modal overlay is open, and the answer of a change that closes an overlay, given as the network gives it, with whether the element to which the focus returns could take it as the overlay left the page (Tests) |
 | `src/test-screenshot.ts` | What several component tests share: the colors of the pixels of a screenshot of an element, such as a mark that is hidden from assistive technologies, taken once the pictures of the element have loaded, with the pointer away from it (Tests) |
 | `src/test-frames.ts` | What several unit and component tests share: the waits for the frames that the browser renders, two, in which React renders what an event set and runs the effects of that render, or those after which the focus has settled once an element or an overlay that held it left the page (Tests) |
 | `src/test-contract.ts` | What several unit tests share: the input constraints that the pinned OpenAPI document publishes for a request-body member or a query parameter of an operation, with which a test compares those that a module copies (Tests) |
@@ -404,6 +404,19 @@ that needs it; content of another kind needs a new row first.
   holds a status region of its own only for what its overlay or its form
   alone shows while it holds the focus, such as the status of the options
   of a combobox, and never for what the announcer announces.
+- An overlay, such as a dialog, its confirmation, a popover, or a menu, that
+  closes because Sentinel answered the change that it started, whether the
+  change succeeded or failed, closes through `closeOnAnswer` of
+  `src/components/change-outcome.tsx`, which `useChangeOutcome` applies to
+  the callback that receives a confirmed change. As an overlay closes,
+  React Aria returns the focus in the next frame, to an element that the
+  overlay kept out of reach with `inert` until React runs the effects of the
+  close: at once after a render that an event of the user starts, but in a
+  later task after one that an answer starts, which can come after that
+  frame, so that the focus does not land (`docs/behaviors.md`,
+  Accessibility, Dialogs). `closeOnAnswer` renders the close in `flushSync`,
+  which runs those effects at once. A branch that shows a failure of the UI
+  itself, which the router shows, stays outside it.
 - A component declares the type of its props in its own module.
 
 ### No Raw HTML Injection
@@ -496,6 +509,22 @@ that needs it; content of another kind needs a new row first.
   those of TanStack Query, through a reference that waits as long and shows
   once it has passed; never by waiting for a fixed time. A test that
   measures the delay itself measures it on the clock of the page.
+- Where an overlay closes on Sentinel's answer (Components and Styling) and
+  a check of `answerClosing` of `src/test-announcements.ts` fails when the
+  close does not run through `closeOnAnswer`, which the break of the test
+  shows (below), the tests of the overlay include one that gives that answer
+  with `answerClosing`, once the change is in progress, and checks that the
+  element to which the focus returns could take the focus as the overlay
+  left the page. A check of where the focus ends up passes or fails with the
+  timing of the answer, since an answer that arrives during the event that
+  sent the change, as a prepared response can, closes the overlay as the
+  user does; `answerClosing` gives the answer as the network does. Other
+  state that the render of the close updates can run its effects at once
+  whatever the close runs through, such as that of a field with a label in
+  the overlay, of an overlay that stays on the page closed, or of a table
+  that the screen renders again, so that no test sees the defect there; such
+  a close still runs through `closeOnAnswer`, which does not depend on that
+  state.
 - A test that checks how an element looks at rest, such as a color or an
   underline that changes under the pointer, first moves the pointer to a point
   that the element does not cover, such as with `pointerAwayFrom` of

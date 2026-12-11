@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   isRequestFailure,
   presentChangeFailure,
@@ -19,6 +20,21 @@ import { useShowMessage, type MessageRecord } from "./message-area";
 // The outcome of a change that a screen makes (docs/behaviors.md, Outcome of
 // a Change): what shows of it once Sentinel has answered, also after the user
 // has left the screen, and its announcement once a read after it arrives.
+
+// Runs what closes an overlay, such as a dialog, its confirmation, a popover,
+// or a menu, once Sentinel has answered the change that started there,
+// whether it succeeded or failed, so that the focus returns as it does when
+// the user closes the overlay (docs/behaviors.md, Accessibility, Dialogs).
+// React Aria returns the focus in the next frame, to an element that the
+// overlay kept out of reach with inert, which React removes in an effect
+// after the render: at once after a render that an event of the user starts,
+// but in a later task after one that an answer starts, which can come after
+// that frame, so that the focus does not land. A render in flushSync runs
+// that effect at once. Every close on an answer runs through it, also one
+// that useChangeOutcome runs.
+export function closeOnAnswer(close: () => void) {
+  flushSync(close);
+}
 
 // Whether the component is still on the page, so that the outcome of a
 // change that ends after the user left the screen shows in the message area
@@ -44,7 +60,8 @@ export function useMounted(): RefObject<boolean> {
 // receives the response of a change that ends while the component is on the
 // page, before the reads after it are sent, so that what waits for those reads,
 // such as the announcement of the outcome (useOutcomeAfterRead), waits also for
-// a read that ends at once. present, when given, presents a failure that ends
+// a read that ends at once; it runs through closeOnAnswer, since it closes the
+// dialog of the change. present, when given, presents a failure that ends
 // after the user left the screen, for a change whose screen document handles
 // codes of it specifically; otherwise it has the presentation of a change.
 export function useChangeOutcome<TData>(
@@ -63,8 +80,12 @@ export function useChangeOutcome<TData>(
     onSuccess: (data: TData) => {
       if (!mounted.current) {
         showMessage({ tone: "success", text: success(data), record });
-      } else {
-        confirmed?.(data);
+      } else if (confirmed !== undefined) {
+        // confirmed closes the dialog of the change, when it does
+        // (closeOnAnswer).
+        closeOnAnswer(() => {
+          confirmed(data);
+        });
       }
     },
     onError: (failure: unknown) => {

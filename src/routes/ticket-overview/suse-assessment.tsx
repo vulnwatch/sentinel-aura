@@ -43,7 +43,10 @@ import type {
 } from "../../api/generated/model";
 import { ApiError } from "../../api/request";
 import { Button } from "../../components/button";
-import { useChangeOutcome } from "../../components/change-outcome";
+import {
+  closeOnAnswer,
+  useChangeOutcome,
+} from "../../components/change-outcome";
 import { DialogTabs } from "../../components/dialog-tabs";
 import { useDiscardQuestion } from "../../components/discard-question";
 import { ErrorInPlace } from "../../components/error-in-place";
@@ -1108,7 +1111,9 @@ export function SuseAssessmentDialog({
             )
           : undefined;
       if (next === undefined) {
-        onDone(text, response.data);
+        closeOnAnswer(() => {
+          onDone(text, response.data);
+        });
       } else {
         // The action keeps the focus, also when the form that held it, such
         // as after Enter in Vector, leaves with its tab (docs/behaviors.md,
@@ -1359,7 +1364,9 @@ export function DeleteSuseDialog({
         cveId,
         cvssVersion: assessment.cvss_version,
       });
-      onDone(deleted);
+      closeOnAnswer(() => {
+        onDone(deleted);
+      });
     } catch (failure) {
       if (!isRequestFailure(failure)) {
         setUiFailure({ error: failure });

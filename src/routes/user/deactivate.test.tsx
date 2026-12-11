@@ -4,6 +4,7 @@ import "../../styles.css";
 import {
   announcementNode,
   announcements,
+  answerClosing,
   timesAnnounced,
 } from "../../test-announcements";
 import { errorResponse, jsonResponse } from "../../test-api";
@@ -534,9 +535,12 @@ describe("Deactivate", () => {
     expect(bodiesTo(spy, "POST", ANA_DEACTIVATE)).toEqual([undefined]);
     const reads = readsOf(spy, userPath(ANA.username));
 
-    response.resolve(profileResponse(INACTIVE_ANA_PROFILE));
+    const closing = answerClosing(confirmation, actionsButton(screen), () => {
+      response.resolve(profileResponse(INACTIVE_ANA_PROFILE));
+    });
 
     await expect.element(confirmation).not.toBeInTheDocument();
+    expect(closing.couldTakeFocus()).toBe(true);
     await expectFocusSettledOn(actionsButton(screen));
     await expect
       .poll(() => readsOf(spy, userPath(ANA.username)))

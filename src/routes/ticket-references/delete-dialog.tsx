@@ -2,7 +2,10 @@ import { useState } from "react";
 import { isRequestFailure, presentChangeFailure } from "../../api/errors";
 import type { TicketReferenceResponse } from "../../api/generated/model";
 import { useDeleteReference } from "../../api/generated/ticket-references";
-import { useChangeOutcome } from "../../components/change-outcome";
+import {
+  closeOnAnswer,
+  useChangeOutcome,
+} from "../../components/change-outcome";
 import {
   ConfirmationDialog,
   type DialogError,
@@ -51,7 +54,9 @@ export function DeleteDialog({
     setError(undefined);
     try {
       await remove.mutateAsync({ ticketId, referenceId: reference.id });
-      onDone(deleted);
+      closeOnAnswer(() => {
+        onDone(deleted);
+      });
     } catch (failure) {
       if (!isRequestFailure(failure)) {
         setUiFailure({ error: failure });

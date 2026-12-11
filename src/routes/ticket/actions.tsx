@@ -31,6 +31,7 @@ import {
 } from "../../api/generated/tickets";
 import { ScreenActionsMenu } from "../../components/actions-menu";
 import {
+  closeOnAnswer,
   useChangeOutcome,
   useMounted,
   useOutcomeAfterRead,
@@ -358,19 +359,27 @@ export function TicketActions({ ticket, record, compact }: TicketActionsProps) {
         await revert.mutateAsync({ ticketId });
       }
       if (mounted.current) {
-        setOpen(false);
+        closeOnAnswer(() => {
+          setOpen(false);
+        });
       }
     } catch (failure) {
       if (!mounted.current) {
         return;
       }
-      setOpen(false);
-      // The rerun shows its own failure (above).
-      if (action === "rerun") {
+      // A failure of the UI itself replaces the screen; the rerun's own
+      // shows through its onError (above).
+      if (!isRequestFailure(failure)) {
+        if (action !== "rerun") {
+          setUiFailure({ error: failure });
+        }
         return;
       }
-      if (!isRequestFailure(failure)) {
-        setUiFailure({ error: failure });
+      closeOnAnswer(() => {
+        setOpen(false);
+      });
+      // The rerun shows its own failure (above).
+      if (action === "rerun") {
         return;
       }
       const left =

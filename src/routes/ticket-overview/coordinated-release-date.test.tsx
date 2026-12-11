@@ -23,7 +23,7 @@ import {
   urlOf,
   validationError,
 } from "../../test-api";
-import { timesAnnounced } from "../../test-announcements";
+import { answerClosing, timesAnnounced } from "../../test-announcements";
 import { focusSettledFrames, nextFrames } from "../../test-frames";
 import { pointerAwayFrom } from "../../test-pointer";
 import {
@@ -1477,18 +1477,30 @@ describe("Remove date", () => {
   );
 
   test("closes the confirmation of a removal that Sentinel refuses with 409 TICKET_NOT_CONFIDENTIAL, and shows it at the top of the form, as an error, announced, the focus returning to Remove date of the form", async () => {
+    const response = later();
     const spy = showingRelease(
       { is_confidential: false },
-      { ticketChange: () => errorResponse(409, "TICKET_NOT_CONFIDENTIAL") },
+      { ticketChange: () => response.promise },
     );
     const { screen } = await renderTicket();
     const dialog = await openRelease(screen);
     await buttonOf(dialog, "Remove date").click();
     const confirmation = removeConfirmation(screen);
-
     await buttonOf(confirmation, "Remove date").click();
+    await expect
+      .element(buttonOf(confirmation, "Remove date"))
+      .toHaveAttribute("aria-disabled", "true");
+
+    const closing = answerClosing(
+      confirmation,
+      buttonOf(dialog, "Remove date"),
+      () => {
+        response.resolve(errorResponse(409, "TICKET_NOT_CONFIDENTIAL"));
+      },
+    );
 
     await expect.element(confirmation).not.toBeInTheDocument();
+    expect(closing.couldTakeFocus()).toBe(true);
     const error = dialog.getByText(NOT_CONFIDENTIAL, { exact: true });
     await expect.element(error).toBeVisible();
     expect(backgroundBehind(error.element())).toBe(MESSAGE_TONES.danger);

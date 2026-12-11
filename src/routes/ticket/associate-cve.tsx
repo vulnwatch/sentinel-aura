@@ -8,6 +8,7 @@ import {
   presentLeftAssociateCveFailure,
   validationErrorFields,
   type CveIdError,
+  type RequestFailure,
 } from "../../api/errors";
 import { TicketStatusValue } from "../../api/generated/model";
 import type {
@@ -16,7 +17,11 @@ import type {
 } from "../../api/generated/model";
 import { useAssociateTicketCve } from "../../api/generated/tickets";
 import { Button } from "../../components/button";
-import { useChangeOutcome, useMounted } from "../../components/change-outcome";
+import {
+  closeOnAnswer,
+  useChangeOutcome,
+  useMounted,
+} from "../../components/change-outcome";
 import {
   CveIdErrorText,
   cveIdFormatCheck,
@@ -209,11 +214,7 @@ export function AssociateCveDialog({
     throw uiFailure.error;
   }
 
-  const fail = (error: unknown, cveId: string) => {
-    if (!isRequestFailure(error)) {
-      setUiFailure({ error });
-      return;
-    }
+  const fail = (error: RequestFailure, cveId: string) => {
     const field = cveIdError(error, cveId);
     if (field !== undefined) {
       failWith({ field, form: undefined });
@@ -255,9 +256,14 @@ export function AssociateCveDialog({
     try {
       await associate.mutateAsync({ ticketId, data: { cve_id: cveId } });
     } catch (failed) {
-      if (mounted.current) {
-        setConfirming(undefined);
-        fail(failed, cveId);
+      if (mounted.current && isRequestFailure(failed)) {
+        closeOnAnswer(() => {
+          setConfirming(undefined);
+          setBusy(false);
+          fail(failed, cveId);
+        });
+      } else if (mounted.current) {
+        setUiFailure({ error: failed });
       }
     }
     submitting.current = false;

@@ -36,6 +36,7 @@ import {
 } from "../../api/generated/tickets";
 import { Button } from "../../components/button";
 import {
+  closeOnAnswer,
   useChangeOutcome,
   useOutcomeAfterRead,
 } from "../../components/change-outcome";
@@ -367,7 +368,9 @@ function GrantItem({ ticketId, grant, revoke }: GrantItemProps) {
     setError(undefined);
     try {
       await mutation.mutateAsync({ ticketId, user: grant.user.id });
-      setConfirming(false);
+      closeOnAnswer(() => {
+        setConfirming(false);
+      });
     } catch (failure) {
       if (!isRequestFailure(failure)) {
         setUiFailure({ error: failure });
