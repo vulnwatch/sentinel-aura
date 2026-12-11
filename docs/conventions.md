@@ -864,15 +864,16 @@ All shell scripts MUST pass `shellcheck` with no findings.
 
 - Besides its default checks, shellcheck runs three optional checks on the
   scripts, libraries, and hooks: `require-variable-braces`, braces around
-  every variable expansion (`"${var}"`, Interpreter and Safety);
-  `require-double-brackets`, `[[ ]]` instead of `[ ]`; and
+  the expansion of every named variable (`"${var}"`, Interpreter and
+  Safety), while the special and positional parameters, such as `$@` and
+  `$1`, need none; `require-double-brackets`, `[[ ]]` instead of `[ ]`; and
   `require-double-equals`, `==` instead of `=` inside `[[ ]]`.
   `.editorconfig` enables them, with the `shellcheck.enable` key of the
   sections that hold the settings of shfmt (Formatting — shfmt), so that
   `scripts/lint-shell.sh` and the editors whose shellcheck reads
-  `.editorconfig` apply them. They do not apply to the `run:` blocks of the
-  workflows, because actionlint runs its shellcheck without configuration
-  files (Workflow Shell — actionlint)
+  `.editorconfig` apply them. actionlint does not run them on the `run:`
+  blocks of the workflows, because it runs its shellcheck without
+  configuration files (Workflow Shell — actionlint)
 - Suppressions MUST be **inline**, **narrowly scoped** (a single check
   ID, applied to the smallest possible span — a command or a function),
   and **justified** with a trailing comment explaining why the finding is
@@ -886,8 +887,8 @@ All shell scripts MUST pass `shellcheck` with no findings.
   ```
 
 - Blanket, file-level, or unexplained disables are not allowed. A
-  repository-wide `.shellcheckrc` MUST NOT be used to hide findings
-  globally
+  repository-wide `.shellcheckrc`, or a `shellcheck.*` key of
+  `.editorconfig`, MUST NOT be used to hide findings globally
 
 ### Formatting — shfmt
 
