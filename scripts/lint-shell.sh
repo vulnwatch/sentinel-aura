@@ -32,7 +32,7 @@ readonly WORKFLOW_PATHSPECS=(':(glob).github/workflows/*.yml' ':(glob).github/wo
 # by Renovate (docs/deployment.md, Dependency Updates). On the run: blocks,
 # actionlint runs the shellcheck that its own image holds.
 readonly SHELLCHECK_IMAGE="docker.io/koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d"
-readonly SHFMT_IMAGE="docker.io/mvdan/shfmt:v3.14.1@sha256:8c06884a35683d8763fba6c0d9484d11a61a96da65f8d497d6f625825a6043f2"
+readonly SHFMT_IMAGE="docker.io/mvdan/shfmt:v3.15.0@sha256:4c931dbe323812524e4ca7bd8d845eca0733067ad89123d518d2a4aa5c886a25"
 readonly ACTIONLINT_IMAGE="docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667"
 
 STAGED=false
