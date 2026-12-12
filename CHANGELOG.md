@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.1](https://github.com/vulnwatch/sentinel-aura/compare/v0.16.0...v0.16.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* drop the Trusted Types default policy ([#457](https://github.com/vulnwatch/sentinel-aura/issues/457)) ([9f7a01b](https://github.com/vulnwatch/sentinel-aura/commit/9f7a01b93fe4b727c6680be9b7038605721e6d5d))
+* return the focus as an overlay closes on Sentinel's answer ([#451](https://github.com/vulnwatch/sentinel-aura/issues/451)) ([866602e](https://github.com/vulnwatch/sentinel-aura/commit/866602e8e3d5b2765e5d91601f322f5eede6a9ef))
+
+
+### Dependencies
+
+* **deps:** Update npm minor and patch dependencies ([#428](https://github.com/vulnwatch/sentinel-aura/issues/428)) ([9edf99c](https://github.com/vulnwatch/sentinel-aura/commit/9edf99cfc926ae8b5ab7ff6ad71336990d99f299))
+
 ## [0.16.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.15.0...v0.16.0) (2026-12-10)
 
 
