@@ -11,9 +11,9 @@ import type { CNASummary } from "./cnasummary";
  */
 export interface CVESummary {
   /** CVE identifier (e.g. `CVE-2024-1234`). */
-  cve_id: string;
+  readonly cve_id: string;
   /** Brief summary (at most 256 characters): the CNA title or the GitHub advisory summary, whichever source wrote last; `null` if no source provides one. */
-  title: string | null;
+  readonly title: string | null;
   /** CNA that owns the CVE Record, with its display name; `null` when no CNA is recorded. */
-  cna: CNASummary | null;
+  readonly cna: CNASummary | null;
 }

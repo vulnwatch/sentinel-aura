@@ -9,27 +9,27 @@ export type ListFetcherRunsParams = {
    * Filter by run status (queued, running, success, failure, partial). Any other value yields an empty page.
    * @maxLength 500
    */
-  status?: ListFetcherRunsStatus;
+  readonly status?: ListFetcherRunsStatus;
   /**
    * ISO 8601 date/datetime; inclusive lower bound on created_at.
    * @maxLength 500
    */
-  from_date?: string;
+  readonly from_date?: string;
   /**
    * ISO 8601 date/datetime; inclusive upper bound on created_at.
    * @maxLength 500
    */
-  to_date?: string;
+  readonly to_date?: string;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

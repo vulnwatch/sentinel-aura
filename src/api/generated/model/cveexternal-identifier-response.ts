@@ -9,9 +9,9 @@ import type { CVEExternalIdentifierSourceValue } from "./cveexternal-identifier-
  */
 export interface CVEExternalIdentifierResponse {
   /** Naming authority, serialized in lowercase (e.g. `ghsa`). */
-  source: CVEExternalIdentifierSourceValue;
+  readonly source: CVEExternalIdentifierSourceValue;
   /** External identifier (e.g. a GHSA-ID). */
-  identifier: string;
+  readonly identifier: string;
   /** Direct link to the advisory page. An upstream string that is not validated: it is not guaranteed to be an `http` or `https` URL. */
-  url: string | null;
+  readonly url: string | null;
 }

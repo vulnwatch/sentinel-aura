@@ -19,6 +19,6 @@
  */
 export interface ApiKeyCreateRequest {
   /** Leading and trailing whitespace is trimmed and the value is lowercased before it is validated; the normalized name is stored and returned. It has 1-128 characters and contains only `a`-`z`, `0`-`9`, `.`, `_`, and `-`; otherwise `422 AUTH_API_KEY_NAME_INVALID`. Unique per owner among non-revoked keys. */
-  name: string;
-  expires_at?: string | null;
+  readonly name: string;
+  readonly expires_at?: string | null;
 }

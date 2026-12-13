@@ -12,8 +12,8 @@ import type { UserReference } from "./user-reference";
  * recorded (CLI or external-group origin).
  */
 export interface UserRoleAssignmentData {
-  role: RoleValue;
-  group_name: string;
-  assigned_by: UserReference | null;
-  created_at: string;
+  readonly role: RoleValue;
+  readonly group_name: string;
+  readonly assigned_by: UserReference | null;
+  readonly created_at: string;
 }

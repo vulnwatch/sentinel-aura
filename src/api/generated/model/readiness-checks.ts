@@ -8,6 +8,6 @@ import type { HealthCheckStatus } from "./health-check-status";
  * Per-dependency readiness check results.
  */
 export interface ReadinessChecks {
-  postgresql: HealthCheckStatus;
-  redis: HealthCheckStatus;
+  readonly postgresql: HealthCheckStatus;
+  readonly redis: HealthCheckStatus;
 }

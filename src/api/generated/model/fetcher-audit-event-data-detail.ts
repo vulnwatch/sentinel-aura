@@ -3,4 +3,6 @@
  * Do not edit by hand: run `scripts/tooling.sh generate`.
  */
 
-export type FetcherAuditEventDataDetail = { [key: string]: unknown } | null;
+export type FetcherAuditEventDataDetail = {
+  readonly [key: string]: unknown;
+} | null;

@@ -9,7 +9,7 @@
  */
 export interface CVEAssociatedTicket {
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Whether the Ticket is confidential. A CVE with an associated Ticket is returned only to a caller who can see that Ticket. */
-  is_confidential: boolean;
+  readonly is_confidential: boolean;
 }

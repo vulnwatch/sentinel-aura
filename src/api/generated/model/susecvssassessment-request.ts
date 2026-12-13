@@ -19,5 +19,5 @@ export interface SUSECVSSAssessmentRequest {
    * Complete CVSS Base vector (v2.0, v3.0, v3.1, or v4.0), at most 200 characters as received. Leading and trailing whitespace is trimmed; metrics may appear in any order and are stored in canonical FIRST order.
    * @maxLength 200
    */
-  vector_string: string;
+  readonly vector_string: string;
 }

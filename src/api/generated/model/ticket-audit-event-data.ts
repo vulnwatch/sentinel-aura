@@ -15,16 +15,16 @@ import type { UserReference } from "./user-reference";
  * complete current User reference, or `null` for a system event.
  */
 export interface TicketAuditEventData {
-  id: string;
+  readonly id: string;
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
-  event_type: TicketAuditEventType;
+  readonly ticket_id: string;
+  readonly event_type: TicketAuditEventType;
   /** Previous value, as its event type records it. An enumerated value is recorded as stored, which can differ from the lowercase form that other fields use: for example `New` for a Ticket status, `High` for a severity, `P1` for a priority, `AFFECTED` for a track status, and `advisory` for a reference type. */
-  old_value: string | null;
+  readonly old_value: string | null;
   /** New value, as its event type records it. An enumerated value is recorded as stored, which can differ from the lowercase form that other fields use: for example `New` for a Ticket status, `High` for a severity, `P1` for a priority, `AFFECTED` for a track status, and `advisory` for a reference type. */
-  new_value: string | null;
-  comment: string | null;
-  detail: TicketAuditEventDataDetail;
-  created_at: string;
-  actor: UserReference | null;
+  readonly new_value: string | null;
+  readonly comment: string | null;
+  readonly detail: TicketAuditEventDataDetail;
+  readonly created_at: string;
+  readonly actor: UserReference | null;
 }

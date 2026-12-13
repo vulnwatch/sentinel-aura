@@ -13,15 +13,15 @@ import type { CVSSPrivilegesRequired } from "./cvssprivileges-required";
  * Expanded CVSS v4.0 Base metrics.
  */
 export interface CVSS4Metrics {
-  attack_vector: CVSSAttackVector;
-  attack_complexity: CVSSAttackComplexity;
-  attack_requirements: CVSS4AttackRequirements;
-  privileges_required: CVSSPrivilegesRequired;
-  user_interaction: CVSS4UserInteraction;
-  vulnerable_system_confidentiality: CVSSImpact;
-  vulnerable_system_integrity: CVSSImpact;
-  vulnerable_system_availability: CVSSImpact;
-  subsequent_system_confidentiality: CVSSImpact;
-  subsequent_system_integrity: CVSSImpact;
-  subsequent_system_availability: CVSSImpact;
+  readonly attack_vector: CVSSAttackVector;
+  readonly attack_complexity: CVSSAttackComplexity;
+  readonly attack_requirements: CVSS4AttackRequirements;
+  readonly privileges_required: CVSSPrivilegesRequired;
+  readonly user_interaction: CVSS4UserInteraction;
+  readonly vulnerable_system_confidentiality: CVSSImpact;
+  readonly vulnerable_system_integrity: CVSSImpact;
+  readonly vulnerable_system_availability: CVSSImpact;
+  readonly subsequent_system_confidentiality: CVSSImpact;
+  readonly subsequent_system_integrity: CVSSImpact;
+  readonly subsequent_system_availability: CVSSImpact;
 }

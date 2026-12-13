@@ -9,9 +9,9 @@
  */
 export interface BugzillaNeedinfoCountData {
   /** The number of open bugs that match the search for a `needinfo?` flag with the requestee `security-team@suse.de`, among the bugs that the Bugzilla read could see. At least 0 and at most 10000. It can lag Bugzilla by up to 60 seconds. */
-  count: number;
+  readonly count: number;
   /** Whether the Bugzilla read that produced `count` was authenticated with Sentinel's API key. `true`: `count` can also include restricted bugs that the key's Bugzilla account can see. `false`: no API key is configured, so `count` includes only public bugs. `true` does not prove that `count` includes every restricted bug. */
-  authenticated: boolean;
+  readonly authenticated: boolean;
   /** The URL of the Bugzilla web search with the same conditions; the same for every response of a release. */
-  url: string;
+  readonly url: string;
 }

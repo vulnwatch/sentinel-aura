@@ -16,5 +16,5 @@ export interface PackageAdditionRequest {
    * @maxLength 255
    * @pattern ^[a-zA-Z0-9][a-zA-Z0-9._+\-]{0,254}$
    */
-  package_name: string;
+  readonly package_name: string;
 }

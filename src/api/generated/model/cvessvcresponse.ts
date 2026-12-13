@@ -11,13 +11,13 @@ import type { SSVCTechnicalImpact } from "./ssvctechnical-impact";
  */
 export interface CVESSVCResponse {
   /** SSVC exploitation decision point: `none`, `poc`, or `active`. */
-  exploitation: SSVCExploitation;
+  readonly exploitation: SSVCExploitation;
   /** SSVC automatable decision point: `no` or `yes`. */
-  automatable: SSVCAutomatable;
+  readonly automatable: SSVCAutomatable;
   /** SSVC technical impact decision point: `partial` or `total`. */
-  technical_impact: SSVCTechnicalImpact;
+  readonly technical_impact: SSVCTechnicalImpact;
   /** SSVC version (e.g. `2.0.3`). */
-  version: string;
+  readonly version: string;
   /** When the assessment was performed (UTC). */
-  assessed_at: string | null;
+  readonly assessed_at: string | null;
 }

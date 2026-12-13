@@ -15,11 +15,11 @@ import type { UserReference } from "./user-reference";
  * `event_type` is never a role mapping event.
  */
 export interface SelfIdentityAuditEventData {
-  id: string;
-  event_type: SelfIdentityAuditEventTypeValue;
-  old_value: string | null;
-  new_value: string | null;
-  detail: SelfIdentityAuditEventDataDetail;
-  created_at: string;
-  actor: UserReference | null;
+  readonly id: string;
+  readonly event_type: SelfIdentityAuditEventTypeValue;
+  readonly old_value: string | null;
+  readonly new_value: string | null;
+  readonly detail: SelfIdentityAuditEventDataDetail;
+  readonly created_at: string;
+  readonly actor: UserReference | null;
 }

@@ -11,27 +11,27 @@ export type ListMyApiKeysParams = {
    * One of 'active', 'expired', or 'revoked'. Any other value yields an empty page.
    * @maxLength 500
    */
-  status?: ListMyApiKeysStatus;
+  readonly status?: ListMyApiKeysStatus;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
   /**
    * 'created_at' or 'last_used_at'.
    * @maxLength 500
    */
-  sort_by?: ApiKeySortField;
+  readonly sort_by?: ApiKeySortField;
   /**
    * 'asc' or 'desc'.
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
 };

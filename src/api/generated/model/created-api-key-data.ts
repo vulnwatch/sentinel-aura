@@ -11,14 +11,14 @@ import type { UserReference } from "./user-reference";
  * schema in this module carries it.
  */
 export interface CreatedApiKeyData {
-  id: string;
-  prefix: string;
-  name: string;
-  status: ApiKeyStatus;
-  created_at: string;
-  last_used_at: string | null;
-  expires_at: string | null;
-  revoked_at: string | null;
-  revoked_by: UserReference | null;
-  key: string;
+  readonly id: string;
+  readonly prefix: string;
+  readonly name: string;
+  readonly status: ApiKeyStatus;
+  readonly created_at: string;
+  readonly last_used_at: string | null;
+  readonly expires_at: string | null;
+  readonly revoked_at: string | null;
+  readonly revoked_by: UserReference | null;
+  readonly key: string;
 }

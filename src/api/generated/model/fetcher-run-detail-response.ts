@@ -8,5 +8,5 @@ import type { FetcherRunDetailData } from "./fetcher-run-detail-data";
  * Response body for `GET /api/v1/fetchers/{fetcher_name}/runs/{run_id}`.
  */
 export interface FetcherRunDetailResponse {
-  data: FetcherRunDetailData;
+  readonly data: FetcherRunDetailData;
 }

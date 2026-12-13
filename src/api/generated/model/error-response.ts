@@ -7,6 +7,6 @@
  * The standard `{"code": ..., "detail": ...}` error body.
  */
 export interface ErrorResponse {
-  code: string;
-  detail: string;
+  readonly code: string;
+  readonly detail: string;
 }

@@ -15,21 +15,21 @@ import type { UserReference } from "./user-reference";
  * current User reference, never `null`.
  */
 export interface OwnTicketAuditEventData {
-  id: string;
+  readonly id: string;
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Identifier of the CVE that the Ticket is currently associated with, or `null` for a Ticket without a CVE. Current Ticket state, not its state when the event was recorded. */
-  cve_id: string | null;
+  readonly cve_id: string | null;
   /** Whether the Ticket is currently confidential. Current Ticket state, not its state when the event was recorded. */
-  is_confidential: boolean;
-  event_type: TicketAuditEventType;
+  readonly is_confidential: boolean;
+  readonly event_type: TicketAuditEventType;
   /** Previous value, as its event type records it. An enumerated value is recorded as stored, which can differ from the lowercase form that other fields use: for example `New` for a Ticket status, `High` for a severity, `P1` for a priority, `AFFECTED` for a track status, and `advisory` for a reference type. */
-  old_value: string | null;
+  readonly old_value: string | null;
   /** New value, as its event type records it. An enumerated value is recorded as stored, which can differ from the lowercase form that other fields use: for example `New` for a Ticket status, `High` for a severity, `P1` for a priority, `AFFECTED` for a track status, and `advisory` for a reference type. */
-  new_value: string | null;
-  comment: string | null;
-  detail: OwnTicketAuditEventDataDetail;
-  created_at: string;
+  readonly new_value: string | null;
+  readonly comment: string | null;
+  readonly detail: OwnTicketAuditEventDataDetail;
+  readonly created_at: string;
   /** The caller's complete current User reference. */
-  actor: UserReference;
+  readonly actor: UserReference;
 }

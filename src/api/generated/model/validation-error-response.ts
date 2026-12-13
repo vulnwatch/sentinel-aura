@@ -12,7 +12,7 @@ import type { ValidationErrorItem } from "./validation-error-item";
  * (`docs/api-spec.md`, Response Format).
  */
 export interface ValidationErrorResponse {
-  code: string;
-  detail: string;
-  errors: readonly ValidationErrorItem[];
+  readonly code: string;
+  readonly detail: string;
+  readonly errors: readonly ValidationErrorItem[];
 }

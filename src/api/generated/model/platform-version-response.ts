@@ -8,5 +8,5 @@ import type { PlatformVersionData } from "./platform-version-data";
  * Single-resource envelope of `GET /api/v1/version`.
  */
 export interface PlatformVersionResponse {
-  data: PlatformVersionData;
+  readonly data: PlatformVersionData;
 }

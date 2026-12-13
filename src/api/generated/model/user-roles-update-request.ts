@@ -15,6 +15,6 @@ import type { RoleValue } from "./role-value";
  * absent body is handled by the route as `{}`.
  */
 export interface UserRolesUpdateRequest {
-  add?: readonly RoleValue[];
-  remove?: readonly RoleValue[];
+  readonly add?: readonly RoleValue[];
+  readonly remove?: readonly RoleValue[];
 }

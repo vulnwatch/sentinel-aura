@@ -3,4 +3,6 @@
  * Do not edit by hand: run `scripts/tooling.sh generate`.
  */
 
-export type OwnTicketAuditEventDataDetail = { [key: string]: unknown } | null;
+export type OwnTicketAuditEventDataDetail = {
+  readonly [key: string]: unknown;
+} | null;

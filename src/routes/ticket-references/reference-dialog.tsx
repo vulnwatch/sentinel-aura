@@ -144,22 +144,18 @@ function updateBody(
   initial: ReferenceInput,
   input: ReferenceInput,
 ): TicketReferenceUpdate | undefined {
-  const body: TicketReferenceUpdate = {};
-  if (input.url.trim() !== initial.url) {
-    body.url = input.url.trim();
-  }
-  if (optionalText(input.title) !== optionalText(initial.title)) {
-    body.title = optionalText(input.title);
-  }
-  if (input.type !== initial.type) {
-    const type = typeOf(input.type);
-    if (type !== undefined) {
-      body.type = type;
-    }
-  }
-  if (optionalText(input.description) !== optionalText(initial.description)) {
-    body.description = optionalText(input.description);
-  }
+  const url = input.url.trim();
+  const title = optionalText(input.title);
+  const type = input.type === initial.type ? undefined : typeOf(input.type);
+  const description = optionalText(input.description);
+  const body: TicketReferenceUpdate = {
+    ...(url === initial.url ? {} : { url }),
+    ...(title === optionalText(initial.title) ? {} : { title }),
+    ...(type === undefined ? {} : { type }),
+    ...(description === optionalText(initial.description)
+      ? {}
+      : { description }),
+  };
   return Object.keys(body).length === 0 ? undefined : body;
 }
 

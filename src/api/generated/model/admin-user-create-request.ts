@@ -22,16 +22,16 @@ import type { RoleValue } from "./role-value";
  */
 export interface AdminUserCreateRequest {
   /** Leading and trailing whitespace is trimmed and the value is lowercased before it is validated. The result has 1-64 characters, starts with a letter, contains only `a`-`z`, `0`-`9`, `.`, `_`, and `-`, and is neither one of the reserved `me`, `none`, and `system` nor a UUID in the hyphenated 8-4-4-4-12 form, which user identifiers read as a user's `id`; otherwise `422 VALIDATION_ERROR`. */
-  username: string;
+  readonly username: string;
   /** Email address. Leading and trailing whitespace is trimmed and the value is lowercased before it is validated; an invalid address returns `422 VALIDATION_ERROR`. */
-  email: string;
-  full_name?: string | null;
+  readonly email: string;
+  readonly full_name?: string | null;
   /**
    * 16-128 characters; no complexity rules. A password outside the policy returns `422 USER_PASSWORD_POLICY_VIOLATION`, not `VALIDATION_ERROR`.
    * @minLength 16
    * @maxLength 128
    */
-  password: string;
-  roles?: readonly RoleValue[];
-  bot?: boolean;
+  readonly password: string;
+  readonly roles?: readonly RoleValue[];
+  readonly bot?: boolean;
 }

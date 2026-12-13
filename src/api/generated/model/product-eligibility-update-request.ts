@@ -16,5 +16,5 @@
  */
 export interface ProductEligibilityUpdateRequest {
   /** Eligibility override: `true` or `false` sets or changes the manual override; JSON `null` removes it and immediately recalculates eligibility automatically (CVSS threshold and lifecycle phase). Required. */
-  eligible: boolean | null;
+  readonly eligible: boolean | null;
 }

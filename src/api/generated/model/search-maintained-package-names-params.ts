@@ -8,17 +8,17 @@ export type SearchMaintainedPackageNamesParams = {
    * Case-insensitive substring match on the name. Outer whitespace is trimmed once; an empty result means no filter. `%`, `_`, and backslash are literal.
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

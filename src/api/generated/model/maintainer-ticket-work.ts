@@ -13,9 +13,9 @@ import type { MaintainerWorkItem } from "./maintainer-work-item";
  */
 export interface MaintainerTicketWork {
   /** Tracks with an affected, not yet delivered fix. */
-  pending: readonly MaintainerWorkItem[];
+  readonly pending: readonly MaintainerWorkItem[];
   /** Tracks whose delivery is in progress. */
-  in_progress: readonly MaintainerWorkItem[];
+  readonly in_progress: readonly MaintainerWorkItem[];
   /** Tracks whose delivery is released. */
-  completed: readonly MaintainerWorkItem[];
+  readonly completed: readonly MaintainerWorkItem[];
 }

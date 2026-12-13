@@ -14,5 +14,5 @@ import type { UpdateSystemSettingsRequestDefaultCvssVersion } from "./update-sys
  */
 export interface UpdateSystemSettingsRequest {
   /** New default CVSS version; exactly 3.1 or 4.0. */
-  default_cvss_version: UpdateSystemSettingsRequestDefaultCvssVersion;
+  readonly default_cvss_version: UpdateSystemSettingsRequestDefaultCvssVersion;
 }

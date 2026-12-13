@@ -6,4 +6,4 @@
 /**
  * `cna_name`: the display name of the CNA when the event was recorded, or `null` when it had none.
  */
-export type CNAAuditEventDataDetail = { [key: string]: unknown };
+export type CNAAuditEventDataDetail = { readonly [key: string]: unknown };

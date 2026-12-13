@@ -9,9 +9,9 @@ import type { TrackReasonValue } from "./track-reason-value";
  */
 export interface TrackExclusionTrack {
   /** Track reference (codestream project name or branch). */
-  reference: string;
+  readonly reference: string;
   /** Whether the track is not manually excluded (directly or through its package) and has at least one actionable Product, on the mutation's UTC evaluation date. */
-  actionable: boolean;
+  readonly actionable: boolean;
   /** First applicable reason in the order `package_excluded`, `track_excluded`, `no_actionable_products`; `null` when actionable. */
-  non_actionable_reason: TrackReasonValue | null;
+  readonly non_actionable_reason: TrackReasonValue | null;
 }

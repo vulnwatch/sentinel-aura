@@ -11,19 +11,19 @@ import type { CVSSAssessmentSeverity } from "./cvssassessment-severity";
  */
 export interface CVSS40Assessment {
   /** Assessment identifier. */
-  id: string;
+  readonly id: string;
   /** Canonical persisted provider name. */
-  provider_name: string;
-  cvss_version: CVSS40AssessmentCvssVersion;
+  readonly provider_name: string;
+  readonly cvss_version: CVSS40AssessmentCvssVersion;
   /** Calculated Base score (0.0-10.0). */
-  score: number;
+  readonly score: number;
   /** Version-specific assessment severity (v2.0: low, medium, high; v3.0, v3.1, v4.0: none through critical). Not the unified CVE severity. */
-  severity: CVSSAssessmentSeverity;
+  readonly severity: CVSSAssessmentSeverity;
   /** Canonical complete Base vector. */
-  vector_string: string;
-  metrics: CVSS4Metrics;
+  readonly vector_string: string;
+  readonly metrics: CVSS4Metrics;
   /** Creation timestamp (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Last-update timestamp (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

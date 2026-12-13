@@ -12,21 +12,21 @@ import type { TrackStatusProduct } from "./track-status-product";
  */
 export interface TrackStatusTrack {
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Source package name. */
-  package_name: string;
+  readonly package_name: string;
   /** Codestream project name or branch reference. */
-  reference: string;
+  readonly reference: string;
   /** Current affectedness of the track: `analysis`, `affected`, `not_affected`, `fixed`, or `wont_fix`. */
-  status: PackageStatusValue;
+  readonly status: PackageStatusValue;
   /** Delivery pipeline status: `pending`, `in_progress`, or `released`. `pending` is the system default: it does not imply that a fix is expected, does not prove that no submission request exists, and does not establish that synchronization succeeded. Use `delivery_relevant` to decide whether this value is operationally significant. */
-  delivery_status: DeliveryStatusValue;
+  readonly delivery_status: DeliveryStatusValue;
   /** Computed: `true` when the affectedness is `analysis` or `affected`, or `delivery_status` is not `pending`. When `false`, `delivery_status` is the system default, carries no delivery signal, and consumers should not make decisions based on it. */
-  delivery_relevant: boolean;
+  readonly delivery_relevant: boolean;
   /** Whether the track is not manually excluded (directly or through its package) and has at least one actionable Product. */
-  actionable: boolean;
+  readonly actionable: boolean;
   /** First applicable reason in the order `package_excluded`, `track_excluded`, `no_actionable_products`; `null` when actionable. */
-  non_actionable_reason: TrackReasonValue | null;
+  readonly non_actionable_reason: TrackReasonValue | null;
   /** Every Product occurrence of the track, including excluded and non-actionable ones, ordered by `product_cpe` (Unicode code point). */
-  products: readonly TrackStatusProduct[];
+  readonly products: readonly TrackStatusProduct[];
 }

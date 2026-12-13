@@ -10,9 +10,9 @@
  * absent because deactivation retains them.
  */
 export interface DeactivationImpactData {
-  already_inactive: boolean;
-  is_last_active_admin: boolean;
-  api_keys_count: number;
-  sessions_count: number;
-  tickets_count: number;
+  readonly already_inactive: boolean;
+  readonly is_last_active_admin: boolean;
+  readonly api_keys_count: number;
+  readonly sessions_count: number;
+  readonly tickets_count: number;
 }

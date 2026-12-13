@@ -16,11 +16,11 @@ export interface TicketReferenceCreate {
    * Absolute `http` or `https` URL with a valid host and no user information or control characters, at most 2048 characters before and after normalization. Stored normalized: scheme and host lowercased, `http` upgraded to `https`, and only an otherwise empty root path slash removed. Never dereferenced.
    * @maxLength 2048
    */
-  url: string;
+  readonly url: string;
   /** Human-readable label: 1-500 characters, not whitespace-only, not trimmed. Omitted or `null` stores no title. */
-  title?: string | null;
+  readonly title?: string | null;
   /** Editorial context: 1-2000 characters, not whitespace-only, not trimmed. Omitted or `null` stores no description. */
-  description?: string | null;
+  readonly description?: string | null;
   /** `advisory`, `patch`, `issue`, or `article`. Omitted: classified from the normalized URL, or uncategorized when no pattern matches. `null`: stored uncategorized without classification. */
-  type?: ReferenceTypeValue | null;
+  readonly type?: ReferenceTypeValue | null;
 }

@@ -14,5 +14,5 @@ import type { PackageStatusValue } from "./package-status-value";
  */
 export interface TrackStatusUpdateRequest {
   /** New affectedness status: `analysis`, `affected`, `not_affected`, `fixed`, or `wont_fix`. `fixed` accepts `admin_ticket_ops` (any Ticket) or `manage_packages` (only a Ticket without a CVE); every other value requires `manage_packages`. Required. */
-  status: PackageStatusValue;
+  readonly status: PackageStatusValue;
 }

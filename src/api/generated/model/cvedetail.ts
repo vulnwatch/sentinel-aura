@@ -19,31 +19,31 @@ import type { SeverityValue } from "./severity-value";
  */
 export interface CVEDetail {
   /** CVE identifier (e.g. `CVE-2024-1234`). */
-  cve_id: string;
+  readonly cve_id: string;
   /** Brief summary (at most 256 characters): the CNA title or the GitHub advisory summary, whichever source wrote last; `null` if no source provides one. */
-  title: string | null;
+  readonly title: string | null;
   /** Vulnerability description. */
-  description: string | null;
+  readonly description: string | null;
   /** Date published (UTC). */
-  published_date: string | null;
+  readonly published_date: string | null;
   /** Date last modified (UTC). */
-  modified_date: string | null;
+  readonly modified_date: string | null;
   /** CVE record state: `published` or `rejected`. A CVE for which no source that reports CVE state (MITRE, NVD, kernel) has reported one yet, such as a placeholder created for a Ticket or a CVE known only from GitHub advisories, reports `published`, which then means that its state is unknown. */
-  cve_state: CveStateValue;
+  readonly cve_state: CveStateValue;
   /** When the CVE was rejected (UTC); `null` if `cve_state` is `published`. */
-  date_rejected: string | null;
+  readonly date_rejected: string | null;
   /** Unified CVE severity: `critical`, `high`, `medium`, `low`, or `none` (CVSS score 0.0, informational), or `null` when unresolved (no CVSS data). `none` is distinct from `null`. */
-  severity: SeverityValue | null;
+  readonly severity: SeverityValue | null;
   /** CNA that owns the CVE Record, with its display name; `null` when no CNA is recorded. */
-  cna: CNASummary | null;
+  readonly cna: CNASummary | null;
   /** External identifiers from other naming authorities, ordered by source, then identifier, in ascending Unicode code-point order. */
-  external_identifiers: readonly CVEExternalIdentifierResponse[];
+  readonly external_identifiers: readonly CVEExternalIdentifierResponse[];
   /** CISA KEV catalog entry, or `null` when the CVE has none. */
-  kev: CVEKEVResponse | null;
+  readonly kev: CVEKEVResponse | null;
   /** Latest persisted FIRST EPSS snapshot, or `null` when none exists. */
-  epss: CVEEPSSResponse | null;
+  readonly epss: CVEEPSSResponse | null;
   /** Persisted CISA SSVC decision points, or `null` when none exist. */
-  ssvc: CVESSVCResponse | null;
+  readonly ssvc: CVESSVCResponse | null;
   /** CWE classifications grouped by CWE identifier and ordered by ascending Unicode code point of `cwe_id`; empty when none exist. */
-  cwes: readonly CVEWeaknessResponse[];
+  readonly cwes: readonly CVEWeaknessResponse[];
 }

@@ -9,27 +9,27 @@ import type { IBSRequestStateValue } from "./ibsrequest-state-value";
  */
 export interface ReleaseRequestItem {
   /** Local identifier of the request action; the stable identity of this item. */
-  id: string;
+  readonly id: string;
   /** Action classification: always `maintenance_release`. */
-  action_type: "maintenance_release";
+  readonly action_type: "maintenance_release";
   /** Public IBS request number. */
-  request_number: number;
+  readonly request_number: number;
   /** Exact current state of the IBS request: `new`, `review`, `accepted`, `declined`, `revoked`, `superseded`, or `deleted`. */
-  state: IBSRequestStateValue;
+  readonly state: IBSRequestStateValue;
   /** Request number of the successor when `state` is `superseded`; otherwise `null`. */
-  superseded_by_request_number: number | null;
+  readonly superseded_by_request_number: number | null;
   /** Logical source package of the action. */
-  package_name: string;
+  readonly package_name: string;
   /** IBS codestream the release targets. */
-  codestream_name: string;
+  readonly codestream_name: string;
   /** Maintenance incident the release delivers. */
-  incident_number: number;
+  readonly incident_number: number;
   /** IBS web link of the request. */
-  ibs_url: string;
+  readonly ibs_url: string;
   /** IBS web link of the incident project. */
-  incident_url: string;
+  readonly incident_url: string;
   /** Time (UTC) IBS created the request. */
-  upstream_created_at: string;
+  readonly upstream_created_at: string;
   /** Time (UTC) of the current IBS request state. */
-  upstream_updated_at: string;
+  readonly upstream_updated_at: string;
 }

@@ -8,5 +8,5 @@ import type { FetcherTimelineData } from "./fetcher-timeline-data";
  * Response body for `GET /api/v1/fetchers/{fetcher_name}/timeline`.
  */
 export interface FetcherTimelineResponse {
-  data: FetcherTimelineData;
+  readonly data: FetcherTimelineData;
 }

@@ -10,15 +10,15 @@ import type { TrackSummary } from "./track-summary";
  */
 export interface PackageListItem {
   /** TicketPackage identifier. */
-  id: string;
+  readonly id: string;
   /** Source package name. */
-  package_name: string;
+  readonly package_name: string;
   /** The Ticket tracking the package. */
-  ticket: TicketPackageRef;
+  readonly ticket: TicketPackageRef;
   /** Actionable track counts of the package within this Ticket. */
-  track_summary: TrackSummary;
+  readonly track_summary: TrackSummary;
   /** When the package was added to the Ticket (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Last modification of the package occurrence (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

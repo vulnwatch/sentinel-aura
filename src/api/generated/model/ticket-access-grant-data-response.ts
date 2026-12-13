@@ -8,5 +8,5 @@ import type { TicketAccessGrantResponse } from "./ticket-access-grant-response";
  * Response body of `POST /api/v1/tickets/{ticket_id}/access`.
  */
 export interface TicketAccessGrantDataResponse {
-  data: TicketAccessGrantResponse;
+  readonly data: TicketAccessGrantResponse;
 }

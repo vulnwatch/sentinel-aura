@@ -12,6 +12,6 @@ import type { UserReference } from "./user-reference";
  * `username` in Unicode code-point order.
  */
 export interface TicketAssigneeListResponse {
-  data: readonly UserReference[];
-  meta: PaginationMeta;
+  readonly data: readonly UserReference[];
+  readonly meta: PaginationMeta;
 }

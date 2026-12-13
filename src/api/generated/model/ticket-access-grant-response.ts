@@ -15,9 +15,9 @@ import type { UserReference } from "./user-reference";
  */
 export interface TicketAccessGrantResponse {
   /** Current profile of the user holding the grant, including `active = false` when deactivated. */
-  user: UserReference;
+  readonly user: UserReference;
   /** Original grant creation time (UTC). */
-  granted_at: string;
+  readonly granted_at: string;
   /** Current profile of the user who created the grant. */
-  granted_by: UserReference;
+  readonly granted_by: UserReference;
 }

@@ -12,55 +12,55 @@ export type ListCvesParams = {
    * Free-text search. Outer whitespace is trimmed; a whitespace-only value is ignored. CVE ID: case-insensitive prefix; title and description: case-insensitive substring. `%`, `_`, and backslash are literal.
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * Filter by CVE state: `published` or `rejected`. Any other value yields an empty page. `published` also matches a CVE whose state is unknown and is therefore reported as `published`.
    * @maxLength 500
    */
-  cve_state?: ListCvesCveState;
+  readonly cve_state?: ListCvesCveState;
   /**
    * Filter by resolved severity: `critical`, `high`, `medium`, `low`, `none` (CVSS score 0.0), `unresolved` (no CVSS assessment). Repeatable; OR semantics. Invalid values are ignored; only invalid values yield an empty page.
    * @items.maxLength 500
    */
-  severity?: readonly ListCvesSeverityItem[];
+  readonly severity?: readonly ListCvesSeverityItem[];
   /** `true`: only CVEs with an associated Ticket; `false`: only CVEs without a Ticket. */
-  has_ticket?: boolean;
+  readonly has_ticket?: boolean;
   /**
    * Filter by the CNA that owns the CVE Record. `org_id` of a CNA: a UUID in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Repeatable; OR semantics. A malformed value fails validation; an unknown CNA yields no match. A CVE without a CNA matches no value.
    * @items.maxLength 500
    * @items.pattern ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$
    */
-  cna?: readonly string[];
+  readonly cna?: readonly string[];
   /**
    * ISO 8601 date/datetime; inclusive lower bound on `published_date`. CVEs without a publication date are excluded.
    * @maxLength 500
    */
-  from_date?: string;
+  readonly from_date?: string;
   /**
    * ISO 8601 date/datetime; inclusive upper bound on `published_date`. CVEs without a publication date are excluded.
    * @maxLength 500
    */
-  to_date?: string;
+  readonly to_date?: string;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
   /**
    * Sort field (default `published_date`): `cve_id` (Unicode code-point lexical order), `published_date`, `severity` (semantic ordering), or `created_at`. `null` values sort last in both directions.
    * @maxLength 500
    */
-  sort_by?: CVESortField;
+  readonly sort_by?: CVESortField;
   /**
    * `asc` or `desc` (default `desc`).
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
 };

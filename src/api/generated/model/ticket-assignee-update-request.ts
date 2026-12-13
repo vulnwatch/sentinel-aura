@@ -26,7 +26,7 @@
  */
 export interface TicketAssigneeUpdateRequest {
   /** Target user: UUID or exact username. The user must be eligible to be the assignee of the Ticket: active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential. JSON `null` unassigns the caller, who must be the current assignee. Required. */
-  user_id: string | null;
+  readonly user_id: string | null;
   /** The assignee that the client expects the Ticket to have: the `id` of the `assignee` that it last read, or JSON `null` for a Ticket that it read without an assignee. When it differs from the current assignee, the request fails with `409 TICKET_ASSIGNEE_CHANGED` and changes nothing, unless the request is an idempotent success (the target already is the assignee, or `user_id` is `null` and the Ticket has no assignee). Omitted: no check. Only a UUID is accepted, compared by value and never looked up: a username fails validation, and a UUID of no user is a mismatch. */
-  expected_assignee_id?: string | null;
+  readonly expected_assignee_id?: string | null;
 }

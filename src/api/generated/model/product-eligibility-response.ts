@@ -8,5 +8,5 @@ import type { ProductEligibilityProduct } from "./product-eligibility-product";
  * Response body of `PATCH .../products/{ticket_package_product_id}`.
  */
 export interface ProductEligibilityResponse {
-  data: ProductEligibilityProduct;
+  readonly data: ProductEligibilityProduct;
 }

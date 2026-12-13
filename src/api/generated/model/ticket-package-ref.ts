@@ -10,13 +10,13 @@ import type { TicketStatusValue } from "./ticket-status-value";
  */
 export interface TicketPackageRef {
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Current Ticket status: `new`, `analysis`, `analyzed`, `resolved`, `ignored`, or `duplicated`. */
-  status: TicketStatusValue;
+  readonly status: TicketStatusValue;
   /** Resolved Ticket severity (the CVE severity for a Ticket with a CVE, otherwise the manual severity): `critical`, `high`, `medium`, `low`, or `none` (CVSS score 0.0, informational), or `null` when unresolved. `none` is distinct from `null`. */
-  severity: SeverityValue | null;
+  readonly severity: SeverityValue | null;
   /** Whether the Ticket is confidential. Every item belongs to a Ticket that the caller can see. */
-  is_confidential: boolean;
+  readonly is_confidential: boolean;
   /** Identifier of the CVE associated with the Ticket; `null` for a Ticket without a CVE. */
-  cve_id: string | null;
+  readonly cve_id: string | null;
 }

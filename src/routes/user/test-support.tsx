@@ -274,22 +274,21 @@ interface Stub {
 // The profile that an update of Update User (Admin) gives a profile, as
 // Sentinel gives it: the email trimmed and in lower case.
 function updated(profile: UserData, body: unknown): UserData {
-  const fields: Partial<UserData> = {};
-  if (typeof body === "object" && body !== null) {
-    if ("email" in body && typeof body.email === "string") {
-      fields.email = body.email.trim().toLowerCase();
-    }
-    if (
-      "full_name" in body &&
-      (typeof body.full_name === "string" || body.full_name === null)
-    ) {
-      fields.full_name = body.full_name;
-    }
-    if ("bot" in body && typeof body.bot === "boolean") {
-      fields.bot = body.bot;
-    }
+  if (typeof body !== "object" || body === null) {
+    return { ...profile, updated_at: CHANGED_AT };
   }
-  return { ...profile, ...fields, updated_at: CHANGED_AT };
+  const email = "email" in body ? body.email : undefined;
+  const fullName = "full_name" in body ? body.full_name : undefined;
+  const bot = "bot" in body ? body.bot : undefined;
+  return {
+    ...profile,
+    ...(typeof email === "string" ? { email: email.trim().toLowerCase() } : {}),
+    ...(typeof fullName === "string" || fullName === null
+      ? { full_name: fullName }
+      : {}),
+    ...(typeof bot === "boolean" ? { bot } : {}),
+    updated_at: CHANGED_AT,
+  };
 }
 
 // The roles of a list of the body of Set User Roles.

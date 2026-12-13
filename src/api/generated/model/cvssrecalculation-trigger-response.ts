@@ -8,5 +8,5 @@ import type { CVSSRecalculationTriggerData } from "./cvssrecalculation-trigger-d
  * Response body for the manual CVSS recalculation trigger.
  */
 export interface CVSSRecalculationTriggerResponse {
-  data: CVSSRecalculationTriggerData;
+  readonly data: CVSSRecalculationTriggerData;
 }

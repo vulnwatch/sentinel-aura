@@ -8,5 +8,5 @@ import type { PackageAdditionResult } from "./package-addition-result";
  * Response body of `POST /api/v1/tickets/{ticket_id}/packages`.
  */
 export interface PackageAdditionResponse {
-  data: PackageAdditionResult;
+  readonly data: PackageAdditionResult;
 }

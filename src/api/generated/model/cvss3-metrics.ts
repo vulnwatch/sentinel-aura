@@ -13,12 +13,12 @@ import type { CVSSPrivilegesRequired } from "./cvssprivileges-required";
  * Expanded CVSS v3.0 and v3.1 Base metrics (shared shape).
  */
 export interface CVSS3Metrics {
-  attack_vector: CVSSAttackVector;
-  attack_complexity: CVSSAttackComplexity;
-  privileges_required: CVSSPrivilegesRequired;
-  user_interaction: CVSS3UserInteraction;
-  scope: CVSS3Scope;
-  confidentiality_impact: CVSSImpact;
-  integrity_impact: CVSSImpact;
-  availability_impact: CVSSImpact;
+  readonly attack_vector: CVSSAttackVector;
+  readonly attack_complexity: CVSSAttackComplexity;
+  readonly privileges_required: CVSSPrivilegesRequired;
+  readonly user_interaction: CVSS3UserInteraction;
+  readonly scope: CVSS3Scope;
+  readonly confidentiality_impact: CVSSImpact;
+  readonly integrity_impact: CVSSImpact;
+  readonly availability_impact: CVSSImpact;
 }

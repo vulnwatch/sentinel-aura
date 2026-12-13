@@ -8,5 +8,5 @@ import type { DefaultCVSSVersionImpactData } from "./default-cvss-version-impact
  * Response body for the default-CVSS impact preview (no `meta`).
  */
 export interface DefaultCVSSVersionImpactResponse {
-  data: DefaultCVSSVersionImpactData;
+  readonly data: DefaultCVSSVersionImpactData;
 }

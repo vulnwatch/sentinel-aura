@@ -9,13 +9,13 @@ import type { ProductReasonValue } from "./product-reason-value";
  */
 export interface ProductExclusionProduct {
   /** TicketPackageProduct occurrence identifier. */
-  id: string;
+  readonly id: string;
   /** Canonical public identity (CPE) of the related catalog Product. */
-  product_cpe: string;
+  readonly product_cpe: string;
   /** Product display name. */
-  product_name: string;
+  readonly product_name: string;
   /** Whether the Product currently participates in operational decisions: no manual exclusion at package, track, or Product level, and not end-of-life on the mutation's UTC evaluation date. */
-  actionable: boolean;
+  readonly actionable: boolean;
   /** First applicable reason in the order `package_excluded`, `track_excluded`, `product_excluded`, `eol`; `null` when actionable. */
-  non_actionable_reason: ProductReasonValue | null;
+  readonly non_actionable_reason: ProductReasonValue | null;
 }

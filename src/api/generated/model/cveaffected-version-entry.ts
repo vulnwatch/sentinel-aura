@@ -12,33 +12,33 @@
  */
 export interface CVEAffectedVersionEntry {
   /** Vendor name. */
-  vendor: string | null;
+  readonly vendor: string | null;
   /** Product or package name. */
-  product: string | null;
+  readonly product: string | null;
   /** Package URL (PURL); an unvalidated upstream string. */
-  package_url: string | null;
+  readonly package_url: string | null;
   /** Package registry URL; an unvalidated upstream string, not guaranteed to be `http` or `https`. */
-  collection_url: string | null;
+  readonly collection_url: string | null;
   /** Source or registry package name. */
-  package_name: string | null;
+  readonly package_name: string | null;
   /** Source code repository URL; an unvalidated upstream string, not guaranteed to be `http` or `https`. */
-  repo: string | null;
+  readonly repo: string | null;
   /** Single version or range start; for `version_type = git`, the introducing commit. */
-  version: string | null;
+  readonly version: string | null;
   /** Version scheme recorded by ingestion (e.g. `semver`, `git`, `exact`, `custom`), or `null` when none is recorded. */
-  version_type: string | null;
+  readonly version_type: string | null;
   /** Range end; for `version_type = git`, the closing commit, whose inclusivity `version_end_inclusive` gives. */
-  version_end: string | null;
+  readonly version_end: string | null;
   /** `true` when `version_end` is inclusive, `false` when exclusive, `null` without a range end. */
-  version_end_inclusive: boolean | null;
+  readonly version_end_inclusive: boolean | null;
   /** Affected source files. */
-  program_files: readonly string[] | null;
+  readonly program_files: readonly string[] | null;
   /** CPE supplied with the entry. */
-  cpe: string | null;
+  readonly cpe: string | null;
   /** OSSF canonical ecosystem identifier. */
-  ecosystem: string | null;
+  readonly ecosystem: string | null;
   /** Upstream version-level status (known values `affected`, `unaffected`, `unknown`), stored without validation. */
-  status: string | null;
+  readonly status: string | null;
   /** Upstream entry-level baseline status, same value set as `status`. */
-  default_status: string | null;
+  readonly default_status: string | null;
 }

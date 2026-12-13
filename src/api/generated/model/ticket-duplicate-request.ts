@@ -24,5 +24,5 @@ export interface TicketDuplicateRequest {
    * @maxLength 15
    * @pattern ^SNTL-[1-9][0-9]*$
    */
-  duplicate_of_ticket_id: string;
+  readonly duplicate_of_ticket_id: string;
 }

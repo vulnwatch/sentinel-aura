@@ -8,5 +8,5 @@ import type { CVECVSSAssessments } from "./cvecvssassessments";
  * `GET /api/v1/cves/{cve_id}/cvss` response envelope.
  */
 export interface CVECVSSAssessmentsResponse {
-  data: CVECVSSAssessments;
+  readonly data: CVECVSSAssessments;
 }

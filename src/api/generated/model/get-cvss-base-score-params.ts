@@ -8,5 +8,5 @@ export type GetCvssBaseScoreParams = {
    * CVSS Base vector (v2.0, v3.0, v3.1, or v4.0), at most 200 characters as received. Leading and trailing whitespace is trimmed; the rest must be a complete Base vector in official case, with the prefix of its version (none for v2.0) and every Base metric exactly once in any order, and no Temporal, Environmental, Threat, or Supplemental metric. Any other value returns `422 CVSS_INVALID_VECTOR`.
    * @maxLength 200
    */
-  vector_string: string;
+  readonly vector_string: string;
 };

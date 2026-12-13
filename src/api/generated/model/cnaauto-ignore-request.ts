@@ -14,5 +14,5 @@
  */
 export interface CNAAutoIgnoreRequest {
   /** `true` places the CNA under the auto-ignore policy, so that the Tickets that ingestion creates for its published CVEs, or whose CNA ingestion records afterwards, are ignored with the reason `cna_policy` while they are `new` and not confidential; `false` removes it. Applies only to later ingestions; no existing Ticket changes. Required. */
-  auto_ignore: boolean;
+  readonly auto_ignore: boolean;
 }

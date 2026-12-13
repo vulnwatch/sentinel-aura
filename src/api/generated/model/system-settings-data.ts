@@ -9,5 +9,5 @@ import type { DefaultCVSSVersionValue } from "./default-cvss-version-value";
  * /api/v1/admin/settings`.
  */
 export interface SystemSettingsData {
-  default_cvss_version: DefaultCVSSVersionValue;
+  readonly default_cvss_version: DefaultCVSSVersionValue;
 }

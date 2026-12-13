@@ -8,5 +8,5 @@ import type { IBSConsumerStatusData } from "./ibsconsumer-status-data";
  * Single-resource envelope of `GET /api/v1/ibs-consumer/status`.
  */
 export interface IBSConsumerStatusResponse {
-  data: IBSConsumerStatusData;
+  readonly data: IBSConsumerStatusData;
 }

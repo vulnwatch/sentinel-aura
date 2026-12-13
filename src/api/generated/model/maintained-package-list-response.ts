@@ -9,6 +9,6 @@ import type { PaginationMeta } from "./pagination-meta";
  * Response body of `GET /api/v1/maintained-packages` (paginated).
  */
 export interface MaintainedPackageListResponse {
-  data: readonly MaintainedPackageItem[];
-  meta: PaginationMeta;
+  readonly data: readonly MaintainedPackageItem[];
+  readonly meta: PaginationMeta;
 }

@@ -12,42 +12,42 @@ export type ListReleaseRequestsParams = {
    * @minimum 1
    * @maximum 2147483647
    */
-  incident_number?: number;
+  readonly incident_number?: number;
   /**
    * Exact, case-sensitive logical package of the action.
    * @maxLength 500
    */
-  package_name?: string;
+  readonly package_name?: string;
   /**
    * Exact, case-sensitive IBS codestream of the action.
    * @maxLength 500
    */
-  codestream_name?: string;
+  readonly codestream_name?: string;
   /**
    * Exact current request state: `new`, `review`, `accepted`, `declined`, `revoked`, `superseded`, or `deleted`. Any other value matches no action.
    * @maxLength 500
    */
-  state?: ListReleaseRequestsState;
+  readonly state?: ListReleaseRequestsState;
   /**
    * Sort field (default `upstream_updated_at`): the request's `upstream_created_at` or `upstream_updated_at`.
    * @maxLength 500
    */
-  sort_by?: IBSRequestSortField;
+  readonly sort_by?: IBSRequestSortField;
   /**
    * `asc` or `desc` (default `desc`).
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

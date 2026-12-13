@@ -9,5 +9,5 @@ import type { UserActionDetailData } from "./user-action-detail-data";
  * `POST /api/v1/admin/users/{user}/unlock`.
  */
 export interface UserActionDetailResponse {
-  data: UserActionDetailData;
+  readonly data: UserActionDetailData;
 }

@@ -15,5 +15,5 @@ import type { TicketPriorityValue } from "./ticket-priority-value";
  */
 export interface TicketPriorityUpdateRequest {
   /** Manual priority override: `p1`, `p2`, `p3`, or `p4` sets it; JSON `null` clears it and returns the Ticket to its automatic priority. Required. */
-  priority: TicketPriorityValue | null;
+  readonly priority: TicketPriorityValue | null;
 }

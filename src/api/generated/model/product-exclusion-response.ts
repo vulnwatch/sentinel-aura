@@ -8,5 +8,5 @@ import type { ProductExclusionProduct } from "./product-exclusion-product";
  * Response body of `POST .../products/{id}/exclude|restore` (occurrence id).
  */
 export interface ProductExclusionResponse {
-  data: ProductExclusionProduct;
+  readonly data: ProductExclusionProduct;
 }

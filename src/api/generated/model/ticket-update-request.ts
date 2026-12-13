@@ -16,7 +16,7 @@
  */
 export interface TicketUpdateRequest {
   /** The Ticket's own title: 1-256 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the title of its CVE. Omitted keeps the title; `null` clears it, so that the title of the CVE, if any, represents the Ticket. */
-  title?: string | null;
+  readonly title?: string | null;
   /** The Ticket's own description: 1-4096 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the description of its CVE. Omitted keeps the description; `null` clears it. */
-  description?: string | null;
+  readonly description?: string | null;
 }

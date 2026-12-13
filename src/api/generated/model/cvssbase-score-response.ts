@@ -8,5 +8,5 @@ import type { CVSSBaseScore } from "./cvssbase-score";
  * `GET /api/v1/cvss/base-score` response envelope.
  */
 export interface CVSSBaseScoreResponse {
-  data: CVSSBaseScore;
+  readonly data: CVSSBaseScore;
 }

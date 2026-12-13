@@ -4,5 +4,5 @@
  */
 
 export type FetcherConfigUpdateRequestCustomSettings = {
-  [key: string]: unknown;
+  readonly [key: string]: unknown;
 };

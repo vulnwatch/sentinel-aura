@@ -8,12 +8,12 @@ import type { FetcherRunStatus } from "./fetcher-run-status";
  * One chart data point — a single `FetcherRun` record.
  */
 export interface FetcherTimelinePointData {
-  run_id: string;
-  timestamp: string;
-  duration_seconds: number | null;
-  items_succeeded: number;
-  items_created: number;
-  items_updated: number;
-  items_failed: number;
-  status: FetcherRunStatus;
+  readonly run_id: string;
+  readonly timestamp: string;
+  readonly duration_seconds: number | null;
+  readonly items_succeeded: number;
+  readonly items_created: number;
+  readonly items_updated: number;
+  readonly items_failed: number;
+  readonly status: FetcherRunStatus;
 }

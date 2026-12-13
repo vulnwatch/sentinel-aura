@@ -4,5 +4,5 @@
  */
 
 export type AdminIdentityAuditEventDataDetail = {
-  [key: string]: unknown;
+  readonly [key: string]: unknown;
 } | null;

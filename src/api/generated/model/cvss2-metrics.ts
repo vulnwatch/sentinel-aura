@@ -11,10 +11,10 @@ import type { CVSS2Impact } from "./cvss2-impact";
  * Expanded CVSS v2.0 Base metrics.
  */
 export interface CVSS2Metrics {
-  access_vector: CVSS2AccessVector;
-  access_complexity: CVSS2AccessComplexity;
-  authentication: CVSS2Authentication;
-  confidentiality_impact: CVSS2Impact;
-  integrity_impact: CVSS2Impact;
-  availability_impact: CVSS2Impact;
+  readonly access_vector: CVSS2AccessVector;
+  readonly access_complexity: CVSS2AccessComplexity;
+  readonly authentication: CVSS2Authentication;
+  readonly confidentiality_impact: CVSS2Impact;
+  readonly integrity_impact: CVSS2Impact;
+  readonly availability_impact: CVSS2Impact;
 }

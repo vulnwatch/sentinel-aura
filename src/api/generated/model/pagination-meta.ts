@@ -9,7 +9,7 @@
  * See `docs/api-spec.md` (Response Format, Pagination).
  */
 export interface PaginationMeta {
-  total: number;
-  page: number;
-  per_page: number;
+  readonly total: number;
+  readonly page: number;
+  readonly per_page: number;
 }

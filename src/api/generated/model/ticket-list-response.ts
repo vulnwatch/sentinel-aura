@@ -9,6 +9,6 @@ import type { TicketSummary } from "./ticket-summary";
  * Response body for `GET /api/v1/tickets` (paginated).
  */
 export interface TicketListResponse {
-  data: readonly TicketSummary[];
-  meta: PaginationMeta;
+  readonly data: readonly TicketSummary[];
+  readonly meta: PaginationMeta;
 }

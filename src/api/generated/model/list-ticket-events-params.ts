@@ -9,37 +9,37 @@ export type ListTicketEventsParams = {
    * Filter by event type. Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  event_type?: readonly ListTicketEventsEventTypeItem[];
+  readonly event_type?: readonly ListTicketEventsEventTypeItem[];
   /**
    * Actor user UUID, exact username, or 'system'.
    * @maxLength 500
    */
-  actor?: string;
+  readonly actor?: string;
   /**
    * Case-insensitive literal substring search across comment, old_value, new_value, and detail.
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * ISO 8601 date/datetime; inclusive lower bound.
    * @maxLength 500
    */
-  from_date?: string;
+  readonly from_date?: string;
   /**
    * ISO 8601 date/datetime; inclusive upper bound.
    * @maxLength 500
    */
-  to_date?: string;
+  readonly to_date?: string;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

@@ -9,7 +9,7 @@ import type { EligibilitySource } from "./eligibility-source";
  */
 export interface CVSSEligibilityResult {
   /** SUSE default-version score, or 10.0 as the fallback. */
-  score: number;
+  readonly score: number;
   /** `suse` or `fallback`. */
-  source: EligibilitySource;
+  readonly source: EligibilitySource;
 }

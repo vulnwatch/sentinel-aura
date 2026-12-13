@@ -8,5 +8,5 @@ import type { FetcherConfigData } from "./fetcher-config-data";
  * Response body for `GET /api/v1/fetchers/{fetcher_name}/config`.
  */
 export interface FetcherConfigResponse {
-  data: FetcherConfigData;
+  readonly data: FetcherConfigData;
 }

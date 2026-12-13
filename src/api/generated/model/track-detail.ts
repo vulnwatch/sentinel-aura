@@ -15,37 +15,37 @@ import type { WorkflowTypeValue } from "./workflow-type-value";
  */
 export interface TrackDetail {
   /** TicketPackageTrack identifier. */
-  id: string;
+  readonly id: string;
   /** `ibs` or `git`. */
-  workflow_type: WorkflowTypeValue;
+  readonly workflow_type: WorkflowTypeValue;
   /** Codestream project name or branch reference. */
-  reference: string;
+  readonly reference: string;
   /** Affectedness of the track: `analysis`, `affected`, `not_affected`, `fixed`, or `wont_fix`. */
-  status: PackageStatusValue;
+  readonly status: PackageStatusValue;
   /** Delivery pipeline status: `pending`, `in_progress`, or `released`. `pending` is the system default: it does not imply that a fix is expected, does not prove that no submission request exists, and does not establish that synchronization succeeded. Use `delivery_relevant` to decide whether this value is operationally significant. */
-  delivery_status: DeliveryStatusValue;
+  readonly delivery_status: DeliveryStatusValue;
   /** Computed: `true` when the affectedness is `analysis` or `affected`, or `delivery_status` is not `pending`. When `false`, `delivery_status` is the system default, carries no delivery signal, and consumers should not make decisions based on it. */
-  delivery_relevant: boolean;
+  readonly delivery_relevant: boolean;
   /** Product occurrences under this track, including excluded and non-actionable ones, ordered by `product_cpe` (Unicode code point). */
-  products: readonly ProductDetail[];
+  readonly products: readonly ProductDetail[];
   /** Direct manual-exclusion timestamp of this track only; `null` when not directly excluded. */
-  deleted_at: string | null;
+  readonly deleted_at: string | null;
   /** Whether the track is not manually excluded (directly or through its package) and has at least one actionable Product. */
-  actionable: boolean;
+  readonly actionable: boolean;
   /** First applicable reason in the order `package_excluded`, `track_excluded`, `no_actionable_products`; `null` when actionable. */
-  non_actionable_reason: TrackReasonValue | null;
+  readonly non_actionable_reason: TrackReasonValue | null;
   /** Due date (UTC) of the VA (Vulnerability Analyst) triage milestone for this track; `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). The track due dates equal those of the Ticket, from its Coordinated Release Date when one is set. */
-  triage_due_at: string | null;
+  readonly triage_due_at: string | null;
   /** Due date (UTC) of the maintainer submission (SR) milestone. */
-  submission_due_at: string | null;
+  readonly submission_due_at: string | null;
   /** Due date (UTC) of the UM (SUSE maintenance update team) release-request (RR) milestone. */
-  um_due_at: string | null;
+  readonly um_due_at: string | null;
   /** Due date (UTC) of the QA (quality assurance) milestone; currently equal to `release_due_at`. */
-  qa_due_at: string | null;
+  readonly qa_due_at: string | null;
   /** Final deadline (UTC) by which the update must be released; `null` when no SLA applies, otherwise the Ticket's Coordinated Release Date when one is set and the SLA deadline when none is; currently equal to `qa_due_at`. */
-  release_due_at: string | null;
+  readonly release_due_at: string | null;
   /** Per-phase milestone status of this track. */
-  milestones: TrackMilestones;
+  readonly milestones: TrackMilestones;
   /** First phase not yet completed, in the order `triage` (VA), `submission` (maintainer), `um` (UM), `qa` (QA); `done` when every applicable phase is completed; `null` when no SLA applies or an unobservable (`null`) phase is reached before any pending or overdue phase. `pending` and `overdue` are never phases. */
-  current_phase: CurrentPhaseValue | null;
+  readonly current_phase: CurrentPhaseValue | null;
 }
