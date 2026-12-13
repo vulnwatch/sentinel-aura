@@ -108,13 +108,10 @@ const RELEASE_STAYS =
 // contract does not list: an Ignored Ticket with its reason, and a
 // Duplicated one with its original, SNTL-21.
 function ticketIn(status: string, fields: Partial<TicketDetail> = {}) {
-  const extra: Partial<TicketDetail> = {};
-  if (status === "ignored") {
-    extra.ignore_reason = "not_shipped";
-  }
-  if (status === "duplicated") {
-    extra.duplicate_of_ticket_id = "SNTL-21";
-  }
+  const extra: Partial<TicketDetail> = {
+    ...(status === "ignored" ? { ignore_reason: "not_shipped" } : {}),
+    ...(status === "duplicated" ? { duplicate_of_ticket_id: "SNTL-21" } : {}),
+  };
   return jsonResponse(200, {
     data: { ...fictionalTicketDetail({ ...extra, ...fields }), status },
   });

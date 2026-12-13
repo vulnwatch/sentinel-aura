@@ -130,23 +130,17 @@ function ticketIn(status: string, fields: Partial<TicketDetail>): Response {
 
 // The members of the Ticket that a body of Update Ticket sends.
 function sentMembers(body: unknown): Partial<TicketDetail> {
-  const members: Partial<TicketDetail> = {};
   if (typeof body !== "object" || body === null) {
-    return members;
+    return {};
   }
-  if (
-    "title" in body &&
-    (typeof body.title === "string" || body.title === null)
-  ) {
-    members.title = body.title;
-  }
-  if (
-    "description" in body &&
-    (typeof body.description === "string" || body.description === null)
-  ) {
-    members.description = body.description;
-  }
-  return members;
+  const title = "title" in body ? body.title : undefined;
+  const description = "description" in body ? body.description : undefined;
+  return {
+    ...(typeof title === "string" || title === null ? { title } : {}),
+    ...(typeof description === "string" || description === null
+      ? { description }
+      : {}),
+  };
 }
 
 // Answers for Alice Smith, an analyst who holds triage_ticket, unless the
