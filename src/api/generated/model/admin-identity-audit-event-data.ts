@@ -14,12 +14,12 @@ import type { UserReference } from "./user-reference";
  * affected user.
  */
 export interface AdminIdentityAuditEventData {
-  id: string;
-  event_type: IdentityAuditEventType;
-  old_value: string | null;
-  new_value: string | null;
-  detail: AdminIdentityAuditEventDataDetail;
-  created_at: string;
-  actor: UserReference | null;
-  target_user: UserReference | null;
+  readonly id: string;
+  readonly event_type: IdentityAuditEventType;
+  readonly old_value: string | null;
+  readonly new_value: string | null;
+  readonly detail: AdminIdentityAuditEventDataDetail;
+  readonly created_at: string;
+  readonly actor: UserReference | null;
+  readonly target_user: UserReference | null;
 }

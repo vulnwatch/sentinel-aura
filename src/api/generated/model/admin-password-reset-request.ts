@@ -18,5 +18,5 @@ export interface AdminPasswordResetRequest {
    * @minLength 16
    * @maxLength 128
    */
-  password: string;
+  readonly password: string;
 }

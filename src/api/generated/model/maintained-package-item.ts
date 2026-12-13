@@ -8,5 +8,5 @@
  */
 export interface MaintainedPackageItem {
   /** The source package name exactly as SMELT maintains it, with its letter case. */
-  name: string;
+  readonly name: string;
 }

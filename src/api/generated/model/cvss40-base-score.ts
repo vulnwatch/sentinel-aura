@@ -10,12 +10,12 @@ import type { CVSSAssessmentSeverity } from "./cvssassessment-severity";
  * The Base score of a CVSS v4.0 vector.
  */
 export interface CVSS40BaseScore {
-  cvss_version: CVSS40BaseScoreCvssVersion;
+  readonly cvss_version: CVSS40BaseScoreCvssVersion;
   /** Calculated Base score (0.0-10.0). */
-  score: number;
+  readonly score: number;
   /** Version-specific assessment severity (v2.0: low, medium, high; v3.0, v3.1, v4.0: none through critical). Not the unified CVE severity. */
-  severity: CVSSAssessmentSeverity;
+  readonly severity: CVSSAssessmentSeverity;
   /** Canonical complete Base vector. */
-  vector_string: string;
-  metrics: CVSS4Metrics;
+  readonly vector_string: string;
+  readonly metrics: CVSS4Metrics;
 }

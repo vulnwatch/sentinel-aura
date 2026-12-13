@@ -10,29 +10,29 @@ export type ListCnasParams = {
    * Case-insensitive substring of the short name or the organization name. Outer whitespace is trimmed; a whitespace-only value is ignored. `%`, `_`, and backslash are literal.
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /** `true`: only the CNAs under the auto-ignore policy; `false`: only the others. */
-  auto_ignore?: boolean;
+  readonly auto_ignore?: boolean;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
   /**
    * Sort field (default `name`): `name` (the display name) and `short_name` in Unicode code-point order, or `created_at`. `null` values sort last in both directions.
    * @maxLength 500
    */
-  sort_by?: CNASortField;
+  readonly sort_by?: CNASortField;
   /**
    * `asc` (default) or `desc`.
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
 };

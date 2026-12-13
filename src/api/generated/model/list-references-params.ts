@@ -9,10 +9,10 @@ export type ListReferencesParams = {
    * Exact, case-sensitive source (`manual` or a fetcher name).
    * @maxLength 500
    */
-  source?: string;
+  readonly source?: string;
   /**
    * One of `advisory`, `patch`, `issue`, or `article`. Any other value matches no reference.
    * @maxLength 500
    */
-  type?: ListReferencesType;
+  readonly type?: ListReferencesType;
 };

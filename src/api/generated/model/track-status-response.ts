@@ -8,5 +8,5 @@ import type { TrackStatusTrack } from "./track-status-track";
  * Response body of `PATCH .../packages/{package_id}/tracks/{track_id}`.
  */
 export interface TrackStatusResponse {
-  data: TrackStatusTrack;
+  readonly data: TrackStatusTrack;
 }

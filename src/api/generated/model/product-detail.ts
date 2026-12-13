@@ -11,27 +11,27 @@ import type { UserReference } from "./user-reference";
  */
 export interface ProductDetail {
   /** TicketPackageProduct occurrence identifier. */
-  id: string;
+  readonly id: string;
   /** Canonical public identity (CPE) of the related catalog Product. */
-  product_cpe: string;
+  readonly product_cpe: string;
   /** Product display name. */
-  product_name: string;
+  readonly product_name: string;
   /** Whether this Product receives the fix (effective eligibility). */
-  eligible: boolean;
+  readonly eligible: boolean;
   /** `true` if an authorized acting user manually set eligibility. */
-  is_eligible_override: boolean;
+  readonly is_eligible_override: boolean;
   /** Current profile of the user who set the current eligibility override, including `active = false` when deactivated; `null` when `is_eligible_override` is `false`. */
-  eligibility_override_by: UserReference | null;
+  readonly eligibility_override_by: UserReference | null;
   /** When the current eligibility override was set (UTC): the time of the change that set its current value, equal to the `created_at` of that change's `product_eligibility_changed` audit event; `null` when `is_eligible_override` is `false`. */
-  eligibility_override_at: string | null;
+  readonly eligibility_override_at: string | null;
   /** Issued time (UTC) of the validated stable security advisory that established the Product release; `null` until confirmed. */
-  released_at: string | null;
+  readonly released_at: string | null;
   /** Current Product lifecycle phase for the response's UTC evaluation date; `null` when lifecycle data is unavailable. */
-  lifecycle_phase: LifecyclePhaseValue | null;
+  readonly lifecycle_phase: LifecyclePhaseValue | null;
   /** Direct manual-exclusion timestamp of this occurrence only; `null` when not directly excluded. Use `actionable` for current participation. */
-  deleted_at: string | null;
+  readonly deleted_at: string | null;
   /** Whether the Product currently participates in operational decisions: no manual exclusion at package, track, or Product level, and not end-of-life. */
-  actionable: boolean;
+  readonly actionable: boolean;
   /** First applicable reason in the order `package_excluded`, `track_excluded`, `product_excluded`, `eol`; `null` when actionable. */
-  non_actionable_reason: ProductReasonValue | null;
+  readonly non_actionable_reason: ProductReasonValue | null;
 }

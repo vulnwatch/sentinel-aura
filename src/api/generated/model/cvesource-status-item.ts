@@ -10,17 +10,17 @@ import type { CVESourceDerivedStatusValue } from "./cvesource-derived-status-val
  */
 export interface CVESourceStatusItem {
   /** CVE source type identifier (e.g. `nvd`, `kev`), currently registered or historically persisted for this CVE. */
-  source: string;
+  readonly source: string;
   /** Derived status: `success`, `failure`, `missing`, `pending` (an on-demand fetch is in flight for an enabled registered source), or `not_attempted` (no completed attempt is recorded). */
-  status: CVESourceDerivedStatusValue;
+  readonly status: CVESourceDerivedStatusValue;
   /** Timestamp of the last completed fetch attempt (UTC); for KEV `success`, the latest persisted KEV-evidence change. `null` when no attempt has completed. */
-  fetched_at: string | null;
+  readonly fetched_at: string | null;
   /** When the current failure streak began (UTC); `null` when the record is not in a failure streak. Kept while `pending`. */
-  first_failed_at: string | null;
+  readonly first_failed_at: string | null;
   /** Whether the source is currently registered. */
-  registered: boolean;
+  readonly registered: boolean;
   /** Whether on-demand refetch is supported for the source. */
-  refetchable: boolean;
+  readonly refetchable: boolean;
   /** Current effective enabled state of a registered source; independent from `refetchable`. `false` for historical sources. */
-  enabled: boolean;
+  readonly enabled: boolean;
 }

@@ -12,7 +12,7 @@ import type { DefaultCVSSVersionValue } from "./default-cvss-version-value";
  * (Trigger CVSS Recalculation); the run's task ID is never returned.
  */
 export interface CVSSRecalculationTriggerData {
-  message: "Recalculation batch enqueued";
-  default_cvss_version: DefaultCVSSVersionValue;
-  scope: "all_cves";
+  readonly message: "Recalculation batch enqueued";
+  readonly default_cvss_version: DefaultCVSSVersionValue;
+  readonly scope: "all_cves";
 }

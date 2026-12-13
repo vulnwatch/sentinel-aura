@@ -8,5 +8,5 @@ import type { TicketDetail } from "./ticket-detail";
  * Response body for `GET /api/v1/tickets/{ticket_id}`.
  */
 export interface TicketDetailResponse {
-  data: TicketDetail;
+  readonly data: TicketDetail;
 }

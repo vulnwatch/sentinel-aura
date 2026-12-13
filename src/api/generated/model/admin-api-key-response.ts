@@ -8,5 +8,5 @@ import type { AdminApiKeyData } from "./admin-api-key-data";
  * Response body for a single admin API key (revoke).
  */
 export interface AdminApiKeyResponse {
-  data: AdminApiKeyData;
+  readonly data: AdminApiKeyData;
 }

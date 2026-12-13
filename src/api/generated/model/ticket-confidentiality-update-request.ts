@@ -15,5 +15,5 @@
  */
 export interface TicketConfidentialityUpdateRequest {
   /** Requested confidentiality. `false` on a confidential Ticket declassifies it and deletes every explicit access grant; `true` never recreates grants. The same value as the current one is a no-op. Required. */
-  is_confidential: boolean;
+  readonly is_confidential: boolean;
 }

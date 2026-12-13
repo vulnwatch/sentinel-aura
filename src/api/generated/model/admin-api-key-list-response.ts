@@ -9,6 +9,6 @@ import type { PaginationMeta } from "./pagination-meta";
  * Response body for `GET /api/v1/admin/api-keys`.
  */
 export interface AdminApiKeyListResponse {
-  data: readonly AdminApiKeyData[];
-  meta: PaginationMeta;
+  readonly data: readonly AdminApiKeyData[];
+  readonly meta: PaginationMeta;
 }

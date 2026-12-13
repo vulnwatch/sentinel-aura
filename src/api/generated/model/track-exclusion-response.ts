@@ -8,5 +8,5 @@ import type { TrackExclusionTrack } from "./track-exclusion-track";
  * Response body of `POST .../tracks/{track_id}/exclude|restore`.
  */
 export interface TrackExclusionResponse {
-  data: TrackExclusionTrack;
+  readonly data: TrackExclusionTrack;
 }

@@ -11,5 +11,5 @@
  * return an identical single-field confirmation shape.
  */
 export interface UserActionDetailData {
-  detail: string;
+  readonly detail: string;
 }

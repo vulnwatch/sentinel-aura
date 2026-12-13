@@ -8,5 +8,5 @@ import type { CVEResourceDetail } from "./cveresource-detail";
  * Response body for `GET /api/v1/cves/{cve_id}`.
  */
 export interface CVEResourceDetailResponse {
-  data: CVEResourceDetail;
+  readonly data: CVEResourceDetail;
 }

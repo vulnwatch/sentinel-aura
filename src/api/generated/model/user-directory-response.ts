@@ -8,5 +8,5 @@ import type { UserDirectoryData } from "./user-directory-data";
  * Response body for `GET /api/v1/users/{user}`.
  */
 export interface UserDirectoryResponse {
-  data: UserDirectoryData;
+  readonly data: UserDirectoryData;
 }

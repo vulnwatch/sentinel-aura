@@ -8,5 +8,5 @@
  */
 export interface PlatformVersionData {
   /** Platform version of the process that serves the request, in the form `<major>.<minor>.<patch>`: the version of its release tag without the `v` prefix. Equal to `info.version` of the OpenAPI document that the same process serves. */
-  version: string;
+  readonly version: string;
 }

@@ -11,15 +11,15 @@
  */
 export interface TrackSummary {
   /** Total actionable tracks. */
-  total: number;
+  readonly total: number;
   /** Actionable tracks with status `affected`. */
-  affected: number;
+  readonly affected: number;
   /** Actionable tracks with status `fixed`. */
-  fixed: number;
+  readonly fixed: number;
   /** Actionable tracks with status `not_affected`. */
-  not_affected: number;
+  readonly not_affected: number;
   /** Actionable tracks with status `wont_fix`. */
-  wont_fix: number;
+  readonly wont_fix: number;
   /** Actionable tracks with status `analysis`. */
-  analysis: number;
+  readonly analysis: number;
 }

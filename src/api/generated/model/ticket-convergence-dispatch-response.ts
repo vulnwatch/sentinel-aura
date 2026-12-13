@@ -12,7 +12,7 @@
  */
 export interface TicketConvergenceDispatchResponse {
   /** Canonical external identity of the accessible Ticket. */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Transient Celery ID of the newly published root convergence task. */
-  task_id: string;
+  readonly task_id: string;
 }

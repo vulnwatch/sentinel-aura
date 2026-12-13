@@ -15,5 +15,5 @@ import type { SeverityValue } from "./severity-value";
  */
 export interface TicketSeverityUpdateRequest {
   /** Manual severity: `critical`, `high`, `medium`, `low`, or `none` (CVSS score 0.0, informational) sets the value; JSON `null` clears it (unresolved). Required. */
-  severity: SeverityValue | null;
+  readonly severity: SeverityValue | null;
 }

@@ -8,9 +8,9 @@
  */
 export interface CVEEPSSResponse {
   /** EPSS probability (0.0-1.0). */
-  score: number;
+  readonly score: number;
   /** EPSS percentile rank (0.0-1.0). */
-  percentile: number;
+  readonly percentile: number;
   /** EPSS assessment date of the retained score. The periodic refresh covers only CVEs with an active Ticket, so the score of any other CVE can be older than the latest EPSS publication. */
-  assessed_at: string;
+  readonly assessed_at: string;
 }

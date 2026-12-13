@@ -9,17 +9,17 @@ export type ListTicketAssigneesParams = {
    * @minLength 2
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

@@ -16,5 +16,5 @@
  */
 export interface TicketAccessGrantRequest {
   /** Target user: UUID or exact username. Creating a new grant requires an active user; an existing grant is returned unchanged even when its user is inactive. Required. */
-  user: string;
+  readonly user: string;
 }

@@ -37,18 +37,18 @@ import type { FetcherConfigUpdateRequestCustomSettings } from "./fetcher-config-
  * is not a valid `run_timeout`.
  */
 export interface FetcherConfigUpdateRequest {
-  enabled?: boolean;
+  readonly enabled?: boolean;
   /** Five-field cron expression (minute, hour, day of month, month, day of week), as Celery's `crontab` parses it, in UTC; Celery combines the day of the month and the day of the week with AND. `null` reverts to the default schedule. An expression that does not parse, or that never fires, such as `0 0 31 2 *`, returns `422 VALIDATION_ERROR`. */
-  schedule_override?: string | null;
+  readonly schedule_override?: string | null;
   /**
    * @minimum 60
    * @maximum 604800
    */
-  run_timeout?: number;
+  readonly run_timeout?: number;
   /**
    * @minimum 0
    * @maximum 300
    */
-  request_delay?: number;
-  custom_settings?: FetcherConfigUpdateRequestCustomSettings;
+  readonly request_delay?: number;
+  readonly custom_settings?: FetcherConfigUpdateRequestCustomSettings;
 }

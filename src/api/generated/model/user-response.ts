@@ -9,5 +9,5 @@ import type { UserData } from "./user-data";
  * mutation endpoints that return the complete user profile.
  */
 export interface UserResponse {
-  data: UserData;
+  readonly data: UserData;
 }

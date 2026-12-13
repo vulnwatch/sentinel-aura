@@ -14,12 +14,12 @@ import type { UserReference } from "./user-reference";
  * is never `null`.
  */
 export interface FetcherAuditEventData {
-  id: string;
-  fetcher_name: string;
-  event_type: FetcherAuditEventType;
-  actor: UserReference;
-  old_value: string | null;
-  new_value: string | null;
-  detail: FetcherAuditEventDataDetail;
-  created_at: string;
+  readonly id: string;
+  readonly fetcher_name: string;
+  readonly event_type: FetcherAuditEventType;
+  readonly actor: UserReference;
+  readonly old_value: string | null;
+  readonly new_value: string | null;
+  readonly detail: FetcherAuditEventDataDetail;
+  readonly created_at: string;
 }

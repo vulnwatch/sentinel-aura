@@ -14,46 +14,46 @@ export type ListUsersAdminParams = {
    * @minLength 2
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * One of 'local' or 'external'. Any other value yields an empty page.
    * @maxLength 500
    */
-  type?: ListUsersAdminType;
+  readonly type?: ListUsersAdminType;
   /** Filter by active status. */
-  active?: boolean;
+  readonly active?: boolean;
   /**
    * One or more of 'admin', 'vulnerability_analyst', 'restricted_analyst'. Repeatable; OR semantics. Invalid values are ignored; only invalid values yield an empty page.
    * @items.maxLength 500
    */
-  role?: readonly ListUsersAdminRoleItem[];
+  readonly role?: readonly ListUsersAdminRoleItem[];
   /** true for users with at least one role, false for none. */
-  has_role?: boolean;
+  readonly has_role?: boolean;
   /**
    * One or more of 'all', 'non_confidential', 'none': the users whose assignment_eligibility is one of the values. Repeatable; OR semantics. The users eligible to be the assignee of a confidential Ticket are 'all'; those of a non-confidential Ticket are 'all' and 'non_confidential'. Invalid values are ignored; only invalid values yield an empty page.
    * @items.maxLength 500
    */
-  assignment_eligibility?: readonly ListUsersAdminAssignmentEligibilityItem[];
+  readonly assignment_eligibility?: readonly ListUsersAdminAssignmentEligibilityItem[];
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
   /**
    * 'username' (default), 'full_name', 'email', or 'created_at'.
    * @maxLength 500
    */
-  sort_by?: UserSortField;
+  readonly sort_by?: UserSortField;
   /**
    * 'asc' or 'desc'.
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
 };

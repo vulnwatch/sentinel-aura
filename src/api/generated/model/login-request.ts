@@ -7,6 +7,6 @@
  * Request body for `POST /api/v1/auth/login`.
  */
 export interface LoginRequest {
-  username: string;
-  password: string;
+  readonly username: string;
+  readonly password: string;
 }

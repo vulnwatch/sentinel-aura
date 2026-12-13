@@ -8,5 +8,5 @@ import type { CVERefetchResult } from "./cverefetch-result";
  * Response body for `POST /api/v1/cves/{cve_id}/refetch` (202).
  */
 export interface CVERefetchResponse {
-  data: CVERefetchResult;
+  readonly data: CVERefetchResult;
 }

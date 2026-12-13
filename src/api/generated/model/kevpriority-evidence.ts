@@ -8,7 +8,7 @@ import type { KEVPriorityEvidenceKind } from "./kevpriority-evidence-kind";
  * Deciding evidence: the CISA KEV catalog entry of the CVE.
  */
 export interface KEVPriorityEvidence {
-  kind: KEVPriorityEvidenceKind;
+  readonly kind: KEVPriorityEvidenceKind;
   /** `date_added` of the CVE's CISA KEV catalog entry. */
-  value: string;
+  readonly value: string;
 }

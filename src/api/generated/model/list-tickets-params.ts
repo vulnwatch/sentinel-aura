@@ -16,93 +16,93 @@ export type ListTicketsParams = {
    * Free-text search; a Ticket matches if any field matches. SNTL identifier: prefix of the numeric part (optional `SNTL-` prefix, case-insensitive). CVE ID: case-insensitive prefix (`CVE-` optional for a year-number term such as `2024-1234`). Included package names: case-insensitive substring. External identifiers (e.g. GHSA IDs): case-insensitive prefix. The Ticket's own title and the title of its CVE: case-insensitive substring; descriptions are not searched. Outer whitespace is trimmed; `%`, `_`, and backslash are literal.
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * Filter by Ticket status: `new`, `analysis`, `analyzed`, `resolved`, `ignored`, `duplicated`. Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  status?: readonly ListTicketsStatusItem[];
+  readonly status?: readonly ListTicketsStatusItem[];
   /**
    * Filter by ignore reason: `not_shipped`, `cve_rejected`, `cna_policy`, `other`. `cna_policy` lists the Tickets that the CNA auto-ignore policy ignored. A Ticket that is not `ignored` has no reason and matches no value. Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  ignore_reason?: readonly ListTicketsIgnoreReasonItem[];
+  readonly ignore_reason?: readonly ListTicketsIgnoreReasonItem[];
   /**
    * Filter by the CNA that owns the record of the Ticket's CVE. `org_id` of a CNA: a UUID in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Repeatable; OR semantics. A malformed value fails validation; an unknown CNA yields no match. A Ticket without a CVE, or whose CVE has no CNA, matches no value.
    * @items.maxLength 500
    * @items.pattern ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$
    */
-  cna?: readonly string[];
+  readonly cna?: readonly string[];
   /**
    * Filter by assignee: user UUID, exact username, or `none` for unassigned Tickets. An unknown user yields an empty page.
    * @maxLength 500
    */
-  assignee?: string;
+  readonly assignee?: string;
   /**
    * Filter by resolved severity: `critical`, `high`, `medium`, `low`, `none` (CVSS score 0.0), `unresolved` (no severity). Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  severity?: readonly ListTicketsSeverityItem[];
+  readonly severity?: readonly ListTicketsSeverityItem[];
   /**
    * Filter by effective priority: `p1`, `p2`, `p3`, `p4`, `unresolved` (not yet prioritizable). Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  priority?: readonly ListTicketsPriorityItem[];
+  readonly priority?: readonly ListTicketsPriorityItem[];
   /**
    * Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission request), `um` (UM release request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  overdue?: readonly ListTicketsOverdueItem[];
+  readonly overdue?: readonly ListTicketsOverdueItem[];
   /**
    * Filter by the Ticket's `current_phase`: `triage`, `submission`, `um`, `qa`, `done`. A Ticket whose current phase is `null` matches no value. Combined with the same `overdue` value (for example `current_phase=um&overdue=um`), it lists the Tickets whose current phase is past due. Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
-  current_phase?: readonly ListTicketsCurrentPhaseItem[];
+  readonly current_phase?: readonly ListTicketsCurrentPhaseItem[];
   /**
    * Filter by maintainer of at least one included package: user UUID or exact username. An unknown user yields an empty page.
    * @maxLength 500
    */
-  maintainer?: string;
+  readonly maintainer?: string;
   /**
    * Filter by Product: canonical Product CPE, exact and case-sensitive, current or historical. Matches a Ticket with at least one occurrence of the Product whose package, track, and Product are not excluded. With `track`, the occurrence must lie under a track of that reference. An unknown CPE yields an empty page.
    * @maxLength 500
    */
-  product?: string;
+  readonly product?: string;
   /**
    * Filter by track: IBS codestream project name or Git branch name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page.
    * @maxLength 500
    */
-  track?: string;
+  readonly track?: string;
   /**
    * Filter by original: canonical identity (`SNTL-{n}`, `n` at most 2147483647) of a Ticket. Matches the Tickets whose `duplicate_of_ticket_id` is that value, the duplicates of that Ticket. A malformed value fails validation; an unknown value yields an empty page, and the visibility of the named Ticket has no effect.
    * @maxLength 15
    * @pattern ^SNTL-[1-9][0-9]*$
    */
-  duplicate_of_ticket_id?: string;
+  readonly duplicate_of_ticket_id?: string;
   /** `true`: only confidential Tickets; `false`: only non-confidential Tickets. Narrows the Tickets that the caller can see. */
-  is_confidential?: boolean;
+  readonly is_confidential?: boolean;
   /** `true`: only confidential Tickets whose Coordinated Release Date (`coordinated_release_at`) is at or before the instant at which the request is evaluated, whatever their status; `false`: every other Ticket, including a confidential Ticket without a Coordinated Release Date. A Coordinated Release Date retained on a non-confidential Ticket never matches `true`. */
-  coordinated_release_passed?: boolean;
+  readonly coordinated_release_passed?: boolean;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
   /**
    * Sort field (default `created_at`): `created_at`, `updated_at`, `severity`, `priority`, and `status` (semantic ordering), `ticket_id` (numeric), a Ticket-level due date (`triage_due_at`, `submission_due_at`, `um_due_at`, `qa_due_at`, `release_due_at`), `current_due_at` (the due date of the Ticket's `current_phase`, or `release_due_at` when `current_phase` is `null` and the Ticket has due dates; `null` for `done` and without an SLA), `priority_then_current_due` (the effective priority, then the current due date: `desc` lists `p1` first and, within one priority, the earliest current due date first; `asc` reverses both keys), or `coordinated_release_at` (the stored Coordinated Release Date). `null` values sort last in both directions, for each key.
    * @maxLength 500
    */
-  sort_by?: TicketSortField;
+  readonly sort_by?: TicketSortField;
   /**
    * `asc` or `desc` (default `desc`).
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
 };

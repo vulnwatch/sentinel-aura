@@ -8,5 +8,5 @@ import type { DeactivationImpactData } from "./deactivation-impact-data";
  * Response body for `GET /api/v1/admin/users/{user}/deactivation-impact`.
  */
 export interface DeactivationImpactResponse {
-  data: DeactivationImpactData;
+  readonly data: DeactivationImpactData;
 }

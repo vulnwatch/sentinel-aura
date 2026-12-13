@@ -9,7 +9,7 @@
  */
 export interface CNASummary {
   /** CVE Services UUID of the CNA, lowercase hyphenated form; locates the CNA in `GET /api/v1/cnas/{org_id}`. */
-  org_id: string;
+  readonly org_id: string;
   /** Display name: the organization name from the CVE Program CNA list, otherwise the short name of the CNA's CVE Records; `null` while the CNA has no short name. Never an identifier. */
-  name: string | null;
+  readonly name: string | null;
 }

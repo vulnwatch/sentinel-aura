@@ -9,6 +9,6 @@ import type { UserData } from "./user-data";
  * Response body for `GET /api/v1/admin/users`.
  */
 export interface UserListResponse {
-  data: readonly UserData[];
-  meta: PaginationMeta;
+  readonly data: readonly UserData[];
+  readonly meta: PaginationMeta;
 }

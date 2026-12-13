@@ -9,12 +9,12 @@
  * (Get User (Admin)).
  */
 export interface UserManagerData {
-  id: string;
-  username: string;
-  full_name: string | null;
-  active: boolean;
-  bot: boolean;
+  readonly id: string;
+  readonly username: string;
+  readonly full_name: string | null;
+  readonly active: boolean;
+  readonly bot: boolean;
   /** URL of the user's picture, a URI reference that a client resolves against the URL of the response and may load as an image, or `null` when Sentinel has none, as for every inactive user and bot account. A client treats a picture that fails to load like `null`. */
-  avatar_url: string | null;
-  email: string;
+  readonly avatar_url: string | null;
+  readonly email: string;
 }

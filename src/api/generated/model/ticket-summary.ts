@@ -23,55 +23,55 @@ import type { UserReference } from "./user-reference";
  */
 export interface TicketSummary {
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Ticket status: `new`, `analysis`, `analyzed`, `resolved`, `ignored`, or `duplicated`. */
-  status: TicketStatusValue;
+  readonly status: TicketStatusValue;
   /** Why the Ticket is ignored: `not_shipped` (SUSE ships none of the affected software), `cve_rejected` (the associated CVE is rejected), `cna_policy` (the CNA of the associated CVE is under the auto-ignore policy; set only by the system), or `other`; `null` unless `status` is `ignored`. Only `cve_rejected` reopens the Ticket automatically, when the rejection of its CVE is reverted. */
-  ignore_reason: TicketIgnoreReason | null;
+  readonly ignore_reason: TicketIgnoreReason | null;
   /** Resolved severity (the CVE severity for a Ticket with a CVE, otherwise the manual severity): `critical`, `high`, `medium`, `low`, or `none` (CVSS score 0.0, informational), or `null` when unresolved (no CVSS data and no manual severity set). `none` is distinct from `null`. */
-  severity: SeverityValue | null;
+  readonly severity: SeverityValue | null;
   /** Effective priority: `priority_override` when set, otherwise `priority_automatic`. `p1`-`p4`, or `null` when not yet prioritizable. */
-  priority: TicketPriorityValue | null;
+  readonly priority: TicketPriorityValue | null;
   /** System-derived priority: `p1`-`p4`, or `null` when not yet prioritizable. */
-  priority_automatic: TicketPriorityValue | null;
+  readonly priority_automatic: TicketPriorityValue | null;
   /** Manual priority override: `p1`-`p4`, or `null` when no override is set. */
-  priority_override: TicketPriorityValue | null;
+  readonly priority_override: TicketPriorityValue | null;
   /** Current profile of the user who set the current priority override, including `active = false` when deactivated; `null` when no override is set. */
-  priority_override_by: UserReference | null;
+  readonly priority_override_by: UserReference | null;
   /** When the current priority override was set (UTC): the time of the change that set its current value, equal to the `created_at` of that change's `priority_changed` audit event; `null` when no override is set. */
-  priority_override_at: string | null;
+  readonly priority_override_at: string | null;
   /** What `priority_automatic` is based on. */
-  priority_automatic_basis: PriorityBasis;
+  readonly priority_automatic_basis: PriorityBasis;
   /** Current assignee, or `null` if unassigned. */
-  assignee: UserReference | null;
+  readonly assignee: UserReference | null;
   /** The Ticket's own title, or `null` when it has none. When set, it represents the Ticket instead of `cve.title`; when `null`, `cve.title` does, if any. Plain text, returned exactly as stored. */
-  title: string | null;
+  readonly title: string | null;
   /** Summary of the associated CVE, or `null` if no CVE. */
-  cve: CVESummary | null;
+  readonly cve: CVESummary | null;
   /** Canonical identity (`SNTL-{n}`) of the Ticket this Ticket duplicates, or `null`. Only the identifier is exposed: following it applies ordinary accessibility and may return `404 TICKET_NOT_FOUND`. */
-  duplicate_of_ticket_id: string | null;
+  readonly duplicate_of_ticket_id: string | null;
   /** Whether the Ticket is confidential. */
-  is_confidential: boolean;
+  readonly is_confidential: boolean;
   /** Coordinated Release Date (embargo publication instant, UTC), or `null` when none is set. When set and an SLA applies, it is `release_due_at` and the due dates divide the window from `created_at` to it, also on a non-confidential Ticket that retains it. */
-  coordinated_release_at: string | null;
+  readonly coordinated_release_at: string | null;
   /** Due date (UTC) of the triage milestone, in which the VA (Vulnerability Analyst) decides affectedness; `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). The due dates divide the window from `created_at` to the Coordinated Release Date when one is set (`coordinated_release_at`), otherwise the SLA window. */
-  triage_due_at: string | null;
+  readonly triage_due_at: string | null;
   /** Due date (UTC) of the submission milestone, in which the maintainer prepares the fix and submits it to IBS (submission request, SR). */
-  submission_due_at: string | null;
+  readonly submission_due_at: string | null;
   /** Due date (UTC) of the UM milestone, in which the UM (SUSE maintenance update team) prepares the maintenance update and creates the release request (RR). */
-  um_due_at: string | null;
+  readonly um_due_at: string | null;
   /** Due date (UTC) of the QA milestone, in which QA (quality assurance) tests the maintenance update before publication; currently equal to `release_due_at`. */
-  qa_due_at: string | null;
+  readonly qa_due_at: string | null;
   /** Final deadline (UTC) by which the update must be released; `null` when no SLA applies, otherwise the Coordinated Release Date when one is set and the SLA deadline when none is; currently equal to `qa_due_at`. */
-  release_due_at: string | null;
+  readonly release_due_at: string | null;
   /** Earliest open remediation phase of the Ticket among the phases that Sentinel observes: `triage` (the VA, Vulnerability Analyst, decides affectedness) while the Ticket is `new` or `analysis`; otherwise `submission` (the maintainer submits the fix), `um` (the UM, SUSE maintenance update team, creates the release request), or `qa` (QA, quality assurance, tests the update before publication) when the Ticket is not `resolved` and at least one track has that milestone `pending` or `overdue`. A phase that a track reports as `null` (not observable) does not hold it back. `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). Otherwise `done` when the Ticket is `resolved`, or when no phase is open and no track has a `null` milestone; `null` when no phase is open, the Ticket is not `resolved`, and a track has a `null` milestone. Unlike a track's `current_phase`, it takes `triage` from the Ticket status. */
-  current_phase: CurrentPhaseValue | null;
+  readonly current_phase: CurrentPhaseValue | null;
   /** Milestone status of `current_phase`: `overdue` when the Ticket matches the `overdue` filter value of its current phase (the phase is not completed and its due date is past), otherwise `pending`; `null` when `current_phase` is `done` or `null`. A milestone `pending` is unrelated to `delivery_status = pending`. */
-  current_phase_milestone: CurrentPhaseMilestoneValue | null;
+  readonly current_phase_milestone: CurrentPhaseMilestoneValue | null;
   /** Exact-deduplicated names of the directly included packages, ordered by ascending Unicode code point. Product lifecycle actionability does not remove an included package name. */
-  package_names: readonly string[];
+  readonly package_names: readonly string[];
   /** Creation timestamp (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Last modification timestamp (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

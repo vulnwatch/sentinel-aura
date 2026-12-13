@@ -11,17 +11,17 @@ import type { CVESourceStatusValue } from "./cvesource-status-value";
  */
 export interface CVESourceListItem {
   /** CVE identifier (CVE-ID string, e.g. `CVE-2025-1234`). */
-  cve_id: string;
+  readonly cve_id: string;
   /** CVE source type identifier (e.g. `nvd`, `mitre`, `kernel`), whether currently registered or historically persisted. */
-  source: string;
+  readonly source: string;
   /** Persisted fetch status: `success`, `failure`, or `missing`. */
-  status: CVESourceStatusValue;
+  readonly status: CVESourceStatusValue;
   /** Database wall-clock instant of the latest serialized status mutation (UTC). */
-  fetched_at: string;
+  readonly fetched_at: string;
   /** When the current failure streak began (UTC); `null` when the record is not in a failure streak. */
-  first_failed_at: string | null;
+  readonly first_failed_at: string | null;
   /** Record creation timestamp (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Record last update timestamp (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

@@ -4,5 +4,5 @@
  */
 
 export type SelfIdentityAuditEventDataDetail = {
-  [key: string]: unknown;
+  readonly [key: string]: unknown;
 } | null;

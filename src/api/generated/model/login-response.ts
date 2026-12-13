@@ -8,5 +8,5 @@ import type { LoginData } from "./login-data";
  * Response body for a successful `POST /api/v1/auth/login` call.
  */
 export interface LoginResponse {
-  data: LoginData;
+  readonly data: LoginData;
 }

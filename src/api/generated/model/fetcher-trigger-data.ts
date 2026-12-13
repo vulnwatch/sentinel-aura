@@ -11,6 +11,6 @@
  * a worker adopts it.
  */
 export interface FetcherTriggerData {
-  run_id: string;
-  message: string;
+  readonly run_id: string;
+  readonly message: string;
 }

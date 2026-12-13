@@ -8,5 +8,5 @@ import type { CreatedApiKeyData } from "./created-api-key-data";
  * Response body for `POST /api/v1/api-keys`.
  */
 export interface CreatedApiKeyResponse {
-  data: CreatedApiKeyData;
+  readonly data: CreatedApiKeyData;
 }

@@ -10,15 +10,15 @@ import type { FetcherLastRunData } from "./fetcher-last-run-data";
  * applicable, its next scheduled run time.
  */
 export interface FetcherListItemData {
-  fetcher_name: string;
-  registered: boolean;
-  description: string | null;
-  enabled: boolean;
-  effective_schedule: string | null;
-  schedule_is_override: boolean | null;
-  default_schedule: string | null;
-  cve_source_type: string | null;
-  next_run_at: string | null;
-  custom_settings_count: number;
-  last_run: FetcherLastRunData | null;
+  readonly fetcher_name: string;
+  readonly registered: boolean;
+  readonly description: string | null;
+  readonly enabled: boolean;
+  readonly effective_schedule: string | null;
+  readonly schedule_is_override: boolean | null;
+  readonly default_schedule: string | null;
+  readonly cve_source_type: string | null;
+  readonly next_run_at: string | null;
+  readonly custom_settings_count: number;
+  readonly last_run: FetcherLastRunData | null;
 }

@@ -9,9 +9,9 @@ import type { PackageReasonValue } from "./package-reason-value";
  */
 export interface PackageExclusionPackage {
   /** Source package name. */
-  package_name: string;
+  readonly package_name: string;
   /** Whether the package is not manually excluded and has at least one actionable track, on the mutation's UTC evaluation date. */
-  actionable: boolean;
+  readonly actionable: boolean;
   /** First applicable reason in the order `package_excluded`, `no_actionable_tracks`; `null` when actionable. */
-  non_actionable_reason: PackageReasonValue | null;
+  readonly non_actionable_reason: PackageReasonValue | null;
 }

@@ -10,11 +10,11 @@ import type { SeverityValue } from "./severity-value";
  */
 export interface CVSSSeverityResult {
   /** Winning assessment's Base score. */
-  score: number;
+  readonly score: number;
   /** Winning assessment's version. */
-  version: CVSSVersionValue;
+  readonly version: CVSSVersionValue;
   /** Winning assessment's canonical provider. */
-  provider: string;
+  readonly provider: string;
   /** Unified severity calculated from the score. */
-  label: SeverityValue;
+  readonly label: SeverityValue;
 }

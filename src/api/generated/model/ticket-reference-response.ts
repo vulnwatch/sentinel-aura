@@ -9,21 +9,21 @@ import type { ReferenceTypeValue } from "./reference-type-value";
  */
 export interface TicketReferenceResponse {
   /** Reference identifier. */
-  id: string;
+  readonly id: string;
   /** Canonical Ticket identity (`SNTL-{n}`). */
-  ticket_id: string;
+  readonly ticket_id: string;
   /** Normalized persisted URL. */
-  url: string;
+  readonly url: string;
   /** Human-readable label, or `null`. */
-  title: string | null;
+  readonly title: string | null;
   /** Editorial context, or `null`. */
-  description: string | null;
+  readonly description: string | null;
   /** `advisory`, `patch`, `issue`, `article`, or `null` (uncategorized). */
-  type: ReferenceTypeValue | null;
+  readonly type: ReferenceTypeValue | null;
   /** `manual` for consumer-managed references; otherwise the stable name of the CVE fetcher that owns the reference (not editable). */
-  source: string;
+  readonly source: string;
   /** Creation time (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Last effective update time (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

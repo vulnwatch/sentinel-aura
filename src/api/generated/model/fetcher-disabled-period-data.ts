@@ -13,8 +13,8 @@ import type { UserReference } from "./user-reference";
  * Derivation).
  */
 export interface FetcherDisabledPeriodData {
-  disabled_at: string;
-  disabled_by: UserReference;
-  enabled_at: string | null;
-  enabled_by: UserReference | null;
+  readonly disabled_at: string;
+  readonly disabled_by: UserReference;
+  readonly enabled_at: string | null;
+  readonly enabled_by: UserReference | null;
 }

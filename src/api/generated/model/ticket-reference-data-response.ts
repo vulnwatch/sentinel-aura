@@ -8,5 +8,5 @@ import type { TicketReferenceResponse } from "./ticket-reference-response";
  * Response body of `POST` and `PATCH` on Ticket references.
  */
 export interface TicketReferenceDataResponse {
-  data: TicketReferenceResponse;
+  readonly data: TicketReferenceResponse;
 }

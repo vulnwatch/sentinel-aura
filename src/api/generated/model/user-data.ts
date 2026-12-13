@@ -19,20 +19,20 @@ import type { UserType } from "./user-type";
  * the user's first login.
  */
 export interface UserData {
-  id: string;
-  username: string;
-  email: string;
-  full_name: string | null;
-  active: boolean;
-  bot: boolean;
+  readonly id: string;
+  readonly username: string;
+  readonly email: string;
+  readonly full_name: string | null;
+  readonly active: boolean;
+  readonly bot: boolean;
   /** URL of the user's picture, a URI reference that a client resolves against the URL of the response and may load as an image, or `null` when Sentinel has none, as for every inactive user and bot account. A client treats a picture that fails to load like `null`. */
-  avatar_url: string | null;
-  source: UserType;
-  external_id: string | null;
-  manager: UserManagerData | null;
-  roles: readonly UserRoleAssignmentData[];
-  assignment_eligibility: AssignmentEligibility;
-  last_login_at: string | null;
-  created_at: string;
-  updated_at: string;
+  readonly avatar_url: string | null;
+  readonly source: UserType;
+  readonly external_id: string | null;
+  readonly manager: UserManagerData | null;
+  readonly roles: readonly UserRoleAssignmentData[];
+  readonly assignment_eligibility: AssignmentEligibility;
+  readonly last_login_at: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
 }

@@ -13,19 +13,19 @@ import type { UserReference } from "./user-reference";
  * nested under a fetcher-scoped object).
  */
 export interface FetcherRunListItemData {
-  id: string;
-  created_at: string;
-  started_at: string | null;
-  finished_at: string | null;
-  duration_seconds: number | null;
-  status: FetcherRunStatus;
-  items_succeeded: number;
-  items_created: number;
-  items_updated: number;
-  items_failed: number;
-  triggered_by: FetcherRunTriggeredBy;
-  triggered_by_user: UserReference | null;
-  error_message: string | null;
-  stale: boolean;
-  fetcher_name: string;
+  readonly id: string;
+  readonly created_at: string;
+  readonly started_at: string | null;
+  readonly finished_at: string | null;
+  readonly duration_seconds: number | null;
+  readonly status: FetcherRunStatus;
+  readonly items_succeeded: number;
+  readonly items_created: number;
+  readonly items_updated: number;
+  readonly items_failed: number;
+  readonly triggered_by: FetcherRunTriggeredBy;
+  readonly triggered_by_user: UserReference | null;
+  readonly error_message: string | null;
+  readonly stale: boolean;
+  readonly fetcher_name: string;
 }

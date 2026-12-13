@@ -8,5 +8,5 @@ import type { SystemSettingsData } from "./system-settings-data";
  * Response body for `GET` and `PATCH /api/v1/admin/settings`.
  */
 export interface SystemSettingsResponse {
-  data: SystemSettingsData;
+  readonly data: SystemSettingsData;
 }

@@ -13,11 +13,11 @@ import type { UserReference } from "./user-reference";
  * is never `null`.
  */
 export interface SettingAuditEventData {
-  id: string;
-  event_type: SettingAuditEventType;
-  setting_key: string;
-  old_value: string | null;
-  new_value: string;
-  created_at: string;
-  actor: UserReference;
+  readonly id: string;
+  readonly event_type: SettingAuditEventType;
+  readonly setting_key: string;
+  readonly old_value: string | null;
+  readonly new_value: string;
+  readonly created_at: string;
+  readonly actor: UserReference;
 }

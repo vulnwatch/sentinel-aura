@@ -8,7 +8,7 @@ import type { EPSSPercentilePriorityEvidenceKind } from "./epsspercentile-priori
  * Deciding evidence: the FIRST EPSS percentile of the CVE.
  */
 export interface EPSSPercentilePriorityEvidence {
-  kind: EPSSPercentilePriorityEvidenceKind;
+  readonly kind: EPSSPercentilePriorityEvidenceKind;
   /** FIRST EPSS percentile rank (0.0-1.0), at or above the threshold of the `likely` level. */
-  value: number;
+  readonly value: number;
 }

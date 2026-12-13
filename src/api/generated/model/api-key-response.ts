@@ -8,5 +8,5 @@ import type { ApiKeyData } from "./api-key-data";
  * Response body for a single self-service API key (revoke).
  */
 export interface ApiKeyResponse {
-  data: ApiKeyData;
+  readonly data: ApiKeyData;
 }

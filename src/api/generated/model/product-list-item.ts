@@ -12,31 +12,31 @@ import type { LifecyclePhaseValue } from "./lifecycle-phase-value";
  */
 export interface ProductListItem {
   /** Descriptive SMELT name. */
-  name: string;
+  readonly name: string;
   /** Descriptive SMELT version. */
-  version: string;
+  readonly version: string;
   /** Human-readable SMELT name. */
-  display_name: string;
+  readonly display_name: string;
   /** Canonical Product CPE: the public Product identity. */
-  cpe: string;
+  readonly cpe: string;
   /** Derived: `current` when the Product belongs to the selected latest complete SMELT snapshot; otherwise `historical`. */
-  catalog_presence: CatalogPresenceValue;
+  readonly catalog_presence: CatalogPresenceValue;
   /** UTC timestamp of the latest complete SMELT snapshot that observed this Product. */
-  catalog_last_seen_at: string;
+  readonly catalog_last_seen_at: string;
   /** AIMAAS first-customer-ship date. */
-  first_customer_ship_date: string | null;
+  readonly first_customer_ship_date: string | null;
   /** AIMAAS General Support end date. */
-  general_support_end_date: string | null;
+  readonly general_support_end_date: string | null;
   /** Latest AIMAAS LTSS or ESPOS end date. */
-  extended_support_end_date: string | null;
+  readonly extended_support_end_date: string | null;
   /** AIMAAS Reactive LTSS end date. */
-  reactive_support_end_date: string | null;
+  readonly reactive_support_end_date: string | null;
   /** Derived current lifecycle phase on the request's UTC date; `null` when it cannot be established (absent, incomplete, or inconsistent AIMAAS dates). */
-  lifecycle_phase: LifecyclePhaseValue | null;
+  readonly lifecycle_phase: LifecyclePhaseValue | null;
   /** AIMAAS CVSS threshold; `null` means the implicit threshold of 0. */
-  cvss_threshold: number | null;
+  readonly cvss_threshold: number | null;
   /** Product-record creation timestamp (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Timestamp of the latest persisted Product change (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

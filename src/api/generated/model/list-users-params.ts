@@ -13,41 +13,41 @@ export type ListUsersParams = {
    * @minLength 2
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /** Filter by active status. */
-  active?: boolean;
+  readonly active?: boolean;
   /**
    * One or more of 'admin', 'vulnerability_analyst', 'restricted_analyst'. Repeatable; OR semantics. Invalid values are ignored; only invalid values yield an empty page.
    * @items.maxLength 500
    */
-  role?: readonly ListUsersRoleItem[];
+  readonly role?: readonly ListUsersRoleItem[];
   /** true for users with at least one role, false for none. */
-  has_role?: boolean;
+  readonly has_role?: boolean;
   /**
    * One or more of 'all', 'non_confidential', 'none': the users whose assignment_eligibility is one of the values. Repeatable; OR semantics. The users eligible to be the assignee of a confidential Ticket are 'all'; those of a non-confidential Ticket are 'all' and 'non_confidential'. Invalid values are ignored; only invalid values yield an empty page.
    * @items.maxLength 500
    */
-  assignment_eligibility?: readonly ListUsersAssignmentEligibilityItem[];
+  readonly assignment_eligibility?: readonly ListUsersAssignmentEligibilityItem[];
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
   /**
    * 'username' (default), 'full_name', or 'email'.
    * @maxLength 500
    */
-  sort_by?: UserDirectorySortField;
+  readonly sort_by?: UserDirectorySortField;
   /**
    * 'asc' or 'desc'.
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
 };

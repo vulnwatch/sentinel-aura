@@ -16,5 +16,5 @@ import type { UserTicketIgnoreReasonValue } from "./user-ticket-ignore-reason-va
  */
 export interface TicketIgnoreRequest {
   /** Why the Ticket is ignored: `not_shipped` (SUSE ships none of the affected software; software that SUSE ships but the issue does not affect is recorded with `not_affected` tracks instead), `cve_rejected` (the associated CVE is rejected; accepted only while the Ticket has a CVE whose `cve_state` is `rejected`), or `other`. Required. */
-  reason: UserTicketIgnoreReasonValue;
+  readonly reason: UserTicketIgnoreReasonValue;
 }

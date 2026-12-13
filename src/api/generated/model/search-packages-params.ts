@@ -11,37 +11,37 @@ export type SearchPackagesParams = {
    * Case-insensitive substring match on the package name. Outer whitespace is trimmed once; an empty result means no search filter. `%`, `_`, and backslash are literal characters. Mutually exclusive with `name`.
    * @maxLength 500
    */
-  search?: string;
+  readonly search?: string;
   /**
    * Exact, case-sensitive match on the package name. Mutually exclusive with a non-empty `search`.
    * @maxLength 500
    */
-  name?: string;
+  readonly name?: string;
   /**
    * Ticket statuses to include: `new`, `analysis`, `analyzed`, `resolved`, `ignored`, `duplicated`. Repeatable; OR semantics. Invalid values are ignored; if all values are invalid, the result is empty. Default: all statuses.
    * @items.maxLength 500
    */
-  ticket_status?: readonly SearchPackagesTicketStatusItem[];
+  readonly ticket_status?: readonly SearchPackagesTicketStatusItem[];
   /**
    * Sort field (default `created_at`): `package_name` (Unicode code-point order) or `created_at` (when the package was added to the Ticket).
    * @maxLength 500
    */
-  sort_by?: PackageSortField;
+  readonly sort_by?: PackageSortField;
   /**
    * `asc` or `desc` (default `desc`).
    * @maxLength 500
    */
-  sort_order?: SortOrder;
+  readonly sort_order?: SortOrder;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

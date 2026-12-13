@@ -9,6 +9,6 @@ import type { PaginationMeta } from "./pagination-meta";
  * Response body for `GET /api/v1/users/me/tickets/audit-log`.
  */
 export interface OwnTicketAuditListResponse {
-  data: readonly OwnTicketAuditEventData[];
-  meta: PaginationMeta;
+  readonly data: readonly OwnTicketAuditEventData[];
+  readonly meta: PaginationMeta;
 }

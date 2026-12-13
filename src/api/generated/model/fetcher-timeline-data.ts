@@ -6,6 +6,6 @@ import type { FetcherDisabledPeriodData } from "./fetcher-disabled-period-data";
 import type { FetcherTimelinePointData } from "./fetcher-timeline-point-data";
 
 export interface FetcherTimelineData {
-  points: readonly FetcherTimelinePointData[];
-  disabled_periods: readonly FetcherDisabledPeriodData[];
+  readonly points: readonly FetcherTimelinePointData[];
+  readonly disabled_periods: readonly FetcherDisabledPeriodData[];
 }

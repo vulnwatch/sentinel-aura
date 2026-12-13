@@ -9,6 +9,6 @@ import type { ProductListItem } from "./product-list-item";
  * Response body of `GET /api/v1/products` (paginated).
  */
 export interface ProductListResponse {
-  data: readonly ProductListItem[];
-  meta: PaginationMeta;
+  readonly data: readonly ProductListItem[];
+  readonly meta: PaginationMeta;
 }

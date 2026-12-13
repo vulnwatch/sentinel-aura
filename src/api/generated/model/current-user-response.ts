@@ -8,5 +8,5 @@ import type { CurrentUserData } from "./current-user-data";
  * Response body for `GET /api/v1/users/me`.
  */
 export interface CurrentUserResponse {
-  data: CurrentUserData;
+  readonly data: CurrentUserData;
 }

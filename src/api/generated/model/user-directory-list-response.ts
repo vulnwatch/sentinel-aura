@@ -9,6 +9,6 @@ import type { UserDirectoryData } from "./user-directory-data";
  * Response body for `GET /api/v1/users`.
  */
 export interface UserDirectoryListResponse {
-  data: readonly UserDirectoryData[];
-  meta: PaginationMeta;
+  readonly data: readonly UserDirectoryData[];
+  readonly meta: PaginationMeta;
 }

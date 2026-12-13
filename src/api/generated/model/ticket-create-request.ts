@@ -25,15 +25,15 @@ import type { SeverityValue } from "./severity-value";
  */
 export interface TicketCreateRequest {
   /** The Ticket's own title: 1-256 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the title of its CVE. Accepted with and without `cve_id`. Omitted or `null` creates the Ticket without a title. */
-  title?: string | null;
+  readonly title?: string | null;
   /** The Ticket's own description: 1-4096 characters, not whitespace-only (as Python `str.strip()`), not trimmed. Stored and returned exactly as sent, as plain text; when set, it represents the Ticket instead of the description of its CVE. Omitted or `null` creates the Ticket without a description. */
-  description?: string | null;
+  readonly description?: string | null;
   /** CVE identifier to associate (e.g. `CVE-2024-1234`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters; otherwise `422 CVE_INVALID_FORMAT`. An empty string is rejected the same way: omit the field or send `null` for no CVE. An unknown CVE is created as a placeholder record. */
-  cve_id?: string | null;
+  readonly cve_id?: string | null;
   /** Initial manual severity: `critical`, `high`, `medium`, `low`, or `none` (CVSS score 0.0, informational). Omitted or `null` leaves it unresolved. Not allowed together with `cve_id` (`409 TICKET_SEVERITY_DERIVED`): severity is then derived from CVSS. */
-  severity?: SeverityValue | null;
+  readonly severity?: SeverityValue | null;
   /** Create the Ticket as confidential. When present (`true` or `false`), the caller also needs the `manage_confidentiality` capability; otherwise `403 AUTH_INSUFFICIENT_PERMISSION`. Omitted: the Ticket is not confidential and the capability is not checked. */
-  is_confidential?: boolean;
+  readonly is_confidential?: boolean;
   /** Initial Coordinated Release Date (embargo publication instant), an ISO 8601 date-time. Accepted only with `is_confidential: true`. A value without a UTC offset is interpreted as UTC; an offset is converted to UTC. A value before the creation instant of the Ticket is rejected with `422 TICKET_COORDINATED_RELEASE_BEFORE_CREATION`. The latest accepted instant is `9999-12-31T23:59:59.999998Z`. Omitted or `null` creates the Ticket without a CRD. */
-  coordinated_release_at?: string | null;
+  readonly coordinated_release_at?: string | null;
 }

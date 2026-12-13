@@ -12,11 +12,11 @@ import type { MilestoneStatusValue } from "./milestone-status-value";
  */
 export interface TrackMilestones {
   /** Triage phase: the VA (Vulnerability Analyst) decides the affectedness of the track. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`. */
-  triage: MilestoneStatusValue | null;
+  readonly triage: MilestoneStatusValue | null;
   /** Submission phase: the maintainer prepares the fix and submits it to IBS as a submission request (SR). `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`. */
-  submission: MilestoneStatusValue | null;
+  readonly submission: MilestoneStatusValue | null;
   /** UM phase: the UM (SUSE maintenance update team) prepares the maintenance update and creates the release request (RR). `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`. */
-  um: MilestoneStatusValue | null;
+  readonly um: MilestoneStatusValue | null;
   /** QA phase: QA (quality assurance) tests the maintenance update, which is then published to every actionable eligible Product. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`. */
-  qa: MilestoneStatusValue | null;
+  readonly qa: MilestoneStatusValue | null;
 }

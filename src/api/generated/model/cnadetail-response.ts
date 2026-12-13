@@ -8,5 +8,5 @@ import type { CNAResponse } from "./cnaresponse";
  * Response body for `GET /api/v1/cnas/{org_id}`.
  */
 export interface CNADetailResponse {
-  data: CNAResponse;
+  readonly data: CNAResponse;
 }

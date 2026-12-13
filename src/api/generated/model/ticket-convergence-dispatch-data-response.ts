@@ -8,5 +8,5 @@ import type { TicketConvergenceDispatchResponse } from "./ticket-convergence-dis
  * Response body of `POST /api/v1/tickets/{ticket_id}/rerun-reactivation`.
  */
 export interface TicketConvergenceDispatchDataResponse {
-  data: TicketConvergenceDispatchResponse;
+  readonly data: TicketConvergenceDispatchResponse;
 }

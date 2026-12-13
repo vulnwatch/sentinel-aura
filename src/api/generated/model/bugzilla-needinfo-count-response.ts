@@ -8,5 +8,5 @@ import type { BugzillaNeedinfoCountData } from "./bugzilla-needinfo-count-data";
  * Single-resource envelope of `GET /api/v1/bugzilla/needinfo-count`.
  */
 export interface BugzillaNeedinfoCountResponse {
-  data: BugzillaNeedinfoCountData;
+  readonly data: BugzillaNeedinfoCountData;
 }

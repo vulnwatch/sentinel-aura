@@ -12,12 +12,12 @@ import type { DefaultCVSSVersionValue } from "./default-cvss-version-value";
  * (Result and Count Units); no identifier or detail collection.
  */
 export interface DefaultCVSSVersionImpactData {
-  observed_default_cvss_version: DefaultCVSSVersionValue;
-  proposed_default_cvss_version: DefaultCVSSVersionValue;
-  no_op: boolean;
-  cves_evaluated: number;
-  cve_severity_changes: number;
-  product_eligibility_changes: number;
-  product_eligibility_override_skips: number;
-  resolved_ticket_regressions: number;
+  readonly observed_default_cvss_version: DefaultCVSSVersionValue;
+  readonly proposed_default_cvss_version: DefaultCVSSVersionValue;
+  readonly no_op: boolean;
+  readonly cves_evaluated: number;
+  readonly cve_severity_changes: number;
+  readonly product_eligibility_changes: number;
+  readonly product_eligibility_override_skips: number;
+  readonly resolved_ticket_regressions: number;
 }

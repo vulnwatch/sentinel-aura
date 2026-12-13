@@ -7,7 +7,7 @@
  * The `data` payload of a successful login response.
  */
 export interface LoginData {
-  access_token: string;
-  token_type?: "bearer";
-  expires_at: string;
+  readonly access_token: string;
+  readonly token_type?: "bearer";
+  readonly expires_at: string;
 }

@@ -8,13 +8,13 @@
  */
 export interface PackageAdditionResult {
   /** Source package name as requested. */
-  package_name: string;
+  readonly package_name: string;
   /** Tracks created by this request. */
-  tracks_created: number;
+  readonly tracks_created: number;
   /** Resolved tracks that already existed (included or excluded). */
-  tracks_skipped: number;
+  readonly tracks_skipped: number;
   /** Product occurrences created by this request. */
-  products_created: number;
+  readonly products_created: number;
   /** Resolved Product occurrences that already existed (included or excluded). */
-  products_skipped: number;
+  readonly products_skipped: number;
 }

@@ -9,27 +9,27 @@ export type ListMyIdentityAuditEventsParams = {
    * Filter by event type. Repeatable; OR semantics. Invalid values are ignored; only invalid values yield an empty page.
    * @items.maxLength 500
    */
-  event_type?: readonly ListMyIdentityAuditEventsEventTypeItem[];
+  readonly event_type?: readonly ListMyIdentityAuditEventsEventTypeItem[];
   /**
    * ISO 8601 date/datetime; inclusive lower bound.
    * @maxLength 500
    */
-  from_date?: string;
+  readonly from_date?: string;
   /**
    * ISO 8601 date/datetime; inclusive upper bound.
    * @maxLength 500
    */
-  to_date?: string;
+  readonly to_date?: string;
   /**
    * Page number.
    * @minimum 1
    * @maximum 2147483647
    */
-  page?: number;
+  readonly page?: number;
   /**
    * Items per page; maximum 100.
    * @minimum 1
    * @maximum 100
    */
-  per_page?: number;
+  readonly per_page?: number;
 };

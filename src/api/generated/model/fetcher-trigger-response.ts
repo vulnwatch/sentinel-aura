@@ -8,5 +8,5 @@ import type { FetcherTriggerData } from "./fetcher-trigger-data";
  * Response body for `POST /api/v1/fetchers/{fetcher_name}/trigger`.
  */
 export interface FetcherTriggerResponse {
-  data: FetcherTriggerData;
+  readonly data: FetcherTriggerData;
 }

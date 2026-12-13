@@ -16,12 +16,12 @@ import type { UserReference } from "./user-reference";
  * human actor and users are never deleted.
  */
 export interface CNAAuditEventData {
-  id: string;
-  event_type: CNAAuditEventType;
+  readonly id: string;
+  readonly event_type: CNAAuditEventType;
   /** Current reference of the CNA. */
-  cna: CNASummary;
+  readonly cna: CNASummary;
   /** `cna_name`: the display name of the CNA when the event was recorded, or `null` when it had none. */
-  detail: CNAAuditEventDataDetail;
-  actor: UserReference;
-  created_at: string;
+  readonly detail: CNAAuditEventDataDetail;
+  readonly actor: UserReference;
+  readonly created_at: string;
 }

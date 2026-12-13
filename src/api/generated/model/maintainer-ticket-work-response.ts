@@ -8,5 +8,5 @@ import type { MaintainerTicketWork } from "./maintainer-ticket-work";
  * The per-Ticket workbench response (unpaginated).
  */
 export interface MaintainerTicketWorkResponse {
-  data: MaintainerTicketWork;
+  readonly data: MaintainerTicketWork;
 }

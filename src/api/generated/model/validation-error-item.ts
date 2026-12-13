@@ -9,9 +9,9 @@
  */
 export interface ValidationErrorItem {
   /** Path to the invalid input, e.g. `["body", "field_name"]`. */
-  loc: readonly (string | number)[];
+  readonly loc: readonly (string | number)[];
   /** Human-readable message. */
-  msg: string;
+  readonly msg: string;
   /** Stable machine-readable error type. */
-  type: string;
+  readonly type: string;
 }

@@ -8,5 +8,5 @@ import type { CVSSAssessmentItem } from "./cvssassessment-item";
  * `POST /api/v1/cves/{cve_id}/cvss/suse` response envelope.
  */
 export interface CVSSAssessmentResponse {
-  data: CVSSAssessmentItem;
+  readonly data: CVSSAssessmentItem;
 }

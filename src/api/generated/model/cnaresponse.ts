@@ -8,21 +8,21 @@
  */
 export interface CNAResponse {
   /** CVE Services UUID of the CNA, lowercase hyphenated form. */
-  org_id: string;
+  readonly org_id: string;
   /** Display name: the organization name from the CVE Program CNA list, otherwise the short name of the CNA's CVE Records; `null` while the CNA has no short name. Never an identifier. */
-  name: string | null;
+  readonly name: string | null;
   /** Short name of the CNA in its CVE Records; `null` until a record supplies one. */
-  short_name: string | null;
+  readonly short_name: string | null;
   /** Organization name from the CVE Program CNA list. */
-  organization_name: string | null;
+  readonly organization_name: string | null;
   /** CNA types from the CVE Program CNA list, in ascending Unicode code-point order; empty when unknown. Values are those of the list, such as `Vendor`, `Open Source`, or `Researcher`, and are not a closed set. */
-  types: readonly string[];
+  readonly types: readonly string[];
   /** Scope from the CVE Program CNA list as plain text, which may contain line feeds; never markup. */
-  scope: string | null;
+  readonly scope: string | null;
   /** Whether the new Tickets of the CNA are ignored automatically (auto-ignore policy). */
-  auto_ignore: boolean;
+  readonly auto_ignore: boolean;
   /** When Sentinel recorded the CNA (UTC). */
-  created_at: string;
+  readonly created_at: string;
   /** Last change of the row (UTC). */
-  updated_at: string;
+  readonly updated_at: string;
 }

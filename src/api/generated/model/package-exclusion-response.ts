@@ -8,5 +8,5 @@ import type { PackageExclusionPackage } from "./package-exclusion-package";
  * Response body of `POST .../packages/{package_id}/exclude|restore`.
  */
 export interface PackageExclusionResponse {
-  data: PackageExclusionPackage;
+  readonly data: PackageExclusionPackage;
 }

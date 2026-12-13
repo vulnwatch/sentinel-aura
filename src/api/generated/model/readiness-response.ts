@@ -13,6 +13,6 @@ import type { ReadinessResponseStatus } from "./readiness-response-status";
  * `health-endpoints.md`, Readiness — GET /ready).
  */
 export interface ReadinessResponse {
-  status: ReadinessResponseStatus;
-  checks: ReadinessChecks;
+  readonly status: ReadinessResponseStatus;
+  readonly checks: ReadinessChecks;
 }
