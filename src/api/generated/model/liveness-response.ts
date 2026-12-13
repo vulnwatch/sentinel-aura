@@ -12,4 +12,4 @@
 export const LivenessResponseValue = {
   status: "ok",
 } as const;
-export type LivenessResponse = typeof LivenessResponseValue;
+export type LivenessResponse = globalThis.Partial<typeof LivenessResponseValue>;
