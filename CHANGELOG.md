@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.17.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.16.0...v0.17.0) (2026-12-15)
+
+
+### Features
+
+* **deps:** pin Sentinel 0.34.0 and follow its release evidence ([#474](https://github.com/vulnwatch/sentinel-aura/issues/474)) ([4f01980](https://github.com/vulnwatch/sentinel-aura/commit/4f01980f4ab3de223627faea003aadf66e1b37e0))
+
+
+### Bug Fixes
+
+* drop the Trusted Types default policy ([#457](https://github.com/vulnwatch/sentinel-aura/issues/457)) ([9f7a01b](https://github.com/vulnwatch/sentinel-aura/commit/9f7a01b93fe4b727c6680be9b7038605721e6d5d))
+* return the focus as an overlay closes on Sentinel's answer ([#451](https://github.com/vulnwatch/sentinel-aura/issues/451)) ([866602e](https://github.com/vulnwatch/sentinel-aura/commit/866602e8e3d5b2765e5d91601f322f5eede6a9ef))
+
+
+### Dependencies
+
+* **deps:** Lock file maintenance ([#469](https://github.com/vulnwatch/sentinel-aura/issues/469)) ([5a4d2fe](https://github.com/vulnwatch/sentinel-aura/commit/5a4d2fe559c9a7103e08da1583385097f05e4380))
+* **deps:** Update nginx ([#470](https://github.com/vulnwatch/sentinel-aura/issues/470)) ([62015ca](https://github.com/vulnwatch/sentinel-aura/commit/62015ca16cfc0421e1bd579dc266eec04437dc19))
+* **deps:** Update npm minor and patch dependencies ([#428](https://github.com/vulnwatch/sentinel-aura/issues/428)) ([9edf99c](https://github.com/vulnwatch/sentinel-aura/commit/9edf99cfc926ae8b5ab7ff6ad71336990d99f299))
+* **deps:** Update npm minor and patch dependencies ([#461](https://github.com/vulnwatch/sentinel-aura/issues/461)) ([b8e5b76](https://github.com/vulnwatch/sentinel-aura/commit/b8e5b763c1b8cb62e5c5ba2363f40c133ab9d53a))
+* **deps:** Update npm minor and patch dependencies ([#466](https://github.com/vulnwatch/sentinel-aura/issues/466)) ([094e6a9](https://github.com/vulnwatch/sentinel-aura/commit/094e6a9f4957f7ff3ce1a5ed89b42c17183d9f8c))
+
 ## [0.16.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.15.0...v0.16.0) (2026-12-10)
 
 
