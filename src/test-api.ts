@@ -422,6 +422,7 @@ export function fictionalProduct(
     is_eligible_override: false,
     eligibility_override_by: null,
     eligibility_override_at: null,
+    release_evidence: null,
     released_at: null,
     lifecycle_phase: "general_support",
     deleted_at: null,

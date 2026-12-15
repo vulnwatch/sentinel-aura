@@ -368,11 +368,48 @@ const SENTENCES: [
         actor: null,
         old_value: null,
         new_value: at(2099, 11, 8, 13, 5),
-        detail: { ...PRODUCT_DETAIL, advisory_id: "SUSE-SU-2099:0001-1" },
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "advisory",
+          advisory_id: "SUSE-SU-2099:0001-1",
+        },
+      },
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: at(2099, 11, 7, 9, 30),
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "track_release",
+          release_request_number: 900003,
+        },
+      },
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "codestream_ga",
+          ga_project: "SUSE:FLES-15-SP7:GA",
+        },
+      },
+      // Recorded before the evidence existed: an advisory.
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: at(2099, 11, 6, 8, 0),
+        detail: { ...PRODUCT_DETAIL, advisory_id: "SUSE-SU-2099:0002-1" },
       },
     ],
     [
       `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05, in SUSE-SU-2099:0001-1`,
+      `System recorded the release of ${OF_TRACK} on 7 Nov 2099, 09:30, in RR 900003`,
+      `System recorded the release of ${OF_TRACK}, in SUSE:FLES-15-SP7:GA`,
+      `System recorded the release of ${OF_TRACK} on 6 Nov 2099, 08:00, in SUSE-SU-2099:0002-1`,
     ],
   ],
   [
@@ -891,6 +928,32 @@ describe("the sentences", () => {
       `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
     ],
     [
+      "a release by a track release whose request number is not a number",
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: at(2099, 11, 8, 13, 5),
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "track_release",
+          release_request_number: "900003",
+        },
+      },
+      `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
+    ],
+    [
+      "a release by the GA project without its project",
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: { ...PRODUCT_DETAIL, evidence: "codestream_ga" },
+      },
+      `System recorded the release of ${OF_TRACK}`,
+    ],
+    [
       "a change of the original without the Ticket that triggered it",
       {
         event_type: "duplicate_target_changed",
@@ -996,6 +1059,29 @@ describe("the sentences", () => {
       );
     },
   );
+
+  test("say what the actor of product_released did with an evidence that the pinned contract does not list, with none of its context", async () => {
+    showing({
+      event_type: "product_released",
+      actor: null,
+      old_value: null,
+      new_value: at(2099, 11, 8, 13, 5),
+      detail: {
+        ...PRODUCT_DETAIL,
+        evidence: "fictional_evidence",
+        advisory_id: "SUSE-SU-2099:0003-1",
+      },
+    });
+
+    const { screen } = await renderEvents();
+
+    expect(sentencesOf(screen)).toEqual([
+      `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
+    ]);
+    expect(panelOf(screen).element().textContent).not.toContain(
+      "SUSE-SU-2099:0003-1",
+    );
+  });
 
   test("show an event type that the pinned contract does not list by its actor and its type as received, with its time and none of its values", async () => {
     const created = at(2099, 11, 8, 14, 10);

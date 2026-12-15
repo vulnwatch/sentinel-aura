@@ -121,6 +121,33 @@ function productOf(
   return name === null ? "a Product" : <TimelineObject>{name}</TimelineObject>;
 }
 
+// What established the release of a product_released event, by its
+// evidence: the advisory, such as SUSE-SU-2099:0001-1, also for an event
+// recorded before the evidence existed, which records an advisory; the
+// release request that delivered the fix, such as RR 900003, named as the
+// Ticket screen names a request; or the GA project of the codestream, such
+// as SUSE:FLES-Micro-6.2:GA. An evidence that the pinned contract does not
+// list, or one without its context, names nothing (Sentinel
+// docs/features/tickets/ticket-audit-log.md, detail JSONB Schema Contract).
+function releaseEvidenceOf(
+  detail: TicketAuditEventData["detail"],
+): string | undefined {
+  switch (detail?.evidence ?? "advisory") {
+    case "advisory":
+      return textIn(detail, "advisory_id");
+    case "track_release": {
+      const number = detail?.release_request_number;
+      return typeof number === "number" && Number.isSafeInteger(number)
+        ? `RR ${number}`
+        : undefined;
+    }
+    case "codestream_ga":
+      return textIn(detail, "ga_project");
+    default:
+      return undefined;
+  }
+}
+
 // The parts of a canonical CVSS assessment value, such as
 // "NVD v3.1 CVSS:3.1/AV:N/… (8.1)" (Sentinel
 // docs/features/tickets/ticket-audit-log.md, Event Type Contract, Rules).
@@ -480,12 +507,12 @@ function sentenceOf(event: TicketAuditEventData): Sentence {
     case "track_restored":
       return says(<>restored the track {trackOf(detail)}</>);
     case "product_released": {
-      const advisory = textIn(detail, "advisory_id");
+      const evidence = releaseEvidenceOf(detail);
       return says(
         <>
-          recorded the release of {productOf(detail, null)} of {trackOf(detail)}{" "}
-          on {formatDateTime(after ?? "")}
-          {advisory !== undefined && `, in ${advisory}`}
+          recorded the release of {productOf(detail, null)} of {trackOf(detail)}
+          {after !== null && ` on ${formatDateTime(after)}`}
+          {evidence !== undefined && `, in ${evidence}`}
         </>,
       );
     }

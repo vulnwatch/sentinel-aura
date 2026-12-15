@@ -494,13 +494,18 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   (`docs/design-system.md`, Detail Screens): its name, which wraps, in
   `fg-muted` when it is not eligible; `user-pen` when its eligibility is set
   by hand, read as ", eligibility set by hand"; and the label Not eligible.
-  Its details (below) show its release: "Released" with the date and time of
-  `released_at`, which keep to one line, on a released Product, and on an
-  actionable, eligible Product of a track in Analysis, Affected, or Fixed,
-  "Not released" where Sentinel observes the QA of the track, or "Not
-  observed" where it does not. A Product that does not take part or is not
-  eligible, or whose track has no due dates, has no release unless it is
-  released.
+  Its details (below) show its release: on a released Product, one whose
+  `release_evidence` Sentinel records, whatever the evidence, "Released"
+  with the date and time of `released_at`, which keep to one line, or
+  "Released" alone where the evidence has no time, such as the GA project of
+  its codestream (Sentinel `docs/features/tickets/tickets.md`, Response
+  Schemas, Shared Sub-Schemas; Sentinel
+  `docs/features/packages/ibs-product-release-detection.md`, Release
+  Evidence); and on an actionable, eligible Product of a track in Analysis,
+  Affected, or Fixed, "Not released" where Sentinel observes the QA of the
+  track, or "Not observed" where it does not. A Product that does not take
+  part or is not eligible, or whose track has no due dates, has no release
+  unless it is released.
 - A Product that keeps the Ticket from Resolved also shows its release at
   the end of its line, or of the next line where the line wraps: on a Ticket
   with a CVE, an actionable, eligible Product of an actionable Fixed track,
@@ -997,7 +1002,7 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
   | `package_excluded`, `package_restored` | "excluded the package fictional-openssl", "restored the package fictional-openssl" |
   | `track_status_changed` | "set *Package · track* from Analysis to Affected" |
   | `track_excluded`, `track_restored` | "excluded the track *Package · track*", "restored the track *Package · track*" |
-  | `product_released` | "recorded the release of *Product* of *Package · track* on 8 Nov 2026, 13:05, in SUSE-SU-2099:0001-1", with `advisory_id` |
+  | `product_released` | "recorded the release of *Product* of *Package · track* on 8 Nov 2026, 13:05, in …", the date and time of `new_value`, which Sentinel does not record for the GA project of a codestream, followed by what `evidence` names: the advisory of `advisory_id`, such as SUSE-SU-2099:0001-1, also for an event without `evidence`, recorded before Sentinel recorded it; the release request of `release_request_number`, such as RR 900003; or the GA project of `ga_project`, such as SUSE:FLES-Micro-6.2:GA. An evidence that the pinned contract does not list names nothing |
   | `product_eligibility_changed` | "made *Product* of *Package · track* eligible", or "not eligible", followed by its reason: "after a change of the CVSS assessments or of the default CVSS version" (`cvss`), "after a change of its CVSS threshold" (`threshold`), "after a change of its lifecycle phase" (`reactive_ltss`), "as the Ticket left Ignored or Duplicated" (`reactivation`), or the reason as received; set by hand (`va_override`), "set *Product* of *Package · track* as eligible by hand", or "as not eligible", and "returned *Product* of *Package · track* to automatic eligibility, eligible" when the override is cleared |
   | `product_excluded`, `product_restored` | "excluded *Product* from *Package · track*", "restored *Product* on *Package · track*" |
   | `cve_associated` | "associated CVE-2099-0021" |
@@ -2631,6 +2636,8 @@ document, Manual-Zone Exception):
   Package from Ticket; Restore Package; Soft-Delete Track; Restore Track;
   Soft-Delete Product; Restore Product; Change Track Status; Override
   Product Eligibility (Reset behavior); List Ticket Packages)
+- Sentinel `docs/features/packages/ibs-product-release-detection.md` —
+  Release Evidence
 - Sentinel `docs/features/packages/maintained-package-names.md` — Purpose;
   Domain Concepts (Snapshot); API Endpoints (Search Maintained Packages)
 - Sentinel `docs/features/packages/ibs-submission-tracking.md` — Scope;

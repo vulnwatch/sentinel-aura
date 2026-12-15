@@ -1133,7 +1133,12 @@ export function trackStatusResponse(status: string): Response {
     actionable: track.actionable,
     non_actionable_reason: track.non_actionable_reason,
     products: products.map(
-      ({ released_at: _released, deleted_at: _deleted, ...product }) => product,
+      ({
+        release_evidence: _evidence,
+        released_at: _released,
+        deleted_at: _deleted,
+        ...product
+      }) => product,
     ),
   };
   return jsonResponse(200, { data });
