@@ -943,6 +943,21 @@ describe("the sentences", () => {
       `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
     ],
     [
+      "a release by a track release whose request number is not a whole number",
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: at(2099, 11, 8, 13, 5),
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "track_release",
+          release_request_number: 900003.5,
+        },
+      },
+      `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
+    ],
+    [
       "a release by the GA project without its project",
       {
         event_type: "product_released",
