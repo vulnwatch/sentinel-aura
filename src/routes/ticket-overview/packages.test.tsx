@@ -1002,7 +1002,10 @@ describe("a track", () => {
             status: "fixed",
             delivery_relevant: false,
             products: [
-              fictionalProduct({ released_at: "2099-10-20T09:00:00Z" }),
+              fictionalProduct({
+                release_evidence: "advisory",
+                released_at: "2099-10-20T09:00:00Z",
+              }),
             ],
             milestones: {
               triage: "done",
@@ -1053,6 +1056,7 @@ describe("a track", () => {
                   id: "00000000-0000-0000-0000-0000000000c9",
                   product_name: "Fictional Linux Enterprise Server 15 SP6",
                   product_cpe: "cpe:/o:example:fles:15:sp6",
+                  release_evidence: "advisory",
                   released_at: "2099-10-20T09:00:00Z",
                 }),
               ],
@@ -1116,6 +1120,7 @@ describe("a track", () => {
                     id: "00000000-0000-0000-0000-0000000000c9",
                     product_name: "Fictional Linux Enterprise Server 16.0",
                     product_cpe: "cpe:/o:example:fles:16.0",
+                    release_evidence: "advisory",
                     released_at: "2099-10-20T09:00:00Z",
                   }),
                 ],
@@ -1206,6 +1211,7 @@ describe("a Product", () => {
                 id: "00000000-0000-0000-0000-0000000000c9",
                 product_name: "Fictional Linux Enterprise Server LTSS 15 SP7",
                 product_cpe: "cpe:/o:example:fles-ltss:15:sp7",
+                release_evidence: "advisory",
                 released_at: "2099-10-20T09:00:00Z",
               }),
             ],
@@ -1414,6 +1420,7 @@ describe("a Product", () => {
                   id: "00000000-0000-0000-0000-0000000000c9",
                   product_name: "Fictional Linux Enterprise Server 15 SP6",
                   product_cpe: "cpe:/o:example:fles:15:sp6",
+                  release_evidence: "advisory",
                   released_at: "2099-10-20T09:00:00Z",
                 }),
               ],
@@ -1446,7 +1453,12 @@ describe("a Product", () => {
         tracks: [
           fictionalTrack({
             status: "not_affected",
-            products: [fictionalProduct({ released_at: releasedAt })],
+            products: [
+              fictionalProduct({
+                release_evidence: "advisory",
+                released_at: releasedAt,
+              }),
+            ],
           }),
         ],
       }),
@@ -1467,9 +1479,75 @@ describe("a Product", () => {
     ).toHaveLength(0);
   });
 
+  test.each<[string, () => void]>([
+    [
+      "the GA project of its codestream",
+      () =>
+        showing([
+          fictionalPackage({
+            tracks: [
+              fictionalTrack({
+                status: "fixed",
+                products: [
+                  fictionalProduct({
+                    release_evidence: "codestream_ga",
+                    released_at: null,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ]),
+    ],
+    [
+      "an evidence that the pinned contract does not list",
+      () =>
+        showingUnlisted([
+          {
+            ...fictionalPackage(),
+            tracks: [
+              {
+                ...fictionalTrack({ status: "fixed" }),
+                products: [
+                  {
+                    ...fictionalProduct(),
+                    release_evidence: "fictional_evidence",
+                    released_at: null,
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
+    ],
+  ])(
+    "shows that it is released, without a date, when Sentinel records %s without a time, and does not show it on its line on a Fixed track of a Ticket with a CVE",
+    async (_, show) => {
+      show();
+
+      const { screen } = await renderTree();
+
+      const product = productOf(
+        screen,
+        "Fictional Linux Enterprise Server 15 SP7",
+      );
+      await expect.element(product).toBeVisible();
+      expect(product.getByText(/release/i).elements()).toHaveLength(0);
+      expect(
+        await releaseInDetails(
+          screen,
+          "Fictional Linux Enterprise Server 15 SP7",
+        ),
+      ).toBe("Released");
+    },
+  );
+
   test("keeps the date and time of its release on one line in its details, where Released and they take two lines", async () => {
     const releasedAt = "2099-12-20T09:00:00Z";
-    const details = await openProductDetails({ released_at: releasedAt });
+    const details = await openProductDetails({
+      release_evidence: "advisory",
+      released_at: releasedAt,
+    });
 
     const value = details
       .getByRole("definition")
@@ -1764,7 +1842,11 @@ describe("a Product", () => {
     [
       "a release",
       {},
-      { released_at: "2099-10-20T09:00:00Z", lifecycle_phase: "pre_release" },
+      {
+        release_evidence: "advisory",
+        released_at: "2099-10-20T09:00:00Z",
+        lifecycle_phase: "pre_release",
+      },
       [
         "Eligible",
         "Pre-release",

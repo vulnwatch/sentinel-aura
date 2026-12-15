@@ -142,14 +142,21 @@ function receivesFix(product: ProductDetail): boolean {
 }
 
 // The release of a Product that its details show, and its line where the
-// Product keeps the Ticket from Resolved (ProductItem): when it was
-// released, on every released Product; and, on a Product that receives the
-// fix under a track that expects one (expectsFix), that it is not released
-// where Sentinel observes the QA of the track, which the release of its
-// Products completes, or that its release is not observed (observes);
-// otherwise none, as on a track without due dates.
+// Product keeps the Ticket from Resolved (ProductItem): on every released
+// Product, that it is released, and when, where its evidence has a time;
+// and, on a Product that receives the fix under a track that expects one
+// (expectsFix), that it is not released where Sentinel observes the QA of the
+// track, which the release of its Products completes, or that its release is
+// not observed (observes); otherwise none, as on a track without due dates.
+// A Product is released when Sentinel records the evidence of its release,
+// whatever that evidence is, also one that the pinned contract does not
+// list; released_at is null for evidence without a time, such as the GA
+// project of the codestream (Sentinel docs/features/tickets/tickets.md,
+// Response Schemas, Shared Sub-Schemas;
+// docs/features/packages/ibs-product-release-detection.md, Release
+// Evidence).
 type Release =
-  | { kind: "released"; at: string }
+  | { kind: "released"; at: string | null }
   | { kind: "not-released" }
   | { kind: "not-observed" };
 
@@ -158,7 +165,7 @@ function releaseOf(
   fixExpected: boolean,
   observed: boolean | undefined,
 ): Release | undefined {
-  if (product.released_at !== null) {
+  if (product.release_evidence !== null) {
     return { kind: "released", at: product.released_at };
   }
   if (observed === undefined || !receivesFix(product) || !fixExpected) {
@@ -174,9 +181,13 @@ interface ReleaseTextProps {
 }
 
 // A release in words: "Released" and its date and time, which keep to one
-// line, "Not released", or the words of a release that is not observed.
+// line, or "Released" alone where it has no time; "Not released"; or the
+// words of a release that is not observed.
 function ReleaseText({ release, notObserved }: ReleaseTextProps) {
   if (release.kind === "released") {
+    if (release.at === null) {
+      return "Released";
+    }
     return (
       <>
         Released{" "}

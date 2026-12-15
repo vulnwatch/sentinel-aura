@@ -1166,6 +1166,54 @@ test.describe("for an analyst", () => {
     );
   });
 
+  test("shows the release of each Product in its details, with its date where its evidence has a time", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+    await page.goto("/tickets/SNTL-14#packages");
+
+    // SNTL-14 is Resolved: of its package fictional-libxml, Server 15 SP7 is
+    // released by an advisory, Server LTSS 15 SP5 by the track release of RR
+    // 900003, both with a time, and Micro 6.2 by the GA project of its
+    // codestream, without one (Tickets; Sentinel
+    // docs/features/packages/ibs-product-release-detection.md, Release
+    // Evidence).
+    const packages = part(page, "Packages");
+    const releases = [
+      ["Fictional Linux Enterprise Server 15 SP7", /^Released \d/],
+      ["Fictional Linux Enterprise Server LTSS 15 SP5", /^Released \d/],
+      ["Fictional Linux Enterprise Micro 6.2", /^Released$/],
+    ] as const;
+    for (const [name] of releases) {
+      // No Product keeps the Ticket from Resolved, so none shows its release
+      // on its line.
+      const line = packages
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("button", { name, exact: true }) })
+        .last();
+      await expect(line.getByRole("button", { name })).toBeVisible();
+      await expect(line.getByText(/release/i)).toHaveCount(0);
+    }
+    await expectOverviewShown(page);
+
+    for (const [name, release] of releases) {
+      await packages.getByRole("button", { name, exact: true }).click();
+      const product = page.getByRole("dialog", { name });
+      await expect(product).toBeFocused();
+      const terms = await product.getByRole("term").allTextContents();
+      expect(terms).toContain("Release");
+      await expect(
+        product.getByRole("definition").nth(terms.indexOf("Release")),
+      ).toHaveText(release);
+      if (name === "Fictional Linux Enterprise Micro 6.2") {
+        await expectScreenshot(page, "ticket-product-released.png");
+      }
+      await expectAccessible(page);
+      await page.keyboard.press("Escape");
+      await expect(product).toHaveCount(0);
+    }
+  });
+
   test("shows the IBS requests of a track in Phases, the state of each in the tooltip of its link", async ({
     page,
   }) => {
@@ -3303,6 +3351,46 @@ test.describe("the audit log", () => {
     // tab, Profile (docs/screens/user.md, Navigation).
     await expect(page).toHaveURL("/users/security-scanner/profile");
     await expect(heading(page, "Security Scanner")).toBeFocused();
+  });
+
+  test("names what established the release of a Product, with its date where its evidence has a time", async ({
+    page,
+  }) => {
+    // Product release detection records a release of each kind of evidence
+    // on SNTL-14: an advisory, the track release of RR 900003, and the GA
+    // project of a codestream, without a time (Tickets). The dataset
+    // computes the times from the instant of its load.
+    await signIn(page);
+    await page.goto("/tickets/SNTL-14/audit-log");
+    await expect(heading(page, "SNTL-14")).toBeVisible();
+
+    const released = (product: string, track: string, rest: string) =>
+      events(page).filter({
+        hasText: new RegExp(
+          `System recorded the release of ${product} of fictional-libxml · ${track}${rest}`,
+        ),
+      });
+    await expect(
+      released(
+        "Fictional Linux Enterprise Server 15 SP7",
+        "SUSE:FLES-15-SP7:Update",
+        " on \\d{1,2} \\w{3} \\d{4}, \\d{2}:\\d{2}, in SUSE-SU-2099:0001-1",
+      ),
+    ).toHaveCount(1);
+    await expect(
+      released(
+        "Fictional Linux Enterprise Server LTSS 15 SP5",
+        "SUSE:FLES-15-SP7:Update",
+        " on \\d{1,2} \\w{3} \\d{4}, \\d{2}:\\d{2}, in RR 900003",
+      ),
+    ).toHaveCount(1);
+    await expect(
+      released(
+        "Fictional Linux Enterprise Micro 6.2",
+        "SUSE:FLES-Micro-6.2:Update",
+        ", in SUSE:FLES-Micro-6.2:GA",
+      ),
+    ).toHaveCount(1);
   });
 
   test("filters the events by actor and kind, with the signed-in user first as You", async ({
