@@ -1479,32 +1479,51 @@ describe("a Product", () => {
     ).toHaveLength(0);
   });
 
-  test.each<[string, string]>([
-    ["the GA project of its codestream", "codestream_ga"],
+  test.each<[string, () => void]>([
+    [
+      "the GA project of its codestream",
+      () =>
+        showing([
+          fictionalPackage({
+            tracks: [
+              fictionalTrack({
+                status: "fixed",
+                products: [
+                  fictionalProduct({
+                    release_evidence: "codestream_ga",
+                    released_at: null,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ]),
+    ],
     [
       "an evidence that the pinned contract does not list",
-      "fictional_evidence",
+      () =>
+        showingUnlisted([
+          {
+            ...fictionalPackage(),
+            tracks: [
+              {
+                ...fictionalTrack({ status: "fixed" }),
+                products: [
+                  {
+                    ...fictionalProduct(),
+                    release_evidence: "fictional_evidence",
+                    released_at: null,
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
     ],
   ])(
     "shows that it is released, without a date, when Sentinel records %s without a time, and does not show it on its line on a Fixed track of a Ticket with a CVE",
-    async (_, evidence) => {
-      showingUnlisted([
-        {
-          ...fictionalPackage(),
-          tracks: [
-            {
-              ...fictionalTrack({ status: "fixed" }),
-              products: [
-                {
-                  ...fictionalProduct(),
-                  release_evidence: evidence,
-                  released_at: null,
-                },
-              ],
-            },
-          ],
-        },
-      ]);
+    async (_, show) => {
+      show();
 
       const { screen } = await renderTree();
 

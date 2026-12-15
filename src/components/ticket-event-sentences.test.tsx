@@ -1075,7 +1075,7 @@ describe("the sentences", () => {
     },
   );
 
-  test("say what the actor of product_released did with an evidence that the pinned contract does not list, with none of its context", async () => {
+  test("say what the actor of product_released did with an evidence that the pinned contract does not list, as received, with none of its context", async () => {
     showing({
       event_type: "product_released",
       actor: null,
@@ -1091,7 +1091,7 @@ describe("the sentences", () => {
     const { screen } = await renderEvents();
 
     expect(sentencesOf(screen)).toEqual([
-      `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
+      `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05, fictional_evidence`,
     ]);
     expect(panelOf(screen).element().textContent).not.toContain(
       "SUSE-SU-2099:0003-1",

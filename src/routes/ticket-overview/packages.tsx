@@ -152,8 +152,9 @@ function receivesFix(product: ProductDetail): boolean {
 // whatever that evidence is, also one that the pinned contract does not
 // list; released_at is null for evidence without a time, such as the GA
 // project of the codestream (Sentinel docs/features/tickets/tickets.md,
-// ProductDetail; docs/features/packages/ibs-product-release-detection.md,
-// Release Evidence).
+// Response Schemas, Shared Sub-Schemas;
+// docs/features/packages/ibs-product-release-detection.md, Release
+// Evidence).
 type Release =
   | { kind: "released"; at: string | null }
   | { kind: "not-released" }

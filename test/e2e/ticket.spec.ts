@@ -1207,8 +1207,8 @@ test.describe("for an analyst", () => {
       ).toHaveText(release);
       if (name === "Fictional Linux Enterprise Micro 6.2") {
         await expectScreenshot(page, "ticket-product-released.png");
-        await expectAccessible(page);
       }
+      await expectAccessible(page);
       await page.keyboard.press("Escape");
       await expect(product).toHaveCount(0);
     }
