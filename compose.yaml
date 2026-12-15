@@ -184,7 +184,7 @@ services:
   proxy:
     <<: *proxy
     profiles: [e2e]
-    image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine-slim@sha256:bbe2a77dfa00129a3a321f4589d1c2c21d5ffb4be1d7912cca6a596e9357c957
+    image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc
 
   # The proxy of the local preview, on http://localhost:4173, published on the
   # loopback interface only (Sentinel
@@ -192,6 +192,6 @@ services:
   preview:
     <<: *proxy
     profiles: [preview]
-    image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine-slim@sha256:bbe2a77dfa00129a3a321f4589d1c2c21d5ffb4be1d7912cca6a596e9357c957
+    image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc
     ports:
       - 127.0.0.1:4173:8080
