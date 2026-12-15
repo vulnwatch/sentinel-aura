@@ -256,6 +256,7 @@ export * from "./product-exclusion-response";
 export * from "./product-list-item";
 export * from "./product-list-response";
 export * from "./product-reason-value";
+export * from "./product-release-evidence";
 export * from "./product-sort-field";
 export * from "./readiness-checks";
 export * from "./readiness-response-status";
