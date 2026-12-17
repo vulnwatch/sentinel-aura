@@ -392,6 +392,17 @@ const SENTENCES: [
         new_value: null,
         detail: {
           ...PRODUCT_DETAIL,
+          evidence: "product_ga",
+          release_request_number: 900004,
+        },
+      },
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: {
+          ...PRODUCT_DETAIL,
           evidence: "codestream_ga",
           ga_project: "SUSE:FLES-15-SP7:GA",
         },
@@ -408,6 +419,7 @@ const SENTENCES: [
     [
       `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05, in SUSE-SU-2099:0001-1`,
       `System recorded the release of ${OF_TRACK} on 7 Nov 2099, 09:30, in RR 900003`,
+      `System recorded the release of ${OF_TRACK}, in the Product's GA, from RR 900004`,
       `System recorded the release of ${OF_TRACK}, in SUSE:FLES-15-SP7:GA`,
       `System recorded the release of ${OF_TRACK} on 6 Nov 2099, 08:00, in SUSE-SU-2099:0002-1`,
     ],
@@ -956,6 +968,32 @@ describe("the sentences", () => {
         },
       },
       `System recorded the release of ${OF_TRACK} on 8 Nov 2099, 13:05`,
+    ],
+    [
+      "a release by the Product's GA without its request number",
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: { ...PRODUCT_DETAIL, evidence: "product_ga" },
+      },
+      `System recorded the release of ${OF_TRACK}`,
+    ],
+    [
+      "a release by the Product's GA whose request number is not a whole number",
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "product_ga",
+          release_request_number: 900004.5,
+        },
+      },
+      `System recorded the release of ${OF_TRACK}`,
     ],
     [
       "a release by the GA project without its project",

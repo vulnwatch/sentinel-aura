@@ -9,7 +9,7 @@
  *
  * Category B — classification (VARCHAR + Python Enum). There is no
  * single-column enum CHECK; the structural CHECK
- * `chk_ticket_package_product_release_evidence_coherence` has one branch per
+ * `chk_ticket_package_product_release_evidence_coherence` names every
  * value, so an unknown value cannot satisfy row coherence. Adding a value
  * requires changing that CHECK in an Alembic migration. See
  * `docs/data-model.md` (ProductReleaseEvidence Enum) and
@@ -22,5 +22,6 @@ export type ProductReleaseEvidence =
 export const ProductReleaseEvidence = {
   advisory: "advisory",
   track_release: "track_release",
+  product_ga: "product_ga",
   codestream_ga: "codestream_ga",
 } as const;

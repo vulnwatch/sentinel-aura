@@ -1481,6 +1481,25 @@ describe("a Product", () => {
 
   test.each<[string, () => void]>([
     [
+      "its own GA",
+      () =>
+        showing([
+          fictionalPackage({
+            tracks: [
+              fictionalTrack({
+                status: "fixed",
+                products: [
+                  fictionalProduct({
+                    release_evidence: "product_ga",
+                    released_at: null,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ]),
+    ],
+    [
       "the GA project of its codestream",
       () =>
         showing([

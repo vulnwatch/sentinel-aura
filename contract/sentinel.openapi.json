@@ -3,7 +3,7 @@
   "info": {
     "title": "Sentinel",
     "description": "Security update management platform for SUSE/openSUSE distributions",
-    "version": "0.34.0"
+    "version": "0.35.0"
   },
   "paths": {
     "/health": {
@@ -17110,7 +17110,7 @@
                 "type": "null"
               }
             ],
-            "description": "Evidence that established that the fix reached the Product: `advisory` (a validated stable security advisory in the Product's repositories names the CVE), `track_release` (a release of the track that carries the fix reached the Product's repositories), or `codestream_ga` (the track's GA project already contains the fix); `null` while no evidence is established, which does not prove that the Product lacks the fix."
+            "description": "Evidence that established that the fix reached the Product: `advisory` (a validated stable security advisory in the Product's repositories names the CVE), `track_release` (a release of the track that carries the fix reached the Product's repositories), `product_ga` (the Product's own GA, its pool repository, ships a build of the track that carries the fix), or `codestream_ga` (the track's GA project already contains the fix); `null` while no evidence is established, which does not prove that the Product lacks the fix."
           },
           "released_at": {
             "anyOf": [
@@ -17123,7 +17123,7 @@
               }
             ],
             "title": "Released At",
-            "description": "UTC time of the release evidence: the advisory issued time for `advisory`, the acceptance time of the delivering release request for `track_release`; `null` for `codestream_ga`, which has no time, and while `release_evidence` is `null`. Test `release_evidence`, not this field, to tell whether the Product is released."
+            "description": "UTC time of the release evidence: the advisory issued time for `advisory`, the acceptance time of the delivering release request for `track_release`; `null` for `product_ga` and `codestream_ga`, which have no time, and while `release_evidence` is `null`. Test `release_evidence`, not this field, to tell whether the Product is released."
           },
           "lifecycle_phase": {
             "anyOf": [
@@ -17572,10 +17572,11 @@
         "enum": [
           "advisory",
           "track_release",
+          "product_ga",
           "codestream_ga"
         ],
         "title": "ProductReleaseEvidence",
-        "description": "Evidence that established a Product release, stored in\n`TicketPackageProduct.release_evidence`.\n\nCategory B \u2014 classification (VARCHAR + Python Enum). There is no\nsingle-column enum CHECK; the structural CHECK\n`chk_ticket_package_product_release_evidence_coherence` has one branch per\nvalue, so an unknown value cannot satisfy row coherence. Adding a value\nrequires changing that CHECK in an Alembic migration. See\n`docs/data-model.md` (ProductReleaseEvidence Enum) and\n`docs/features/packages/ibs-product-release-detection.md` (Release\nEvidence)."
+        "description": "Evidence that established a Product release, stored in\n`TicketPackageProduct.release_evidence`.\n\nCategory B \u2014 classification (VARCHAR + Python Enum). There is no\nsingle-column enum CHECK; the structural CHECK\n`chk_ticket_package_product_release_evidence_coherence` names every\nvalue, so an unknown value cannot satisfy row coherence. Adding a value\nrequires changing that CHECK in an Alembic migration. See\n`docs/data-model.md` (ProductReleaseEvidence Enum) and\n`docs/features/packages/ibs-product-release-detection.md` (Release\nEvidence)."
       },
       "ProductSortField": {
         "type": "string",

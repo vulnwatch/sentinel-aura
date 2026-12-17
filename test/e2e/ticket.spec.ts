@@ -1174,14 +1174,16 @@ test.describe("for an analyst", () => {
 
     // SNTL-14 is Resolved: of its package fictional-libxml, Server 15 SP7 is
     // released by an advisory, Server LTSS 15 SP5 by the track release of RR
-    // 900003, both with a time, and Micro 6.2 by the GA project of its
-    // codestream, without one (Tickets; Sentinel
+    // 900003, both with a time, Server 17.0 by its own GA, which ships the
+    // build of RR 900003, and Micro 6.2 by the GA project of its codestream,
+    // both without one (Tickets; Sentinel
     // docs/features/packages/ibs-product-release-detection.md, Release
     // Evidence).
     const packages = part(page, "Packages");
     const releases = [
       ["Fictional Linux Enterprise Server 15 SP7", /^Released \d/],
       ["Fictional Linux Enterprise Server LTSS 15 SP5", /^Released \d/],
+      ["Fictional Linux Enterprise Server 17.0", /^Released$/],
       ["Fictional Linux Enterprise Micro 6.2", /^Released$/],
     ] as const;
     for (const [name] of releases) {
@@ -3357,8 +3359,9 @@ test.describe("the audit log", () => {
     page,
   }) => {
     // Product release detection records a release of each kind of evidence
-    // on SNTL-14: an advisory, the track release of RR 900003, and the GA
-    // project of a codestream, without a time (Tickets). The dataset
+    // on SNTL-14: an advisory, the track release of RR 900003, the GA of a
+    // Product, whose pool ships the build of RR 900003, and the GA project of
+    // a codestream, the last two without a time (Tickets). The dataset
     // computes the times from the instant of its load.
     await signIn(page);
     await page.goto("/tickets/SNTL-14/audit-log");
@@ -3382,6 +3385,13 @@ test.describe("the audit log", () => {
         "Fictional Linux Enterprise Server LTSS 15 SP5",
         "SUSE:FLES-15-SP7:Update",
         " on \\d{1,2} \\w{3} \\d{4}, \\d{2}:\\d{2}, in RR 900003",
+      ),
+    ).toHaveCount(1);
+    await expect(
+      released(
+        "Fictional Linux Enterprise Server 17.0",
+        "SUSE:FLES-15-SP7:Update",
+        ", in the Product's GA, from RR 900003",
       ),
     ).toHaveCount(1);
     await expect(
