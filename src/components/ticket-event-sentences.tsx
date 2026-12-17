@@ -127,30 +127,42 @@ function within(context: string | undefined): string | undefined {
   return context === undefined ? undefined : `in ${context}`;
 }
 
+// The release request of a product_released event, named as the Ticket
+// screen names a request, such as RR 900003, or undefined without a whole
+// number.
+function releaseRequestOf(
+  detail: TicketAuditEventData["detail"],
+): string | undefined {
+  const number = detail?.release_request_number;
+  return typeof number === "number" && Number.isSafeInteger(number)
+    ? `RR ${number}`
+    : undefined;
+}
+
 // What established the release of a product_released event, by its
 // evidence, after the date of the release: "in" the advisory, such as
 // SUSE-SU-2099:0001-1, also for an event recorded before the evidence
 // existed, which records an advisory; "in" the release request that
-// delivered the fix, such as RR 900003, named as the Ticket screen names a
-// request; or "in" the GA project of the codestream, such as
-// SUSE:FLES-Micro-6.2:GA. An evidence that the pinned contract does not list
-// shows as received, without its context, whose meaning depends on it
-// (docs/behaviors.md, Unknown Values); a known evidence without its context
-// names nothing (Sentinel docs/features/tickets/ticket-audit-log.md, detail
-// JSONB Schema Contract).
+// delivered the fix, such as RR 900003; "in the Product's GA", its pool,
+// "from" the release request whose build the pool ships; or "in" the GA
+// project of the codestream, such as SUSE:FLES-Micro-6.2:GA. An evidence
+// that the pinned contract does not list shows as received, without its
+// context, whose meaning depends on it (docs/behaviors.md, Unknown Values); a
+// known evidence without its context names nothing (Sentinel
+// docs/features/tickets/ticket-audit-log.md, detail JSONB Schema Contract).
 function releaseEvidenceOf(
   detail: TicketAuditEventData["detail"],
 ): string | undefined {
   switch (detail?.evidence ?? "advisory") {
     case "advisory":
       return within(textIn(detail, "advisory_id"));
-    case "track_release": {
-      const number = detail?.release_request_number;
-      return within(
-        typeof number === "number" && Number.isSafeInteger(number)
-          ? `RR ${number}`
-          : undefined,
-      );
+    case "track_release":
+      return within(releaseRequestOf(detail));
+    case "product_ga": {
+      const request = releaseRequestOf(detail);
+      return request === undefined
+        ? undefined
+        : `in the Product's GA, from ${request}`;
     }
     case "codestream_ga":
       return within(textIn(detail, "ga_project"));

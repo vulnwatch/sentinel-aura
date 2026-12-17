@@ -150,9 +150,9 @@ function receivesFix(product: ProductDetail): boolean {
 // not observed (observes); otherwise none, as on a track without due dates.
 // A Product is released when Sentinel records the evidence of its release,
 // whatever that evidence is, also one that the pinned contract does not
-// list; released_at is null for evidence without a time, such as the GA
-// project of the codestream (Sentinel docs/features/tickets/tickets.md,
-// Response Schemas, Shared Sub-Schemas;
+// list; released_at is null for evidence without a time, the Product's own
+// GA and the GA project of the codestream (Sentinel
+// docs/features/tickets/tickets.md, Response Schemas, Shared Sub-Schemas;
 // docs/features/packages/ibs-product-release-detection.md, Release
 // Evidence).
 type Release =
