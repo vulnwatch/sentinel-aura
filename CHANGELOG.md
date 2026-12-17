@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.17.0...v0.18.0) (2026-12-17)
+
+
+### Features
+
+* **deps:** pin Sentinel 0.35.0 and follow its Product GA evidence ([#483](https://github.com/vulnwatch/sentinel-aura/issues/483)) ([52fb794](https://github.com/vulnwatch/sentinel-aura/commit/52fb7949bfeb4dc5d59dc09ae730adc6db8d3905))
+
+
+### Dependencies
+
+* **deps:** Update npm minor and patch dependencies ([#471](https://github.com/vulnwatch/sentinel-aura/issues/471)) ([3bd93a2](https://github.com/vulnwatch/sentinel-aura/commit/3bd93a248bb3dc52683a391bf485e70e54dbff02))
+
 ## [0.17.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.16.0...v0.17.0) (2026-12-15)
 
 
