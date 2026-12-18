@@ -10,15 +10,15 @@ import { beforeEach } from "vitest";
 // clicks and the keys of userEvent.keyboard, and only while no element of the
 // document has the focus; not before userEvent.tab or a focus that the UI
 // moves. So each test starts as the UI does in the user's tab, whatever an
-// earlier test did, and does not depend on how Playwright's Firefox gives the
-// focus to an iframe, which has changed from one browser build to the next
-// (microsoft/playwright#42933, microsoft/playwright#43506). It focuses no
-// element, so a test still fails when the UI does not move the focus.
+// earlier test did, and does not depend on how Playwright's Firefox moves the
+// focus into an iframe, which has changed from one browser build to the next
+// (microsoft/playwright#43506). It focuses no element, so a test still fails
+// when the UI does not move the focus.
 //
 // A test that fails also says whether its document had that focus and which
 // element last took the focus, so that the failure of a key that did nothing
-// tells a focus that the browser moved elsewhere from a defect of the UI or
-// of the test.
+// tells a focus that the browser moved elsewhere during the test
+// (microsoft/playwright#42933) from a defect of the UI or of the test.
 
 // The element that last took the focus in the current test: the report of a
 // failure runs once the test has removed what it rendered.
