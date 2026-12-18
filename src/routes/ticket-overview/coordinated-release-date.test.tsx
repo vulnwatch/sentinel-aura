@@ -1767,6 +1767,9 @@ describe("leaving the dialog of the Coordinated Release Date", () => {
     await discard.getByRole("button", { name: "Keep editing" }).click();
     await expect.element(discard).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
+    await expect
+      .poll(() => dialog.element().contains(document.activeElement))
+      .toBe(true);
     expect(shownIn(dialog)).toBe("26/11/2099, 14:30");
 
     await userEvent.keyboard("{Escape}");

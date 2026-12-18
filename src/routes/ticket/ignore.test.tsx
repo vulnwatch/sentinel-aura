@@ -977,6 +977,9 @@ describe("leaving Ignore…", () => {
     await discard.getByRole("button", { name: "Keep editing" }).click();
     await expect.element(discard).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
+    await expect
+      .poll(() => dialog.element().contains(document.activeElement))
+      .toBe(true);
     await expect.element(reasonOf(dialog, "Other")).toBeChecked();
 
     await userEvent.keyboard("{Escape}");

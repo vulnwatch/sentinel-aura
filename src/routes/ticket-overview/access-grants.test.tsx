@@ -239,6 +239,9 @@ describe("the access grants", () => {
 
     await expect.element(preview).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
+    await expect
+      .poll(() => dialog.element().contains(document.activeElement))
+      .toBe(true);
 
     await userEvent.keyboard("{Escape}");
 
