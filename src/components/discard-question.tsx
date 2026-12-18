@@ -76,12 +76,6 @@ export function useDiscardQuestion({
   };
   return {
     close: () => {
-      // TEMPORARY PROBE (#487), never merged.
-      window.dispatchEvent(
-        new CustomEvent("probe-487", {
-          detail: `useDiscardQuestion close blocks=${String(blocks())} held=${String(held)}`,
-        }),
-      );
       if (blocks()) {
         setClosing(true);
       } else {

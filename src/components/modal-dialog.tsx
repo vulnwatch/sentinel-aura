@@ -70,12 +70,6 @@ export function ModalDialog({
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={(open) => {
-        // TEMPORARY PROBE (#487), never merged.
-        window.dispatchEvent(
-          new CustomEvent("probe-487", {
-            detail: `ModalDialog onOpenChange(${String(open)}) "${title}" closable=${String(closable)}`,
-          }),
-        );
         if (!open) {
           onClose();
         }
