@@ -214,10 +214,15 @@ describe("the anchor of the URL", () => {
       .toBeVisible();
     // The page is too short for the packages to reach the compact heading,
     // so the window scrolls it to its end, below which the packages show.
+    // The page can end at a half pixel, which scrollHeight rounds and to
+    // which Firefox scrolls, so its end lies within half a pixel of the one
+    // that scrollHeight gives.
     const root = document.documentElement;
     await expect
-      .poll(() => window.scrollY)
-      .toBe(root.scrollHeight - window.innerHeight);
+      .poll(() =>
+        Math.abs(root.scrollHeight - window.innerHeight - window.scrollY),
+      )
+      .toBeLessThanOrEqual(0.5);
     const tabs = boxOf(screen.getByRole("tab", { name: "Overview" }));
     expect(boxOf(region(screen, "Packages")).top).toBeGreaterThanOrEqual(
       tabs.bottom,
