@@ -1,10 +1,18 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
 import { Button } from "./button";
 import { formatDateTime } from "./date-time";
 import { ExplainedPriority, type PriorityFields } from "./priority-explanation";
+import { focusSettledFrames } from "../test-frames";
 
 // The explanation of the priority of a Ticket (docs/design-system.md,
 // Priority, Explanation), at a wide window, in the light theme.
@@ -717,6 +725,108 @@ test("moves the focus to the screen's heading when the priority leaves the page 
 
   await expect.element(dialog).not.toBeInTheDocument();
   await expect.element(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+});
+
+// The screen's heading, a control, and a priority P1, if shown, before a
+// priority P3, each in a positioned box of the height of a cell.
+function TwoPriorities({ first }: { first: boolean }) {
+  return (
+    <div className="p-8">
+      <h1 tabIndex={-1}>Tickets</h1>
+      <Button>Before</Button>
+      {first && (
+        <div className="relative h-9 w-60">
+          <ExplainedPriority ticket={fields()} />
+        </div>
+      )}
+      <div className="relative h-9 w-60">
+        <ExplainedPriority
+          ticket={fields({
+            priority: "p3",
+            priority_automatic: "p3",
+            priority_automatic_basis: {
+              severity: "high",
+              exploitation: "unknown",
+              evidence: [],
+            },
+          })}
+        />
+      </div>
+    </div>
+  );
+}
+
+test("returns the focus to the priority whose explanation closes on a click outside while the explanation of a priority that left the page with the focus has yet to finish moving it", async () => {
+  // The frames of the page, held while the test chooses and then run one at
+  // a time in their order, so that a frame comes only after the actions of
+  // the user, as on a slow page.
+  const held = new Map<number, FrameRequestCallback>();
+  let holding = false;
+  let nextId = 1_000_000;
+  const requestFrame = window.requestAnimationFrame.bind(window);
+  const cancelFrame = window.cancelAnimationFrame.bind(window);
+  const request = vi
+    .spyOn(window, "requestAnimationFrame")
+    .mockImplementation((callback) => {
+      if (!holding) {
+        return requestFrame(callback);
+      }
+      nextId += 1;
+      held.set(nextId, callback);
+      return nextId;
+    });
+  const cancel = vi
+    .spyOn(window, "cancelAnimationFrame")
+    .mockImplementation((id) => {
+      if (!held.delete(id)) {
+        cancelFrame(id);
+      }
+    });
+  onTestFinished(() => {
+    request.mockRestore();
+    cancel.mockRestore();
+  });
+  const runFrame = () => {
+    const due = [...held];
+    held.clear();
+    for (const [, callback] of due) {
+      callback(performance.now());
+    }
+  };
+  const screen = await render(<TwoPriorities first />);
+  await screen.getByRole("button", { name: "P1" }).click();
+  const first = page.getByRole("dialog", { name: "P1, automatic" });
+  await expect.element(first).toHaveFocus();
+  // P1 leaves the page with its explanation, which holds the focus: two
+  // frames later the focus moves to the heading, and the explanation waits
+  // two frames more before its last resort.
+  holding = true;
+  await screen.rerender(<TwoPriorities first={false} />);
+  expect(first.query()).toBeNull();
+  runFrame();
+  runFrame();
+  runFrame();
+  const heading = screen.getByRole("heading", { level: 1 });
+  expect(document.activeElement).toBe(heading.element());
+  holding = false;
+  const priority = screen.getByRole("button", { name: "P3" });
+  await priority.click();
+  const second = page.getByRole("dialog", { name: "P3, automatic" });
+  await expect.element(second).toHaveFocus();
+
+  holding = true;
+  await userEvent.click(screen.getByRole("button", { name: "Before" }), {
+    force: true,
+  });
+  expect(second.query()).toBeNull();
+  holding = false;
+  // The frame of the last resort of P1's explanation comes first, then the
+  // one in which React Aria returns the focus to P3.
+  runFrame();
+
+  await expect.element(priority).toHaveFocus();
+  await focusSettledFrames();
+  expect(document.activeElement).toBe(priority.element());
 });
 
 test("shows the box on neutral-soft while the pointer is over the cell and while the explanation is open, and transparent otherwise", async () => {

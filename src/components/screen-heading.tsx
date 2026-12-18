@@ -232,6 +232,33 @@ function focusOrFallBack(
   }
 }
 
+// Watches, from now until stop, whether an element takes the focus other
+// than through move, which runs a move of the watcher itself.
+function watchFocus() {
+  let moving = false;
+  let taken = false;
+  const onFocusIn = () => {
+    if (!moving) {
+      taken = true;
+    }
+  };
+  document.addEventListener("focusin", onFocusIn, true);
+  return {
+    taken: () => taken,
+    move: (run: () => void) => {
+      moving = true;
+      try {
+        run();
+      } finally {
+        moving = false;
+      }
+    },
+    stop: () => {
+      document.removeEventListener("focusin", onFocusIn, true);
+    },
+  };
+}
+
 // When the element leaves the page while it holds the focus, such as Try
 // again after it was pressed, a grant that a read removes, or the screen's
 // heading when an error replaces the screen, the focus moves once the screen
@@ -269,8 +296,12 @@ export function useFocusAfterRemoval(ref: RefObject<HTMLElement | null>) {
 // when that leaves it on the body too, it moves two frames later, while it
 // is still there, to the dialog that holds that element, or to the dialog that
 // opened last when that one has left too, or otherwise to the screen's
-// heading. Called by the content of the overlay, which renders only while
-// the overlay is open.
+// heading. Once another element takes the focus meanwhile, as the user or
+// React Aria moves it, the close moves it no more, so that it stays where
+// they moved it, also when it goes to the body later, as when the user
+// presses outside another overlay that opened since (docs/behaviors.md,
+// Accessibility, Focus after an action). Called by the content of the
+// overlay, which renders only while the overlay is open.
 export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
   // The element that has the focus as the content renders first, before an
   // element of the overlay takes it: the one that opened it.
@@ -286,19 +317,22 @@ export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
       if (!content?.contains(document.activeElement)) {
         return;
       }
+      const watch = watchFocus();
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          if (!focusOnBody()) {
+          if (watch.taken() || !focusOnBody()) {
+            watch.stop();
             return;
           }
           const dialog =
             opener?.element.closest<HTMLElement>('[role="dialog"]') ?? null;
           if (opener !== undefined) {
             if (takesFocus(opener.element)) {
+              watch.stop();
               opener.element.focus();
               return;
             }
-            opener.move();
+            watch.move(opener.move);
           }
           // The last resort waits two frames more: an overlay that held the
           // element that opened this one, and that has closed since, as a
@@ -307,7 +341,8 @@ export function useFocusAfterClose(ref: RefObject<HTMLElement | null>) {
           // frames that come first.
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-              if (focusOnBody()) {
+              watch.stop();
+              if (!watch.taken() && focusOnBody()) {
                 focusOrFallBack(
                   undefined,
                   dialog?.isConnected === true ? dialog : openDialog(),
