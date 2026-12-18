@@ -16,9 +16,10 @@ import { beforeEach } from "vitest";
 // when the UI does not move the focus.
 //
 // A test that fails also says whether its document had that focus and which
-// element last took the focus, so that the failure of a key that did nothing
-// tells a focus that the browser moved elsewhere during the test
-// (microsoft/playwright#42933) from a defect of the UI or of the test.
+// element last took the focus. Since each test starts with that focus, a
+// document without it as a test fails tells a focus that the browser moved
+// elsewhere during the test (microsoft/playwright#42933) from a defect of the
+// UI or of the test, such as a key that did nothing.
 
 // The element that last took the focus in the current test: the report of a
 // failure runs once the test has removed what it rendered.
