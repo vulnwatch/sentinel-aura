@@ -19,6 +19,7 @@ import {
   requestsTo,
   stubApi,
 } from "../test-api";
+import { nextFrames } from "../test-frames";
 import { pressStartOn } from "../test-pointer";
 import { screenshot, type Screenshot } from "../test-screenshot";
 import { Maintainers } from "./maintainers";
@@ -333,6 +334,9 @@ test("closes the preview of a maintainer alone with a press of the pointer outsi
   );
 
   await expect.element(preview).not.toBeInTheDocument();
+  // Once React has rendered what the press set and run the effects of that
+  // render, which could close the maintainers too.
+  await nextFrames();
   await expect.element(maintainers).toBeVisible();
 });
 

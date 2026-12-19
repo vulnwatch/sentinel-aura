@@ -273,6 +273,9 @@ describe("the access grants", () => {
     );
 
     await expect.element(preview).not.toBeInTheDocument();
+    // Once React has rendered what the press set and run the effects of that
+    // render, which could close the access grants too.
+    await nextFrames();
     await expect.element(dialog).toBeVisible();
   });
 

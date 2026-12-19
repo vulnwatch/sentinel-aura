@@ -73,6 +73,11 @@ function fakeTimers() {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 }
 
+// A check that retries moves a fake clock by its interval before each retry,
+// so a check on the fake clock before a check of a delay retries without one
+// (docs/conventions.md, Tests).
+const ON_FAKE_CLOCK = { interval: 0 };
+
 let client: QueryClient;
 
 beforeEach(async () => {
@@ -809,7 +814,7 @@ describe("a user who links to their page in the compact form", () => {
         movePointer("pointerover", link.element(), null);
       } else {
         await userEvent.tab();
-        await expect.element(link).toHaveFocus();
+        await expect.element(link, ON_FAKE_CLOCK).toHaveFocus();
       }
       // The delay of a tooltip on hover; one on keyboard focus shows at once.
       vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
@@ -823,11 +828,12 @@ describe("a user who links to their page in the compact form", () => {
       // without an interval, since expect.element moves the fake clock while
       // it looks for an element that is not on the page yet, as it does by
       // its interval before each retry.
-      await expect.poll(() => preview.query(), { interval: 0 }).not.toBeNull();
+      await expect.poll(() => preview.query(), ON_FAKE_CLOCK).not.toBeNull();
       await expect
-        .element(preview.getByText("Fictional Bot", { exact: true }), {
-          interval: 0,
-        })
+        .element(
+          preview.getByText("Fictional Bot", { exact: true }),
+          ON_FAKE_CLOCK,
+        )
         .toBeVisible();
       expect(page.getByRole("tooltip").query()).toBeNull();
       if (way === "hover") {
@@ -927,24 +933,28 @@ describe("the preview of a user", () => {
     const preview = previewOf("Ana Garcia");
     fakeTimers();
     await userEvent.tab();
-    await expect.element(link).toHaveFocus();
+    await expect.element(link, ON_FAKE_CLOCK).toHaveFocus();
 
     vi.advanceTimersByTime(PREVIEW_DELAY_MS - 1);
     await nextFrames();
     expect(preview.query()).toBeNull();
     vi.advanceTimersByTime(1);
 
-    await expect.element(preview).toBeVisible();
-    await expect.element(link).toHaveFocus();
+    // At its delay, not later: the check waits for the preview by its query,
+    // since expect.element moves the fake clock while it looks for an
+    // element that is not on the page yet.
+    await expect.poll(() => preview.query(), ON_FAKE_CLOCK).not.toBeNull();
+    await expect.element(preview, ON_FAKE_CLOCK).toBeVisible();
+    await expect.element(link, ON_FAKE_CLOCK).toHaveFocus();
     // The preview holds no control, so the Tab key leaves the link for the
     // next control of the page.
     await userEvent.tab();
     await expect
-      .element(screen.getByRole("button", { name: "After" }))
+      .element(screen.getByRole("button", { name: "After" }), ON_FAKE_CLOCK)
       .toHaveFocus();
     vi.advanceTimersByTime(PREVIEW_CLOSE_DELAY_MS - 1);
     await nextFrames();
-    await expect.element(preview).toBeVisible();
+    await expect.element(preview, ON_FAKE_CLOCK).toBeVisible();
     vi.advanceTimersByTime(1);
     await expect.element(preview).not.toBeInTheDocument();
   });
@@ -1135,8 +1145,8 @@ describe("the preview of a user", () => {
     );
     const next = previewOf("Robert Lee");
 
-    // The Tab key moves the fake clock only for as long as it runs, well
-    // short of the delay: the next preview needs no delay.
+    // The Tab key leaves the fake clock as it is (docs/conventions.md,
+    // Tests): the next preview needs no delay.
     await userEvent.tab();
 
     // Checked once, without the retries of expect.element, which move the
@@ -1164,8 +1174,8 @@ describe("the preview of a user", () => {
     await userEvent.tab();
     await expect.element(tooltip).toBeVisible();
 
-    // The Tab key moves the fake clock only for as long as it runs, well
-    // short of the delay.
+    // The Tab key leaves the fake clock as it is (docs/conventions.md,
+    // Tests), short of the delay.
     await userEvent.tab();
 
     // Checked once, without the retries of expect.element, which move the
