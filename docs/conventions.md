@@ -518,8 +518,11 @@ that needs it; content of another kind needs a new row first.
   takes: the test acts with the keyboard, sends itself the events of the
   pointer that the browser sends, such as with `pressStartOn` of
   `src/test-pointer.ts`, or bounds the time that the action spent by the
-  fake clock's `Date.now()`, read before and after it. A check that retries
-  on a fake clock where its moves would matter uses an interval of 0.
+  fake clock's `Date.now()`, read before and after it. Where those moves of
+  a check that retries would matter, it uses an interval of 0, and it waits
+  for an element that is not on the page yet by its query, such as with
+  `expect.poll`, since `expect.element` also moves the fake clock while it
+  looks for the element.
 - Where an overlay closes on Sentinel's answer (Components and Styling) and
   a check of `answerClosing` of `src/test-announcements.ts` fails when the
   close does not run through `closeOnAnswer`, which the break of the test

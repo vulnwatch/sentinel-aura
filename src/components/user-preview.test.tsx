@@ -819,8 +819,15 @@ describe("a user who links to their page in the compact form", () => {
       const preview = previewOf("Fictional Bot");
       expect(preview.query()).toBeNull();
       vi.advanceTimersByTime(PREVIEW_DELAY_MS - TOOLTIP_DELAY_MS);
+      // At its delay, not later: the check waits for the preview by its query,
+      // without an interval, since expect.element moves the fake clock while
+      // it looks for an element that is not on the page yet, as it does by
+      // its interval before each retry.
+      await expect.poll(() => preview.query(), { interval: 0 }).not.toBeNull();
       await expect
-        .element(preview.getByText("Fictional Bot", { exact: true }))
+        .element(preview.getByText("Fictional Bot", { exact: true }), {
+          interval: 0,
+        })
         .toBeVisible();
       expect(page.getByRole("tooltip").query()).toBeNull();
       if (way === "hover") {
