@@ -756,78 +756,87 @@ function TwoPriorities({ first }: { first: boolean }) {
   );
 }
 
-test("returns the focus to the priority whose explanation closes on a click outside while the explanation of a priority that left the page with the focus has yet to finish moving it", async () => {
-  // The frames of the page, held while the test chooses and then run one at
-  // a time in their order, so that a frame comes only after the actions of
-  // the user, as on a slow page.
-  const held = new Map<number, FrameRequestCallback>();
-  let holding = false;
-  let nextId = 1_000_000;
-  const requestFrame = window.requestAnimationFrame.bind(window);
-  const cancelFrame = window.cancelAnimationFrame.bind(window);
-  const request = vi
-    .spyOn(window, "requestAnimationFrame")
-    .mockImplementation((callback) => {
-      if (!holding) {
-        return requestFrame(callback);
-      }
-      nextId += 1;
-      held.set(nextId, callback);
-      return nextId;
+// P1 leaves the page with its explanation, which holds the focus: two frames
+// later the focus moves to the heading, and the explanation waits two frames
+// more before its last resort. The user acts before the first move, while
+// the focus is still on the body, or between the two.
+test.each([
+  ["before its first move", 1, "body"],
+  ["before its last resort", 3, "heading"],
+] as const)(
+  "returns the focus to the priority whose explanation closes on a click outside while the explanation of a priority that left the page with the focus has yet to finish moving it, %s",
+  async (_, frames, focused) => {
+    // The frames of the page, held while the test chooses and then run one at
+    // a time in their order, so that a frame comes only after the actions of
+    // the user, as on a slow page.
+    const held = new Map<number, FrameRequestCallback>();
+    let holding = false;
+    let nextId = 1_000_000;
+    const requestFrame = window.requestAnimationFrame.bind(window);
+    const cancelFrame = window.cancelAnimationFrame.bind(window);
+    const request = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback) => {
+        if (!holding) {
+          return requestFrame(callback);
+        }
+        nextId += 1;
+        held.set(nextId, callback);
+        return nextId;
+      });
+    const cancel = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation((id) => {
+        if (!held.delete(id)) {
+          cancelFrame(id);
+        }
+      });
+    onTestFinished(() => {
+      request.mockRestore();
+      cancel.mockRestore();
     });
-  const cancel = vi
-    .spyOn(window, "cancelAnimationFrame")
-    .mockImplementation((id) => {
-      if (!held.delete(id)) {
-        cancelFrame(id);
+    const runFrame = () => {
+      const due = [...held];
+      held.clear();
+      for (const [, callback] of due) {
+        callback(performance.now());
       }
-    });
-  onTestFinished(() => {
-    request.mockRestore();
-    cancel.mockRestore();
-  });
-  const runFrame = () => {
-    const due = [...held];
-    held.clear();
-    for (const [, callback] of due) {
-      callback(performance.now());
+    };
+    const screen = await render(<TwoPriorities first />);
+    await screen.getByRole("button", { name: "P1" }).click();
+    const first = page.getByRole("dialog", { name: "P1, automatic" });
+    await expect.element(first).toHaveFocus();
+    holding = true;
+    await screen.rerender(<TwoPriorities first={false} />);
+    expect(first.query()).toBeNull();
+    for (let frame = 0; frame < frames; frame += 1) {
+      runFrame();
     }
-  };
-  const screen = await render(<TwoPriorities first />);
-  await screen.getByRole("button", { name: "P1" }).click();
-  const first = page.getByRole("dialog", { name: "P1, automatic" });
-  await expect.element(first).toHaveFocus();
-  // P1 leaves the page with its explanation, which holds the focus: two
-  // frames later the focus moves to the heading, and the explanation waits
-  // two frames more before its last resort.
-  holding = true;
-  await screen.rerender(<TwoPriorities first={false} />);
-  expect(first.query()).toBeNull();
-  runFrame();
-  runFrame();
-  runFrame();
-  const heading = screen.getByRole("heading", { level: 1 });
-  expect(document.activeElement).toBe(heading.element());
-  holding = false;
-  const priority = screen.getByRole("button", { name: "P3" });
-  await priority.click();
-  const second = page.getByRole("dialog", { name: "P3, automatic" });
-  await expect.element(second).toHaveFocus();
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(document.activeElement).toBe(
+      focused === "heading" ? heading.element() : document.body,
+    );
+    holding = false;
+    const priority = screen.getByRole("button", { name: "P3" });
+    await priority.click();
+    const second = page.getByRole("dialog", { name: "P3, automatic" });
+    await expect.element(second).toHaveFocus();
 
-  holding = true;
-  await userEvent.click(screen.getByRole("button", { name: "Before" }), {
-    force: true,
-  });
-  expect(second.query()).toBeNull();
-  holding = false;
-  // The frame of the last resort of P1's explanation comes first, then the
-  // one in which React Aria returns the focus to P3.
-  runFrame();
+    holding = true;
+    await userEvent.click(screen.getByRole("button", { name: "Before" }), {
+      force: true,
+    });
+    expect(second.query()).toBeNull();
+    holding = false;
+    // The frame of the pending move of P1's explanation comes first, then the
+    // one in which React Aria returns the focus to P3.
+    runFrame();
 
-  await expect.element(priority).toHaveFocus();
-  await focusSettledFrames();
-  expect(document.activeElement).toBe(priority.element());
-});
+    await expect.element(priority).toHaveFocus();
+    await focusSettledFrames();
+    expect(document.activeElement).toBe(priority.element());
+  },
+);
 
 test("shows the box on neutral-soft while the pointer is over the cell and while the explanation is open, and transparent otherwise", async () => {
   const { screen, cell } = await renderPriority(fields());
