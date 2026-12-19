@@ -36,7 +36,7 @@ import {
 } from "../test-api";
 import { inReach } from "../test-announcements";
 import { nextFrames } from "../test-frames";
-import { pointerAwayFrom } from "../test-pointer";
+import { pointerAwayFrom, pressStartOn } from "../test-pointer";
 import { screenshot } from "../test-screenshot";
 import { Button } from "./button";
 import { InfoPopover, PopoverTitle } from "./info-popover";
@@ -72,6 +72,11 @@ import {
 function fakeTimers() {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 }
+
+// A check that retries moves a fake clock by its interval before each retry,
+// so a check on the fake clock before a check of a delay retries without one
+// (docs/conventions.md, Tests).
+const ON_FAKE_CLOCK = { interval: 0 };
 
 let client: QueryClient;
 
@@ -406,30 +411,6 @@ function passPointerOver(element: Element, next: Element) {
   movePointer("pointerover", element, null);
   movePointer("pointerout", element, next);
   movePointer("pointerover", next, element);
-}
-
-// Starts a press of the pointer on the element, where the pointer is, with
-// the event that the browser sends as a press starts: what a press of the
-// pointer also does, such as moving the focus to the element, closes a
-// preview too, but only after its delay, which an action of Vitest moves on
-// the fake clock for as long as it runs, so the event alone shows whether
-// the press closes it at once.
-function pressStartOn(element: Element) {
-  const box = element.getBoundingClientRect();
-  element.dispatchEvent(
-    new PointerEvent("pointerdown", {
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-      pointerId: 1,
-      pointerType: "mouse",
-      isPrimary: true,
-      button: 0,
-      buttons: 1,
-      clientX: box.left + box.width / 2,
-      clientY: box.top + box.height / 2,
-    }),
-  );
 }
 
 // Closes the preview that the focus on the link shows with Escape, and
@@ -821,13 +802,19 @@ describe("a user who links to their page in the compact form", () => {
       stubUsers();
       const { screen } = await renderAvatarLink(BOT);
       const link = linkOf(screen, "Fictional Bot (bot)");
+      await expect.element(link).toBeVisible();
       fakeTimers();
 
       if (way === "hover") {
-        await link.hover();
+        // The pointer enters the link with the events that the browser sends,
+        // which leave the fake clock as it is: an action of Vitest, such as
+        // hover, moves it for as long as it runs, which in a slow run passes
+        // the delay of the tooltip and even that of the preview before the
+        // checks below (docs/conventions.md, Tests).
+        movePointer("pointerover", link.element(), null);
       } else {
         await userEvent.tab();
-        await expect.element(link).toHaveFocus();
+        await expect.element(link, ON_FAKE_CLOCK).toHaveFocus();
       }
       // The delay of a tooltip on hover; one on keyboard focus shows at once.
       vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
@@ -837,10 +824,24 @@ describe("a user who links to their page in the compact form", () => {
       const preview = previewOf("Fictional Bot");
       expect(preview.query()).toBeNull();
       vi.advanceTimersByTime(PREVIEW_DELAY_MS - TOOLTIP_DELAY_MS);
+      // At its delay, not later: the check waits for the preview by its query,
+      // without an interval, since expect.element moves the fake clock while
+      // it looks for an element that is not on the page yet, as it does by
+      // its interval before each retry.
+      await expect.poll(() => preview.query(), ON_FAKE_CLOCK).not.toBeNull();
       await expect
-        .element(preview.getByText("Fictional Bot", { exact: true }))
+        .element(
+          preview.getByText("Fictional Bot", { exact: true }),
+          ON_FAKE_CLOCK,
+        )
         .toBeVisible();
       expect(page.getByRole("tooltip").query()).toBeNull();
+      if (way === "hover") {
+        // The pointer leaves the link for After, as the browser tells it.
+        const after = screen.getByRole("button", { name: "After" }).element();
+        movePointer("pointerout", link.element(), after);
+        movePointer("pointerover", after, link.element());
+      }
     },
   );
 
@@ -932,26 +933,30 @@ describe("the preview of a user", () => {
     const preview = previewOf("Ana Garcia");
     fakeTimers();
     await userEvent.tab();
-    await expect.element(link).toHaveFocus();
+    await expect.element(link, ON_FAKE_CLOCK).toHaveFocus();
 
     vi.advanceTimersByTime(PREVIEW_DELAY_MS - 1);
     await nextFrames();
     expect(preview.query()).toBeNull();
     vi.advanceTimersByTime(1);
 
-    await expect.element(preview).toBeVisible();
-    await expect.element(link).toHaveFocus();
+    // At its delay, not later: the check waits for the preview by its query,
+    // since expect.element moves the fake clock while it looks for an
+    // element that is not on the page yet.
+    await expect.poll(() => preview.query(), ON_FAKE_CLOCK).not.toBeNull();
+    await expect.element(preview, ON_FAKE_CLOCK).toBeVisible();
+    await expect.element(link, ON_FAKE_CLOCK).toHaveFocus();
     // The preview holds no control, so the Tab key leaves the link for the
     // next control of the page.
     await userEvent.tab();
     await expect
-      .element(screen.getByRole("button", { name: "After" }))
+      .element(screen.getByRole("button", { name: "After" }), ON_FAKE_CLOCK)
       .toHaveFocus();
     vi.advanceTimersByTime(PREVIEW_CLOSE_DELAY_MS - 1);
     await nextFrames();
-    await expect.element(preview).toBeVisible();
+    await expect.element(preview, ON_FAKE_CLOCK).toBeVisible();
     vi.advanceTimersByTime(1);
-    await expect.element(preview).not.toBeInTheDocument();
+    await expect.element(preview, ON_FAKE_CLOCK).not.toBeInTheDocument();
   });
 
   test("shows below the link and aligned to its start, 320 px wide, named by the display name, and leaves the focus and the rest of the page as they are", async () => {
@@ -1140,8 +1145,8 @@ describe("the preview of a user", () => {
     );
     const next = previewOf("Robert Lee");
 
-    // The Tab key moves the fake clock only for as long as it runs, well
-    // short of the delay: the next preview needs no delay.
+    // The Tab key leaves the fake clock as it is (docs/conventions.md,
+    // Tests): the next preview needs no delay.
     await userEvent.tab();
 
     // Checked once, without the retries of expect.element, which move the
@@ -1169,8 +1174,8 @@ describe("the preview of a user", () => {
     await userEvent.tab();
     await expect.element(tooltip).toBeVisible();
 
-    // The Tab key moves the fake clock only for as long as it runs, well
-    // short of the delay.
+    // The Tab key leaves the fake clock as it is (docs/conventions.md,
+    // Tests), short of the delay.
     await userEvent.tab();
 
     // Checked once, without the retries of expect.element, which move the

@@ -1623,19 +1623,29 @@ test("waits while a mouse is over the area, and then goes on from where it stopp
   const { screen } = await renderArea();
   const message = await showGoingMessage(screen);
   await clockMoves(6_000);
+  // Vitest moves the fake clock for as long as it moves the pointer
+  // (docs/conventions.md, Tests): the countdown runs during part of the move
+  // onto the message, until the pointer enters the area, and during part of
+  // the move away, once it has left. So the test reads the fake clock
+  // before and after each move, and counts each whole as spent.
+  const beforeHover = Date.now();
 
   await message.hover();
 
   await countdownShows(message.element(), "paused");
+  const hoverSpent = Date.now() - beforeHover;
   await clockMoves(6 * MESSAGE_TIMEOUT_MS);
   expect(message.query()).not.toBeNull();
+  const beforeAway = Date.now();
   await pointerAwayFrom(messagesRegion());
   await countdownShows(message.element(), "running");
-  // Vitest moves the fake clock while it moves the pointer, so a moment less
-  // than the 4 seconds left remains, though more than 3.
-  await clockMoves(3_000);
+  const awaySpent = Date.now() - beforeAway;
+  // Of the 4 seconds left, at least what the moves did not spend remains.
+  const leastLeft = 4_000 - hoverSpent - awaySpent;
+  expect(leastLeft).toBeGreaterThan(0);
+  await clockMoves(leastLeft - 1);
   expect(message.query()).not.toBeNull();
-  await clockMoves(1_000);
+  await clockMoves(4_000 - leastLeft + 1);
   await expect.element(message, ON_FAKE_CLOCK).not.toBeInTheDocument();
 });
 
