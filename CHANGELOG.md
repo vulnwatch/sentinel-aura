@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/vulnwatch/sentinel-aura/compare/v0.18.0...v0.18.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* stop the focus failures that the browser's focus does not explain ([#493](https://github.com/vulnwatch/sentinel-aura/issues/493)) ([aa10cca](https://github.com/vulnwatch/sentinel-aura/commit/aa10cca8990ed151f87cf89cbb171ed7c3b44204))
+
 ## [0.18.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.17.0...v0.18.0) (2026-12-17)
 
 
