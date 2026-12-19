@@ -32,3 +32,29 @@ export async function pointerAwayFrom(element: Locator): Promise<void> {
     force: true,
   });
 }
+
+// Starts a press of the pointer of a mouse on the element, at its center,
+// with the event that the browser sends as a press starts, and nothing else:
+// the pointer does not move. An action of Vitest, such as click, moves the
+// pointer onto the element first, which starts the delays of what the
+// pointer leaves, such as the delay to close a preview, and moves a fake
+// clock for as long as it runs (docs/conventions.md, Tests), so a check of
+// what the press alone does, such as closing a preview at once, could pass
+// through those delays instead.
+export function pressStartOn(element: Element): void {
+  const box = element.getBoundingClientRect();
+  element.dispatchEvent(
+    new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+      button: 0,
+      buttons: 1,
+      clientX: box.left + box.width / 2,
+      clientY: box.top + box.height / 2,
+    }),
+  );
+}

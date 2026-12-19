@@ -36,7 +36,7 @@ import {
 } from "../test-api";
 import { inReach } from "../test-announcements";
 import { nextFrames } from "../test-frames";
-import { pointerAwayFrom } from "../test-pointer";
+import { pointerAwayFrom, pressStartOn } from "../test-pointer";
 import { screenshot } from "../test-screenshot";
 import { Button } from "./button";
 import { InfoPopover, PopoverTitle } from "./info-popover";
@@ -406,30 +406,6 @@ function passPointerOver(element: Element, next: Element) {
   movePointer("pointerover", element, null);
   movePointer("pointerout", element, next);
   movePointer("pointerover", next, element);
-}
-
-// Starts a press of the pointer on the element, where the pointer is, with
-// the event that the browser sends as a press starts: what a press of the
-// pointer also does, such as moving the focus to the element, closes a
-// preview too, but only after its delay, which an action of Vitest moves on
-// the fake clock for as long as it runs, so the event alone shows whether
-// the press closes it at once.
-function pressStartOn(element: Element) {
-  const box = element.getBoundingClientRect();
-  element.dispatchEvent(
-    new PointerEvent("pointerdown", {
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-      pointerId: 1,
-      pointerType: "mouse",
-      isPrimary: true,
-      button: 0,
-      buttons: 1,
-      clientX: box.left + box.width / 2,
-      clientY: box.top + box.height / 2,
-    }),
-  );
 }
 
 // Closes the preview that the focus on the link shows with Escape, and
@@ -821,10 +797,16 @@ describe("a user who links to their page in the compact form", () => {
       stubUsers();
       const { screen } = await renderAvatarLink(BOT);
       const link = linkOf(screen, "Fictional Bot (bot)");
+      await expect.element(link).toBeVisible();
       fakeTimers();
 
       if (way === "hover") {
-        await link.hover();
+        // The pointer enters the link with the events that the browser sends,
+        // which leave the fake clock as it is: an action of Vitest, such as
+        // hover, moves it for as long as it runs, which in a slow run passes
+        // the delay of the tooltip and even that of the preview before the
+        // checks below (docs/conventions.md, Tests).
+        movePointer("pointerover", link.element(), null);
       } else {
         await userEvent.tab();
         await expect.element(link).toHaveFocus();
@@ -841,6 +823,12 @@ describe("a user who links to their page in the compact form", () => {
         .element(preview.getByText("Fictional Bot", { exact: true }))
         .toBeVisible();
       expect(page.getByRole("tooltip").query()).toBeNull();
+      if (way === "hover") {
+        // The pointer leaves the link for After, as the browser tells it.
+        const after = screen.getByRole("button", { name: "After" }).element();
+        movePointer("pointerout", link.element(), after);
+        movePointer("pointerover", after, link.element());
+      }
     },
   );
 

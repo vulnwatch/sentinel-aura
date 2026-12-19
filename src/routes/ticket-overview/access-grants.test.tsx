@@ -1,5 +1,5 @@
 import { MutationObserver as ChangeObserver } from "@tanstack/react-query";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../styles.css";
 import type { CurrentUserResponse } from "../../api/generated/model";
@@ -20,6 +20,7 @@ import {
   requestsTo,
 } from "../../test-api";
 import { nextFrames } from "../../test-frames";
+import { pressStartOn } from "../../test-pointer";
 import {
   ACCESS,
   accessGrantsButton,
@@ -262,21 +263,16 @@ describe("the access grants", () => {
       dialog.getByRole("link", { name: "Carol White @cwhite", exact: true }),
       "Carol White",
     );
-    // On a fake clock, which the press moves only for as long as it runs, so
-    // that the delay to close that the pointer starts as it leaves the user
-    // does not pass: the press alone closes the preview, at once.
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // The press alone, with the pointer still on the user, which keeps the
+    // preview: a click would move the pointer away first, after which the
+    // preview closes after its delay whatever the press does.
+    pressStartOn(
+      dialog
+        .getByText("An access grant lets a user see", { exact: false })
+        .element(),
+    );
 
-    await dialog
-      .getByText("An access grant lets a user see", { exact: false })
-      .click({ force: true });
-
-    // Checked once, without the retries of expect.element, which move the
-    // fake clock as they wait.
-    await nextFrames();
-    expect(preview.query()).toBeNull();
-    vi.runAllTimers();
-    vi.useRealTimers();
+    await expect.element(preview).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
   });
 

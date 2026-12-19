@@ -185,7 +185,7 @@ rules; review enforces the rest.
 | `src/api/` | The shared request function (`request.ts`), and the mapping of error codes to messages and of field errors to the fields of a form (`errors.ts`) |
 | `src/api/generated/` | The API client that Orval generates from the pinned OpenAPI document (API Access) |
 | `src/test-api.ts` | What several unit and component tests share: fictional responses of the API, which replace the browser's `fetch` beneath the shared request function (Tests) |
-| `src/test-pointer.ts` | What several component tests share: the move of the pointer away from an element, before a check of how the element looks at rest (Tests) |
+| `src/test-pointer.ts` | What several component tests share: the move of the pointer away from an element, before a check of how the element looks at rest, and the start of a press of the pointer on an element without a move of the pointer, before a check of what the press alone does (Tests) |
 | `src/test-announcements.ts` | What several component tests share: what the announcer of the page holds, read as assistive technologies reach it, whether an element is in their reach while a modal overlay is open, and the answer of a change that closes an overlay, given as the network gives it, with whether the element to which the focus returns could take it as the overlay left the page (Tests) |
 | `src/test-screenshot.ts` | What several component tests share: the colors of the pixels of a screenshot of an element, such as a mark that is hidden from assistive technologies, taken once the pictures of the element have loaded, with the pointer away from it (Tests) |
 | `src/test-frames.ts` | What several unit and component tests share: the waits for the frames that the browser renders, two, in which React renders what an event set and runs the effects of that render, or those after which the focus has settled once an element or an overlay that held it left the page (Tests) |
@@ -509,7 +509,17 @@ that needs it; content of another kind needs a new row first.
   or, where a fake clock would also stop timers that the test needs, such as
   those of TanStack Query, through a reference that waits as long and shows
   once it has passed; never by waiting for a fixed time. A test that
-  measures the delay itself measures it on the clock of the page.
+  measures the delay itself measures it on the clock of the page. Vitest
+  moves a fake clock for as long as an action on an element runs, such as a
+  hover, a click, or a fill, and before each retry of a check that retries,
+  by its interval; the keyboard and the Tab key leave it as it is. So a check
+  on a fake clock after such an action, such as that a tooltip has not shown
+  yet or that a countdown has time left, does not rely on how long the action
+  takes: the test acts with the keyboard, sends itself the events of the
+  pointer that the browser sends, such as with `pressStartOn` of
+  `src/test-pointer.ts`, or bounds the time that the action spent by the
+  fake clock's `Date.now()`, read before and after it. A check that retries
+  on a fake clock where its moves would matter uses an interval of 0.
 - Where an overlay closes on Sentinel's answer (Components and Styling) and
   a check of `answerClosing` of `src/test-announcements.ts` fails when the
   close does not run through `closeOnAnswer`, which the break of the test
