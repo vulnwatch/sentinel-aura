@@ -956,7 +956,7 @@ describe("the preview of a user", () => {
     await nextFrames();
     await expect.element(preview, ON_FAKE_CLOCK).toBeVisible();
     vi.advanceTimersByTime(1);
-    await expect.element(preview).not.toBeInTheDocument();
+    await expect.element(preview, ON_FAKE_CLOCK).not.toBeInTheDocument();
   });
 
   test("shows below the link and aligned to its start, 320 px wide, named by the display name, and leaves the focus and the rest of the page as they are", async () => {
