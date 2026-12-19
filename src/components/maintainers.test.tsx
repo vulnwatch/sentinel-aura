@@ -305,6 +305,9 @@ test("makes each maintainer a link to the user's page with the preview of the us
 
   await expect.element(preview).not.toBeInTheDocument();
   await expect.element(maintainers).toBeVisible();
+  await expect
+    .poll(() => maintainers.element().contains(document.activeElement))
+    .toBe(true);
 
   await userEvent.keyboard("{Escape}");
 

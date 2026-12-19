@@ -757,6 +757,9 @@ describe("leaving Override priority…", () => {
       .toBeVisible();
     await discard.getByRole("button", { name: "Keep editing" }).click();
     await expect.element(discard).not.toBeInTheDocument();
+    await expect
+      .poll(() => dialog.element().contains(document.activeElement))
+      .toBe(true);
     await expect.element(optionOf(dialog, "P1")).toBeChecked();
 
     await userEvent.keyboard("{Escape}");

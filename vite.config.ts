@@ -159,7 +159,20 @@ export default defineConfig({
       // dates and times that a user enters and reads require
       // (docs/behaviors.md, Dates and Times). The tests pass in any time
       // zone; this one only lets them see a confusion of the two.
-      provider: playwright({ contextOptions: { timezoneId: "Europe/Berlin" } }),
+      provider: playwright({
+        contextOptions: { timezoneId: "Europe/Berlin" },
+        // Without the form history of Firefox, which remembers the values of
+        // the fields of a submitted form in the profile that every test file
+        // of the run shares, across browser contexts too, and offers those
+        // that begin with what a field holds in a popup of its own: that
+        // popup takes the next key, such as Escape, which the page then
+        // never receives, so a test would depend on what an earlier one
+        // submitted (#487; microsoft/playwright#44886). Playwright's Firefox
+        // turns off the autofill of addresses and credit cards, not this.
+        launchOptions: {
+          firefoxUserPrefs: { "browser.formfill.enable": false },
+        },
+      }),
       headless: true,
       instances: [{ browser: "chromium" }, { browser: "firefox" }],
       commands: { emulateReducedMotion },

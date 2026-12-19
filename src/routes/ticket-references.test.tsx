@@ -812,6 +812,7 @@ describe("the filters", () => {
     ]);
     await userEvent.keyboard("{Escape}");
     await expect.element(options).not.toBeInTheDocument();
+    await expect.element(sourceSelectOf(dialog)).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).not.toBeInTheDocument();
 

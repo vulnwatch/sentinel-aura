@@ -1539,6 +1539,9 @@ describe("leaving the dialog of the title and the description", () => {
     await discard.getByRole("button", { name: "Keep editing" }).click();
     await expect.element(discard).not.toBeInTheDocument();
     await expect.element(dialog).toBeVisible();
+    await expect
+      .poll(() => dialog.element().contains(document.activeElement))
+      .toBe(true);
     await expect.element(titleField(dialog)).toHaveValue("Fictional new title");
 
     await userEvent.keyboard("{Escape}");
