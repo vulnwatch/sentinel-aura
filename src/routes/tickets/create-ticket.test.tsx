@@ -670,7 +670,7 @@ describe("the request of Create Ticket", () => {
     const { router, screen } = await renderList();
     // The user saw the CVE before, which waits in the cache.
     client.setQueryData(getGetCveQueryKey("CVE-2099-0012"), {
-      data: fictionalCve(),
+      data: { ...fictionalCve(), ticket: null },
     });
     const dialog = await openCreate(screen);
     await titleField(dialog).fill(" Fictional embargoed flaw ");
@@ -795,7 +795,7 @@ describe("the request of Create Ticket", () => {
     const before = readsOf();
     // The user saw the CVE before, which waits in the cache.
     client.setQueryData(getGetCveQueryKey("CVE-2099-0012"), {
-      data: fictionalCve(),
+      data: { ...fictionalCve(), ticket: null },
     });
     const dialog = await openCreate(screen);
     await cveField(dialog).fill("CVE-2099-0012");
@@ -908,7 +908,7 @@ describe("a failure of Create Ticket", () => {
       queriesOf(spy, "list").filter((query) => query === ALL_PAGE).length;
     const before = reads();
     client.setQueryData(getGetCveQueryKey("CVE-2099-0012"), {
-      data: fictionalCve(),
+      data: { ...fictionalCve(), ticket: null },
     });
     const dialog = await openCreate(screen);
     await cveField(dialog).fill("CVE-2099-0012");

@@ -62,7 +62,12 @@ export const getPlatformVersion = async (
 };
 
 export const getGetPlatformVersionQueryKey = () => {
-  return [`/api/v1/version`] as const;
+  const queryKey = [`/api/v1/version`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getPlatformVersion>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetPlatformVersionQueryOptions = <
@@ -90,7 +95,13 @@ export const getGetPlatformVersionQueryOptions = <
     Awaited<ReturnType<typeof getPlatformVersion>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getPlatformVersion>>,
+      TError
+    >;
+  };
 };
 
 export type GetPlatformVersionQueryResult = NonNullable<
@@ -129,7 +140,11 @@ export function useGetPlatformVersion<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlatformVersion>>,
+    TError
+  >;
 };
 /**
  * Returns the platform version of the Sentinel process that serves the request: the same value as `info.version` of the OpenAPI document that it serves, identical for every caller and constant for the life of the process. Requires authentication (JWT session or API key).
@@ -160,7 +175,11 @@ export function useGetPlatformVersion<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlatformVersion>>,
+    TError
+  >;
 };
 /**
  * Returns the platform version of the Sentinel process that serves the request: the same value as `info.version` of the OpenAPI document that it serves, identical for every caller and constant for the life of the process. Requires authentication (JWT session or API key).
@@ -183,7 +202,11 @@ export function useGetPlatformVersion<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlatformVersion>>,
+    TError
+  >;
 };
 /**
  * Returns the platform version of the Sentinel process that serves the request: the same value as `info.version` of the OpenAPI document that it serves, identical for every caller and constant for the life of the process. Requires authentication (JWT session or API key).
@@ -206,14 +229,24 @@ export function useGetPlatformVersion<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlatformVersion>>,
+    TError
+  >;
 } {
   const queryOptions = getGetPlatformVersionQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getPlatformVersion>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

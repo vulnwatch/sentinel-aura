@@ -28,7 +28,8 @@
 #   scripts/tooling.sh format                Format the sources with Prettier
 #   scripts/tooling.sh generate [--check]    Generate the API client from the
 #                                            pinned OpenAPI document, offline;
-#                                            --check writes nothing and fails
+#                                            fails when Orval warns; --check
+#                                            writes nothing and also fails
 #                                            unless the client of the working
 #                                            tree is the one that it
 #                                            generates, with no other file
@@ -242,9 +243,11 @@ cmd_generate() {
         [[ $# -eq 1 ]] || die "generate: takes no arguments besides --check"
         ensure_installed
         # Orval compares in memory, so the repository stays read-only; it
-        # lists each file that differs, is missing, or is no longer generated.
+        # lists each file that differs, is missing, or is no longer generated,
+        # and, with failOnWarnings in orval.config.ts, also fails on a warning
+        # of its own, which it prints.
         run_container --network=none -- npm run generate -- --outdated ||
-            die "${GENERATED_DIR}/ is not the client that the pinned OpenAPI document generates; run 'scripts/tooling.sh generate' and commit the result"
+            die "${GENERATED_DIR}/ is not the client that the pinned OpenAPI document generates, or Orval warned, as shown above; run 'scripts/tooling.sh generate' and commit the result, or resolve the warning"
         check_generated_files
         return
     fi

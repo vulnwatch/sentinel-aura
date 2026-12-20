@@ -62,7 +62,12 @@ export const getIbsConsumerStatus = async (
 };
 
 export const getGetIbsConsumerStatusQueryKey = () => {
-  return [`/api/v1/ibs-consumer/status`] as const;
+  const queryKey = [`/api/v1/ibs-consumer/status`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetIbsConsumerStatusQueryOptions = <
@@ -90,7 +95,13 @@ export const getGetIbsConsumerStatusQueryOptions = <
     Awaited<ReturnType<typeof getIbsConsumerStatus>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+      TError
+    >;
+  };
 };
 
 export type GetIbsConsumerStatusQueryResult = NonNullable<
@@ -129,7 +140,11 @@ export function useGetIbsConsumerStatus<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+    TError
+  >;
 };
 /**
  * Reports the liveness and activity of the standalone IBS RabbitMQ consumer from its ephemeral Redis heartbeat: `connected`, `disconnected`, or `reconnecting` with the process timestamps, aggregate counters, and the latest bounded error category; `disabled` when the consumer is configured off; `unreachable` when the heartbeat is absent, invalid, stale, or unreadable. Always HTTP 200 for an operational status; `disabled` and `unreachable` return every other field as `null`. Requires authentication (JWT session or API key).
@@ -160,7 +175,11 @@ export function useGetIbsConsumerStatus<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+    TError
+  >;
 };
 /**
  * Reports the liveness and activity of the standalone IBS RabbitMQ consumer from its ephemeral Redis heartbeat: `connected`, `disconnected`, or `reconnecting` with the process timestamps, aggregate counters, and the latest bounded error category; `disabled` when the consumer is configured off; `unreachable` when the heartbeat is absent, invalid, stale, or unreadable. Always HTTP 200 for an operational status; `disabled` and `unreachable` return every other field as `null`. Requires authentication (JWT session or API key).
@@ -183,7 +202,11 @@ export function useGetIbsConsumerStatus<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+    TError
+  >;
 };
 /**
  * Reports the liveness and activity of the standalone IBS RabbitMQ consumer from its ephemeral Redis heartbeat: `connected`, `disconnected`, or `reconnecting` with the process timestamps, aggregate counters, and the latest bounded error category; `disabled` when the consumer is configured off; `unreachable` when the heartbeat is absent, invalid, stale, or unreadable. Always HTTP 200 for an operational status; `disabled` and `unreachable` return every other field as `null`. Requires authentication (JWT session or API key).
@@ -206,14 +229,24 @@ export function useGetIbsConsumerStatus<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+    TError
+  >;
 } {
   const queryOptions = getGetIbsConsumerStatusQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getIbsConsumerStatus>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

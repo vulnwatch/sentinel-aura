@@ -118,7 +118,12 @@ export const listTicketPackages = async (
 };
 
 export const getListTicketPackagesQueryKey = (ticketId: string) => {
-  return [`/api/v1/tickets/${ticketId}/packages`] as const;
+  const queryKey = [`/api/v1/tickets/${ticketId}/packages`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTicketPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListTicketPackagesQueryOptions = <
@@ -156,7 +161,13 @@ export const getListTicketPackagesQueryOptions = <
     Awaited<ReturnType<typeof listTicketPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListTicketPackagesQueryResult = NonNullable<
@@ -196,7 +207,11 @@ export function useListTicketPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -228,7 +243,11 @@ export function useListTicketPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -252,7 +271,11 @@ export function useListTicketPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -276,14 +299,24 @@ export function useListTicketPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListTicketPackagesQueryOptions(ticketId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -432,7 +465,12 @@ export const searchPackages = async (
 };
 
 export const getSearchPackagesQueryKey = (params?: SearchPackagesParams) => {
-  return [`/api/v1/packages`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/packages`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof searchPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getSearchPackagesQueryOptions = <
@@ -459,7 +497,13 @@ export const getSearchPackagesQueryOptions = <
     Awaited<ReturnType<typeof searchPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchPackages>>,
+      TError
+    >;
+  };
 };
 
 export type SearchPackagesQueryResult = NonNullable<
@@ -495,7 +539,11 @@ export function useSearchPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchPackages>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of actionable package occurrences across the Tickets visible to the caller; each item is one (package name, Ticket) pair. Non-actionable packages (directly excluded, or without an actionable track) are always omitted. Supports a literal substring `search` or an exact `name`, a repeatable `ticket_status` filter, and sorting. Visibility is applied before every filter, sort, count, page, and track aggregate. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -523,7 +571,11 @@ export function useSearchPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchPackages>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of actionable package occurrences across the Tickets visible to the caller; each item is one (package name, Ticket) pair. Non-actionable packages (directly excluded, or without an actionable track) are always omitted. Supports a literal substring `search` or an exact `name`, a repeatable `ticket_status` filter, and sorting. Visibility is applied before every filter, sort, count, page, and track aggregate. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -543,7 +595,11 @@ export function useSearchPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchPackages>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of actionable package occurrences across the Tickets visible to the caller; each item is one (package name, Ticket) pair. Non-actionable packages (directly excluded, or without an actionable track) are always omitted. Supports a literal substring `search` or an exact `name`, a repeatable `ticket_status` filter, and sorting. Visibility is applied before every filter, sort, count, page, and track aggregate. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -563,14 +619,24 @@ export function useSearchPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getSearchPackagesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

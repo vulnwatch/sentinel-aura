@@ -89,7 +89,15 @@ export const listPendingPackages = async (
 export const getListPendingPackagesQueryKey = (
   params?: ListPendingPackagesParams,
 ) => {
-  return [`/api/v1/my/packages/pending`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/my/packages/pending`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listPendingPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListPendingPackagesQueryOptions = <
@@ -122,7 +130,13 @@ export const getListPendingPackagesQueryOptions = <
     Awaited<ReturnType<typeof listPendingPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPendingPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListPendingPackagesQueryResult = NonNullable<
@@ -162,7 +176,11 @@ export function useListPendingPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPendingPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's pending tracks: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -194,7 +212,11 @@ export function useListPendingPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPendingPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's pending tracks: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -218,7 +240,11 @@ export function useListPendingPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPendingPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's pending tracks: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -242,14 +268,24 @@ export function useListPendingPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPendingPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListPendingPackagesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPendingPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -292,10 +328,15 @@ export const listInProgressPackages = async (
 export const getListInProgressPackagesQueryKey = (
   params?: ListInProgressPackagesParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/my/packages/in-progress`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listInProgressPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListInProgressPackagesQueryOptions = <
@@ -328,7 +369,13 @@ export const getListInProgressPackagesQueryOptions = <
     Awaited<ReturnType<typeof listInProgressPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listInProgressPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListInProgressPackagesQueryResult = NonNullable<
@@ -368,7 +415,11 @@ export function useListInProgressPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInProgressPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's in-progress tracks: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -400,7 +451,11 @@ export function useListInProgressPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInProgressPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's in-progress tracks: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -424,7 +479,11 @@ export function useListInProgressPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInProgressPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's in-progress tracks: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -448,14 +507,24 @@ export function useListInProgressPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInProgressPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListInProgressPackagesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listInProgressPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -498,10 +567,15 @@ export const listCompletedPackages = async (
 export const getListCompletedPackagesQueryKey = (
   params?: ListCompletedPackagesParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/my/packages/completed`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listCompletedPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListCompletedPackagesQueryOptions = <
@@ -534,7 +608,13 @@ export const getListCompletedPackagesQueryOptions = <
     Awaited<ReturnType<typeof listCompletedPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listCompletedPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListCompletedPackagesQueryResult = NonNullable<
@@ -574,7 +654,11 @@ export function useListCompletedPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCompletedPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's completed tracks: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -606,7 +690,11 @@ export function useListCompletedPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCompletedPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's completed tracks: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -630,7 +718,11 @@ export function useListCompletedPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCompletedPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the caller's completed tracks: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the caller maintains. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -654,14 +746,24 @@ export function useListCompletedPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCompletedPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListCompletedPackagesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listCompletedPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -688,7 +790,12 @@ export const getTicketPackageWork = async (
 };
 
 export const getGetTicketPackageWorkQueryKey = (ticketId: string) => {
-  return [`/api/v1/my/packages/tickets/${ticketId}`] as const;
+  const queryKey = [`/api/v1/my/packages/tickets/${ticketId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getTicketPackageWork>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetTicketPackageWorkQueryOptions = <
@@ -726,7 +833,13 @@ export const getGetTicketPackageWorkQueryOptions = <
     Awaited<ReturnType<typeof getTicketPackageWork>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTicketPackageWork>>,
+      TError
+    >;
+  };
 };
 
 export type GetTicketPackageWorkQueryResult = NonNullable<
@@ -766,7 +879,11 @@ export function useGetTicketPackageWork<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTicketPackageWork>>,
+    TError
+  >;
 };
 /**
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
@@ -798,7 +915,11 @@ export function useGetTicketPackageWork<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTicketPackageWork>>,
+    TError
+  >;
 };
 /**
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
@@ -822,7 +943,11 @@ export function useGetTicketPackageWork<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTicketPackageWork>>,
+    TError
+  >;
 };
 /**
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
@@ -846,14 +971,24 @@ export function useGetTicketPackageWork<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getTicketPackageWork>>,
+    TError
+  >;
 } {
   const queryOptions = getGetTicketPackageWorkQueryOptions(ticketId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getTicketPackageWork>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -899,10 +1034,15 @@ export const getListUserPendingPackagesQueryKey = (
   user: string,
   params?: ListUserPendingPackagesParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/users/${user}/packages/pending`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUserPendingPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListUserPendingPackagesQueryOptions = <
@@ -941,7 +1081,13 @@ export const getListUserPendingPackagesQueryOptions = <
     Awaited<ReturnType<typeof listUserPendingPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUserPendingPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListUserPendingPackagesQueryResult = NonNullable<
@@ -982,7 +1128,11 @@ export function useListUserPendingPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserPendingPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1015,7 +1165,11 @@ export function useListUserPendingPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserPendingPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1040,7 +1194,11 @@ export function useListUserPendingPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserPendingPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1065,7 +1223,11 @@ export function useListUserPendingPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserPendingPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListUserPendingPackagesQueryOptions(
     user,
@@ -1076,7 +1238,13 @@ export function useListUserPendingPackages<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUserPendingPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1122,10 +1290,15 @@ export const getListUserInProgressPackagesQueryKey = (
   user: string,
   params?: ListUserInProgressPackagesParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/users/${user}/packages/in-progress`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUserInProgressPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListUserInProgressPackagesQueryOptions = <
@@ -1165,7 +1338,13 @@ export const getListUserInProgressPackagesQueryOptions = <
     Awaited<ReturnType<typeof listUserInProgressPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUserInProgressPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListUserInProgressPackagesQueryResult = NonNullable<
@@ -1206,7 +1385,11 @@ export function useListUserInProgressPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserInProgressPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1239,7 +1422,11 @@ export function useListUserInProgressPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserInProgressPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1264,7 +1451,11 @@ export function useListUserInProgressPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserInProgressPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1289,7 +1480,11 @@ export function useListUserInProgressPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserInProgressPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListUserInProgressPackagesQueryOptions(
     user,
@@ -1300,7 +1495,13 @@ export function useListUserInProgressPackages<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUserInProgressPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1346,10 +1547,15 @@ export const getListUserCompletedPackagesQueryKey = (
   user: string,
   params?: ListUserCompletedPackagesParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/users/${user}/packages/completed`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUserCompletedPackages>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListUserCompletedPackagesQueryOptions = <
@@ -1389,7 +1595,13 @@ export const getListUserCompletedPackagesQueryOptions = <
     Awaited<ReturnType<typeof listUserCompletedPackages>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUserCompletedPackages>>,
+      TError
+    >;
+  };
 };
 
 export type ListUserCompletedPackagesQueryResult = NonNullable<
@@ -1430,7 +1642,11 @@ export function useListUserCompletedPackages<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserCompletedPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1463,7 +1679,11 @@ export function useListUserCompletedPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserCompletedPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1488,7 +1708,11 @@ export function useListUserCompletedPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserCompletedPackages>>,
+    TError
+  >;
 };
 /**
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
@@ -1513,7 +1737,11 @@ export function useListUserCompletedPackages<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUserCompletedPackages>>,
+    TError
+  >;
 } {
   const queryOptions = getListUserCompletedPackagesQueryOptions(
     user,
@@ -1524,7 +1752,13 @@ export function useListUserCompletedPackages<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUserCompletedPackages>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

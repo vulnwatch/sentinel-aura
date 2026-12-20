@@ -54,6 +54,10 @@ const sentinelOperations: InputTransformerFn = (document) => {
 };
 
 export default defineConfig({
+  // A warning of Orval, such as for a construct of the document that it does
+  // not support, fails the generation and its check in CI, rather than
+  // leaving a client that it generated with a warning.
+  failOnWarnings: true,
   sentinel: {
     input: {
       target: "./contract/sentinel.openapi.json",

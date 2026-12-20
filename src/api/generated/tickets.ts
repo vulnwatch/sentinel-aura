@@ -152,7 +152,12 @@ export const listTickets = async (
 };
 
 export const getListTicketsQueryKey = (params?: ListTicketsParams) => {
-  return [`/api/v1/tickets`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/tickets`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTickets>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListTicketsQueryOptions = <
@@ -179,7 +184,13 @@ export const getListTicketsQueryOptions = <
     Awaited<ReturnType<typeof listTickets>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTickets>>,
+      TError
+    >;
+  };
 };
 
 export type ListTicketsQueryResult = NonNullable<
@@ -215,7 +226,7 @@ export function useListTickets<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError>;
 };
 /**
  * Returns a paginated list of the Tickets visible to the caller, with multi-field search, repeatable status, ignore reason, CNA, severity, priority, overdue, and current phase filters, assignee, maintainer, Product, track, duplicate-original, confidentiality, and passed Coordinated Release Date filters, and sorting. Visibility is applied before every filter, sort, count, and page. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -243,7 +254,7 @@ export function useListTickets<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError>;
 };
 /**
  * Returns a paginated list of the Tickets visible to the caller, with multi-field search, repeatable status, ignore reason, CNA, severity, priority, overdue, and current phase filters, assignee, maintainer, Product, track, duplicate-original, confidentiality, and passed Coordinated Release Date filters, and sorting. Visibility is applied before every filter, sort, count, and page. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -263,7 +274,7 @@ export function useListTickets<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError>;
 };
 /**
  * Returns a paginated list of the Tickets visible to the caller, with multi-field search, repeatable status, ignore reason, CNA, severity, priority, overdue, and current phase filters, assignee, maintainer, Product, track, duplicate-original, confidentiality, and passed Coordinated Release Date filters, and sorting. Visibility is applied before every filter, sort, count, and page. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -283,14 +294,20 @@ export function useListTickets<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTickets>>, TError>;
 } {
   const queryOptions = getListTicketsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTickets>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -436,7 +453,15 @@ export const listTicketAssignees = async (
 export const getListTicketAssigneesQueryKey = (
   params?: ListTicketAssigneesParams,
 ) => {
-  return [`/api/v1/tickets/assignees`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/tickets/assignees`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTicketAssignees>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListTicketAssigneesQueryOptions = <
@@ -469,7 +494,13 @@ export const getListTicketAssigneesQueryOptions = <
     Awaited<ReturnType<typeof listTicketAssignees>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketAssignees>>,
+      TError
+    >;
+  };
 };
 
 export type ListTicketAssigneesQueryResult = NonNullable<
@@ -509,7 +540,11 @@ export function useListTicketAssignees<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAssignees>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
@@ -541,7 +576,11 @@ export function useListTicketAssignees<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAssignees>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
@@ -565,7 +604,11 @@ export function useListTicketAssignees<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAssignees>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the users who are the current assignee of at least one Ticket visible to the caller, in any status, each once, as the current User reference, ordered by username in Unicode code-point order; inactive users and bot accounts are included. The users are those whom the `assignee` filter of List Tickets can find. Supports the search of the user directory. Visibility is applied before the search, count, and page. Requires authentication (JWT session or API key).
@@ -589,14 +632,24 @@ export function useListTicketAssignees<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAssignees>>,
+    TError
+  >;
 } {
   const queryOptions = getListTicketAssigneesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketAssignees>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -620,7 +673,12 @@ export const getTicket = async (
 };
 
 export const getGetTicketQueryKey = (ticketId: string) => {
-  return [`/api/v1/tickets/${ticketId}`] as const;
+  const queryKey = [`/api/v1/tickets/${ticketId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getTicket>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetTicketQueryOptions = <
@@ -649,7 +707,7 @@ export const getGetTicketQueryOptions = <
     enabled: ticketId !== null && ticketId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getTicket>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError>;
   };
 };
 
@@ -686,7 +744,7 @@ export function useGetTicket<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError>;
 };
 /**
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -714,7 +772,7 @@ export function useGetTicket<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError>;
 };
 /**
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -734,7 +792,7 @@ export function useGetTicket<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError>;
 };
 /**
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -754,14 +812,16 @@ export function useGetTicket<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError>;
 } {
   const queryOptions = getGetTicketQueryOptions(ticketId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTicket>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2044,7 +2104,12 @@ export const listTicketAccessGrants = async (
 };
 
 export const getListTicketAccessGrantsQueryKey = (ticketId: string) => {
-  return [`/api/v1/tickets/${ticketId}/access`] as const;
+  const queryKey = [`/api/v1/tickets/${ticketId}/access`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTicketAccessGrants>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListTicketAccessGrantsQueryOptions = <
@@ -2082,7 +2147,13 @@ export const getListTicketAccessGrantsQueryOptions = <
     Awaited<ReturnType<typeof listTicketAccessGrants>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketAccessGrants>>,
+      TError
+    >;
+  };
 };
 
 export type ListTicketAccessGrantsQueryResult = NonNullable<
@@ -2122,7 +2193,11 @@ export function useListTicketAccessGrants<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAccessGrants>>,
+    TError
+  >;
 };
 /**
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
@@ -2154,7 +2229,11 @@ export function useListTicketAccessGrants<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAccessGrants>>,
+    TError
+  >;
 };
 /**
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
@@ -2178,7 +2257,11 @@ export function useListTicketAccessGrants<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAccessGrants>>,
+    TError
+  >;
 };
 /**
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
@@ -2202,14 +2285,24 @@ export function useListTicketAccessGrants<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketAccessGrants>>,
+    TError
+  >;
 } {
   const queryOptions = getListTicketAccessGrantsQueryOptions(ticketId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketAccessGrants>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

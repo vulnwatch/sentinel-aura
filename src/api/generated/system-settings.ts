@@ -109,7 +109,12 @@ export const getSystemSettings = async (
 };
 
 export const getGetSystemSettingsQueryKey = () => {
-  return [`/api/v1/admin/settings`] as const;
+  const queryKey = [`/api/v1/admin/settings`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getSystemSettings>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetSystemSettingsQueryOptions = <
@@ -137,7 +142,13 @@ export const getGetSystemSettingsQueryOptions = <
     Awaited<ReturnType<typeof getSystemSettings>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getSystemSettings>>,
+      TError
+    >;
+  };
 };
 
 export type GetSystemSettingsQueryResult = NonNullable<
@@ -176,7 +187,11 @@ export function useGetSystemSettings<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getSystemSettings>>,
+    TError
+  >;
 };
 /**
  * Returns the current value of platform-wide settings. Requires the manage_settings capability.
@@ -207,7 +222,11 @@ export function useGetSystemSettings<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getSystemSettings>>,
+    TError
+  >;
 };
 /**
  * Returns the current value of platform-wide settings. Requires the manage_settings capability.
@@ -230,7 +249,11 @@ export function useGetSystemSettings<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getSystemSettings>>,
+    TError
+  >;
 };
 /**
  * Returns the current value of platform-wide settings. Requires the manage_settings capability.
@@ -253,14 +276,24 @@ export function useGetSystemSettings<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getSystemSettings>>,
+    TError
+  >;
 } {
   const queryOptions = getGetSystemSettingsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getSystemSettings>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -408,10 +441,15 @@ export const getDefaultCvssVersionImpact = async (
 export const getGetDefaultCvssVersionImpactQueryKey = (
   params?: GetDefaultCvssVersionImpactParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/admin/settings/default-cvss-version/impact`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetDefaultCvssVersionImpactQueryOptions = <
@@ -444,7 +482,13 @@ export const getGetDefaultCvssVersionImpactQueryOptions = <
     Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+      TError
+    >;
+  };
 };
 
 export type GetDefaultCvssVersionImpactQueryResult = NonNullable<
@@ -484,7 +528,11 @@ export function useGetDefaultCvssVersionImpact<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+    TError
+  >;
 };
 /**
  * Returns a read-only, fixed-size aggregate of the severity, Product eligibility, override-skip, and Resolved-regression effects that applying the proposed default CVSS version would have on the persisted CVE population. Advisory and non-binding; it is not a prerequisite for changing the setting. Requires the manage_settings capability.
@@ -516,7 +564,11 @@ export function useGetDefaultCvssVersionImpact<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+    TError
+  >;
 };
 /**
  * Returns a read-only, fixed-size aggregate of the severity, Product eligibility, override-skip, and Resolved-regression effects that applying the proposed default CVSS version would have on the persisted CVE population. Advisory and non-binding; it is not a prerequisite for changing the setting. Requires the manage_settings capability.
@@ -540,7 +592,11 @@ export function useGetDefaultCvssVersionImpact<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+    TError
+  >;
 };
 /**
  * Returns a read-only, fixed-size aggregate of the severity, Product eligibility, override-skip, and Resolved-regression effects that applying the proposed default CVSS version would have on the persisted CVE population. Advisory and non-binding; it is not a prerequisite for changing the setting. Requires the manage_settings capability.
@@ -564,7 +620,11 @@ export function useGetDefaultCvssVersionImpact<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+    TError
+  >;
 } {
   const queryOptions = getGetDefaultCvssVersionImpactQueryOptions(
     params,
@@ -574,7 +634,13 @@ export function useGetDefaultCvssVersionImpact<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getDefaultCvssVersionImpact>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -723,10 +789,15 @@ export const listSettingAuditEvents = async (
 export const getListSettingAuditEventsQueryKey = (
   params?: ListSettingAuditEventsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/admin/settings/audit-log`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listSettingAuditEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListSettingAuditEventsQueryOptions = <
@@ -759,7 +830,13 @@ export const getListSettingAuditEventsQueryOptions = <
     Awaited<ReturnType<typeof listSettingAuditEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSettingAuditEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListSettingAuditEventsQueryResult = NonNullable<
@@ -799,7 +876,11 @@ export function useListSettingAuditEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSettingAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of system setting modifications. Supports filtering by event type, setting key, actor, and date range. Requires the manage_settings capability.
@@ -831,7 +912,11 @@ export function useListSettingAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSettingAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of system setting modifications. Supports filtering by event type, setting key, actor, and date range. Requires the manage_settings capability.
@@ -855,7 +940,11 @@ export function useListSettingAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSettingAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of system setting modifications. Supports filtering by event type, setting key, actor, and date range. Requires the manage_settings capability.
@@ -879,14 +968,24 @@ export function useListSettingAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSettingAuditEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListSettingAuditEventsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSettingAuditEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

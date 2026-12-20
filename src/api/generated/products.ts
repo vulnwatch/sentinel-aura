@@ -85,7 +85,12 @@ export const listProducts = async (
 };
 
 export const getListProductsQueryKey = (params?: ListProductsParams) => {
-  return [`/api/v1/products`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/products`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listProducts>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListProductsQueryOptions = <
@@ -112,7 +117,13 @@ export const getListProductsQueryOptions = <
     Awaited<ReturnType<typeof listProducts>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listProducts>>,
+      TError
+    >;
+  };
 };
 
 export type ListProductsQueryResult = NonNullable<
@@ -148,7 +159,7 @@ export function useListProducts<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProducts>>, TError>;
 };
 /**
  * Returns a paginated list of the Products synchronized from SMELT, identified by their canonical CPE, with AIMAAS lifecycle dates, the derived lifecycle phase, and the CVSS threshold. By default only Products of the latest complete catalog snapshot are listed; retained historical Products are selected through `catalog_presence`. Supports search, exact CPE, repeatable catalog presence and lifecycle filters, and sorting. Before the first complete snapshot, the list is empty. Requires authentication (JWT session or API key).
@@ -176,7 +187,7 @@ export function useListProducts<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProducts>>, TError>;
 };
 /**
  * Returns a paginated list of the Products synchronized from SMELT, identified by their canonical CPE, with AIMAAS lifecycle dates, the derived lifecycle phase, and the CVSS threshold. By default only Products of the latest complete catalog snapshot are listed; retained historical Products are selected through `catalog_presence`. Supports search, exact CPE, repeatable catalog presence and lifecycle filters, and sorting. Before the first complete snapshot, the list is empty. Requires authentication (JWT session or API key).
@@ -196,7 +207,7 @@ export function useListProducts<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProducts>>, TError>;
 };
 /**
  * Returns a paginated list of the Products synchronized from SMELT, identified by their canonical CPE, with AIMAAS lifecycle dates, the derived lifecycle phase, and the CVSS threshold. By default only Products of the latest complete catalog snapshot are listed; retained historical Products are selected through `catalog_presence`. Supports search, exact CPE, repeatable catalog presence and lifecycle filters, and sorting. Before the first complete snapshot, the list is empty. Requires authentication (JWT session or API key).
@@ -216,14 +227,20 @@ export function useListProducts<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProducts>>, TError>;
 } {
   const queryOptions = getListProductsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listProducts>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

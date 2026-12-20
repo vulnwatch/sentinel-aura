@@ -121,7 +121,12 @@ export const listCnas = async (
 };
 
 export const getListCnasQueryKey = (params?: ListCnasParams) => {
-  return [`/api/v1/cnas`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/cnas`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listCnas>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListCnasQueryOptions = <
@@ -148,7 +153,9 @@ export const getListCnasQueryOptions = <
     Awaited<ReturnType<typeof listCnas>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCnas>>, TError>;
+  };
 };
 
 export type ListCnasQueryResult = NonNullable<
@@ -184,7 +191,7 @@ export function useListCnas<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCnas>>, TError>;
 };
 /**
  * Returns a paginated list of the CVE Numbering Authorities (CNAs) that own, or have owned, the record of an ingested CVE, with their display name, short name, the organization name, types, and plain-text scope of the CVE Program CNA list, and whether their new Tickets are ignored automatically. Supports search, an auto-ignore filter, and sorting. Requires authentication (JWT session or API key).
@@ -212,7 +219,7 @@ export function useListCnas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCnas>>, TError>;
 };
 /**
  * Returns a paginated list of the CVE Numbering Authorities (CNAs) that own, or have owned, the record of an ingested CVE, with their display name, short name, the organization name, types, and plain-text scope of the CVE Program CNA list, and whether their new Tickets are ignored automatically. Supports search, an auto-ignore filter, and sorting. Requires authentication (JWT session or API key).
@@ -232,7 +239,7 @@ export function useListCnas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCnas>>, TError>;
 };
 /**
  * Returns a paginated list of the CVE Numbering Authorities (CNAs) that own, or have owned, the record of an ingested CVE, with their display name, short name, the organization name, types, and plain-text scope of the CVE Program CNA list, and whether their new Tickets are ignored automatically. Supports search, an auto-ignore filter, and sorting. Requires authentication (JWT session or API key).
@@ -252,14 +259,16 @@ export function useListCnas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCnas>>, TError>;
 } {
   const queryOptions = getListCnasQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCnas>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -283,7 +292,12 @@ export const getCna = async (
 };
 
 export const getGetCnaQueryKey = (orgId: string) => {
-  return [`/api/v1/cnas/${orgId}`] as const;
+  const queryKey = [`/api/v1/cnas/${orgId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCna>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCnaQueryOptions = <
@@ -312,7 +326,7 @@ export const getGetCnaQueryOptions = <
     enabled: orgId !== null && orgId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getCna>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCna>>, TError>;
   };
 };
 
@@ -347,7 +361,7 @@ export function useGetCna<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCna>>, TError>;
 };
 /**
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
@@ -375,7 +389,7 @@ export function useGetCna<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCna>>, TError>;
 };
 /**
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
@@ -395,7 +409,7 @@ export function useGetCna<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCna>>, TError>;
 };
 /**
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
@@ -415,14 +429,16 @@ export function useGetCna<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCna>>, TError>;
 } {
   const queryOptions = getGetCnaQueryOptions(orgId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCna>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -573,7 +589,15 @@ export const listCnaAuditEvents = async (
 export const getListCnaAuditEventsQueryKey = (
   params?: ListCnaAuditEventsParams,
 ) => {
-  return [`/api/v1/admin/cnas/audit-log`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/admin/cnas/audit-log`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listCnaAuditEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListCnaAuditEventsQueryOptions = <
@@ -605,7 +629,13 @@ export const getListCnaAuditEventsQueryOptions = <
     Awaited<ReturnType<typeof listCnaAuditEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listCnaAuditEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListCnaAuditEventsQueryResult = NonNullable<
@@ -645,7 +675,11 @@ export function useListCnaAuditEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCnaAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of the auto-ignore policy changes of CNAs. Supports filtering by event type, CNA, actor, and date range. Requires the manage_settings capability.
@@ -677,7 +711,11 @@ export function useListCnaAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCnaAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of the auto-ignore policy changes of CNAs. Supports filtering by event type, CNA, actor, and date range. Requires the manage_settings capability.
@@ -701,7 +739,11 @@ export function useListCnaAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCnaAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of the auto-ignore policy changes of CNAs. Supports filtering by event type, CNA, actor, and date range. Requires the manage_settings capability.
@@ -725,14 +767,24 @@ export function useListCnaAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCnaAuditEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListCnaAuditEventsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listCnaAuditEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

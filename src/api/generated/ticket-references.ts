@@ -130,10 +130,15 @@ export const getListReferencesQueryKey = (
   ticketId: string,
   params?: ListReferencesParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/tickets/${ticketId}/references`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listReferences>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListReferencesQueryOptions = <
@@ -167,7 +172,13 @@ export const getListReferencesQueryOptions = <
     Awaited<ReturnType<typeof listReferences>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listReferences>>,
+      TError
+    >;
+  };
 };
 
 export type ListReferencesQueryResult = NonNullable<
@@ -204,7 +215,11 @@ export function useListReferences<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReferences>>,
+    TError
+  >;
 };
 /**
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
@@ -233,7 +248,11 @@ export function useListReferences<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReferences>>,
+    TError
+  >;
 };
 /**
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
@@ -254,7 +273,11 @@ export function useListReferences<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReferences>>,
+    TError
+  >;
 };
 /**
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
@@ -275,14 +298,24 @@ export function useListReferences<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReferences>>,
+    TError
+  >;
 } {
   const queryOptions = getListReferencesQueryOptions(ticketId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listReferences>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

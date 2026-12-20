@@ -94,7 +94,15 @@ export const listMyIdentityAuditEvents = async (
 export const getListMyIdentityAuditEventsQueryKey = (
   params?: ListMyIdentityAuditEventsParams,
 ) => {
-  return [`/api/v1/users/me/audit-log`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/users/me/audit-log`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListMyIdentityAuditEventsQueryOptions = <
@@ -127,7 +135,13 @@ export const getListMyIdentityAuditEventsQueryOptions = <
     Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListMyIdentityAuditEventsQueryResult = NonNullable<
@@ -167,7 +181,11 @@ export function useListMyIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of identity audit events where the authenticated user is the target. The actor is the user reference of the user who performed the action, or null when no user is recorded. Requires authentication (JWT session or API key).
@@ -199,7 +217,11 @@ export function useListMyIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of identity audit events where the authenticated user is the target. The actor is the user reference of the user who performed the action, or null when no user is recorded. Requires authentication (JWT session or API key).
@@ -223,7 +245,11 @@ export function useListMyIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of identity audit events where the authenticated user is the target. The actor is the user reference of the user who performed the action, or null when no user is recorded. Requires authentication (JWT session or API key).
@@ -247,7 +273,11 @@ export function useListMyIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListMyIdentityAuditEventsQueryOptions(
     params,
@@ -257,7 +287,13 @@ export function useListMyIdentityAuditEvents<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyIdentityAuditEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -309,10 +345,15 @@ export const listIdentityAuditEvents = async (
 export const getListIdentityAuditEventsQueryKey = (
   params?: ListIdentityAuditEventsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/admin/identity/audit-log`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListIdentityAuditEventsQueryOptions = <
@@ -345,7 +386,13 @@ export const getListIdentityAuditEventsQueryOptions = <
     Awaited<ReturnType<typeof listIdentityAuditEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListIdentityAuditEventsQueryResult = NonNullable<
@@ -385,7 +432,11 @@ export function useListIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of identity audit events across all users. Supports filtering by event type, actor, target user, and date range. Requires the manage_users capability.
@@ -417,7 +468,11 @@ export function useListIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of identity audit events across all users. Supports filtering by event type, actor, target user, and date range. Requires the manage_users capability.
@@ -441,7 +496,11 @@ export function useListIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of identity audit events across all users. Supports filtering by event type, actor, target user, and date range. Requires the manage_users capability.
@@ -465,14 +524,24 @@ export function useListIdentityAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListIdentityAuditEventsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listIdentityAuditEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

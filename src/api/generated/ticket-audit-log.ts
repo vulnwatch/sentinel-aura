@@ -98,10 +98,15 @@ export const getListTicketEventsQueryKey = (
   ticketId: string,
   params?: ListTicketEventsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/tickets/${ticketId}/audit-log`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTicketEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListTicketEventsQueryOptions = <
@@ -140,7 +145,13 @@ export const getListTicketEventsQueryOptions = <
     Awaited<ReturnType<typeof listTicketEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListTicketEventsQueryResult = NonNullable<
@@ -181,7 +192,11 @@ export function useListTicketEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of audit events for one Ticket, in fixed reverse-chronological order (created_at DESC, id DESC). Supports filtering by event type (repeatable), actor, text search, and inclusive date range. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key).
@@ -214,7 +229,11 @@ export function useListTicketEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of audit events for one Ticket, in fixed reverse-chronological order (created_at DESC, id DESC). Supports filtering by event type (repeatable), actor, text search, and inclusive date range. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key).
@@ -239,7 +258,11 @@ export function useListTicketEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of audit events for one Ticket, in fixed reverse-chronological order (created_at DESC, id DESC). Supports filtering by event type (repeatable), actor, text search, and inclusive date range. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key).
@@ -264,7 +287,11 @@ export function useListTicketEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListTicketEventsQueryOptions(
     ticketId,
@@ -275,7 +302,13 @@ export function useListTicketEvents<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -299,7 +332,12 @@ export const listTicketActors = async (
 };
 
 export const getListTicketActorsQueryKey = (ticketId: string) => {
-  return [`/api/v1/tickets/${ticketId}/actors`] as const;
+  const queryKey = [`/api/v1/tickets/${ticketId}/actors`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listTicketActors>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListTicketActorsQueryOptions = <
@@ -336,7 +374,13 @@ export const getListTicketActorsQueryOptions = <
     Awaited<ReturnType<typeof listTicketActors>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketActors>>,
+      TError
+    >;
+  };
 };
 
 export type ListTicketActorsQueryResult = NonNullable<
@@ -376,7 +420,11 @@ export function useListTicketActors<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketActors>>,
+    TError
+  >;
 };
 /**
  * Returns, unpaginated, each user who is the actor of at least one audit event of the Ticket, once, as the current User reference, ordered by username in Unicode code-point order. Events without an actor (system events) add no entry. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key).
@@ -408,7 +456,11 @@ export function useListTicketActors<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketActors>>,
+    TError
+  >;
 };
 /**
  * Returns, unpaginated, each user who is the actor of at least one audit event of the Ticket, once, as the current User reference, ordered by username in Unicode code-point order. Events without an actor (system events) add no entry. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key).
@@ -432,7 +484,11 @@ export function useListTicketActors<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketActors>>,
+    TError
+  >;
 };
 /**
  * Returns, unpaginated, each user who is the actor of at least one audit event of the Ticket, once, as the current User reference, ordered by username in Unicode code-point order. Events without an actor (system events) add no entry. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key).
@@ -456,14 +512,24 @@ export function useListTicketActors<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listTicketActors>>,
+    TError
+  >;
 } {
   const queryOptions = getListTicketActorsQueryOptions(ticketId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listTicketActors>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -513,10 +579,15 @@ export const listMyTicketEvents = async (
 export const getListMyTicketEventsQueryKey = (
   params?: ListMyTicketEventsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/users/me/tickets/audit-log`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMyTicketEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListMyTicketEventsQueryOptions = <
@@ -548,7 +619,13 @@ export const getListMyTicketEventsQueryOptions = <
     Awaited<ReturnType<typeof listMyTicketEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyTicketEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListMyTicketEventsQueryResult = NonNullable<
@@ -588,7 +665,11 @@ export function useListMyTicketEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTicketEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
@@ -620,7 +701,11 @@ export function useListMyTicketEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTicketEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
@@ -644,7 +729,11 @@ export function useListMyTicketEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTicketEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the Ticket audit events whose actor is the authenticated user, across every Ticket that the user can see, in fixed reverse-chronological order (created_at DESC, id DESC). Each item names its Ticket by SNTL-{n} and carries the Ticket's current CVE ID and confidentiality. Supports filtering by event type (repeatable), text search, and inclusive date range. An event of a Ticket that the user cannot see is neither listed nor counted. Requires authentication (JWT session or API key).
@@ -668,14 +757,24 @@ export function useListMyTicketEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyTicketEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListMyTicketEventsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyTicketEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
