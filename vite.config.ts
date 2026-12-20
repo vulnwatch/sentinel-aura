@@ -47,7 +47,8 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async (
 // silence of a file that runs is far shorter: a test that times out after
 // Vitest's 15 seconds, the screenshot of its failure, at most 5 seconds, and
 // each hook, at most 30. A run in watch mode, which a developer stops, is
-// left alone.
+// left alone. It measures the silence with performance.now(), which a host
+// that sleeps, such as a laptop during a local run, does not advance.
 const STALL_MS = 2 * 60 * 1000;
 const STALL_CHECK_MS = 5 * 1000;
 
@@ -97,7 +98,7 @@ class StalledTestFileReporter implements Reporter {
         `${project.name} ${relative(this.root, moduleId)}`,
       );
     }
-    this.lastReport = Date.now();
+    this.lastReport = performance.now();
     this.timer = setInterval(() => {
       this.check();
     }, STALL_CHECK_MS);
@@ -106,6 +107,10 @@ class StalledTestFileReporter implements Reporter {
 
   onTestModuleQueued(module: TestModule) {
     this.report(module, "the import of the file, before its tests");
+  }
+
+  onTestModuleCollected(module: TestModule) {
+    this.report(module, "the collection of its tests, before they run");
   }
 
   onTestCaseReady(test: TestCase) {
@@ -139,7 +144,7 @@ class StalledTestFileReporter implements Reporter {
     const key = fileKey(module.project.name, module.moduleId);
     this.running.delete(key);
     this.pending.delete(key);
-    this.lastReport = Date.now();
+    this.lastReport = performance.now();
   }
 
   onTestRunEnd() {
@@ -153,14 +158,14 @@ class StalledTestFileReporter implements Reporter {
     const key = fileKey(module.project.name, module.moduleId);
     const file = this.running.get(key) ?? { activity, since: 0, failed: [] };
     file.activity = activity;
-    file.since = Date.now();
+    file.since = performance.now();
     this.running.set(key, file);
     this.lastReport = file.since;
     return file;
   }
 
   private check() {
-    const now = Date.now();
+    const now = performance.now();
     for (const [key, file] of this.running) {
       if (now - file.since >= STALL_MS) {
         const failed =

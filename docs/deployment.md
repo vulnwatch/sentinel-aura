@@ -122,16 +122,16 @@ page of its browser and enforces every test and hook timeout with the timers
 of that page, so a page that stops running while the browser stays alive
 would hold the file, and the job, until the job's timeout, without a summary
 and without naming the file. A reporter of the tests, in `vite.config.ts`,
-ends every run of the tests that is not in watch mode with a failure once a
-test file has reported nothing for two minutes, or no file has for as long
-while some have not ended, `scripts/ci.sh all` included. It first prints the
-browser and the file, what the file last reported, such as the test or the
-hook in progress, and the tests that it reported as failed, with their first
-error, which the run would print only as it ends. The page sends its reports
-in batches, every 100 ms, so the file may have stopped a little after its last
-report; what its tests printed, such as the warning of `src/test-setup.ts` for
-a test that failed, can show where. The job then fails, and retains
-`ui-test-results` as after any other failure.
+ends every run of the tests that is not in watch mode, `scripts/ci.sh all`
+included, with a failure once a test file has reported nothing for two
+minutes, or no file has for as long while some have not ended. It first prints
+the browser and the file, what the file last reported, such as the test or
+the hook in progress, and the tests that it reported as failed, with their
+first error, which the run would print only as it ends. The page sends its
+reports in batches, every 100 ms, so the file may have stopped a little after
+its last report; what its tests printed, such as the warning of
+`src/test-setup.ts` for a test that failed, can show where. The job then
+fails, and retains `ui-test-results` as after any other failure.
 
 **Dependency audit.** `scripts/tooling.sh audit` runs `npm audit signatures`,
 which verifies the registry signatures and the provenance attestations of the
