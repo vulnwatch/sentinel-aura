@@ -545,7 +545,9 @@ maintainer completes it on its branch:
 
 1. `scripts/sentinel-contract.sh update` replaces the pinned OpenAPI document
    with the release asset of the new version, and the pinned image digest
-   with the one that its tag names, then regenerates the API client;
+   with the one that its tag names, then regenerates the API client, which
+   fails as long as Orval warns on the new document, until step 2 resolves
+   the warning (`docs/architecture.md`, API Client Generation);
 2. the code and the documents of this repository follow what changed between
    the two versions: the operations of the pinned OpenAPI document, and the
    Sentinel sections that the documents cite, read at the tag of the new
