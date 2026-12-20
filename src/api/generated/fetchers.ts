@@ -113,7 +113,12 @@ export const listFetchers = async (
 };
 
 export const getListFetchersQueryKey = () => {
-  return [`/api/v1/fetchers`] as const;
+  const queryKey = [`/api/v1/fetchers`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listFetchers>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListFetchersQueryOptions = <
@@ -137,7 +142,13 @@ export const getListFetchersQueryOptions = <
     Awaited<ReturnType<typeof listFetchers>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listFetchers>>,
+      TError
+    >;
+  };
 };
 
 export type ListFetchersQueryResult = NonNullable<
@@ -172,7 +183,7 @@ export function useListFetchers<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFetchers>>, TError>;
 };
 /**
  * Returns every fetcher — registered and deregistered — merged with its latest run and, for enabled registered fetchers, its next scheduled run time. Requires authentication (JWT session or API key); every caller sees the same fields, including the user who triggered a manual run.
@@ -199,7 +210,7 @@ export function useListFetchers<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFetchers>>, TError>;
 };
 /**
  * Returns every fetcher — registered and deregistered — merged with its latest run and, for enabled registered fetchers, its next scheduled run time. Requires authentication (JWT session or API key); every caller sees the same fields, including the user who triggered a manual run.
@@ -218,7 +229,7 @@ export function useListFetchers<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFetchers>>, TError>;
 };
 /**
  * Returns every fetcher — registered and deregistered — merged with its latest run and, for enabled registered fetchers, its next scheduled run time. Requires authentication (JWT session or API key); every caller sees the same fields, including the user who triggered a manual run.
@@ -237,14 +248,20 @@ export function useListFetchers<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFetchers>>, TError>;
 } {
   const queryOptions = getListFetchersQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listFetchers>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -290,10 +307,15 @@ export const getListFetcherRunsQueryKey = (
   fetcherName: string,
   params?: ListFetcherRunsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/fetchers/${fetcherName}/runs`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listFetcherRuns>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListFetcherRunsQueryOptions = <
@@ -331,7 +353,13 @@ export const getListFetcherRunsQueryOptions = <
     Awaited<ReturnType<typeof listFetcherRuns>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listFetcherRuns>>,
+      TError
+    >;
+  };
 };
 
 export type ListFetcherRunsQueryResult = NonNullable<
@@ -372,7 +400,11 @@ export function useListFetcherRuns<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherRuns>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of runs for the named fetcher. Supports filtering by status and date range. Requires authentication (JWT session or API key).
@@ -405,7 +437,11 @@ export function useListFetcherRuns<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherRuns>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of runs for the named fetcher. Supports filtering by status and date range. Requires authentication (JWT session or API key).
@@ -430,7 +466,11 @@ export function useListFetcherRuns<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherRuns>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of runs for the named fetcher. Supports filtering by status and date range. Requires authentication (JWT session or API key).
@@ -455,7 +495,11 @@ export function useListFetcherRuns<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherRuns>>,
+    TError
+  >;
 } {
   const queryOptions = getListFetcherRunsQueryOptions(
     fetcherName,
@@ -466,7 +510,13 @@ export function useListFetcherRuns<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listFetcherRuns>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -497,7 +547,12 @@ export const getGetFetcherRunQueryKey = (
   fetcherName: string,
   runId: string,
 ) => {
-  return [`/api/v1/fetchers/${fetcherName}/runs/${runId}`] as const;
+  const queryKey = [`/api/v1/fetchers/${fetcherName}/runs/${runId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getFetcherRun>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetFetcherRunQueryOptions = <
@@ -535,7 +590,13 @@ export const getGetFetcherRunQueryOptions = <
     Awaited<ReturnType<typeof getFetcherRun>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFetcherRun>>,
+      TError
+    >;
+  };
 };
 
 export type GetFetcherRunQueryResult = NonNullable<
@@ -572,7 +633,11 @@ export function useGetFetcherRun<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherRun>>,
+    TError
+  >;
 };
 /**
  * Returns full detail for a single run. Raw error detail and traceback are present only for callers with manage_fetchers. Requires authentication (JWT session or API key).
@@ -601,7 +666,11 @@ export function useGetFetcherRun<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherRun>>,
+    TError
+  >;
 };
 /**
  * Returns full detail for a single run. Raw error detail and traceback are present only for callers with manage_fetchers. Requires authentication (JWT session or API key).
@@ -622,7 +691,11 @@ export function useGetFetcherRun<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherRun>>,
+    TError
+  >;
 };
 /**
  * Returns full detail for a single run. Raw error detail and traceback are present only for callers with manage_fetchers. Requires authentication (JWT session or API key).
@@ -643,7 +716,11 @@ export function useGetFetcherRun<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherRun>>,
+    TError
+  >;
 } {
   const queryOptions = getGetFetcherRunQueryOptions(
     fetcherName,
@@ -654,7 +731,13 @@ export function useGetFetcherRun<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFetcherRun>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -700,10 +783,15 @@ export const getGetFetcherTimelineQueryKey = (
   fetcherName: string,
   params?: GetFetcherTimelineParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/fetchers/${fetcherName}/timeline`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getFetcherTimeline>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetFetcherTimelineQueryOptions = <
@@ -743,7 +831,13 @@ export const getGetFetcherTimelineQueryOptions = <
     Awaited<ReturnType<typeof getFetcherTimeline>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFetcherTimeline>>,
+      TError
+    >;
+  };
 };
 
 export type GetFetcherTimelineQueryResult = NonNullable<
@@ -784,7 +878,11 @@ export function useGetFetcherTimeline<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherTimeline>>,
+    TError
+  >;
 };
 /**
  * Returns time-series run data and disabled periods for chart rendering, bounded by an optional date range (maximum 1825 days). Requires authentication (JWT session or API key).
@@ -817,7 +915,11 @@ export function useGetFetcherTimeline<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherTimeline>>,
+    TError
+  >;
 };
 /**
  * Returns time-series run data and disabled periods for chart rendering, bounded by an optional date range (maximum 1825 days). Requires authentication (JWT session or API key).
@@ -842,7 +944,11 @@ export function useGetFetcherTimeline<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherTimeline>>,
+    TError
+  >;
 };
 /**
  * Returns time-series run data and disabled periods for chart rendering, bounded by an optional date range (maximum 1825 days). Requires authentication (JWT session or API key).
@@ -867,7 +973,11 @@ export function useGetFetcherTimeline<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherTimeline>>,
+    TError
+  >;
 } {
   const queryOptions = getGetFetcherTimelineQueryOptions(
     fetcherName,
@@ -878,7 +988,13 @@ export function useGetFetcherTimeline<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFetcherTimeline>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -999,7 +1115,12 @@ export const getFetcherConfig = async (
 };
 
 export const getGetFetcherConfigQueryKey = (fetcherName: string) => {
-  return [`/api/v1/fetchers/${fetcherName}/config`] as const;
+  const queryKey = [`/api/v1/fetchers/${fetcherName}/config`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getFetcherConfig>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetFetcherConfigQueryOptions = <
@@ -1037,7 +1158,13 @@ export const getGetFetcherConfigQueryOptions = <
     Awaited<ReturnType<typeof getFetcherConfig>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFetcherConfig>>,
+      TError
+    >;
+  };
 };
 
 export type GetFetcherConfigQueryResult = NonNullable<
@@ -1077,7 +1204,11 @@ export function useGetFetcherConfig<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherConfig>>,
+    TError
+  >;
 };
 /**
  * Returns the current configuration for a fetcher, including any fetcher-specific custom settings and the generated settings schema. Requires the manage_fetchers capability.
@@ -1109,7 +1240,11 @@ export function useGetFetcherConfig<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherConfig>>,
+    TError
+  >;
 };
 /**
  * Returns the current configuration for a fetcher, including any fetcher-specific custom settings and the generated settings schema. Requires the manage_fetchers capability.
@@ -1133,7 +1268,11 @@ export function useGetFetcherConfig<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherConfig>>,
+    TError
+  >;
 };
 /**
  * Returns the current configuration for a fetcher, including any fetcher-specific custom settings and the generated settings schema. Requires the manage_fetchers capability.
@@ -1157,14 +1296,24 @@ export function useGetFetcherConfig<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFetcherConfig>>,
+    TError
+  >;
 } {
   const queryOptions = getGetFetcherConfigQueryOptions(fetcherName, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFetcherConfig>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1329,10 +1478,15 @@ export const getListFetcherAuditEventsQueryKey = (
   fetcherName: string,
   params?: ListFetcherAuditEventsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/fetchers/${fetcherName}/audit-log`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListFetcherAuditEventsQueryOptions = <
@@ -1372,7 +1526,13 @@ export const getListFetcherAuditEventsQueryOptions = <
     Awaited<ReturnType<typeof listFetcherAuditEvents>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+      TError
+    >;
+  };
 };
 
 export type ListFetcherAuditEventsQueryResult = NonNullable<
@@ -1413,7 +1573,11 @@ export function useListFetcherAuditEvents<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of administrative actions on a fetcher. Supports filtering by event type, actor, and date range. Requires the manage_fetchers capability.
@@ -1446,7 +1610,11 @@ export function useListFetcherAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of administrative actions on a fetcher. Supports filtering by event type, actor, and date range. Requires the manage_fetchers capability.
@@ -1471,7 +1639,11 @@ export function useListFetcherAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated, fixed reverse-chronological list of administrative actions on a fetcher. Supports filtering by event type, actor, and date range. Requires the manage_fetchers capability.
@@ -1496,7 +1668,11 @@ export function useListFetcherAuditEvents<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+    TError
+  >;
 } {
   const queryOptions = getListFetcherAuditEventsQueryOptions(
     fetcherName,
@@ -1507,7 +1683,13 @@ export function useListFetcherAuditEvents<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listFetcherAuditEvents>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

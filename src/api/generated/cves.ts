@@ -136,7 +136,12 @@ export const listCves = async (
 };
 
 export const getListCvesQueryKey = (params?: ListCvesParams) => {
-  return [`/api/v1/cves`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/cves`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listCves>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListCvesQueryOptions = <
@@ -163,7 +168,9 @@ export const getListCvesQueryOptions = <
     Awaited<ReturnType<typeof listCves>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCves>>, TError>;
+  };
 };
 
 export type ListCvesQueryResult = NonNullable<
@@ -199,7 +206,7 @@ export function useListCves<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCves>>, TError>;
 };
 /**
  * Returns a paginated list of the CVEs accessible to the caller, with free-text search, state, repeatable severity, Ticket-presence, repeatable CNA, and publication-date filters, and sorting. A CVE without a Ticket is always listed; a CVE with a Ticket is listed only when that Ticket is visible to the caller. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -227,7 +234,7 @@ export function useListCves<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCves>>, TError>;
 };
 /**
  * Returns a paginated list of the CVEs accessible to the caller, with free-text search, state, repeatable severity, Ticket-presence, repeatable CNA, and publication-date filters, and sorting. A CVE without a Ticket is always listed; a CVE with a Ticket is listed only when that Ticket is visible to the caller. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -247,7 +254,7 @@ export function useListCves<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCves>>, TError>;
 };
 /**
  * Returns a paginated list of the CVEs accessible to the caller, with free-text search, state, repeatable severity, Ticket-presence, repeatable CNA, and publication-date filters, and sorting. A CVE without a Ticket is always listed; a CVE with a Ticket is listed only when that Ticket is visible to the caller. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -267,14 +274,16 @@ export function useListCves<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCves>>, TError>;
 } {
   const queryOptions = getListCvesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCves>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -298,7 +307,12 @@ export const getCve = async (
 };
 
 export const getGetCveQueryKey = (cveId: string) => {
-  return [`/api/v1/cves/${cveId}`] as const;
+  const queryKey = [`/api/v1/cves/${cveId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCve>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCveQueryOptions = <
@@ -327,7 +341,7 @@ export const getGetCveQueryOptions = <
     enabled: cveId !== null && cveId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getCve>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCve>>, TError>;
   };
 };
 
@@ -362,7 +376,7 @@ export function useGetCve<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCve>>, TError>;
 };
 /**
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -390,7 +404,7 @@ export function useGetCve<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCve>>, TError>;
 };
 /**
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -410,7 +424,7 @@ export function useGetCve<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCve>>, TError>;
 };
 /**
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -430,14 +444,16 @@ export function useGetCve<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCve>>, TError>;
 } {
   const queryOptions = getGetCveQueryOptions(cveId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCve>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -464,7 +480,12 @@ export const getCveAffectedVersions = async (
 };
 
 export const getGetCveAffectedVersionsQueryKey = (cveId: string) => {
-  return [`/api/v1/cves/${cveId}/affected-versions`] as const;
+  const queryKey = [`/api/v1/cves/${cveId}/affected-versions`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCveAffectedVersions>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCveAffectedVersionsQueryOptions = <
@@ -502,7 +523,13 @@ export const getGetCveAffectedVersionsQueryOptions = <
     Awaited<ReturnType<typeof getCveAffectedVersions>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCveAffectedVersions>>,
+      TError
+    >;
+  };
 };
 
 export type GetCveAffectedVersionsQueryResult = NonNullable<
@@ -542,7 +569,11 @@ export function useGetCveAffectedVersions<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveAffectedVersions>>,
+    TError
+  >;
 };
 /**
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -574,7 +605,11 @@ export function useGetCveAffectedVersions<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveAffectedVersions>>,
+    TError
+  >;
 };
 /**
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -598,7 +633,11 @@ export function useGetCveAffectedVersions<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveAffectedVersions>>,
+    TError
+  >;
 };
 /**
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -622,14 +661,24 @@ export function useGetCveAffectedVersions<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveAffectedVersions>>,
+    TError
+  >;
 } {
   const queryOptions = getGetCveAffectedVersionsQueryOptions(cveId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCveAffectedVersions>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -665,7 +714,15 @@ export const listCveSources = async (
 };
 
 export const getListCveSourcesQueryKey = (params?: ListCveSourcesParams) => {
-  return [`/api/v1/cve-sources`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/cve-sources`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listCveSources>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListCveSourcesQueryOptions = <
@@ -692,7 +749,13 @@ export const getListCveSourcesQueryOptions = <
     Awaited<ReturnType<typeof listCveSources>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listCveSources>>,
+      TError
+    >;
+  };
 };
 
 export type ListCveSourcesQueryResult = NonNullable<
@@ -728,7 +791,11 @@ export function useListCveSources<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCveSources>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated global listing of the persisted latest-state CVE source records (CVE-ID, source, persisted status, timestamps) of the CVEs accessible to the caller, filterable by source, status, stalled state, and fetch time. A record of a CVE without a Ticket is always listed; a record of a CVE with a Ticket is listed only when that Ticket is visible to the caller. Enables drill-down from fetcher runs; the result is a latest-state approximation and can differ from a run's failure count. For `kev` it lists only `success` records written by the KEV fetcher: it can disagree with the KEV status of `GET /api/v1/cves/{cve_id}/sources`, which derives it from the CVE's KEV entry, and the KEV fetcher writes no `failure` records. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to the records of CVEs associated with confidential Tickets.
@@ -756,7 +823,11 @@ export function useListCveSources<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCveSources>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated global listing of the persisted latest-state CVE source records (CVE-ID, source, persisted status, timestamps) of the CVEs accessible to the caller, filterable by source, status, stalled state, and fetch time. A record of a CVE without a Ticket is always listed; a record of a CVE with a Ticket is listed only when that Ticket is visible to the caller. Enables drill-down from fetcher runs; the result is a latest-state approximation and can differ from a run's failure count. For `kev` it lists only `success` records written by the KEV fetcher: it can disagree with the KEV status of `GET /api/v1/cves/{cve_id}/sources`, which derives it from the CVE's KEV entry, and the KEV fetcher writes no `failure` records. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to the records of CVEs associated with confidential Tickets.
@@ -776,7 +847,11 @@ export function useListCveSources<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCveSources>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated global listing of the persisted latest-state CVE source records (CVE-ID, source, persisted status, timestamps) of the CVEs accessible to the caller, filterable by source, status, stalled state, and fetch time. A record of a CVE without a Ticket is always listed; a record of a CVE with a Ticket is listed only when that Ticket is visible to the caller. Enables drill-down from fetcher runs; the result is a latest-state approximation and can differ from a run's failure count. For `kev` it lists only `success` records written by the KEV fetcher: it can disagree with the KEV status of `GET /api/v1/cves/{cve_id}/sources`, which derives it from the CVE's KEV entry, and the KEV fetcher writes no `failure` records. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to the records of CVEs associated with confidential Tickets.
@@ -796,14 +871,24 @@ export function useListCveSources<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listCveSources>>,
+    TError
+  >;
 } {
   const queryOptions = getListCveSourcesQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listCveSources>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -827,7 +912,12 @@ export const getCveSourceStatus = async (
 };
 
 export const getGetCveSourceStatusQueryKey = (cveId: string) => {
-  return [`/api/v1/cves/${cveId}/sources`] as const;
+  const queryKey = [`/api/v1/cves/${cveId}/sources`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCveSourceStatus>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCveSourceStatusQueryOptions = <
@@ -864,7 +954,13 @@ export const getGetCveSourceStatusQueryOptions = <
     Awaited<ReturnType<typeof getCveSourceStatus>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCveSourceStatus>>,
+      TError
+    >;
+  };
 };
 
 export type GetCveSourceStatusQueryResult = NonNullable<
@@ -904,7 +1000,11 @@ export function useGetCveSourceStatus<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveSourceStatus>>,
+    TError
+  >;
 };
 /**
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -936,7 +1036,11 @@ export function useGetCveSourceStatus<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveSourceStatus>>,
+    TError
+  >;
 };
 /**
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -960,7 +1064,11 @@ export function useGetCveSourceStatus<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveSourceStatus>>,
+    TError
+  >;
 };
 /**
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -984,14 +1092,24 @@ export function useGetCveSourceStatus<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveSourceStatus>>,
+    TError
+  >;
 } {
   const queryOptions = getGetCveSourceStatusQueryOptions(cveId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCveSourceStatus>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1018,7 +1136,12 @@ export const getCveCvssAssessments = async (
 };
 
 export const getGetCveCvssAssessmentsQueryKey = (cveId: string) => {
-  return [`/api/v1/cves/${cveId}/cvss`] as const;
+  const queryKey = [`/api/v1/cves/${cveId}/cvss`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCveCvssAssessments>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCveCvssAssessmentsQueryOptions = <
@@ -1056,7 +1179,13 @@ export const getGetCveCvssAssessmentsQueryOptions = <
     Awaited<ReturnType<typeof getCveCvssAssessments>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCveCvssAssessments>>,
+      TError
+    >;
+  };
 };
 
 export type GetCveCvssAssessmentsQueryResult = NonNullable<
@@ -1096,7 +1225,11 @@ export function useGetCveCvssAssessments<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveCvssAssessments>>,
+    TError
+  >;
 };
 /**
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -1128,7 +1261,11 @@ export function useGetCveCvssAssessments<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveCvssAssessments>>,
+    TError
+  >;
 };
 /**
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -1152,7 +1289,11 @@ export function useGetCveCvssAssessments<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveCvssAssessments>>,
+    TError
+  >;
 };
 /**
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
@@ -1176,14 +1317,24 @@ export function useGetCveCvssAssessments<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCveCvssAssessments>>,
+    TError
+  >;
 } {
   const queryOptions = getGetCveCvssAssessmentsQueryOptions(cveId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCveCvssAssessments>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -137,7 +137,12 @@ export const listUsers = async (
 };
 
 export const getListUsersQueryKey = (params?: ListUsersParams) => {
-  return [`/api/v1/users`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/users`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUsers>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListUsersQueryOptions = <
@@ -164,7 +169,9 @@ export const getListUsersQueryOptions = <
     Awaited<ReturnType<typeof listUsers>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+  };
 };
 
 export type ListUsersQueryResult = NonNullable<
@@ -200,7 +207,7 @@ export function useListUsers<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
 };
 /**
  * Returns a paginated user directory: each entry carries the user's id, username, email, full name, active status, bot marker, role values, and assignment eligibility (for which Tickets the user can be the assignee). Supports search across username, email, and full name; active status; repeatable role and assignment_eligibility (OR semantics); and has_role filters, plus standard pagination and sorting. The complete user profile is served by GET /api/v1/admin/users. Requires authentication (JWT session or API key).
@@ -228,7 +235,7 @@ export function useListUsers<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
 };
 /**
  * Returns a paginated user directory: each entry carries the user's id, username, email, full name, active status, bot marker, role values, and assignment eligibility (for which Tickets the user can be the assignee). Supports search across username, email, and full name; active status; repeatable role and assignment_eligibility (OR semantics); and has_role filters, plus standard pagination and sorting. The complete user profile is served by GET /api/v1/admin/users. Requires authentication (JWT session or API key).
@@ -248,7 +255,7 @@ export function useListUsers<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
 };
 /**
  * Returns a paginated user directory: each entry carries the user's id, username, email, full name, active status, bot marker, role values, and assignment eligibility (for which Tickets the user can be the assignee). Supports search across username, email, and full name; active status; repeatable role and assignment_eligibility (OR semantics); and has_role filters, plus standard pagination and sorting. The complete user profile is served by GET /api/v1/admin/users. Requires authentication (JWT session or API key).
@@ -268,14 +275,16 @@ export function useListUsers<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
 } {
   const queryOptions = getListUsersQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -298,7 +307,12 @@ export const getCurrentUserProfile = async (
 };
 
 export const getGetCurrentUserProfileQueryKey = () => {
-  return [`/api/v1/users/me`] as const;
+  const queryKey = [`/api/v1/users/me`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCurrentUserProfile>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCurrentUserProfileQueryOptions = <
@@ -326,7 +340,13 @@ export const getGetCurrentUserProfileQueryOptions = <
     Awaited<ReturnType<typeof getCurrentUserProfile>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCurrentUserProfile>>,
+      TError
+    >;
+  };
 };
 
 export type GetCurrentUserProfileQueryResult = NonNullable<
@@ -365,7 +385,11 @@ export function useGetCurrentUserProfile<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCurrentUserProfile>>,
+    TError
+  >;
 };
 /**
  * Returns the concise profile of the currently authenticated user, including current role values, the capabilities that those roles grant, and the user's assignment eligibility (for which Tickets the user can be the assignee). The capabilities and the assignment eligibility are informational: every operation still checks its own authorization and eligibility. Requires authentication (JWT session or API key).
@@ -396,7 +420,11 @@ export function useGetCurrentUserProfile<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCurrentUserProfile>>,
+    TError
+  >;
 };
 /**
  * Returns the concise profile of the currently authenticated user, including current role values, the capabilities that those roles grant, and the user's assignment eligibility (for which Tickets the user can be the assignee). The capabilities and the assignment eligibility are informational: every operation still checks its own authorization and eligibility. Requires authentication (JWT session or API key).
@@ -419,7 +447,11 @@ export function useGetCurrentUserProfile<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCurrentUserProfile>>,
+    TError
+  >;
 };
 /**
  * Returns the concise profile of the currently authenticated user, including current role values, the capabilities that those roles grant, and the user's assignment eligibility (for which Tickets the user can be the assignee). The capabilities and the assignment eligibility are informational: every operation still checks its own authorization and eligibility. Requires authentication (JWT session or API key).
@@ -442,14 +474,24 @@ export function useGetCurrentUserProfile<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCurrentUserProfile>>,
+    TError
+  >;
 } {
   const queryOptions = getGetCurrentUserProfileQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCurrentUserProfile>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -473,7 +515,12 @@ export const getUser = async (
 };
 
 export const getGetUserQueryKey = (user: string) => {
-  return [`/api/v1/users/${user}`] as const;
+  const queryKey = [`/api/v1/users/${user}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getUser>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetUserQueryOptions = <
@@ -502,7 +549,7 @@ export const getGetUserQueryOptions = <
     enabled: user !== null && user !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
   };
 };
 
@@ -539,7 +586,7 @@ export function useGetUser<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
 };
 /**
  * Returns the directory entry of one user, resolved by UUID or exact, case-sensitive username. The complete user profile is served by GET /api/v1/admin/users/{user}. Requires authentication (JWT session or API key).
@@ -567,7 +614,7 @@ export function useGetUser<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
 };
 /**
  * Returns the directory entry of one user, resolved by UUID or exact, case-sensitive username. The complete user profile is served by GET /api/v1/admin/users/{user}. Requires authentication (JWT session or API key).
@@ -587,7 +634,7 @@ export function useGetUser<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
 };
 /**
  * Returns the directory entry of one user, resolved by UUID or exact, case-sensitive username. The complete user profile is served by GET /api/v1/admin/users/{user}. Requires authentication (JWT session or API key).
@@ -607,14 +654,16 @@ export function useGetUser<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
 } {
   const queryOptions = getGetUserQueryOptions(user, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError>;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -659,7 +708,15 @@ export const listUsersAdmin = async (
 };
 
 export const getListUsersAdminQueryKey = (params?: ListUsersAdminParams) => {
-  return [`/api/v1/admin/users`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/admin/users`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listUsersAdmin>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListUsersAdminQueryOptions = <
@@ -686,7 +743,13 @@ export const getListUsersAdminQueryOptions = <
     Awaited<ReturnType<typeof listUsersAdmin>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersAdmin>>,
+      TError
+    >;
+  };
 };
 
 export type ListUsersAdminQueryResult = NonNullable<
@@ -722,7 +785,11 @@ export function useListUsersAdmin<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersAdmin>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of complete user profiles. Supports search across username, email, and full name; local/external type; active status; repeatable role and assignment_eligibility (OR semantics); and has_role filters, plus standard pagination and sorting. Requires the 'manage_users' capability.
@@ -750,7 +817,11 @@ export function useListUsersAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersAdmin>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of complete user profiles. Supports search across username, email, and full name; local/external type; active status; repeatable role and assignment_eligibility (OR semantics); and has_role filters, plus standard pagination and sorting. Requires the 'manage_users' capability.
@@ -770,7 +841,11 @@ export function useListUsersAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersAdmin>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of complete user profiles. Supports search across username, email, and full name; local/external type; active status; repeatable role and assignment_eligibility (OR semantics); and has_role filters, plus standard pagination and sorting. Requires the 'manage_users' capability.
@@ -790,14 +865,24 @@ export function useListUsersAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listUsersAdmin>>,
+    TError
+  >;
 } {
   const queryOptions = getListUsersAdminQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listUsersAdmin>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -920,7 +1005,12 @@ export const getUserAdmin = async (
 };
 
 export const getGetUserAdminQueryKey = (user: string) => {
-  return [`/api/v1/admin/users/${user}`] as const;
+  const queryKey = [`/api/v1/admin/users/${user}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getUserAdmin>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetUserAdminQueryOptions = <
@@ -952,7 +1042,13 @@ export const getGetUserAdminQueryOptions = <
     Awaited<ReturnType<typeof getUserAdmin>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getUserAdmin>>,
+      TError
+    >;
+  };
 };
 
 export type GetUserAdminQueryResult = NonNullable<
@@ -988,7 +1084,7 @@ export function useGetUserAdmin<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserAdmin>>, TError>;
 };
 /**
  * Returns the complete profile of one user, resolved by UUID or exact, case-sensitive username. Requires the 'manage_users' capability.
@@ -1016,7 +1112,7 @@ export function useGetUserAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserAdmin>>, TError>;
 };
 /**
  * Returns the complete profile of one user, resolved by UUID or exact, case-sensitive username. Requires the 'manage_users' capability.
@@ -1036,7 +1132,7 @@ export function useGetUserAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserAdmin>>, TError>;
 };
 /**
  * Returns the complete profile of one user, resolved by UUID or exact, case-sensitive username. Requires the 'manage_users' capability.
@@ -1056,14 +1152,20 @@ export function useGetUserAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserAdmin>>, TError>;
 } {
   const queryOptions = getGetUserAdminQueryOptions(user, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getUserAdmin>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1604,7 +1706,12 @@ export const getDeactivationImpactAdmin = async (
 };
 
 export const getGetDeactivationImpactAdminQueryKey = (user: string) => {
-  return [`/api/v1/admin/users/${user}/deactivation-impact`] as const;
+  const queryKey = [`/api/v1/admin/users/${user}/deactivation-impact`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetDeactivationImpactAdminQueryOptions = <
@@ -1642,7 +1749,13 @@ export const getGetDeactivationImpactAdminQueryOptions = <
     Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+      TError
+    >;
+  };
 };
 
 export type GetDeactivationImpactAdminQueryResult = NonNullable<
@@ -1682,7 +1795,11 @@ export function useGetDeactivationImpactAdmin<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+    TError
+  >;
 };
 /**
  * Previews what deactivating a user would affect: non-revoked API keys (including expired keys), active sessions, and active-status assigned tickets, plus whether the user is the last active admin. The values are advisory point-in-time observations. An already-inactive user returns zeroed values. Requires the 'manage_users' capability.
@@ -1714,7 +1831,11 @@ export function useGetDeactivationImpactAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+    TError
+  >;
 };
 /**
  * Previews what deactivating a user would affect: non-revoked API keys (including expired keys), active sessions, and active-status assigned tickets, plus whether the user is the last active admin. The values are advisory point-in-time observations. An already-inactive user returns zeroed values. Requires the 'manage_users' capability.
@@ -1738,7 +1859,11 @@ export function useGetDeactivationImpactAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+    TError
+  >;
 };
 /**
  * Previews what deactivating a user would affect: non-revoked API keys (including expired keys), active sessions, and active-status assigned tickets, plus whether the user is the last active admin. The values are advisory point-in-time observations. An already-inactive user returns zeroed values. Requires the 'manage_users' capability.
@@ -1762,14 +1887,24 @@ export function useGetDeactivationImpactAdmin<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+    TError
+  >;
 } {
   const queryOptions = getGetDeactivationImpactAdminQueryOptions(user, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getDeactivationImpactAdmin>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

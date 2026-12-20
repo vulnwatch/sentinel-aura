@@ -78,7 +78,15 @@ export const getCvssBaseScore = async (
 export const getGetCvssBaseScoreQueryKey = (
   params?: GetCvssBaseScoreParams,
 ) => {
-  return [`/api/v1/cvss/base-score`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/cvss/base-score`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getCvssBaseScore>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetCvssBaseScoreQueryOptions = <
@@ -110,7 +118,13 @@ export const getGetCvssBaseScoreQueryOptions = <
     Awaited<ReturnType<typeof getCvssBaseScore>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCvssBaseScore>>,
+      TError
+    >;
+  };
 };
 
 export type GetCvssBaseScoreQueryResult = NonNullable<
@@ -150,7 +164,11 @@ export function useGetCvssBaseScore<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCvssBaseScore>>,
+    TError
+  >;
 };
 /**
  * Parses one CVSS Base vector as Set or Update SUSE CVSS Assessment does and returns its canonical vector, version, Base score, assessment severity, and expanded Base metrics, without storing anything: the result depends only on the vector and is the same for every caller. A vector that the SUSE upsert rejects is rejected with the same status and code, and a vector with a non-Base metric is rejected, never reduced. Requires authentication (JWT session or API key).
@@ -182,7 +200,11 @@ export function useGetCvssBaseScore<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCvssBaseScore>>,
+    TError
+  >;
 };
 /**
  * Parses one CVSS Base vector as Set or Update SUSE CVSS Assessment does and returns its canonical vector, version, Base score, assessment severity, and expanded Base metrics, without storing anything: the result depends only on the vector and is the same for every caller. A vector that the SUSE upsert rejects is rejected with the same status and code, and a vector with a non-Base metric is rejected, never reduced. Requires authentication (JWT session or API key).
@@ -206,7 +228,11 @@ export function useGetCvssBaseScore<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCvssBaseScore>>,
+    TError
+  >;
 };
 /**
  * Parses one CVSS Base vector as Set or Update SUSE CVSS Assessment does and returns its canonical vector, version, Base score, assessment severity, and expanded Base metrics, without storing anything: the result depends only on the vector and is the same for every caller. A vector that the SUSE upsert rejects is rejected with the same status and code, and a vector with a non-Base metric is rejected, never reduced. Requires authentication (JWT session or API key).
@@ -230,14 +256,24 @@ export function useGetCvssBaseScore<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getCvssBaseScore>>,
+    TError
+  >;
 } {
   const queryOptions = getGetCvssBaseScoreQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getCvssBaseScore>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

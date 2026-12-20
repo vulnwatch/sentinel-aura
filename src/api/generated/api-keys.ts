@@ -123,7 +123,12 @@ export const listMyApiKeys = async (
 };
 
 export const getListMyApiKeysQueryKey = (params?: ListMyApiKeysParams) => {
-  return [`/api/v1/api-keys`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/api/v1/api-keys`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMyApiKeys>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListMyApiKeysQueryOptions = <
@@ -150,7 +155,13 @@ export const getListMyApiKeysQueryOptions = <
     Awaited<ReturnType<typeof listMyApiKeys>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyApiKeys>>,
+      TError
+    >;
+  };
 };
 
 export type ListMyApiKeysQueryResult = NonNullable<
@@ -186,7 +197,11 @@ export function useListMyApiKeys<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyApiKeys>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the authenticated user's own API keys, newest first by default. Never exposes the plaintext key or its hash.
@@ -214,7 +229,11 @@ export function useListMyApiKeys<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyApiKeys>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the authenticated user's own API keys, newest first by default. Never exposes the plaintext key or its hash.
@@ -234,7 +253,11 @@ export function useListMyApiKeys<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyApiKeys>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the authenticated user's own API keys, newest first by default. Never exposes the plaintext key or its hash.
@@ -254,14 +277,24 @@ export function useListMyApiKeys<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyApiKeys>>,
+    TError
+  >;
 } {
   const queryOptions = getListMyApiKeysQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyApiKeys>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -490,7 +523,15 @@ export const listAllApiKeys = async (
 };
 
 export const getListAllApiKeysQueryKey = (params?: ListAllApiKeysParams) => {
-  return [`/api/v1/admin/api-keys`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/admin/api-keys`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAllApiKeys>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListAllApiKeysQueryOptions = <
@@ -517,7 +558,13 @@ export const getListAllApiKeysQueryOptions = <
     Awaited<ReturnType<typeof listAllApiKeys>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAllApiKeys>>,
+      TError
+    >;
+  };
 };
 
 export type ListAllApiKeysQueryResult = NonNullable<
@@ -553,7 +600,11 @@ export function useListAllApiKeys<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAllApiKeys>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of API keys across all owners, requiring the 'manage_users' capability.
@@ -581,7 +632,11 @@ export function useListAllApiKeys<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAllApiKeys>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of API keys across all owners, requiring the 'manage_users' capability.
@@ -601,7 +656,11 @@ export function useListAllApiKeys<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAllApiKeys>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of API keys across all owners, requiring the 'manage_users' capability.
@@ -621,14 +680,24 @@ export function useListAllApiKeys<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAllApiKeys>>,
+    TError
+  >;
 } {
   const queryOptions = getListAllApiKeysQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAllApiKeys>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

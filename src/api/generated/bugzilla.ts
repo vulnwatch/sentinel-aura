@@ -65,7 +65,12 @@ export const getBugzillaNeedinfoCount = async (
 };
 
 export const getGetBugzillaNeedinfoCountQueryKey = () => {
-  return [`/api/v1/bugzilla/needinfo-count`] as const;
+  const queryKey = [`/api/v1/bugzilla/needinfo-count`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getGetBugzillaNeedinfoCountQueryOptions = <
@@ -94,7 +99,13 @@ export const getGetBugzillaNeedinfoCountQueryOptions = <
     Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+      TError
+    >;
+  };
 };
 
 export type GetBugzillaNeedinfoCountQueryResult = NonNullable<
@@ -133,7 +144,11 @@ export function useGetBugzillaNeedinfoCount<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+    TError
+  >;
 };
 /**
  * Returns the number of open SUSE Bugzilla bugs on which a `needinfo?` flag asks `security-team@suse.de` for information, whether the Bugzilla read was authenticated with Sentinel's API key, and the URL of the matching Bugzilla web search. The result is the same for every caller and is cached for up to 60 seconds; a response can take up to about 15 seconds while Bugzilla is read. Requires `triage_ticket`.
@@ -164,7 +179,11 @@ export function useGetBugzillaNeedinfoCount<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+    TError
+  >;
 };
 /**
  * Returns the number of open SUSE Bugzilla bugs on which a `needinfo?` flag asks `security-team@suse.de` for information, whether the Bugzilla read was authenticated with Sentinel's API key, and the URL of the matching Bugzilla web search. The result is the same for every caller and is cached for up to 60 seconds; a response can take up to about 15 seconds while Bugzilla is read. Requires `triage_ticket`.
@@ -187,7 +206,11 @@ export function useGetBugzillaNeedinfoCount<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+    TError
+  >;
 };
 /**
  * Returns the number of open SUSE Bugzilla bugs on which a `needinfo?` flag asks `security-team@suse.de` for information, whether the Bugzilla read was authenticated with Sentinel's API key, and the URL of the matching Bugzilla web search. The result is the same for every caller and is cached for up to 60 seconds; a response can take up to about 15 seconds while Bugzilla is read. Requires `triage_ticket`.
@@ -210,14 +233,24 @@ export function useGetBugzillaNeedinfoCount<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+    TError
+  >;
 } {
   const queryOptions = getGetBugzillaNeedinfoCountQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getBugzillaNeedinfoCount>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

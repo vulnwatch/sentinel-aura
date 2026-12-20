@@ -83,7 +83,15 @@ export const searchMaintainedPackageNames = async (
 export const getSearchMaintainedPackageNamesQueryKey = (
   params?: SearchMaintainedPackageNamesParams,
 ) => {
-  return [`/api/v1/maintained-packages`, ...(params ? [params] : [])] as const;
+  const queryKey = [
+    `/api/v1/maintained-packages`,
+    ...(params ? [params] : []),
+  ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getSearchMaintainedPackageNamesQueryOptions = <
@@ -116,7 +124,13 @@ export const getSearchMaintainedPackageNamesQueryOptions = <
     Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+      TError
+    >;
+  };
 };
 
 export type SearchMaintainedPackageNamesQueryResult = NonNullable<
@@ -156,7 +170,11 @@ export function useSearchMaintainedPackageNames<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the names of the source packages that SMELT maintains, from the latest snapshot that Sentinel synchronized, optionally matching a term. Each name is the exact name that Add Package to Ticket accepts. The order is fixed: the names that start with the term first, then the others, each group in Unicode code-point order. The endpoint does not contact SMELT; before the first snapshot, the list is empty. Requires authentication (JWT session or API key).
@@ -188,7 +206,11 @@ export function useSearchMaintainedPackageNames<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the names of the source packages that SMELT maintains, from the latest snapshot that Sentinel synchronized, optionally matching a term. Each name is the exact name that Add Package to Ticket accepts. The order is fixed: the names that start with the term first, then the others, each group in Unicode code-point order. The endpoint does not contact SMELT; before the first snapshot, the list is empty. Requires authentication (JWT session or API key).
@@ -212,7 +234,11 @@ export function useSearchMaintainedPackageNames<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+    TError
+  >;
 };
 /**
  * Returns a paginated list of the names of the source packages that SMELT maintains, from the latest snapshot that Sentinel synchronized, optionally matching a term. Each name is the exact name that Add Package to Ticket accepts. The order is fixed: the names that start with the term first, then the others, each group in Unicode code-point order. The endpoint does not contact SMELT; before the first snapshot, the list is empty. Requires authentication (JWT session or API key).
@@ -236,7 +262,11 @@ export function useSearchMaintainedPackageNames<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+    TError
+  >;
 } {
   const queryOptions = getSearchMaintainedPackageNamesQueryOptions(
     params,
@@ -246,7 +276,13 @@ export function useSearchMaintainedPackageNames<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof searchMaintainedPackageNames>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -88,10 +88,15 @@ export const getListSubmissionRequestsQueryKey = (
   ticketId: string,
   params?: ListSubmissionRequestsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/tickets/${ticketId}/submission-requests`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listSubmissionRequests>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListSubmissionRequestsQueryOptions = <
@@ -131,7 +136,13 @@ export const getListSubmissionRequestsQueryOptions = <
     Awaited<ReturnType<typeof listSubmissionRequests>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSubmissionRequests>>,
+      TError
+    >;
+  };
 };
 
 export type ListSubmissionRequestsQueryResult = NonNullable<
@@ -172,7 +183,11 @@ export function useListSubmissionRequests<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSubmissionRequests>>,
+    TError
+  >;
 };
 /**
  * Returns the paginated IBS submission request (`maintenance_incident`) actions correlated to the Ticket's package tracks. Each item is one distinct action, however many tracks of the Ticket it is correlated to. Persisted history is returned regardless of the Ticket status and of package or track exclusion, affectedness, or actionability. Filters combine with AND; an invalid `state` returns an empty page. Sorted by the selected upstream timestamp of the request (default `upstream_updated_at`, `desc`). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -205,7 +220,11 @@ export function useListSubmissionRequests<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSubmissionRequests>>,
+    TError
+  >;
 };
 /**
  * Returns the paginated IBS submission request (`maintenance_incident`) actions correlated to the Ticket's package tracks. Each item is one distinct action, however many tracks of the Ticket it is correlated to. Persisted history is returned regardless of the Ticket status and of package or track exclusion, affectedness, or actionability. Filters combine with AND; an invalid `state` returns an empty page. Sorted by the selected upstream timestamp of the request (default `upstream_updated_at`, `desc`). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -230,7 +249,11 @@ export function useListSubmissionRequests<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSubmissionRequests>>,
+    TError
+  >;
 };
 /**
  * Returns the paginated IBS submission request (`maintenance_incident`) actions correlated to the Ticket's package tracks. Each item is one distinct action, however many tracks of the Ticket it is correlated to. Persisted history is returned regardless of the Ticket status and of package or track exclusion, affectedness, or actionability. Filters combine with AND; an invalid `state` returns an empty page. Sorted by the selected upstream timestamp of the request (default `upstream_updated_at`, `desc`). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -255,7 +278,11 @@ export function useListSubmissionRequests<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSubmissionRequests>>,
+    TError
+  >;
 } {
   const queryOptions = getListSubmissionRequestsQueryOptions(
     ticketId,
@@ -266,7 +293,13 @@ export function useListSubmissionRequests<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSubmissionRequests>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -312,10 +345,15 @@ export const getListReleaseRequestsQueryKey = (
   ticketId: string,
   params?: ListReleaseRequestsParams,
 ) => {
-  return [
+  const queryKey = [
     `/api/v1/tickets/${ticketId}/release-requests`,
     ...(params ? [params] : []),
   ] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listReleaseRequests>>,
+    ErrorType<ErrorResponse | ValidationErrorResponse>
+  >;
 };
 
 export const getListReleaseRequestsQueryOptions = <
@@ -354,7 +392,13 @@ export const getListReleaseRequestsQueryOptions = <
     Awaited<ReturnType<typeof listReleaseRequests>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listReleaseRequests>>,
+      TError
+    >;
+  };
 };
 
 export type ListReleaseRequestsQueryResult = NonNullable<
@@ -395,7 +439,11 @@ export function useListReleaseRequests<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReleaseRequests>>,
+    TError
+  >;
 };
 /**
  * Returns the paginated IBS release request (`maintenance_release`) actions directly correlated to the Ticket's package tracks; they are never inferred from request-level incident equality. Also filterable by exact `incident_number`. Each item is one distinct action, however many tracks of the Ticket it is correlated to. Persisted history is returned regardless of the Ticket status and of package or track exclusion, affectedness, or actionability. Filters combine with AND; an invalid `state` returns an empty page. Sorted by the selected upstream timestamp of the request (default `upstream_updated_at`, `desc`). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -428,7 +476,11 @@ export function useListReleaseRequests<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReleaseRequests>>,
+    TError
+  >;
 };
 /**
  * Returns the paginated IBS release request (`maintenance_release`) actions directly correlated to the Ticket's package tracks; they are never inferred from request-level incident equality. Also filterable by exact `incident_number`. Each item is one distinct action, however many tracks of the Ticket it is correlated to. Persisted history is returned regardless of the Ticket status and of package or track exclusion, affectedness, or actionability. Filters combine with AND; an invalid `state` returns an empty page. Sorted by the selected upstream timestamp of the request (default `upstream_updated_at`, `desc`). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -453,7 +505,11 @@ export function useListReleaseRequests<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReleaseRequests>>,
+    TError
+  >;
 };
 /**
  * Returns the paginated IBS release request (`maintenance_release`) actions directly correlated to the Ticket's package tracks; they are never inferred from request-level incident equality. Also filterable by exact `incident_number`. Each item is one distinct action, however many tracks of the Ticket it is correlated to. Persisted history is returned regardless of the Ticket status and of package or track exclusion, affectedness, or actionability. Filters combine with AND; an invalid `state` returns an empty page. Sorted by the selected upstream timestamp of the request (default `upstream_updated_at`, `desc`). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
@@ -478,7 +534,11 @@ export function useListReleaseRequests<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listReleaseRequests>>,
+    TError
+  >;
 } {
   const queryOptions = getListReleaseRequestsQueryOptions(
     ticketId,
@@ -489,7 +549,13 @@ export function useListReleaseRequests<
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
     TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listReleaseRequests>>,
+      TError
+    >;
+  };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

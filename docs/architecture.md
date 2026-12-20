@@ -735,9 +735,12 @@ client that the document generates and fails when a file differs, is missing,
 or is no longer generated, so a change of the contract appears in the pull
 request diff (Backend Contract). CI also fails when the directory holds what
 Orval never generates and its own comparison skips: a declaration file, or a
-hidden file or directory. The client covers only the operations under
-`/api/v1/`: the document also describes the probes `/health` and `/ready`,
-which the Sentinel host does not route to the API (Same Origin). The requests
+hidden file or directory. The generation and that comparison fail on any
+warning of Orval, such as for a construct of the document that it does not
+support, so that no client that Orval generated with a warning is committed.
+The client covers only the operations under `/api/v1/`: the document also
+describes the probes `/health` and `/ready`, which the Sentinel host does not
+route to the API (Same Origin). The requests
 use origin-relative URLs under `/api/v1/` (Same Origin) and the browser's
 default same-origin credentials, through one shared request function, in
 `src/api/request.ts`, that turns every error response into an error, carrying
