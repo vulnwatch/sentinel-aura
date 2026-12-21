@@ -21,23 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, noresize]
-        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-        exclude:
-          - { variant: baseline, attempt: 7 }
-          - { variant: baseline, attempt: 8 }
-          - { variant: baseline, attempt: 9 }
-          - { variant: baseline, attempt: 10 }
-          - { variant: baseline, attempt: 11 }
-          - { variant: baseline, attempt: 12 }
-          - { variant: baseline, attempt: 13 }
-          - { variant: baseline, attempt: 14 }
+        # The tests of the fix (branch test/501-chromium-stall), run as UI
+        # Checks runs them: no diagnosis, no trace, the check of #500 alone.
+        variant: [fix]
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     env:
-      LAB_DIAGNOSE: "1"
-      LAB_TRACE: "1"
-      LAB_STALL_MS: "60000"
       LAB_VARIANT: ${{ matrix.variant }}
-      DEBUG: pw:browser,vitest:browser:pool
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

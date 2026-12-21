@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -12,10 +12,6 @@ import { ChoiceMenu, type Choice } from "./choice-menu";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 const CHOICES: Choice[] = [

@@ -110,7 +110,6 @@ afterEach(async () => {
   client.clear();
   vi.restoreAllMocks();
   focusManager.setFocused(undefined);
-  await page.viewport(414, 896);
 });
 
 // The colors of docs/design-system.md (Color Tokens) in the light theme.

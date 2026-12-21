@@ -125,7 +125,6 @@ afterEach(async () => {
   window.sessionStorage.removeItem(RETURN_URL_KEY);
   applyThemePreference("system");
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 // Signs in the user, whose session sign-out ends, answers sign-out with the

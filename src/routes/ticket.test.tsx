@@ -71,7 +71,6 @@ afterEach(async () => {
   document.title = "Sentinel";
   document.documentElement.style.removeProperty("font-size");
   window.scrollTo(0, 0);
-  await page.viewport(414, 896);
 });
 
 interface Stub {

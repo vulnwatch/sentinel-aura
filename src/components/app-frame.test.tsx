@@ -51,7 +51,6 @@ afterEach(async () => {
   window.localStorage.removeItem(SESSION_RECORD_KEY);
   window.sessionStorage.removeItem(RETURN_URL_KEY);
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 // Answers the read of the signed-in user with the session that the test

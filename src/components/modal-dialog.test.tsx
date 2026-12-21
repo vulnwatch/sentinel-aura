@@ -1,7 +1,7 @@
 import { CalendarDate, CalendarDateTime } from "@internationalized/date";
 import { useEffect, useRef, useState } from "react";
 import { Form } from "react-aria-components";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -30,10 +30,6 @@ import { TextField } from "./text-field";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 // danger-solid and on-danger-solid of the light theme.

@@ -1,5 +1,5 @@
 import { CalendarDate, CalendarDateTime } from "@internationalized/date";
-import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
+import { beforeEach, expect, test, vi, type Mock } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -13,10 +13,6 @@ import { DateField, type Typed } from "./date-field";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 // The colors of docs/design-system.md (Color Tokens) in the light theme.

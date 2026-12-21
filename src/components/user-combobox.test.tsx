@@ -49,7 +49,6 @@ afterEach(async () => {
   client.clear();
   vi.restoreAllMocks();
   vi.useRealTimers();
-  await page.viewport(414, 896);
 });
 
 interface FieldProps {
