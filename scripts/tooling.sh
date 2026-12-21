@@ -160,7 +160,7 @@ run_container() {
     fi
     # LAB ONLY (#501): the settings of the lab, and further docker options.
     local name
-    for name in DEBUG VITEST_BROWSER_DEBUG LAB_WATCH LAB_DIAGNOSE LAB_TRACE LAB_STALL_MS LAB_VARIANT; do
+    for name in DEBUG VITEST_BROWSER_DEBUG LAB_WATCH LAB_DIAGNOSE LAB_TRACE LAB_STALL_MS LAB_VARIANT REPRO_PAGES REPRO_MINUTES; do
         if [[ -n "${!name:-}" ]]; then
             options+=("--env=${name}")
         fi
