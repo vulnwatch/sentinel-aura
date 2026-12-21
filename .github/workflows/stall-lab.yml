@@ -1,0 +1,59 @@
+name: Stall Lab
+
+# LAB ONLY (#501), never merged: runs the unit and component tests alone, as
+# UI Checks runs them, in parallel attempts, to catch the stall of a Chromium
+# test file and read the state of its page once it stalls (lab/diagnose.ts).
+# It runs on a push to the lab branch alone; a rerun of a run repeats a batch.
+# It reads no secret and writes nothing.
+
+on:
+  push:
+    branches: [test/501-stall-lab]
+
+permissions:
+  contents: read
+
+jobs:
+  attempt:
+    name: ${{ matrix.variant }} ${{ matrix.watch }} ${{ matrix.attempt }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline]
+        watch: [watch, nowatch]
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      LAB_DIAGNOSE: "1"
+      LAB_VARIANT: ${{ matrix.variant }}
+      DEBUG: pw:browser,vitest:browser:pool
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit and component tests
+        env:
+          WATCH: ${{ matrix.watch }}
+        run: |
+          set -o pipefail
+          if [[ "${WATCH}" == watch ]]; then
+              export LAB_WATCH=1
+          fi
+          status=0
+          scripts/tooling.sh run test:coverage 2>&1 | tee lab-output.log || status=$?
+          if grep -q '\[stalled test file\]' lab-output.log; then
+              echo "STALL" >>"${GITHUB_STEP_SUMMARY}"
+              grep -A3 '\[stalled test file\]' lab-output.log >>"${GITHUB_STEP_SUMMARY}"
+          fi
+          exit "${status}"
+      - name: Retain the lab results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lab-${{ matrix.variant }}-${{ matrix.watch }}-${{ matrix.attempt }}-${{ github.run_attempt }}
+          path: |
+            test-results
+            lab-output.log
+          if-no-files-found: ignore
+          retention-days: 14

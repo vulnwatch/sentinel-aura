@@ -1,0 +1,228 @@
+// LAB ONLY (#501), never merged: reads, once a test file has stalled, the
+// state of the pages of the browsers, of their processes, and of the host,
+// and writes it to test-results/lab/ and to stderr. It reads internal objects
+// of Vitest's Playwright provider, which could change with any update.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Vitest } from "vitest/node";
+
+type Outcome =
+  | { ok: true; ms: number; value: unknown }
+  | { ok: false; ms: number; error: string };
+
+async function within(ms: number, work: () => Promise<unknown>): Promise<Outcome> {
+  const start = performance.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const value = await Promise.race([
+      work(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms);
+      }),
+    ]);
+    return { ok: true, ms: Math.round(performance.now() - start), value };
+  } catch (error) {
+    return {
+      ok: false,
+      ms: Math.round(performance.now() - start),
+      error: error instanceof Error ? error.message.split("\n", 3).join(" | ") : String(error),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function read(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+interface ProcessSample {
+  pid: number;
+  ppid: number;
+  state: string;
+  cpuTicks: number;
+  threads: number;
+  rssKiB: number;
+  wchan: string;
+  command: string;
+}
+
+function processes(): ProcessSample[] {
+  const samples: ProcessSample[] = [];
+  for (const entry of readdirSync("/proc")) {
+    if (!/^\d+$/.test(entry)) continue;
+    const stat = read(`/proc/${entry}/stat`);
+    if (stat === undefined) continue;
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    const command = (read(`/proc/${entry}/cmdline`) ?? "").split("\0").join(" ").trim();
+    const status = read(`/proc/${entry}/status`) ?? "";
+    samples.push({
+      pid: Number(entry),
+      ppid: Number(fields[1]),
+      state: fields[0] ?? "?",
+      cpuTicks: Number(fields[11]) + Number(fields[12]),
+      threads: Number(fields[17]),
+      rssKiB: Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? 0),
+      wchan: (read(`/proc/${entry}/wchan`) ?? "").trim(),
+      command: command.length > 300 ? `${command.slice(0, 300)}…` : command,
+    });
+  }
+  return samples;
+}
+
+// What a page or a frame says of itself, at once.
+function selfReport(): unknown {
+  const lab = (window as unknown as { __lab?: unknown }).__lab;
+  return {
+    href: location.href,
+    visibility: document.visibilityState,
+    focus: document.hasFocus(),
+    now: Math.round(performance.now()),
+    epoch: Math.round(performance.timeOrigin + performance.now()),
+    iframes: Array.from(document.querySelectorAll("iframe"), (frame) => frame.src),
+    lab,
+  };
+}
+
+// The delays of a new animation frame and of a timer, or -1 when none came
+// within 4 s.
+function frameAndTimer(): Promise<unknown> {
+  return new Promise((done) => {
+    const start = performance.now();
+    const result: { raf: number; timer: number } = { raf: -1, timer: -1 };
+    let pending = 2;
+    const end = () => {
+      pending -= 1;
+      if (pending === 0) done(result);
+    };
+    requestAnimationFrame(() => {
+      result.raf = Math.round(performance.now() - start);
+      end();
+    });
+    setTimeout(() => {
+      result.timer = Math.round(performance.now() - start);
+      end();
+    }, 10);
+    setTimeout(() => done(result), 4000);
+  });
+}
+
+interface FrameLike {
+  url(): string;
+  evaluate(fn: () => unknown): Promise<unknown>;
+}
+interface PageLike extends FrameLike {
+  isClosed(): boolean;
+  frames(): FrameLike[];
+  mainFrame(): FrameLike;
+  context(): { newCDPSession(page: unknown): Promise<CdpLike> };
+}
+interface CdpLike {
+  send(method: string, params?: unknown): Promise<unknown>;
+  detach(): Promise<void>;
+}
+interface ProviderLike {
+  browserName: string;
+  pages: Map<string, PageLike>;
+  browser: { newBrowserCDPSession(): Promise<CdpLike> } | null;
+}
+
+async function pageState(
+  browserName: string,
+  sessionId: string,
+  page: PageLike,
+  directory: string,
+  stamp: string,
+): Promise<unknown> {
+  const state: Record<string, unknown> = { sessionId, url: page.url(), closed: page.isClosed() };
+  state.top = await within(5000, () => page.evaluate(selfReport));
+  state.topFrameAndTimer = await within(6000, () => page.evaluate(frameAndTimer));
+  const frames: unknown[] = [];
+  for (const frame of page.frames()) {
+    if (frame === page.mainFrame()) continue;
+    const first = await within(5000, () => frame.evaluate(selfReport));
+    const probe = await within(6000, () => frame.evaluate(frameAndTimer));
+    const second = await within(5000, () => frame.evaluate(selfReport));
+    frames.push({ url: frame.url(), first, probe, second });
+  }
+  state.frames = frames;
+  if (browserName === "chromium") {
+    const cdp = await within(5000, () => page.context().newCDPSession(page));
+    if (cdp.ok) {
+      const session = cdp.value as CdpLike;
+      state.metrics = await within(5000, async () => {
+        await session.send("Performance.enable");
+        return session.send("Performance.getMetrics");
+      });
+      state.lifecycle = await within(5000, () =>
+        session.send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true }),
+      );
+      const shot = await within(8000, () =>
+        session.send("Page.captureScreenshot", { format: "png" }),
+      );
+      if (shot.ok) {
+        const file = resolve(directory, `${stamp}-${sessionId}.png`);
+        writeFileSync(file, Buffer.from((shot.value as { data: string }).data, "base64"));
+        state.screenshot = { ok: true, ms: shot.ms, file };
+      } else {
+        state.screenshot = shot;
+      }
+      await within(2000, () => session.detach());
+    } else {
+      state.cdp = cdp;
+    }
+  }
+  return state;
+}
+
+export async function diagnose(vitest: Vitest, message: string): Promise<void> {
+  const directory = resolve(vitest.config.root, "test-results/lab");
+  mkdirSync(directory, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const report: Record<string, unknown> = { message, at: new Date().toISOString() };
+  const before = processes();
+  report.loadavg = read("/proc/loadavg")?.trim();
+  report.pressure = {
+    cpu: read("/proc/pressure/cpu")?.trim(),
+    memory: read("/proc/pressure/memory")?.trim(),
+    io: read("/proc/pressure/io")?.trim(),
+  };
+  report.memAvailable = /MemAvailable:\s+(\d+ kB)/.exec(read("/proc/meminfo") ?? "")?.[1];
+  const browsers: Record<string, unknown> = {};
+  for (const project of vitest.projects) {
+    const provider = (project as unknown as { browser?: { provider?: ProviderLike } }).browser
+      ?.provider;
+    if (!provider) continue;
+    const entry: Record<string, unknown> = {};
+    if (provider.browserName === "chromium" && provider.browser) {
+      const browserCdp = await within(5000, () => provider.browser!.newBrowserCDPSession());
+      if (browserCdp.ok) {
+        const session = browserCdp.value as CdpLike;
+        entry.processInfo = await within(5000, () => session.send("SystemInfo.getProcessInfo"));
+        entry.systemInfo = await within(5000, () => session.send("SystemInfo.getInfo"));
+        await within(2000, () => session.detach());
+      } else {
+        entry.browserCdp = browserCdp;
+      }
+    }
+    const pages: unknown[] = [];
+    for (const [sessionId, page] of provider.pages) {
+      pages.push(await pageState(provider.browserName, sessionId, page, directory, stamp));
+    }
+    entry.pages = pages;
+    browsers[project.name] = entry;
+  }
+  report.browsers = browsers;
+  const after = processes();
+  report.processes = after.map((sample) => {
+    const earlier = before.find((other) => other.pid === sample.pid);
+    return { ...sample, cpuTicksDuringDiagnosis: earlier ? sample.cpuTicks - earlier.cpuTicks : null };
+  });
+  const text = JSON.stringify(report, null, 2);
+  writeFileSync(resolve(directory, `${stamp}.json`), text);
+  process.stderr.write(`\n[lab] diagnosis of the stall:\n${text}\n`);
+}

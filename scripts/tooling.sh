@@ -158,6 +158,18 @@ run_container() {
     if [[ -t 0 && -t 1 ]]; then
         tty=(--interactive --tty)
     fi
+    # LAB ONLY (#501): the settings of the lab, and further docker options.
+    local name
+    for name in DEBUG VITEST_BROWSER_DEBUG LAB_WATCH LAB_DIAGNOSE LAB_VARIANT; do
+        if [[ -n "${!name:-}" ]]; then
+            options+=("--env=${name}")
+        fi
+    done
+    if [[ -n "${LAB_DOCKER_ARGS:-}" ]]; then
+        local -a extra
+        read -r -a extra <<<"${LAB_DOCKER_ARGS}"
+        options+=("${extra[@]}")
+    fi
     # Docker would create a missing directory to mount as root, and the
     # dependency directory needs a mount point inside the read-only
     # repository.

@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { diagnose } from "./lab/diagnose";
 import type {
   BrowserCommand,
   ReportedHookContext,
@@ -77,6 +78,7 @@ function moduleOf(entity: ReportedHookContext["entity"]): TestModule {
 class StalledTestFileReporter implements Reporter {
   private root = "";
   private watch = false;
+  private vitest: Vitest | undefined;
   // The files of the run that have not ended, named by browser and path.
   private readonly pending = new Map<string, string>();
   private readonly running = new Map<string, RunningFile>();
@@ -84,6 +86,7 @@ class StalledTestFileReporter implements Reporter {
   private timer: ReturnType<typeof setInterval> | undefined;
 
   onInit(vitest: Vitest) {
+    this.vitest = vitest;
     this.root = vitest.config.root;
     this.watch = vitest.config.watch;
   }
@@ -190,6 +193,20 @@ class StalledTestFileReporter implements Reporter {
     process.stderr.write(
       `\n[stalled test file] ${message}\nVitest ends no test file whose page stopped running, so the run stops here, failed.\n`,
     );
+    // LAB ONLY (#501): the state of the pages and processes first.
+    const vitest = this.vitest;
+    if (process.env.LAB_DIAGNOSE && vitest) {
+      const deadline = setTimeout(() => process.exit(1), 150_000);
+      void diagnose(vitest, message)
+        .catch((error: unknown) => {
+          process.stderr.write(`[lab] the diagnosis failed: ${String(error)}\n`);
+        })
+        .finally(() => {
+          clearTimeout(deadline);
+          process.exit(1);
+        });
+      return;
+    }
     process.exit(1);
   }
 }
@@ -325,7 +342,11 @@ export default defineConfig({
     // Vitest's own reporter, and the end of a run in which a test file stops.
     reporters: ["default", new StalledTestFileReporter()],
     // Gives the document of each test file the focus before its tests.
-    setupFiles: ["src/test-setup.ts"],
+    setupFiles: [
+      "src/test-setup.ts",
+      // LAB ONLY (#501).
+      ...(process.env.LAB_WATCH ? ["src/lab-watch.ts"] : []),
+    ],
     // Holds the screenshots of failed tests, among other attachments.
     attachmentsDir: "test-results/vitest",
     browser: {
