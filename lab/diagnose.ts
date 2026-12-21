@@ -2,7 +2,14 @@
 // state of the pages of the browsers, of their processes, and of the host,
 // and writes it to test-results/lab/ and to stderr. It reads internal objects
 // of Vitest's Playwright provider, which could change with any update.
-import { createWriteStream, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  createWriteStream,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createGzip } from "node:zlib";
 import { resolve } from "node:path";
 import type { Vitest } from "vitest/node";
@@ -277,7 +284,7 @@ const TRACE_CATEGORIES = [
 ];
 
 async function startTracing(provider: ProviderLike): Promise<void> {
-  const session = await provider.browser!.newBrowserCDPSession();
+  const session = tracing.get(provider) ?? (await provider.browser!.newBrowserCDPSession());
   await session.send("Tracing.start", {
     transferMode: "ReturnAsStream",
     traceConfig: {
@@ -316,6 +323,42 @@ async function writeTrace(session: CdpLike, file: string): Promise<unknown> {
     gzip.end();
   });
   return { file, bytes };
+}
+
+// A snapshot of the trace once a test file has been silent for 20 s, so that
+// the trace still holds what the threads did as the file stopped: the trace
+// is written, then started again. A later snapshot replaces it.
+const SNAPSHOT_MS = 20_000;
+let snapshotArmed = true;
+let snapshot: Promise<void> | undefined;
+let snapshotFiles: string[] = [];
+
+export function labSilence(vitest: Vitest, silentMs: number): void {
+  if (silentMs < SNAPSHOT_MS) {
+    snapshotArmed = true;
+    return;
+  }
+  if (!snapshotArmed || snapshot) return;
+  snapshotArmed = false;
+  const directory = resolve(vitest.config.root, "test-results/lab");
+  mkdirSync(directory, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  process.stderr.write(`[lab] a test file has been silent for ${Math.round(silentMs / 1000)} s; writing a snapshot of the trace\n`);
+  snapshot = (async () => {
+    const written: string[] = [];
+    for (const [provider, session] of tracing) {
+      if (!session) continue;
+      const file = resolve(directory, `${stamp}-snapshot-trace.json.gz`);
+      const result = await within(180000, () => writeTrace(session, file));
+      process.stderr.write(`[lab] snapshot of the trace: ${JSON.stringify(result)}\n`);
+      written.push(file);
+      await within(20000, () => startTracing(provider as ProviderLike));
+    }
+    for (const file of snapshotFiles) rmSync(file, { force: true });
+    snapshotFiles = written;
+  })().finally(() => {
+    snapshot = undefined;
+  });
 }
 
 // The CPU that each thread of each renderer of Chromium spent in each second
@@ -490,6 +533,8 @@ export async function diagnose(vitest: Vitest, message: string): Promise<void> {
     browsers[project.name] = entry;
   }
   report.browsers = browsers;
+  if (snapshot) await within(200000, () => snapshot!);
+  report.snapshots = snapshotFiles;
   const traces = [];
   for (const session of tracing.values()) {
     if (!session) continue;

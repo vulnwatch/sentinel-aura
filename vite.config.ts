@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { armDebuggers, diagnose } from "./lab/diagnose";
+import { armDebuggers, diagnose, labSilence } from "./lab/diagnose";
 import type {
   BrowserCommand,
   ReportedHookContext,
@@ -174,6 +174,14 @@ class StalledTestFileReporter implements Reporter {
 
   private check() {
     const now = performance.now();
+    // LAB ONLY (#501).
+    if (process.env.LAB_TRACE && this.vitest) {
+      let silent = 0;
+      for (const file of this.running.values()) {
+        silent = Math.max(silent, now - file.since);
+      }
+      labSilence(this.vitest, silent);
+    }
     for (const [key, file] of this.running) {
       if (now - file.since >= STALL_MS) {
         const failed =
