@@ -2,7 +2,8 @@
 // state of the pages of the browsers, of their processes, and of the host,
 // and writes it to test-results/lab/ and to stderr. It reads internal objects
 // of Vitest's Playwright provider, which could change with any update.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createGzip } from "node:zlib";
 import { resolve } from "node:path";
 import type { Vitest } from "vitest/node";
 
@@ -261,12 +262,125 @@ const debuggers = new Map<unknown, CdpLike>();
 const scriptUrls = new Map<string, string>();
 const arming = new Set<unknown>();
 
+// A trace of Chromium, recorded into a ring buffer for the whole run, which
+// the diagnosis of a stall writes: what each thread of each renderer did up
+// to the stall, the main thread whose task never ended included.
+const tracing = new Map<unknown, CdpLike>();
+const TRACE_CATEGORIES = [
+  "toplevel",
+  "ipc",
+  "mojom",
+  "blink",
+  "v8",
+  "devtools.timeline",
+  "disabled-by-default-devtools.timeline",
+];
+
+async function startTracing(provider: ProviderLike): Promise<void> {
+  const session = await provider.browser!.newBrowserCDPSession();
+  await session.send("Tracing.start", {
+    transferMode: "ReturnAsStream",
+    traceConfig: {
+      recordMode: "recordContinuously",
+      traceBufferSizeInKb: 400_000,
+      includedCategories: TRACE_CATEGORIES,
+    },
+  });
+  tracing.set(provider, session);
+}
+
+async function writeTrace(session: CdpLike, file: string): Promise<unknown> {
+  const complete = new Promise<{ stream: string }>((done) => {
+    session.once("Tracing.tracingComplete", (event) => done(event as { stream: string }));
+  });
+  await session.send("Tracing.end");
+  const { stream } = await complete;
+  const gzip = createGzip();
+  const out = createWriteStream(file);
+  gzip.pipe(out);
+  let bytes = 0;
+  for (;;) {
+    const chunk = (await session.send("IO.read", { handle: stream, size: 4 * 1024 * 1024 })) as {
+      data: string;
+      eof: boolean;
+      base64Encoded?: boolean;
+    };
+    const buffer = Buffer.from(chunk.data, chunk.base64Encoded ? "base64" : "utf8");
+    bytes += buffer.length;
+    gzip.write(buffer);
+    if (chunk.eof) break;
+  }
+  await session.send("IO.close", { handle: stream });
+  await new Promise((done) => {
+    out.on("close", done);
+    gzip.end();
+  });
+  return { file, bytes };
+}
+
+// The CPU that each thread of each renderer of Chromium spent in each second
+// of the last 200 s, sampled every second.
+const history: { at: number; ticks: Record<string, number> }[] = [];
+let sampling: ReturnType<typeof setInterval> | undefined;
+
+function startSampling(): void {
+  if (sampling) return;
+  sampling = setInterval(() => {
+    const ticks: Record<string, number> = {};
+    for (const entry of readdirSync("/proc")) {
+      if (!/^\d+$/.test(entry)) continue;
+      const command = read(`/proc/${entry}/cmdline`) ?? "";
+      if (!command.includes("--type=renderer")) continue;
+      let tasks: string[] = [];
+      try {
+        tasks = readdirSync(`/proc/${entry}/task`);
+      } catch {
+        continue;
+      }
+      for (const task of tasks) {
+        const stat = read(`/proc/${entry}/task/${task}/stat`);
+        if (stat === undefined) continue;
+        const name = (read(`/proc/${entry}/task/${task}/comm`) ?? "?").trim();
+        const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+        ticks[`${entry}/${task} ${name} ${fields[0]}`] = Number(fields[11]) + Number(fields[12]);
+      }
+    }
+    history.push({ at: Date.now(), ticks });
+    if (history.length > 200) history.shift();
+  }, 1000);
+  sampling.unref();
+}
+
+// Per second, the threads that spent CPU, with the ticks spent.
+function historyReport(): unknown {
+  const rows = [];
+  for (let i = 1; i < history.length; i += 1) {
+    const previous = history[i - 1]!.ticks;
+    const busy: Record<string, number> = {};
+    for (const [key, value] of Object.entries(history[i]!.ticks)) {
+      const id = key.split(" ")[0]!;
+      const before = Object.entries(previous).find(([other]) => other.split(" ")[0] === id)?.[1];
+      const delta = before === undefined ? value : value - before;
+      if (delta > 0) busy[key] = delta;
+    }
+    rows.push({ at: new Date(history[i]!.at).toISOString(), busy });
+  }
+  return rows;
+}
+
 export function armDebuggers(vitest: Vitest): void {
+  startSampling();
   const timer = setInterval(() => {
     for (const project of vitest.projects) {
       const provider = (project as unknown as { browser?: { provider?: ProviderLike } }).browser
         ?.provider;
       if (provider?.browserName !== "chromium") continue;
+      if (provider.browser && !tracing.has(provider) && process.env.LAB_TRACE) {
+        tracing.set(provider, undefined as unknown as CdpLike);
+        startTracing(provider).catch((error: unknown) => {
+          process.stderr.write(`[lab] cannot start the trace: ${String(error)}\n`);
+        });
+      }
       for (const page of provider.pages.values()) {
         if (debuggers.has(page) || arming.has(page) || page.isClosed()) continue;
         arming.add(page);
@@ -341,6 +455,7 @@ export async function diagnose(vitest: Vitest, message: string): Promise<void> {
   mkdirSync(directory, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const report: Record<string, unknown> = { message, at: new Date().toISOString() };
+  report.history = historyReport();
   report.threads = await sampleThreads();
   const before = processes();
   report.loadavg = read("/proc/loadavg")?.trim();
@@ -375,6 +490,12 @@ export async function diagnose(vitest: Vitest, message: string): Promise<void> {
     browsers[project.name] = entry;
   }
   report.browsers = browsers;
+  const traces = [];
+  for (const session of tracing.values()) {
+    if (!session) continue;
+    traces.push(await within(120000, () => writeTrace(session, resolve(directory, `${stamp}-trace.json.gz`))));
+  }
+  report.traces = traces;
   const after = processes();
   report.processes = after.map((sample) => {
     const earlier = before.find((other) => other.pid === sample.pid);

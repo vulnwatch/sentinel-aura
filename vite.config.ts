@@ -50,7 +50,8 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async (
 // each hook, at most 30. A run in watch mode, which a developer stops, is
 // left alone. It measures the silence with performance.now(), which a host
 // that sleeps, such as a laptop during a local run, does not advance.
-const STALL_MS = 2 * 60 * 1000;
+// LAB ONLY (#501): LAB_STALL_MS.
+const STALL_MS = Number(process.env.LAB_STALL_MS) || 2 * 60 * 1000;
 const STALL_CHECK_MS = 5 * 1000;
 
 interface RunningFile {
@@ -200,7 +201,7 @@ class StalledTestFileReporter implements Reporter {
     // LAB ONLY (#501): the state of the pages and processes first.
     const vitest = this.vitest;
     if (process.env.LAB_DIAGNOSE && vitest) {
-      const deadline = setTimeout(() => process.exit(1), 150_000);
+      const deadline = setTimeout(() => process.exit(1), 300_000);
       void diagnose(vitest, message)
         .catch((error: unknown) => {
           process.stderr.write(`[lab] the diagnosis failed: ${String(error)}\n`);

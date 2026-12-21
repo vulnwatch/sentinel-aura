@@ -26,6 +26,8 @@ jobs:
         attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       LAB_DIAGNOSE: "1"
+      LAB_TRACE: "1"
+      LAB_STALL_MS: "60000"
       LAB_VARIANT: ${{ matrix.variant }}
       DEBUG: pw:browser,vitest:browser:pool
     steps:
