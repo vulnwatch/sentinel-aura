@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { diagnose } from "./lab/diagnose";
+import { armDebuggers, diagnose } from "./lab/diagnose";
 import type {
   BrowserCommand,
   ReportedHookContext,
@@ -102,6 +102,10 @@ class StalledTestFileReporter implements Reporter {
       );
     }
     this.lastReport = performance.now();
+    // LAB ONLY (#501).
+    if (process.env.LAB_DIAGNOSE && this.vitest) {
+      armDebuggers(this.vitest);
+    }
     this.timer = setInterval(() => {
       this.check();
     }, STALL_CHECK_MS);

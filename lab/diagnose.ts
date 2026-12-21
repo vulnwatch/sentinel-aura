@@ -48,7 +48,25 @@ interface ProcessSample {
   threads: number;
   rssKiB: number;
   wchan: string;
+  threadNames: Record<string, number>;
   command: string;
+}
+
+// The threads of a process, counted by name, with the state of each name.
+function threadNames(pid: string): Record<string, number> {
+  const names: Record<string, number> = {};
+  try {
+    for (const task of readdirSync(`/proc/${pid}/task`)) {
+      const name = (read(`/proc/${pid}/task/${task}/comm`) ?? "?").trim();
+      const stat = read(`/proc/${pid}/task/${task}/stat`) ?? "";
+      const state = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[0] ?? "?";
+      const key = `${name} ${state}`;
+      names[key] = (names[key] ?? 0) + 1;
+    }
+  } catch {
+    // The process ended.
+  }
+  return names;
 }
 
 function processes(): ProcessSample[] {
@@ -68,6 +86,7 @@ function processes(): ProcessSample[] {
       threads: Number(fields[17]),
       rssKiB: Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? 0),
       wchan: (read(`/proc/${entry}/wchan`) ?? "").trim(),
+      threadNames: threadNames(entry),
       command: command.length > 300 ? `${command.slice(0, 300)}…` : command,
     });
   }
@@ -123,7 +142,57 @@ interface PageLike extends FrameLike {
 }
 interface CdpLike {
   send(method: string, params?: unknown): Promise<unknown>;
+  once(event: string, listener: (payload: unknown) => void): void;
+  on(event: string, listener: (payload: unknown) => void): void;
   detach(): Promise<void>;
+}
+
+interface CallFrame {
+  functionName: string;
+  location: { scriptId: string; lineNumber: number; columnNumber: number };
+  url: string;
+}
+
+// Pauses the JavaScript that runs in the page, and returns its stack, with the
+// lines of the source around each frame.
+async function stackOf(session: CdpLike): Promise<unknown> {
+  const paused = new Promise((done) => {
+    session.once("Debugger.paused", done);
+  });
+  const pause = await within(10000, () => session.send("Debugger.pause"));
+  const event = await within(15000, () => paused);
+  if (!event.ok) return { pause, event };
+  const { callFrames, reason, asyncStackTrace } = event.value as {
+    callFrames: CallFrame[];
+    reason: string;
+    asyncStackTrace?: unknown;
+  };
+  const sources = new Map<string, string[]>();
+  const frames = [];
+  for (const frame of callFrames.slice(0, 40)) {
+    let lines = sources.get(frame.location.scriptId);
+    if (!lines) {
+      const source = await within(5000, () =>
+        session.send("Debugger.getScriptSource", { scriptId: frame.location.scriptId }),
+      );
+      lines = source.ok ? (source.value as { scriptSource: string }).scriptSource.split("\n") : [];
+      sources.set(frame.location.scriptId, lines);
+    }
+    const line = frame.location.lineNumber;
+    const text = lines[line] ?? "";
+    const column = frame.location.columnNumber;
+    frames.push({
+      functionName: frame.functionName,
+      url: frame.url || scriptUrls.get(frame.location.scriptId) || "",
+      line: line + 1,
+      column: column + 1,
+      // The source at the frame: the line itself near the column, which can be
+      // long in a bundled dependency, and the lines around it.
+      at: text.slice(Math.max(0, column - 200), column + 200),
+      around: lines.slice(Math.max(0, line - 3), line + 4).map((l) => l.slice(0, 240)),
+    });
+  }
+  return { reason, frames, asyncStackTrace };
 }
 interface ProviderLike {
   browserName: string;
@@ -161,6 +230,12 @@ async function pageState(
       state.lifecycle = await within(5000, () =>
         session.send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true }),
       );
+      const armed = debuggers.get(page);
+      if ((!state.top || !(state.top as Outcome).ok) && armed) {
+        state.stack = await within(60000, () => stackOf(armed));
+      } else if (!armed) {
+        state.stack = "the page had no debugger enabled";
+      }
       const shot = await within(8000, () =>
         session.send("Page.captureScreenshot", { format: "png" }),
       );
@@ -177,6 +252,46 @@ async function pageState(
     }
   }
   return state;
+}
+
+// A CDP session with the debugger enabled for each page of Chromium, opened
+// as the page opens, so that a page whose JavaScript runs without end can
+// still be paused: a session opened later cannot enable the debugger then.
+const debuggers = new Map<unknown, CdpLike>();
+const scriptUrls = new Map<string, string>();
+const arming = new Set<unknown>();
+
+export function armDebuggers(vitest: Vitest): void {
+  const timer = setInterval(() => {
+    for (const project of vitest.projects) {
+      const provider = (project as unknown as { browser?: { provider?: ProviderLike } }).browser
+        ?.provider;
+      if (provider?.browserName !== "chromium") continue;
+      for (const page of provider.pages.values()) {
+        if (debuggers.has(page) || arming.has(page) || page.isClosed()) continue;
+        arming.add(page);
+        void (async () => {
+          try {
+            const session = await page.context().newCDPSession(page);
+            session.on("Debugger.scriptParsed", (event) => {
+              const { scriptId, url } = event as { scriptId: string; url: string };
+              if (url) scriptUrls.set(scriptId, url);
+            });
+            // Breakpoints, and debugger statements, do not pause the page; a
+            // request to pause does.
+            await session.send("Debugger.enable", { maxScriptsCacheSize: 50_000_000 });
+            await session.send("Debugger.setBreakpointsActive", { active: false });
+            debuggers.set(page, session);
+          } catch (error) {
+            process.stderr.write(`[lab] cannot enable the debugger of a page: ${String(error)}\n`);
+          } finally {
+            arming.delete(page);
+          }
+        })();
+      }
+    }
+  }, 1000);
+  timer.unref();
 }
 
 export async function diagnose(vitest: Vitest, message: string): Promise<void> {
