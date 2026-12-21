@@ -294,11 +294,54 @@ export function armDebuggers(vitest: Vitest): void {
   timer.unref();
 }
 
+// Samples the threads of each renderer of Chromium 20 times over 5 s: the CPU
+// that each spends, and the states, wait channels, and system calls in which
+// it is found.
+async function sampleThreads(): Promise<unknown> {
+  const renderers = processes().filter((sample) => sample.command.includes("--type=renderer"));
+  const threads = new Map<string, { name: string; first: number; last: number; states: Record<string, number> }>();
+  for (let round = 0; round < 20; round += 1) {
+    for (const renderer of renderers) {
+      let tasks: string[] = [];
+      try {
+        tasks = readdirSync(`/proc/${renderer.pid}/task`);
+      } catch {
+        continue;
+      }
+      for (const task of tasks) {
+        const base = `/proc/${renderer.pid}/task/${task}`;
+        const stat = read(`${base}/stat`);
+        if (stat === undefined) continue;
+        const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+        const ticks = Number(fields[11]) + Number(fields[12]);
+        const key = `${renderer.pid}/${task}`;
+        const entry = threads.get(key) ?? {
+          name: (read(`${base}/comm`) ?? "?").trim(),
+          first: ticks,
+          last: ticks,
+          states: {},
+        };
+        entry.last = ticks;
+        const syscall = (read(`${base}/syscall`) ?? "?").split(" ")[0];
+        const at = `${fields[0]} ${(read(`${base}/wchan`) ?? "").trim()} sys=${syscall}`;
+        entry.states[at] = (entry.states[at] ?? 0) + 1;
+        threads.set(key, entry);
+      }
+    }
+    await new Promise((done) => setTimeout(done, 250));
+  }
+  return [...threads.entries()]
+    .map(([key, entry]) => ({ thread: key, name: entry.name, ticks: entry.last - entry.first, states: entry.states }))
+    .sort((a, b) => b.ticks - a.ticks)
+    .slice(0, 40);
+}
+
 export async function diagnose(vitest: Vitest, message: string): Promise<void> {
   const directory = resolve(vitest.config.root, "test-results/lab");
   mkdirSync(directory, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const report: Record<string, unknown> = { message, at: new Date().toISOString() };
+  report.threads = await sampleThreads();
   const before = processes();
   report.loadavg = read("/proc/loadavg")?.trim();
   report.pressure = {
