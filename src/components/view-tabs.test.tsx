@@ -266,10 +266,8 @@ describe("the toolbar", () => {
     await page.viewport(1280, 800);
   });
 
-  // Once these tests have run, so that the tests after them that set no
-  // viewport of their own start at Vitest's default, rather than after each
-  // test: every change of the viewport is a chance for Chromium's compositor
-  // to deadlock (#501).
+  // Once these tests have run, for the tests after them that take Vitest's
+  // default viewport (docs/conventions.md, Tests).
   afterAll(async () => {
     await page.viewport(414, 896);
   });
@@ -439,10 +437,8 @@ describe("a group of views", () => {
     await page.viewport(1280, 800);
   });
 
-  // Once these tests have run, so that the tests after them that set no
-  // viewport of their own start at Vitest's default, rather than after each
-  // test: every change of the viewport is a chance for Chromium's compositor
-  // to deadlock (#501).
+  // Once these tests have run, for the tests after them that take Vitest's
+  // default viewport (docs/conventions.md, Tests).
   afterAll(async () => {
     await page.viewport(414, 896);
   });
