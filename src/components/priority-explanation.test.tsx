@@ -1,11 +1,4 @@
-import {
-  afterEach,
-  beforeEach,
-  expect,
-  onTestFinished,
-  test,
-  vi,
-} from "vitest";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -19,10 +12,6 @@ import { focusSettledFrames } from "../test-frames";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 // The colors of docs/design-system.md (Color Tokens; Tones) in the light

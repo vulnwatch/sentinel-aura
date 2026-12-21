@@ -1,5 +1,5 @@
 import { DialogTrigger } from "react-aria-components";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -18,10 +18,6 @@ import { ScreenHeading } from "./screen-heading";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 // React Aria focuses a dialog, such as the one of a popover, again 500 ms

@@ -70,7 +70,6 @@ afterEach(async () => {
   focusManager.setFocused(undefined);
   window.localStorage.removeItem(SESSION_RECORD_KEY);
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 // Shows a path that matches no screen, which shows Not found without

@@ -45,7 +45,6 @@ afterEach(async () => {
   window.localStorage.removeItem(SIDEBAR_STORAGE_KEY);
   window.localStorage.removeItem(SESSION_RECORD_KEY);
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 // Signs in the fictional user with the capabilities and the roles, as Get

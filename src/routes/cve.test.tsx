@@ -50,7 +50,6 @@ afterEach(async () => {
   client.clear();
   vi.restoreAllMocks();
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 // Get CVE's response for CVE-2099-0012 with the Ticket, by default SNTL-12.

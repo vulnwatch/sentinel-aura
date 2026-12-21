@@ -9,7 +9,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { z } from "zod";
@@ -266,7 +266,10 @@ describe("the toolbar", () => {
     await page.viewport(1280, 800);
   });
 
-  afterEach(async () => {
+  // Once, for the tests after these, which take Vitest's default viewport: a
+  // change of the viewport after each test is a chance for Chromium's
+  // compositor to deadlock (#501).
+  afterAll(async () => {
     await page.viewport(414, 896);
   });
 
@@ -435,7 +438,10 @@ describe("a group of views", () => {
     await page.viewport(1280, 800);
   });
 
-  afterEach(async () => {
+  // Once, for the tests after these, which take Vitest's default viewport: a
+  // change of the viewport after each test is a chance for Chromium's
+  // compositor to deadlock (#501).
+  afterAll(async () => {
     await page.viewport(414, 896);
   });
 

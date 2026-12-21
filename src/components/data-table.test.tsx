@@ -73,7 +73,6 @@ afterEach(async () => {
   client.clear();
   respond.mockReset();
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 function later() {

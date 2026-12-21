@@ -166,8 +166,12 @@ export function deleted(): Response {
 export let client: QueryClient;
 
 // Gives each test of the file that calls it at its top level a query client of
-// its own and the viewport of the tests, and restores after it what the test
-// changed.
+// its own and the viewport of the tests, and restores after it what else the
+// test changed. The viewport stays as a test leaves it: the next test sets it
+// again, and Vitest gives the next test file its default viewport as that
+// file starts. Every change of the viewport is a chance for Chromium's
+// compositor to deadlock, which stops the page of the test file for good
+// (#501), so the tests change it no more often than they need.
 export function prepareEachTest() {
   beforeEach(async () => {
     client = createQueryClient();
@@ -191,7 +195,6 @@ export function prepareEachTest() {
     focusManager.setFocused(undefined);
     document.title = "Sentinel";
     window.scrollTo(0, 0);
-    await page.viewport(414, 896);
   });
 }
 

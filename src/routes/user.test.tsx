@@ -86,7 +86,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
   focusManager.setFocused(undefined);
   document.title = "Sentinel";
-  await page.viewport(414, 896);
 });
 
 // John Doe's directory entry, the signed-in user of FICTIONAL_USER.
