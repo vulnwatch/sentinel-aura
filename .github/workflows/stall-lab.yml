@@ -21,8 +21,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, newheadless, noresize]
-        attempt: [1, 2, 3, 4, 5, 6, 7]
+        variant: [baseline, noresize]
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        exclude:
+          - { variant: baseline, attempt: 7 }
+          - { variant: baseline, attempt: 8 }
+          - { variant: baseline, attempt: 9 }
+          - { variant: baseline, attempt: 10 }
+          - { variant: baseline, attempt: 11 }
+          - { variant: baseline, attempt: 12 }
+          - { variant: baseline, attempt: 13 }
+          - { variant: baseline, attempt: 14 }
     env:
       LAB_DIAGNOSE: "1"
       LAB_TRACE: "1"
