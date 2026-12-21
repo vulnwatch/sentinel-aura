@@ -281,6 +281,7 @@ const TRACE_CATEGORIES = [
   "v8",
   "devtools.timeline",
   "disabled-by-default-devtools.timeline",
+  "disabled-by-default-cc.debug.scheduler",
 ];
 
 async function startTracing(provider: ProviderLike): Promise<void> {

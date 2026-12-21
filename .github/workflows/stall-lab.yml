@@ -15,14 +15,13 @@ permissions:
 
 jobs:
   attempt:
-    name: ${{ matrix.variant }} ${{ matrix.watch }} ${{ matrix.attempt }}
+    name: ${{ matrix.variant }} ${{ matrix.attempt }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline]
-        watch: [watch, nowatch]
+        variant: [baseline, newheadless]
         attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       LAB_DIAGNOSE: "1"
@@ -35,13 +34,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Unit and component tests
-        env:
-          WATCH: ${{ matrix.watch }}
         run: |
           set -o pipefail
-          if [[ "${WATCH}" == watch ]]; then
-              export LAB_WATCH=1
-          fi
           status=0
           scripts/tooling.sh run test:coverage 2>&1 | tee lab-output.log || status=$?
           if grep -q '\[stalled test file\]' lab-output.log; then
@@ -53,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lab-${{ matrix.variant }}-${{ matrix.watch }}-${{ matrix.attempt }}-${{ github.run_attempt }}
+          name: lab-${{ matrix.variant }}-${{ matrix.attempt }}-${{ github.run_attempt }}
           path: |
             test-results
             lab-output.log

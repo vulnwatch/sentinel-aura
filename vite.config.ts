@@ -384,7 +384,20 @@ export default defineConfig({
         },
       }),
       headless: true,
-      instances: [{ browser: "chromium" }, { browser: "firefox" }],
+      instances: [
+        // LAB ONLY (#501): LAB_VARIANT=newheadless runs the full Chromium in
+        // its new headless mode rather than chrome-headless-shell.
+        process.env.LAB_VARIANT === "newheadless"
+          ? {
+              browser: "chromium",
+              provider: playwright({
+                contextOptions: { timezoneId: "Europe/Berlin" },
+                launchOptions: { channel: "chromium" },
+              }),
+            }
+          : { browser: "chromium" },
+        { browser: "firefox" },
+      ],
       commands: { emulateReducedMotion },
     },
     coverage: {
