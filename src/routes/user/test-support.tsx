@@ -1,3 +1,5 @@
+// LAB ONLY (#501).
+declare const __LAB_NORESIZE__: boolean;
 import { focusManager, type QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, vi } from "vitest";
@@ -363,7 +365,10 @@ export function prepareEachTest() {
     focusManager.setFocused(undefined);
     document.title = "Sentinel";
     window.scrollTo(0, 0);
-    await page.viewport(414, 896);
+    // LAB ONLY (#501): LAB_VARIANT=noresize keeps the viewport of the tests.
+    if (!__LAB_NORESIZE__) {
+      await page.viewport(414, 896);
+    }
   });
 }
 

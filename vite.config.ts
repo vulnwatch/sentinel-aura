@@ -322,7 +322,11 @@ function uiVersion(): string {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), themeScript()],
-  define: { SENTINEL_AURA_VERSION: JSON.stringify(uiVersion()) },
+  define: {
+    SENTINEL_AURA_VERSION: JSON.stringify(uiVersion()),
+    // LAB ONLY (#501).
+    __LAB_NORESIZE__: JSON.stringify(process.env.LAB_VARIANT === "noresize"),
+  },
   // Vite pre-bundles the dependencies that the entry document loads, for the
   // development server and for the tests, to which Vitest adds those of the
   // test files. src/main.test.ts imports the entry point under a URL that Vite
