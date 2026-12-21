@@ -746,6 +746,12 @@ that needs it; content of another kind needs a new row first.
   with the repository owner's decision and never to reach the minimum; the
   minimum changes only with that decision. The pull request that changes
   either records the decision.
+- A run of the unit and component tests that is not in watch mode fails
+  once a test file has reported nothing for two minutes, and names the file
+  and what it last reported (`docs/deployment.md`, Workflow Inventory,
+  Stalled test files). No test or hook runs that long without a report:
+  Vitest's own timeouts, 15 seconds for a test and 30 for a hook, end them
+  well before, and no test raises them that far.
 - Every change also passes the design token check, which
   `scripts/ci.sh ui-checks` runs after the lint, in the required `UI Checks`
   job and in `scripts/ci.sh all` (`docs/deployment.md`, Workflow Inventory).

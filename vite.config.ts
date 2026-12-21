@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import type { BrowserCommand } from "vitest/node";
+import type {
+  BrowserCommand,
+  ReportedHookContext,
+  Reporter,
+  TestCase,
+  TestModule,
+  TestSpecification,
+  Vitest,
+} from "vitest/node";
 
 // A command of the unit and component tests that sets the preference for
 // reduced motion that the browser reports to the page of the tests, as a
@@ -19,6 +27,172 @@ const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async (
     reducedMotion: reduce ? "reduce" : "no-preference",
   });
 };
+
+// A reporter of the unit and component tests that ends a run in which a test
+// file stops (docs/deployment.md, Workflow Inventory, Stalled test files).
+// Vitest runs each test file in a page of the browser, and every test and
+// hook timeout is a timer of that page: when the page stops running while the
+// browser stays alive, no timeout fires, and Vitest waits for the result of
+// the file without a limit (vitest-dev/vitest#11243), until CI cancels the
+// job, with no summary and no name of the file (#500). So when a file has
+// reported nothing for STALL_MS, or no file has reported for as long while
+// some have not ended, the reporter prints the browser, the file, what it
+// last reported, such as the test or the hook in progress, and the tests of
+// the file that failed before, with their first error, which the run would
+// print only as it ends; then it ends the run with a failure. The page sends
+// its reports in batches, every 100 ms, so the reports of the last moments
+// before it stopped can be missing: it may have stopped in a later test, and
+// what the tests printed, such as the warning of src/test-setup.ts for a test
+// that failed, which the page sends at once, can name it. The longest
+// silence of a file that runs is far shorter: a test that times out after
+// Vitest's 15 seconds, the screenshot of its failure, at most 5 seconds, and
+// each hook, at most 30. A run in watch mode, which a developer stops, is
+// left alone. It measures the silence with performance.now(), which a host
+// that sleeps, such as a laptop during a local run, does not advance.
+const STALL_MS = 2 * 60 * 1000;
+const STALL_CHECK_MS = 5 * 1000;
+
+interface RunningFile {
+  // What the page of the file last reported, such as the test in progress.
+  activity: string;
+  // When it reported it.
+  since: number;
+  // The tests of the file that failed, each with the first line of its first
+  // error.
+  failed: string[];
+}
+
+function fileKey(project: string, moduleId: string): string {
+  return `${project}\u0000${moduleId}`;
+}
+
+function describeEntity(entity: ReportedHookContext["entity"]): string {
+  return entity.type === "module" ? "the file" : `"${entity.fullName}"`;
+}
+
+function moduleOf(entity: ReportedHookContext["entity"]): TestModule {
+  return entity.type === "module" ? entity : entity.module;
+}
+
+class StalledTestFileReporter implements Reporter {
+  private root = "";
+  private watch = false;
+  // The files of the run that have not ended, named by browser and path.
+  private readonly pending = new Map<string, string>();
+  private readonly running = new Map<string, RunningFile>();
+  private lastReport = 0;
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  onInit(vitest: Vitest) {
+    this.root = vitest.config.root;
+    this.watch = vitest.config.watch;
+  }
+
+  onTestRunStart(specifications: ReadonlyArray<TestSpecification>) {
+    if (this.watch) {
+      return;
+    }
+    for (const { project, moduleId } of specifications) {
+      this.pending.set(
+        fileKey(project.name, moduleId),
+        `${project.name} ${relative(this.root, moduleId)}`,
+      );
+    }
+    this.lastReport = performance.now();
+    this.timer = setInterval(() => {
+      this.check();
+    }, STALL_CHECK_MS);
+    this.timer.unref();
+  }
+
+  onTestModuleQueued(module: TestModule) {
+    this.report(module, "the import of the file, before its tests");
+  }
+
+  onTestModuleCollected(module: TestModule) {
+    this.report(module, "the collection of its tests, before they run");
+  }
+
+  onTestCaseReady(test: TestCase) {
+    this.report(test.module, `the test "${test.fullName}"`);
+  }
+
+  onTestCaseResult(test: TestCase) {
+    const result = test.result();
+    const file = this.report(test.module, `the end of "${test.fullName}"`);
+    if (result.state === "failed") {
+      const error = result.errors[0]?.message.split("\n", 1)[0] ?? "";
+      file?.failed.push(`"${test.fullName}": ${error}`);
+    }
+  }
+
+  onHookStart(hook: ReportedHookContext) {
+    this.report(
+      moduleOf(hook.entity),
+      `the ${hook.name} hook of ${describeEntity(hook.entity)}`,
+    );
+  }
+
+  onHookEnd(hook: ReportedHookContext) {
+    this.report(
+      moduleOf(hook.entity),
+      `the end of the ${hook.name} hook of ${describeEntity(hook.entity)}`,
+    );
+  }
+
+  onTestModuleEnd(module: TestModule) {
+    const key = fileKey(module.project.name, module.moduleId);
+    this.running.delete(key);
+    this.pending.delete(key);
+    this.lastReport = performance.now();
+  }
+
+  onTestRunEnd() {
+    clearInterval(this.timer);
+  }
+
+  private report(module: TestModule, activity: string) {
+    if (this.timer === undefined) {
+      return undefined;
+    }
+    const key = fileKey(module.project.name, module.moduleId);
+    const file = this.running.get(key) ?? { activity, since: 0, failed: [] };
+    file.activity = activity;
+    file.since = performance.now();
+    this.running.set(key, file);
+    this.lastReport = file.since;
+    return file;
+  }
+
+  private check() {
+    const now = performance.now();
+    for (const [key, file] of this.running) {
+      if (now - file.since >= STALL_MS) {
+        const failed =
+          file.failed.length === 0
+            ? "It has reported no failed test."
+            : `The tests that it has reported as failed:\n${file.failed.map((test) => `  - ${test}`).join("\n")}`;
+        this.stop(
+          `The test file ${this.pending.get(key) ?? key} has reported nothing for ${Math.round((now - file.since) / 1000)} s. It last reported ${file.activity}; its page sends its reports every 100 ms, so it may have stopped later, as what its tests printed above can show.\n${failed}`,
+        );
+        return;
+      }
+    }
+    if (this.pending.size > 0 && now - this.lastReport >= STALL_MS) {
+      this.stop(
+        `No test file has reported for ${Math.round((now - this.lastReport) / 1000)} s, and these have not ended:\n${[...this.pending.values()].map((file) => `  - ${file}`).join("\n")}`,
+      );
+    }
+  }
+
+  private stop(message: string) {
+    clearInterval(this.timer);
+    process.stderr.write(
+      `\n[stalled test file] ${message}\nVitest ends no test file whose page stopped running, so the run stops here, failed.\n`,
+    );
+    process.exit(1);
+  }
+}
 
 // The script that applies the stored theme before the page renders
 // (src/theme-script.ts; docs/behaviors.md, Preferences). The build emits it as
@@ -148,6 +322,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
+    // Vitest's own reporter, and the end of a run in which a test file stops.
+    reporters: ["default", new StalledTestFileReporter()],
     // Gives the document of each test file the focus before its tests.
     setupFiles: ["src/test-setup.ts"],
     // Holds the screenshots of failed tests, among other attachments.
