@@ -398,6 +398,8 @@ describe("the assignee filter", () => {
     await nextFrames();
     expect(router.state.location.href).toBe(`/tickets?assignee=${ANA?.id}`);
     await expect.element(menuOf(screen)).toBeVisible();
+    // Before the clock stops, no read is in progress and the screen has the
+    // outcome of each.
     await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
@@ -424,8 +426,9 @@ describe("the assignee filter", () => {
     await expect
       .poll(() => assigneeReads(spy).slice(before), { interval: 0 })
       .toEqual(["per_page=20"]);
-    // Once the reads have ended, the clock moves past the task in which
-    // TanStack Query gives the screen their outcomes.
+    // Once the reads have ended, the tasks due now in which TanStack Query
+    // gives the screen their outcomes run, which the return to the clock of
+    // the page would otherwise drop.
     await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
     vi.advanceTimersByTime(0);
     vi.useRealTimers();
