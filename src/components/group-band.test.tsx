@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -10,10 +10,6 @@ import { GroupBand } from "./group-band";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 // The colors of docs/design-system.md (Color Tokens) in the light theme.

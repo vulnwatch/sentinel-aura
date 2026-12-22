@@ -205,7 +205,6 @@ afterEach(async () => {
   focusManager.setFocused(undefined);
   document.title = "Sentinel";
   window.scrollTo(0, 0);
-  await page.viewport(414, 896);
 });
 
 interface Stub {

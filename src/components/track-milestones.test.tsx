@@ -21,7 +21,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   document.documentElement.style.removeProperty("font-size");
-  await page.viewport(414, 896);
 });
 
 const DAY = 24 * 60 * 60 * 1000;

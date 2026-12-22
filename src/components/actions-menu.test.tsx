@@ -1,6 +1,6 @@
 import { Ban, ChevronDown, CirclePlay } from "lucide-react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -16,10 +16,6 @@ import { ScreenHeading } from "./screen-heading";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 interface MenuProps {

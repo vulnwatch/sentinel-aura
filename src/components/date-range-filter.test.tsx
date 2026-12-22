@@ -1,6 +1,6 @@
 import { getLocalTimeZone, today } from "@internationalized/date";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -14,10 +14,6 @@ import { DateRangeFilter, type DateRange } from "./date-range-filter";
 
 beforeEach(async () => {
   await page.viewport(1280, 800);
-});
-
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 // The colors of docs/design-system.md (Color Tokens) in the light theme.

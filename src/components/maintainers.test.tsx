@@ -48,7 +48,6 @@ afterEach(async () => {
   client.clear();
   vi.restoreAllMocks();
   document.documentElement.style.removeProperty("font-size");
-  await page.viewport(414, 896);
 });
 
 // fg-muted and surface-hover of the light theme.

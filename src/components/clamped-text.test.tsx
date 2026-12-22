@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../styles.css";
@@ -7,10 +7,6 @@ import { ClampedText } from "./clamped-text";
 // The description of a record on its detail screen, cut to four lines with
 // Show more (docs/design-system.md, Main Content), at the browser's default
 // text size, in the light theme.
-
-afterEach(async () => {
-  await page.viewport(414, 896);
-});
 
 // link of the light theme.
 const LINK = "rgb(9, 105, 218)";

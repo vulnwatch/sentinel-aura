@@ -548,6 +548,17 @@ that needs it; content of another kind needs a new row first.
   that renders under it shows its look under the pointer. `userEvent.unhover`
   does not suffice, since it moves the pointer to the center of the body,
   which the element can cover.
+- A test file whose tests need another viewport than Vitest's default sets
+  it before each test, such as with `page.viewport` in a `beforeEach` hook,
+  and does not set it back after each test: each test starts at the viewport
+  that it sets, and Vitest gives each test file its default viewport as the
+  file starts. Where a later test of the file takes the default, the
+  default is set back first: once after a `describe` block whose tests set
+  their own viewport, and after each test that changes it in a file whose
+  tests take the default. Every change of the viewport is a chance for
+  Chromium's compositor to deadlock, which stops the page of the test file
+  for good (`docs/deployment.md`, Workflow Inventory, Stalled test files),
+  so the tests change it no more often than they need.
 - Each unit or component test that a change adds, or whose assertions it
   changes, is seen to fail when the behavior that it checks breaks: the
   author breaks that behavior in the code, or for a fix restores the defect,

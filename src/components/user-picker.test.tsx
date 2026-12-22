@@ -59,7 +59,6 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   await commands.emulateReducedMotion(false);
-  await page.viewport(414, 896);
 });
 
 interface PickerProps {

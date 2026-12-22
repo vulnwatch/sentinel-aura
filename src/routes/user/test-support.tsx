@@ -341,8 +341,9 @@ function withRoles(
 let client: QueryClient;
 
 // Gives each test of the file that calls it at its top level a query client of
-// its own and the viewport of the tests, and restores after it what the test
-// changed.
+// its own and the viewport of the tests, and restores after it what else the
+// test changed. The viewport stays for the next test, which sets it again
+// (docs/conventions.md, Tests).
 export function prepareEachTest() {
   beforeEach(async () => {
     client = createQueryClient();
@@ -363,7 +364,6 @@ export function prepareEachTest() {
     focusManager.setFocused(undefined);
     document.title = "Sentinel";
     window.scrollTo(0, 0);
-    await page.viewport(414, 896);
   });
 }
 
