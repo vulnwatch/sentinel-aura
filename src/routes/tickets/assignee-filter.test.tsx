@@ -17,6 +17,7 @@ import {
   ANALYST,
   ASSIGNEES,
   assigneesPage,
+  client,
   EMBARGO_ANALYST,
   later,
   openFilters,
@@ -397,17 +398,37 @@ describe("the assignee filter", () => {
     await nextFrames();
     expect(router.state.location.href).toBe(`/tickets?assignee=${ANA?.id}`);
     await expect.element(menuOf(screen)).toBeVisible();
+    await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    // The clock of the pause of a term, which stays where it is from the
+    // close of the menu to its next read, whatever the real time between
+    // them: the keyboard leaves it as it is, and the checks retry with an
+    // interval of 0.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await expect
-      .poll(() => router.state.location.href)
+      .poll(() => router.state.location.href, { interval: 0 })
       .toBe(`/tickets?assignee=${ROBERT?.id}`);
-    await expect.element(menuOf(screen)).not.toBeInTheDocument();
-    await expect.element(fieldOf(screen)).toHaveFocus();
+    await expect.poll(() => menuOf(screen).query(), { interval: 0 }).toBeNull();
+    await expect
+      .poll(() => fieldOf(screen).element(), { interval: 0 })
+      .toHaveFocus();
+    const before = assigneeReads(spy).length;
 
-    // At once, before the pause of a term has passed: the menu searches no
-    // earlier term.
+    // Before the pause of a term has passed: the menu searches no earlier
+    // term.
     await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(() => assigneeReads(spy).slice(before), { interval: 0 })
+      .toEqual(["per_page=20"]);
+    // Once the reads have ended, the clock moves past the task in which
+    // TanStack Query gives the screen their outcomes.
+    await expect.poll(() => client.isFetching(), { interval: 0 }).toBe(0);
+    vi.advanceTimersByTime(0);
+    vi.useRealTimers();
     await expect.element(searchOf(screen)).toHaveFocus();
     await expect.element(searchOf(screen)).toHaveValue("");
     await expect
