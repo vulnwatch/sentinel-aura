@@ -1071,7 +1071,11 @@ cannot check, and some of which go beyond WCAG:
 
 ### Style
 
-- Text is in US English, as the documents of both repositories are.
+- Text is in US English, as the documents of both repositories are, whatever
+  the language of the browser. So are the names, descriptions, and
+  announcements that only assistive technologies read, those that React Aria
+  adds included, and the UI is laid out and operated from left to right, as
+  English is.
 - Headings, labels, buttons, and menu entries use sentence case: only the
   first word, names, and the domain terms that Sentinel capitalizes start with
   a capital letter.
