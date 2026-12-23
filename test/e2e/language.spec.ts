@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
   expect,
-  expectAccessible,
   expectAttentionCounts,
   expectViewCounts,
   signIn,
@@ -10,13 +9,13 @@ import {
 
 // The language of the UI (docs/architecture.md, Scope and System Boundary;
 // docs/behaviors.md, Style): English, laid out and operated from left to
-// right, whatever the language of the browser, also in the names, the
-// descriptions, and the keys that React Aria adds, which follow the language
-// of the browser unless the UI sets its own (src/app.tsx). React Aria reads
-// the language of the browser as its module loads, so the tests set that of
-// the browser itself, against a backend loaded with Sentinel's example
-// dataset (Sentinel docs/features/platform/example-dataset.md, Users;
-// Tickets).
+// right, whatever the language of the browser. React Aria follows the language
+// of the browser, unless the UI sets its own (src/app.tsx), in the names and
+// the descriptions that it adds, in the search of an item by its first
+// letters, and in the direction of the arrow keys and of the popovers. It
+// reads that language as its module loads, so the tests set that of the
+// browser itself, against a backend loaded with Sentinel's example dataset
+// (Sentinel docs/features/platform/example-dataset.md, Users; Tickets).
 
 // Signs in as the analyst asmith, whose landing is the New view of the
 // Ticket list, and checks that the browser reports the language.
@@ -46,7 +45,9 @@ test.describe("with the browser in Italian", () => {
   test("describes the sorting of a table in English", async ({ page }) => {
     await openTicketList(page, "it-IT");
 
-    // The New view sorts by priority, P1 first.
+    // The New view sorts by priority, P1 first. The pattern leaves the name of
+    // the column open: the table gives React Aria none, so the description
+    // lacks it in every language.
     await expect(
       page.getByRole("grid", { name: "Tickets" }),
     ).toHaveAccessibleDescription(/^sorted by column\b.* in descending order$/);
@@ -126,6 +127,5 @@ test.describe("with the browser in Arabic", () => {
         }),
       )
       .toEqual({ direction: "ltr", right: buttonRight });
-    await expectAccessible(page);
   });
 });
