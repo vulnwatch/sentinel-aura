@@ -7,13 +7,7 @@ import {
   type CalendarDateTime,
 } from "@internationalized/date";
 import { Pencil } from "lucide-react";
-import {
-  useId,
-  useMemo,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Form } from "react-aria-components";
 import {
   isCoordinatedReleaseBeforeCreation,
@@ -444,7 +438,7 @@ function CoordinatedReleaseDialog({
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             save();
           }}

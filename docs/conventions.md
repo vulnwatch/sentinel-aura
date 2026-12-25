@@ -260,8 +260,8 @@ that needs it; content of another kind needs a new row first.
   hooks (`docs/architecture.md`, Backend Contract and API Client Generation).
   No other module under `src/` calls `fetch` or `XMLHttpRequest` or builds an
   API URL.
-- Every request goes through the query client, as a read of a hook or of
-  `fetchQuery`, or as a change: a generated request function is called
+- Every request goes through the query client, as a read of a hook or of its
+  `query` method, or as a change: a generated request function is called
   directly only inside a query or mutation function. The UI learns of every
   response there, so that a behavior that applies to a response of any
   operation, such as the end of the session after a `401`, reaches every
@@ -795,6 +795,9 @@ that needs it; content of another kind needs a new row first.
   concerns Firefox. Once the change is complete, `scripts/ci.sh all` runs
   every check, and again after any later change, before the push that
   carries it.
+- Code uses no API that its library marks `@deprecated`, which a later
+  version can remove. The lint rejects it, so an update of a dependency that
+  deprecates an API in use fails the lint until the code no longer uses it.
 - Code uses no `any`. A lint rule is disabled only inline, for the smallest
   span, with a comment that explains why the finding is a false positive or
   an accepted trade-off. A disable directive that suppresses nothing, such as

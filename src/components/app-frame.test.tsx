@@ -303,7 +303,7 @@ describe("the focus after a navigation", () => {
     const { screen } = await renderApp("/fictional/path");
     session.active = false;
     await client
-      .fetchQuery({
+      .query({
         queryKey: ["tickets"],
         queryFn: ({ signal }) =>
           apiRequest("/api/v1/tickets", { method: "GET", signal }),

@@ -13,6 +13,9 @@
     "no-new-func": "error",
     "no-script-url": "error",
     "typescript/no-explicit-any": "error",
+    // An API that its library marks @deprecated, which a later version can
+    // remove (docs/conventions.md, Checks).
+    "typescript/no-deprecated": "error",
     // Also a condition on a value that may be a Promise, such as
     // T | Promise<T>, which is always true as a Promise and hides an await.
     "typescript/no-misused-promises": [

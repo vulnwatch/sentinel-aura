@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Switch as AriaSwitch } from "react-aria-components";
+import { SwitchButton, SwitchField } from "react-aria-components";
 
 interface SwitchProps {
   // Whether the choice is on.
@@ -28,19 +28,21 @@ export function Switch({
   children,
 }: SwitchProps) {
   return (
-    <AriaSwitch
+    <SwitchField
       isSelected={isSelected}
       onChange={onChange}
       isDisabled={isDisabled}
-      className="group inline-flex min-h-6 cursor-default items-center gap-1.5 text-13 text-fg-muted data-disabled:opacity-60"
+      className="flex"
     >
-      <span
-        aria-hidden
-        className="flex h-4 w-7 shrink-0 items-center rounded-full border border-border-strong bg-neutral-soft p-px group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-accent group-data-selected:bg-accent"
-      >
-        <span className="size-3 rounded-full bg-fg-muted group-data-selected:translate-x-3 group-data-selected:bg-on-accent" />
-      </span>
-      {children}
-    </AriaSwitch>
+      <SwitchButton className="group inline-flex min-h-6 cursor-default items-center gap-1.5 text-13 text-fg-muted data-disabled:opacity-60">
+        <span
+          aria-hidden
+          className="flex h-4 w-7 shrink-0 items-center rounded-full border border-border-strong bg-neutral-soft p-px group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-accent group-data-selected:bg-accent"
+        >
+          <span className="size-3 rounded-full bg-fg-muted group-data-selected:translate-x-3 group-data-selected:bg-on-accent" />
+        </span>
+        {children}
+      </SwitchButton>
+    </SwitchField>
   );
 }

@@ -82,7 +82,7 @@ function screenOf(
   router: ReturnType<typeof useRouter>,
   location: ParsedLocation,
 ): string {
-  const matches = router.matchRoutes(location);
+  const matches = router.matchRoutes(location.pathname, location.search);
   const leaf = matches.at(-1);
   const screen = matches[1];
   return leaf !== undefined &&

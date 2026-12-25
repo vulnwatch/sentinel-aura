@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -213,7 +213,7 @@ export function ChoiceDialog<T extends string>({
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             void send();
           }}

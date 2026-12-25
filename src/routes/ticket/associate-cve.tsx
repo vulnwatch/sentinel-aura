@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState } from "react";
 import { Form } from "react-aria-components";
 import {
   cveIdError,
@@ -320,7 +320,7 @@ export function AssociateCveDialog({
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             submit();
           }}

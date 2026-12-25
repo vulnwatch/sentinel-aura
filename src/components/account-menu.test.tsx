@@ -74,7 +74,7 @@ let client: QueryClient;
 // A read of other data of a screen, through the shared request function.
 function readTickets() {
   return client
-    .fetchQuery({
+    .query({
       queryKey: ["tickets"],
       queryFn: ({ signal }) => apiRequest(TICKETS, { method: "GET", signal }),
     })
