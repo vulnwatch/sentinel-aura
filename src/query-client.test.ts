@@ -47,7 +47,7 @@ function jsonResponse(status: number, body: unknown) {
 // A read through the shared request function. The delay between attempts is
 // TanStack Query's, which the behavior does not fix; the tests remove it.
 function read() {
-  return client.fetchQuery({
+  return client.query({
     queryKey: ["tickets"],
     queryFn: ({ signal }) => apiRequest(TICKETS, { method: "GET", signal }),
     retryDelay: 0,

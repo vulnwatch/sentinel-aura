@@ -7,7 +7,6 @@ import {
   useId,
   useRef,
   useState,
-  type FormEvent,
   type ReactNode,
 } from "react";
 import { Form } from "react-aria-components";
@@ -1077,7 +1076,7 @@ export function SuseAssessmentDialog({
       // Sentinel replaces the assessment of the version of the vector, so
       // Add reads them again: another user may have added it meanwhile.
       try {
-        const current = await client.fetchQuery({
+        const current = await client.query({
           ...getGetCveCvssAssessmentsQueryOptions(cveId),
           staleTime: 0,
         });
@@ -1146,7 +1145,7 @@ export function SuseAssessmentDialog({
   ) : (
     <Form
       id={formId}
-      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+      onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}

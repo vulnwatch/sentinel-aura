@@ -5,7 +5,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -156,7 +156,7 @@ function SignInForm() {
       return;
     }
     try {
-      await client.fetchQuery(
+      await client.query(
         getGetCurrentUserProfileQueryOptions({
           query: { queryFn: readSignedInUser(client, router), staleTime: 0 },
         }),
@@ -170,7 +170,7 @@ function SignInForm() {
   // field does not either: a form without a submit button and with two fields
   // is not submitted implicitly (HTML, Implicit submission). A form with one
   // field would guard its submission itself.
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submit();
   };

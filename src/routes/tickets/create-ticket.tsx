@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { linkOptions, useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
-import { useCallback, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { Form } from "react-aria-components";
 import {
   cveIdError,
@@ -437,7 +437,7 @@ export function CreateTicketDialog({ user, onClose }: CreateTicketDialogProps) {
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}

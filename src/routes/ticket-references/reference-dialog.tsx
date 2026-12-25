@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -401,7 +401,7 @@ export function ReferenceDialog({
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}

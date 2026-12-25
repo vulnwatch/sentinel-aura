@@ -1,6 +1,9 @@
 import { Check } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Checkbox as AriaCheckbox } from "react-aria-components";
+import {
+  CheckboxButton,
+  CheckboxField as AriaCheckboxField,
+} from "react-aria-components";
 
 interface CheckboxProps {
   // The value that the checkbox adds to the values of its group.
@@ -16,18 +19,17 @@ interface CheckboxProps {
 // the focus ring goes around the box on keyboard focus.
 export function Checkbox({ value, children }: CheckboxProps) {
   return (
-    <AriaCheckbox
-      value={value}
-      className="group inline-flex min-h-6 cursor-default items-center gap-1.5 text-14 text-fg"
-    >
-      <span
-        aria-hidden
-        className="flex size-4 shrink-0 items-center justify-center rounded border border-border-strong bg-surface group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-accent group-data-selected:bg-accent"
-      >
-        <Check className="hidden size-3 text-on-accent group-data-selected:block" />
-      </span>
-      {children}
-    </AriaCheckbox>
+    <AriaCheckboxField value={value} className="flex">
+      <CheckboxButton className="group inline-flex min-h-6 cursor-default items-center gap-1.5 text-14 text-fg">
+        <span
+          aria-hidden
+          className="flex size-4 shrink-0 items-center justify-center rounded border border-border-strong bg-surface group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-accent group-data-selected:bg-accent"
+        >
+          <Check className="hidden size-3 text-on-accent group-data-selected:block" />
+        </span>
+        {children}
+      </CheckboxButton>
+    </AriaCheckboxField>
   );
 }
 
@@ -89,14 +91,14 @@ export function CheckboxField({
     .filter((id) => id !== undefined)
     .join(" ");
   return (
-    <div className="flex flex-col">
-      <AriaCheckbox
-        isSelected={isSelected}
-        onChange={onChange}
-        isReadOnly={isReadOnly}
-        aria-describedby={describedBy}
-        className="group flex w-fit cursor-default items-start gap-2 text-15 text-fg"
-      >
+    <AriaCheckboxField
+      isSelected={isSelected}
+      onChange={onChange}
+      isReadOnly={isReadOnly}
+      aria-describedby={describedBy}
+      className="flex flex-col"
+    >
+      <CheckboxButton className="group flex w-fit cursor-default items-start gap-2 text-15 text-fg">
         <span
           aria-hidden
           className="mt-1 flex size-4 shrink-0 items-center justify-center rounded border border-border-strong bg-surface group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-selected:border-accent group-data-selected:bg-accent"
@@ -104,13 +106,13 @@ export function CheckboxField({
           <Check className="hidden size-3 text-on-accent group-data-selected:block" />
         </span>
         <span className="inline-flex items-center gap-1.5">{children}</span>
-      </AriaCheckbox>
+      </CheckboxButton>
       <div
         id={descriptionId}
         className={`ps-6 ${MEANING_LOOKS[descriptionLook]}`}
       >
         {description}
       </div>
-    </div>
+    </AriaCheckboxField>
   );
 }

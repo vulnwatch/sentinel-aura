@@ -1,5 +1,10 @@
 import { useId, type ReactNode } from "react";
-import { Label, Radio, RadioGroup } from "react-aria-components";
+import {
+  Label,
+  RadioButton,
+  RadioField,
+  RadioGroup,
+} from "react-aria-components";
 import { FieldErrorMessage } from "./text-field";
 
 export interface RadioOption<T extends string> {
@@ -81,7 +86,7 @@ export function RadioGroupField<T extends string>({
       <Label className="text-15 font-medium">{label}</Label>
       <div className="flex flex-col gap-3">
         {options.map((option) => (
-          <Radio
+          <RadioField
             key={option.value}
             value={option.value}
             aria-labelledby={`${id}-${option.value}-label`}
@@ -90,28 +95,29 @@ export function RadioGroupField<T extends string>({
                 ? undefined
                 : `${id}-${option.value}-description`
             }
-            className="group flex cursor-default items-start gap-2"
           >
-            <span
-              aria-hidden
-              className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-invalid:border-2 group-data-invalid:border-danger-icon group-data-selected:border-accent group-data-selected:bg-accent group-data-invalid:group-data-selected:border-danger-icon"
-            >
-              <span className="hidden size-1.5 rounded-full bg-on-accent group-data-selected:block" />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span id={`${id}-${option.value}-label`} className="text-15">
-                {option.label}
+            <RadioButton className="group flex cursor-default items-start gap-2">
+              <span
+                aria-hidden
+                className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus group-data-invalid:border-2 group-data-invalid:border-danger-icon group-data-selected:border-accent group-data-selected:bg-accent group-data-invalid:group-data-selected:border-danger-icon"
+              >
+                <span className="hidden size-1.5 rounded-full bg-on-accent group-data-selected:block" />
               </span>
-              {option.description !== undefined && (
-                <span
-                  id={`${id}-${option.value}-description`}
-                  className="text-13 text-fg-muted"
-                >
-                  {option.description}
+              <span className="flex min-w-0 flex-col">
+                <span id={`${id}-${option.value}-label`} className="text-15">
+                  {option.label}
                 </span>
-              )}
-            </span>
-          </Radio>
+                {option.description !== undefined && (
+                  <span
+                    id={`${id}-${option.value}-description`}
+                    className="text-13 text-fg-muted"
+                  >
+                    {option.description}
+                  </span>
+                )}
+              </span>
+            </RadioButton>
+          </RadioField>
         ))}
       </div>
       <FieldErrorMessage />

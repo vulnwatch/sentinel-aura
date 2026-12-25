@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState } from "react";
 import { Form } from "react-aria-components";
 import { isRequestFailure, presentEditRolesFailure } from "../../api/errors";
 import {
@@ -158,7 +158,7 @@ function RolesForm({
     <FirstFieldFocus>
       <Form
         id={formId}
-        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
         }}

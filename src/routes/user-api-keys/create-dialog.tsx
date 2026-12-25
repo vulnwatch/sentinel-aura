@@ -7,7 +7,7 @@ import {
   type CalendarDateTime,
 } from "@internationalized/date";
 import { CircleAlert, Copy } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Form } from "react-aria-components";
 import {
   apiKeyExpiryError,
@@ -406,7 +406,7 @@ export function CreateDialog({ record, onClose }: CreateDialogProps) {
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}

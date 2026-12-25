@@ -94,7 +94,8 @@ function requirementOf(
 // The requirement of the screen to which the router leads: its latest
 // location, which a navigation sets at once, before the screen shows.
 function latestRequirement(router: AnyRouter): SessionRequirement {
-  return requirementOf(router.matchRoutes(router.latestLocation));
+  const { pathname, search } = router.latestLocation;
+  return requirementOf(router.matchRoutes(pathname, search));
 }
 
 const USER_QUERY_HASH = hashKey(getGetCurrentUserProfileQueryKey());

@@ -1,12 +1,5 @@
 import { Pencil } from "lucide-react";
-import {
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Form } from "react-aria-components";
 import {
   isRequestFailure,
@@ -557,7 +550,7 @@ function EditTextDialog({
       <FirstFieldFocus>
         <Form
           id={formId}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             save();
           }}

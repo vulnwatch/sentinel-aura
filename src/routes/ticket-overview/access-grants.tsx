@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
   type RefObject,
 } from "react";
 import { Form } from "react-aria-components";
@@ -260,7 +259,7 @@ function GrantAccessForm({
 
   return (
     <Form
-      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+      onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
