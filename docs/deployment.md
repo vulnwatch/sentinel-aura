@@ -865,6 +865,16 @@ its body, which the maintainer checks in the merge dialog before confirming
 the merge, because a footer only in the pull request description has no
 effect.
 
+**Pull request descriptions.** The version and the changelog derive only from
+the commits on `master`. By default, release-please replaces the message of a
+squash commit with the `BEGIN_COMMIT_OVERRIDE` section of its pull request's
+description; `ignore-pull-request-overrides` in `release-please-config.json`
+disables that. Without it, a description that only mentions the marker could
+drop its commit from the release, and a section in the upstream release notes
+that a Renovate pull request quotes could change the version or the changelog.
+With it, a changelog entry cannot be corrected through the description after
+the merge.
+
 **Changelog.** release-please writes `CHANGELOG.md` and the notes of each
 GitHub Release. They list the `feat`, `fix`, and `chore(deps)` commits, under
 Features, Bug Fixes, and Dependencies, and hide the other types and `chore`
