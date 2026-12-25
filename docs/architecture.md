@@ -340,10 +340,10 @@ would cost on every change.
 TypeScript lets the API types be generated from the pinned OpenAPI document
 (Backend Contract). The native compiler, stable since July 2026, type-checks
 about ten times faster than TypeScript 6. Its programmatic API, available
-since TypeScript 7.1, is new and incompatible with that of TypeScript 6, so
-tools built on the earlier API, such as typescript-eslint and
-openapi-typescript, cannot run on it until they adopt the new one. Neither the
-chosen static checks nor the API client generator needs either API (API Client
+since TypeScript 7.1, is new and incompatible with the API of TypeScript 5
+and 6, so the stable releases of the tools built on the earlier API, such as
+typescript-eslint and openapi-typescript, cannot run on it. Neither the chosen
+static checks nor the API client generator needs either API (API Client
 Generation).
 
 #### Build Tool, Package Manager, and Node.js
