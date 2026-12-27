@@ -84,7 +84,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 # Renovate. Its version matches @playwright/test, playwright, and
 # playwright-core in package.json, so that the browsers of the image are the
 # ones that Playwright expects.
-readonly TOOLING_IMAGE="mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe"
+readonly TOOLING_IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199"
 
 # The dependencies of this clone, in a directory named after the path of the
 # clone, under the user's cache directory, and the file that records the
