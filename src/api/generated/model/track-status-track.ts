@@ -15,7 +15,7 @@ export interface TrackStatusTrack {
   readonly ticket_id: string;
   /** Source package name. */
   readonly package_name: string;
-  /** Codestream project name or branch reference. */
+  /** Codestream name of the track (IBS project or Git codestream). */
   readonly reference: string;
   /** Current affectedness of the track: `analysis`, `affected`, `not_affected`, `fixed`, or `wont_fix`. */
   readonly status: PackageStatusValue;

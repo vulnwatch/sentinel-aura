@@ -13,7 +13,8 @@
  * value, so an unknown value cannot satisfy row coherence. Adding a value
  * requires changing that CHECK in an Alembic migration. See
  * `docs/data-model.md` (ProductReleaseEvidence Enum) and
- * `docs/features/packages/ibs-product-release-detection.md` (Release
+ * `docs/features/packages/ibs-product-release-detection.md` and
+ * `docs/features/packages/git-product-release-detection.md` (Release
  * Evidence).
  */
 export type ProductReleaseEvidence =
@@ -24,4 +25,5 @@ export const ProductReleaseEvidence = {
   track_release: "track_release",
   product_ga: "product_ga",
   codestream_ga: "codestream_ga",
+  shipped_build: "shipped_build",
 } as const;

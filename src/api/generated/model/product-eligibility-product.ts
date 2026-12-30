@@ -14,7 +14,7 @@ export interface ProductEligibilityProduct {
   readonly ticket_id: string;
   /** Parent source package name. */
   readonly package_name: string;
-  /** Parent track reference (codestream project name or branch). */
+  /** Parent track reference (IBS project or Git codestream name). */
   readonly reference: string;
   /** TicketPackageProduct occurrence identifier. */
   readonly id: string;

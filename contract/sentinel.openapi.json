@@ -3,7 +3,7 @@
   "info": {
     "title": "Sentinel",
     "description": "Security update management platform for SUSE/openSUSE distributions",
-    "version": "0.35.0"
+    "version": "0.36.0"
   },
   "paths": {
     "/health": {
@@ -4474,10 +4474,10 @@
                 ],
                 "maxLength": 500
               },
-              "description": "Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission request), `um` (UM release request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored.",
+              "description": "Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission: a submission request, or a pull request for a Git track), `um` (UM maintenance update: a release request, or a codestream pull request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored.",
               "title": "Overdue"
             },
-            "description": "Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission request), `um` (UM release request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored."
+            "description": "Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission: a submission request, or a pull request for a Git track), `um` (UM maintenance update: a release request, or a codestream pull request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored."
           },
           {
             "name": "current_phase",
@@ -4531,11 +4531,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "Filter by track: IBS codestream project name or Git branch name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page.",
+              "description": "Filter by track: IBS codestream project name or Git codestream name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page.",
               "title": "Track",
               "maxLength": 500
             },
-            "description": "Filter by track: IBS codestream project name or Git branch name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page."
+            "description": "Filter by track: IBS codestream project name or Git codestream name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page."
           },
           {
             "name": "duplicate_of_ticket_id",
@@ -8693,6 +8693,193 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReleaseRequestListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_NOT_AUTHENTICATED`: no credential was sent, or the credential is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`TICKET_NOT_FOUND`: Ticket identifier is malformed, does not exist, or identifies a Ticket inaccessible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`VALIDATION_ERROR`: the request fails validation; `errors` lists each invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: unhandled server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets/{ticket_id}/pull-requests": {
+      "get": {
+        "tags": [
+          "Git Track Release Detection"
+        ],
+        "summary": "List pull requests",
+        "description": "Returns the paginated pull requests that carry the fix of the Ticket CVE in the Git tracks of the Ticket. One item is one pull request of one track: a pull request that counts for two tracks appears once for each. Items are returned whatever the Ticket status and the affectedness, exclusion, or actionability of the track. Filters combine with AND; an invalid `pull_request_type` or `state` returns an empty page. Sorted by the selected upstream time of the pull request (default `upstream_created_at`, `desc`); a `null` `upstream_closed_at` sorts last in both directions. The submission and release requests of IBS tracks have their own endpoints. The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.",
+        "operationId": "list_pull_requests_api_v1_tickets__ticket_id__pull_requests_get",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.",
+              "examples": [
+                "SNTL-42"
+              ],
+              "title": "Ticket Id"
+            },
+            "description": "Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`."
+          },
+          {
+            "name": "package_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Exact, case-sensitive package name.",
+              "title": "Package Name",
+              "maxLength": 500
+            },
+            "description": "Exact, case-sensitive package name."
+          },
+          {
+            "name": "codestream_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Exact, case-sensitive track reference.",
+              "title": "Codestream Name",
+              "maxLength": 500
+            },
+            "description": "Exact, case-sensitive track reference."
+          },
+          {
+            "name": "pull_request_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Exact pull request type: `package` or `codestream`. Any other value matches no pull request.",
+              "enum": [
+                "package",
+                "codestream"
+              ],
+              "title": "Pull Request Type",
+              "maxLength": 500
+            },
+            "description": "Exact pull request type: `package` or `codestream`. Any other value matches no pull request."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Exact state at the last observation: `open`, `merged`, or `closed`. Any other value matches no pull request.",
+              "enum": [
+                "open",
+                "merged",
+                "closed"
+              ],
+              "title": "State",
+              "maxLength": 500
+            },
+            "description": "Exact state at the last observation: `open`, `merged`, or `closed`. Any other value matches no pull request."
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/GitPullRequestSortField",
+              "description": "Sort field (default `upstream_created_at`): `upstream_created_at` or `upstream_closed_at`, whose `null` sorts last.",
+              "default": "upstream_created_at",
+              "maxLength": 500
+            },
+            "description": "Sort field (default `upstream_created_at`): `upstream_created_at` or `upstream_closed_at`, whose `null` sorts last."
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "description": "`asc` or `desc` (default `desc`).",
+              "default": "desc",
+              "maxLength": 500
+            },
+            "description": "`asc` or `desc` (default `desc`)."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "Page number.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page; maximum 100.",
+              "default": 20,
+              "title": "Per Page"
+            },
+            "description": "Items per page; maximum 100."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitPullRequestListResponse"
                 }
               }
             }
@@ -15943,6 +16130,141 @@
         "title": "FetcherTriggerResponse",
         "description": "Response body for `POST /api/v1/fetchers/{fetcher_name}/trigger`."
       },
+      "GitPullRequestItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Local identifier of the pull request of this track; the stable identity of this item."
+          },
+          "pull_request_type": {
+            "$ref": "#/components/schemas/GitPullRequestType",
+            "description": "`package`: the maintainer submits the fix to the package repository. `codestream`: the fix enters the codestream, a pull request of the maintenance update team (UM) to the codestream repository."
+          },
+          "package_name": {
+            "type": "string",
+            "title": "Package Name",
+            "description": "Source package of the track."
+          },
+          "codestream_name": {
+            "type": "string",
+            "title": "Codestream Name",
+            "description": "Reference of the track. The pull request can target another codestream that serves the same Products.",
+            "examples": [
+              "SUSE:SLFO:1.2"
+            ]
+          },
+          "repository": {
+            "type": "string",
+            "title": "Repository",
+            "description": "Owner and repository on `src.suse.de`.",
+            "examples": [
+              "pool/example-package"
+            ]
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "Number of the pull request in its repository.",
+            "examples": [
+              12
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/GitPullRequestState",
+            "description": "State at the last observation: `open` (a draft included), `merged`, or `closed` (closed without a merge)."
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Link to the pull request: `https://src.suse.de/{repository}/pulls/{number}`."
+          },
+          "upstream_created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Upstream Created At",
+            "description": "Time (UTC) the pull request was opened."
+          },
+          "upstream_closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream Closed At",
+            "description": "Time (UTC) the pull request was merged or closed; `null` while it is `open`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pull_request_type",
+          "package_name",
+          "codestream_name",
+          "repository",
+          "number",
+          "state",
+          "url",
+          "upstream_created_at",
+          "upstream_closed_at"
+        ],
+        "title": "GitPullRequestItem",
+        "description": "One pull request that carries the fix of the Ticket CVE in one Git\ntrack of the Ticket."
+      },
+      "GitPullRequestListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/GitPullRequestItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "GitPullRequestListResponse",
+        "description": "Response body for `GET /api/v1/tickets/{ticket_id}/pull-requests`."
+      },
+      "GitPullRequestSortField": {
+        "type": "string",
+        "enum": [
+          "upstream_created_at",
+          "upstream_closed_at"
+        ],
+        "title": "GitPullRequestSortField",
+        "description": "Sortable fields for the Ticket pull request list.\n\nCategory B \u2014 classification (Python Enum only; never stored in the\ndatabase). See `docs/features/packages/git-track-release-detection.md`\n(List Pull Requests): both fields are the upstream times of the pull\nrequest, never the local row chronology; `upstream_closed_at` is\nnullable and sorts `NULL` last."
+      },
+      "GitPullRequestState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "merged",
+          "closed"
+        ],
+        "title": "GitPullRequestState",
+        "description": "State of a `GitTrackPullRequest` at the last observation.\n\nCategory A \u2014 state-machine (VARCHAR + CHECK constraint\n`chk_git_track_pull_request_state_valid` on `git_track_pull_request.state`).\nAdding a value requires an Alembic migration. `OPEN` includes a draft;\n`CLOSED` means closed without a merge and can be reopened. See\n`docs/data-model.md` (GitPullRequestState Enum) and\n`docs/features/packages/git-track-release-detection.md` (Data Model)."
+      },
+      "GitPullRequestType": {
+        "type": "string",
+        "enum": [
+          "package",
+          "codestream"
+        ],
+        "title": "GitPullRequestType",
+        "description": "Role of a `GitTrackPullRequest` in the Git maintenance process.\n\nCategory B \u2014 classification (Python Enum only). Adding a value requires\nonly a code change. See `docs/data-model.md` (GitPullRequestType Enum)\nand `docs/features/packages/git-track-release-detection.md` (Pull\nRequests)."
+      },
       "HealthCheckStatus": {
         "type": "string",
         "enum": [
@@ -15959,7 +16281,8 @@
           "rabbitmq_connection_failed",
           "rabbitmq_connection_lost",
           "package_reconciliation_failed",
-          "request_reconciliation_failed"
+          "request_reconciliation_failed",
+          "git_reconciliation_failed"
         ],
         "title": "IBSConsumerErrorCategory",
         "description": "The bounded `last_error` category of the IBS consumer heartbeat.\n\nCategory B \u2014 classification (Python Enum only; never stored in the\ndatabase). See `docs/features/integrations/ibs-rabbitmq-integration.md`\n(Heartbeat Storage)."
@@ -16430,7 +16753,7 @@
           "reference": {
             "type": "string",
             "title": "Reference",
-            "description": "IBS codestream project or Git branch reference of the track."
+            "description": "Codestream name of the track: an IBS project such as `SUSE:SLE-15-SP6:Update`, or a Git codestream such as `SUSE:SLFO:1.2`."
           },
           "status": {
             "$ref": "#/components/schemas/PackageStatusValue",
@@ -16451,7 +16774,7 @@
               }
             ],
             "title": "Submission Due At",
-            "description": "Due date (UTC) of the submission milestone of this track: the date by which the maintainer, who prepares the fix and submits it to IBS (submission request, SR), should complete the submission phase of the remediation SLA, or of the window up to the Ticket's Coordinated Release Date when one is set. `null` when no SLA applies."
+            "description": "Due date (UTC) of the submission milestone of this track: the date by which the maintainer, who prepares the fix and submits it (a submission request, SR, in IBS, or a pull request for a Git track), should complete the submission phase of the remediation SLA, or of the window up to the Ticket's Coordinated Release Date when one is set. `null` when no SLA applies."
           },
           "submission_milestone": {
             "anyOf": [
@@ -16462,7 +16785,7 @@
                 "type": "null"
               }
             ],
-            "description": "Status of the maintainer submission milestone of this track: `done` (submitted: delivery is `in_progress` or `released`, or a later phase is completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
+            "description": "Status of the maintainer submission milestone of this track: `done` (submitted: delivery is `in_progress` or `released`, or a later phase is completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or the Ticket has no CVE, so Sentinel cannot observe the phase). A milestone `pending` is unrelated to `delivery_status = pending`."
           }
         },
         "type": "object",
@@ -16480,7 +16803,7 @@
           "submission_milestone"
         ],
         "title": "MaintainerWorkItem",
-        "description": "One workbench item: one exact package track maintained by the\nworkbench owner, the caller or the user whose workbench the caller reads.\n\nThe submission phase is the maintainer's share of the remediation SLA:\nthe maintainer prepares the fix and submits it to IBS (submission\nrequest, SR). A submission milestone `pending` is unrelated to\n`delivery_status = pending`."
+        "description": "One workbench item: one exact package track maintained by the\nworkbench owner, the caller or the user whose workbench the caller reads.\n\nThe submission phase is the maintainer's share of the remediation SLA:\nthe maintainer prepares the fix and submits it: a submission request\n(SR) in IBS, or a pull request that carries the fix for a Git track. A\nsubmission milestone `pending` is unrelated to\n`delivery_status = pending`."
       },
       "MaintainerWorkListResponse": {
         "properties": {
@@ -17110,7 +17433,7 @@
                 "type": "null"
               }
             ],
-            "description": "Evidence that established that the fix reached the Product: `advisory` (a validated stable security advisory in the Product's repositories names the CVE), `track_release` (a release of the track that carries the fix reached the Product's repositories), `product_ga` (the Product's own GA, its pool repository, ships a build of the track that carries the fix), or `codestream_ga` (the track's GA project already contains the fix); `null` while no evidence is established, which does not prove that the Product lacks the fix."
+            "description": "Evidence that established that the fix reached the Product: `advisory` (a validated stable security advisory in the Product's repositories names the CVE), `track_release` (a release of the track that carries the fix reached the Product's repositories), `product_ga` (the Product's own GA, its pool repository, ships a build of the track that carries the fix), `codestream_ga` (the track's GA project already contains the fix), or `shipped_build` (for a Git track: the Product's repositories ship a build that an advisory of the track published no earlier than the first advisory of the fix); `null` while no evidence is established, which does not prove that the Product lacks the fix."
           },
           "released_at": {
             "anyOf": [
@@ -17123,7 +17446,7 @@
               }
             ],
             "title": "Released At",
-            "description": "UTC time of the release evidence: the advisory issued time for `advisory`, the acceptance time of the delivering release request for `track_release`; `null` for `product_ga` and `codestream_ga`, which have no time, and while `release_evidence` is `null`. Test `release_evidence`, not this field, to tell whether the Product is released."
+            "description": "UTC time of the release evidence: the advisory issued time for `advisory`, the acceptance time of the delivering release request for `track_release`; `null` for `product_ga`, `codestream_ga`, and `shipped_build`, which have no time, and while `release_evidence` is `null`. The issued time of an advisory of a Git track is the time of its build, which precedes its publication. Test `release_evidence`, not this field, to tell whether the Product is released."
           },
           "lifecycle_phase": {
             "anyOf": [
@@ -17200,7 +17523,7 @@
           "reference": {
             "type": "string",
             "title": "Reference",
-            "description": "Parent track reference (codestream project name or branch)."
+            "description": "Parent track reference (IBS project or Git codestream name)."
           },
           "id": {
             "type": "string",
@@ -17573,10 +17896,11 @@
           "advisory",
           "track_release",
           "product_ga",
-          "codestream_ga"
+          "codestream_ga",
+          "shipped_build"
         ],
         "title": "ProductReleaseEvidence",
-        "description": "Evidence that established a Product release, stored in\n`TicketPackageProduct.release_evidence`.\n\nCategory B \u2014 classification (VARCHAR + Python Enum). There is no\nsingle-column enum CHECK; the structural CHECK\n`chk_ticket_package_product_release_evidence_coherence` names every\nvalue, so an unknown value cannot satisfy row coherence. Adding a value\nrequires changing that CHECK in an Alembic migration. See\n`docs/data-model.md` (ProductReleaseEvidence Enum) and\n`docs/features/packages/ibs-product-release-detection.md` (Release\nEvidence)."
+        "description": "Evidence that established a Product release, stored in\n`TicketPackageProduct.release_evidence`.\n\nCategory B \u2014 classification (VARCHAR + Python Enum). There is no\nsingle-column enum CHECK; the structural CHECK\n`chk_ticket_package_product_release_evidence_coherence` names every\nvalue, so an unknown value cannot satisfy row coherence. Adding a value\nrequires changing that CHECK in an Alembic migration. See\n`docs/data-model.md` (ProductReleaseEvidence Enum) and\n`docs/features/packages/ibs-product-release-detection.md` and\n`docs/features/packages/git-product-release-detection.md` (Release\nEvidence)."
       },
       "ProductSortField": {
         "type": "string",
@@ -18955,7 +19279,7 @@
               }
             ],
             "title": "Submission Due At",
-            "description": "Due date (UTC) of the submission milestone, in which the maintainer prepares the fix and submits it to IBS (submission request, SR)."
+            "description": "Due date (UTC) of the submission milestone, in which the maintainer prepares the fix and submits it: a submission request (SR) in IBS, or a pull request that carries the fix for a Git track."
           },
           "um_due_at": {
             "anyOf": [
@@ -18968,7 +19292,7 @@
               }
             ],
             "title": "Um Due At",
-            "description": "Due date (UTC) of the UM milestone, in which the UM (SUSE maintenance update team) prepares the maintenance update and creates the release request (RR)."
+            "description": "Due date (UTC) of the UM milestone, in which the UM (SUSE maintenance update team) prepares the maintenance update: a release request (RR) in IBS, or a pull request to the codestream repository for a Git track."
           },
           "qa_due_at": {
             "anyOf": [
@@ -19005,7 +19329,7 @@
                 "type": "null"
               }
             ],
-            "description": "Earliest open remediation phase of the Ticket among the phases that Sentinel observes: `triage` (the VA, Vulnerability Analyst, decides affectedness) while the Ticket is `new` or `analysis`; otherwise `submission` (the maintainer submits the fix), `um` (the UM, SUSE maintenance update team, creates the release request), or `qa` (QA, quality assurance, tests the update before publication) when the Ticket is not `resolved` and at least one track has that milestone `pending` or `overdue`. A phase that a track reports as `null` (not observable) does not hold it back. `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). Otherwise `done` when the Ticket is `resolved`, or when no phase is open and no track has a `null` milestone; `null` when no phase is open, the Ticket is not `resolved`, and a track has a `null` milestone. Unlike a track's `current_phase`, it takes `triage` from the Ticket status."
+            "description": "Earliest open remediation phase of the Ticket among the phases that Sentinel observes: `triage` (the VA, Vulnerability Analyst, decides affectedness) while the Ticket is `new` or `analysis`; otherwise `submission` (the maintainer submits the fix), `um` (the UM, SUSE maintenance update team, prepares the maintenance update), or `qa` (QA, quality assurance, tests the update before publication) when the Ticket is not `resolved` and at least one track has that milestone `pending` or `overdue`. A phase that a track reports as `null` (not observable) does not hold it back. `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). Otherwise `done` when the Ticket is `resolved`, or when no phase is open and no track has a `null` milestone; `null` when no phase is open, the Ticket is not `resolved`, and a track has a `null` milestone. Unlike a track's `current_phase`, it takes `triage` from the Ticket status."
           },
           "current_phase_milestone": {
             "anyOf": [
@@ -19733,7 +20057,7 @@
               }
             ],
             "title": "Submission Due At",
-            "description": "Due date (UTC) of the submission milestone, in which the maintainer prepares the fix and submits it to IBS (submission request, SR)."
+            "description": "Due date (UTC) of the submission milestone, in which the maintainer prepares the fix and submits it: a submission request (SR) in IBS, or a pull request that carries the fix for a Git track."
           },
           "um_due_at": {
             "anyOf": [
@@ -19746,7 +20070,7 @@
               }
             ],
             "title": "Um Due At",
-            "description": "Due date (UTC) of the UM milestone, in which the UM (SUSE maintenance update team) prepares the maintenance update and creates the release request (RR)."
+            "description": "Due date (UTC) of the UM milestone, in which the UM (SUSE maintenance update team) prepares the maintenance update: a release request (RR) in IBS, or a pull request to the codestream repository for a Git track."
           },
           "qa_due_at": {
             "anyOf": [
@@ -19783,7 +20107,7 @@
                 "type": "null"
               }
             ],
-            "description": "Earliest open remediation phase of the Ticket among the phases that Sentinel observes: `triage` (the VA, Vulnerability Analyst, decides affectedness) while the Ticket is `new` or `analysis`; otherwise `submission` (the maintainer submits the fix), `um` (the UM, SUSE maintenance update team, creates the release request), or `qa` (QA, quality assurance, tests the update before publication) when the Ticket is not `resolved` and at least one track has that milestone `pending` or `overdue`. A phase that a track reports as `null` (not observable) does not hold it back. `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). Otherwise `done` when the Ticket is `resolved`, or when no phase is open and no track has a `null` milestone; `null` when no phase is open, the Ticket is not `resolved`, and a track has a `null` milestone. Unlike a track's `current_phase`, it takes `triage` from the Ticket status."
+            "description": "Earliest open remediation phase of the Ticket among the phases that Sentinel observes: `triage` (the VA, Vulnerability Analyst, decides affectedness) while the Ticket is `new` or `analysis`; otherwise `submission` (the maintainer submits the fix), `um` (the UM, SUSE maintenance update team, prepares the maintenance update), or `qa` (QA, quality assurance, tests the update before publication) when the Ticket is not `resolved` and at least one track has that milestone `pending` or `overdue`. A phase that a track reports as `null` (not observable) does not hold it back. `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). Otherwise `done` when the Ticket is `resolved`, or when no phase is open and no track has a `null` milestone; `null` when no phase is open, the Ticket is not `resolved`, and a track has a `null` milestone. Unlike a track's `current_phase`, it takes `triage` from the Ticket status."
           },
           "current_phase_milestone": {
             "anyOf": [
@@ -19912,7 +20236,7 @@
           "reference": {
             "type": "string",
             "title": "Reference",
-            "description": "Codestream project name or branch reference."
+            "description": "Codestream name: an IBS project such as `SUSE:SLE-15-SP6:Update`, or a Git codestream such as `SUSE:SLFO:1.2`."
           },
           "status": {
             "$ref": "#/components/schemas/PackageStatusValue",
@@ -19988,7 +20312,7 @@
               }
             ],
             "title": "Submission Due At",
-            "description": "Due date (UTC) of the maintainer submission (SR) milestone."
+            "description": "Due date (UTC) of the maintainer submission milestone: a submission request (SR) in IBS, or a pull request for a Git track."
           },
           "um_due_at": {
             "anyOf": [
@@ -20001,7 +20325,7 @@
               }
             ],
             "title": "Um Due At",
-            "description": "Due date (UTC) of the UM (SUSE maintenance update team) release-request (RR) milestone."
+            "description": "Due date (UTC) of the UM (SUSE maintenance update team) milestone: a release request (RR) in IBS, or a codestream pull request for a Git track."
           },
           "qa_due_at": {
             "anyOf": [
@@ -20066,7 +20390,7 @@
           "current_phase"
         ],
         "title": "TrackDetail",
-        "description": "One track (IBS codestream or Git branch) within a package."
+        "description": "One track (IBS or Git codestream) within a package."
       },
       "TrackExclusionResponse": {
         "properties": {
@@ -20086,7 +20410,7 @@
           "reference": {
             "type": "string",
             "title": "Reference",
-            "description": "Track reference (codestream project name or branch)."
+            "description": "Track reference (IBS project or Git codestream name)."
           },
           "actionable": {
             "type": "boolean",
@@ -20125,7 +20449,7 @@
                 "type": "null"
               }
             ],
-            "description": "Triage phase: the VA (Vulnerability Analyst) decides the affectedness of the track. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
+            "description": "Triage phase: the VA (Vulnerability Analyst) decides the affectedness of the track. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track: every later phase of a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
           },
           "submission": {
             "anyOf": [
@@ -20136,7 +20460,7 @@
                 "type": "null"
               }
             ],
-            "description": "Submission phase: the maintainer prepares the fix and submits it to IBS as a submission request (SR). `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
+            "description": "Submission phase: the maintainer prepares the fix and submits it: a submission request (SR) in IBS, or a pull request that carries the fix for a Git track. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track: every later phase of a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
           },
           "um": {
             "anyOf": [
@@ -20147,7 +20471,7 @@
                 "type": "null"
               }
             ],
-            "description": "UM phase: the UM (SUSE maintenance update team) prepares the maintenance update and creates the release request (RR). `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
+            "description": "UM phase: the UM (SUSE maintenance update team) prepares the maintenance update: a release request (RR) in IBS, or a pull request to the codestream repository for a Git track. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track: every later phase of a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
           },
           "qa": {
             "anyOf": [
@@ -20158,7 +20482,7 @@
                 "type": "null"
               }
             ],
-            "description": "QA phase: QA (quality assurance) tests the maintenance update, which is then published to every actionable eligible Product. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
+            "description": "QA phase: QA (quality assurance) tests the maintenance update, which is then published to every actionable eligible Product. `done` (completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase for this track: every later phase of a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`."
           }
         },
         "type": "object",
@@ -20303,7 +20627,7 @@
           "reference": {
             "type": "string",
             "title": "Reference",
-            "description": "Codestream project name or branch reference."
+            "description": "Codestream name of the track (IBS project or Git codestream)."
           },
           "status": {
             "$ref": "#/components/schemas/PackageStatusValue",
