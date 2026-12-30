@@ -280,6 +280,7 @@ export const getGetCnaUrl = (orgId: string) => {
 /**
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
  * @summary Get CNA
+ * @param orgId CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`.
  */
 export const getCna = async (
   orgId: string,
@@ -339,6 +340,7 @@ export type GetCnaQueryError = ErrorType<
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
  * @summary Get CNA
  * @route GET /api/v1/cnas/{org_id}
+ * @param orgId CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`.
  */
 export function useGetCna<
   TData = Awaited<ReturnType<typeof getCna>>,
@@ -367,6 +369,7 @@ export function useGetCna<
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
  * @summary Get CNA
  * @route GET /api/v1/cnas/{org_id}
+ * @param orgId CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`.
  */
 export function useGetCna<
   TData = Awaited<ReturnType<typeof getCna>>,
@@ -395,6 +398,7 @@ export function useGetCna<
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
  * @summary Get CNA
  * @route GET /api/v1/cnas/{org_id}
+ * @param orgId CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`.
  */
 export function useGetCna<
   TData = Awaited<ReturnType<typeof getCna>>,
@@ -415,6 +419,7 @@ export function useGetCna<
  * Returns one CNA, identified by its CVE Services UUID (`org_id`). Requires authentication (JWT session or API key).
  * @summary Get CNA
  * @route GET /api/v1/cnas/{org_id}
+ * @param orgId CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`.
  */
 export function useGetCna<
   TData = Awaited<ReturnType<typeof getCna>>,
@@ -450,6 +455,7 @@ export const getSetCnaAutoIgnoreUrl = (orgId: string) => {
 /**
  * Places a CNA under the auto-ignore policy or removes it, and records one CNA audit event for an effective change. The change applies to the Tickets that ingestion creates, or whose CNA it records, after the change; no existing Ticket changes. An unchanged request is an idempotent success with no audit event. Requires the manage_settings capability.
  * @summary Set CNA auto-ignore
+ * @param orgId CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`.
  */
 export const setCnaAutoIgnore = async (
   orgId: string,
@@ -516,6 +522,7 @@ export type SetCnaAutoIgnoreMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type SetCnaAutoIgnoreMutationVariables = {
+  /** CVE Services UUID of the CNA in the hyphenated 8-4-4-4-12 form, hexadecimal digits in either case. Any other value returns `404 CNA_NOT_FOUND`. */
   orgId: string;
   data: CNAAutoIgnoreRequest;
 };

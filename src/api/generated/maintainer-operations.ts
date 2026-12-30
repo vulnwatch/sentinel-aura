@@ -775,6 +775,7 @@ export const getGetTicketPackageWorkUrl = (ticketId: string) => {
 /**
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
  * @summary Get my package work for a Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const getTicketPackageWork = async (
   ticketId: string,
@@ -853,6 +854,7 @@ export type GetTicketPackageWorkQueryError = ErrorType<
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
  * @summary Get my package work for a Ticket
  * @route GET /api/v1/my/packages/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicketPackageWork<
   TData = Awaited<ReturnType<typeof getTicketPackageWork>>,
@@ -889,6 +891,7 @@ export function useGetTicketPackageWork<
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
  * @summary Get my package work for a Ticket
  * @route GET /api/v1/my/packages/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicketPackageWork<
   TData = Awaited<ReturnType<typeof getTicketPackageWork>>,
@@ -925,6 +928,7 @@ export function useGetTicketPackageWork<
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
  * @summary Get my package work for a Ticket
  * @route GET /api/v1/my/packages/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicketPackageWork<
   TData = Awaited<ReturnType<typeof getTicketPackageWork>>,
@@ -953,6 +957,7 @@ export function useGetTicketPackageWork<
  * Returns every track of one Ticket that the caller maintains and that satisfies a workbench classification, partitioned into `pending`, `in_progress`, and `completed`. Fixed order: `package_name`, then `reference`, in ascending Unicode code-point order. Unpaginated (the track set of one Ticket is bounded). All three arrays are empty when the caller has no qualifying work on an accessible Ticket. The Ticket is identified by its canonical SNTL-{n} identity. Authenticated; no capability is required.
  * @summary Get my package work for a Ticket
  * @route GET /api/v1/my/packages/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicketPackageWork<
   TData = Awaited<ReturnType<typeof getTicketPackageWork>>,
@@ -1015,6 +1020,7 @@ export const getListUserPendingPackagesUrl = (
 /**
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's pending packages
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export const listUserPendingPackages = async (
   user: string,
@@ -1101,6 +1107,7 @@ export type ListUserPendingPackagesQueryError = ErrorType<
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's pending packages
  * @route GET /api/v1/users/{user}/packages/pending
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserPendingPackages<
   TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
@@ -1138,6 +1145,7 @@ export function useListUserPendingPackages<
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's pending packages
  * @route GET /api/v1/users/{user}/packages/pending
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserPendingPackages<
   TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
@@ -1175,6 +1183,7 @@ export function useListUserPendingPackages<
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's pending packages
  * @route GET /api/v1/users/{user}/packages/pending
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserPendingPackages<
   TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
@@ -1204,6 +1213,7 @@ export function useListUserPendingPackages<
  * Returns the pending tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` with delivery `pending`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's pending packages
  * @route GET /api/v1/users/{user}/packages/pending
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserPendingPackages<
   TData = Awaited<ReturnType<typeof listUserPendingPackages>>,
@@ -1271,6 +1281,7 @@ export const getListUserInProgressPackagesUrl = (
 /**
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's in-progress packages
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export const listUserInProgressPackages = async (
   user: string,
@@ -1358,6 +1369,7 @@ export type ListUserInProgressPackagesQueryError = ErrorType<
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's in-progress packages
  * @route GET /api/v1/users/{user}/packages/in-progress
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserInProgressPackages<
   TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
@@ -1395,6 +1407,7 @@ export function useListUserInProgressPackages<
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's in-progress packages
  * @route GET /api/v1/users/{user}/packages/in-progress
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserInProgressPackages<
   TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
@@ -1432,6 +1445,7 @@ export function useListUserInProgressPackages<
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's in-progress packages
  * @route GET /api/v1/users/{user}/packages/in-progress
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserInProgressPackages<
   TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
@@ -1461,6 +1475,7 @@ export function useListUserInProgressPackages<
  * Returns the in-progress tracks of the user that `{user}` identifies: Ticket in `analysis` or `analyzed`, track actionable and `affected` or `fixed` with delivery `in_progress`, and at least one actionable eligible Product. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's in-progress packages
  * @route GET /api/v1/users/{user}/packages/in-progress
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserInProgressPackages<
   TData = Awaited<ReturnType<typeof listUserInProgressPackages>>,
@@ -1528,6 +1543,7 @@ export const getListUserCompletedPackagesUrl = (
 /**
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's completed packages
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export const listUserCompletedPackages = async (
   user: string,
@@ -1615,6 +1631,7 @@ export type ListUserCompletedPackagesQueryError = ErrorType<
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's completed packages
  * @route GET /api/v1/users/{user}/packages/completed
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserCompletedPackages<
   TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
@@ -1652,6 +1669,7 @@ export function useListUserCompletedPackages<
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's completed packages
  * @route GET /api/v1/users/{user}/packages/completed
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserCompletedPackages<
   TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
@@ -1689,6 +1707,7 @@ export function useListUserCompletedPackages<
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's completed packages
  * @route GET /api/v1/users/{user}/packages/completed
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserCompletedPackages<
   TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,
@@ -1718,6 +1737,7 @@ export function useListUserCompletedPackages<
  * Returns the completed tracks of the user that `{user}` identifies: Ticket in `analysis`, `analyzed`, or `resolved`, track actionable with delivery `released`. Each item is one exact package track whose Ticket is visible to the caller and whose included package the user identified by `{user}` maintains: that user's own list of the same classification, restricted to the Tickets that the caller can see. The user is resolved by UUID or exact, case-sensitive username; an inactive user's work is returned. Supports an exact `package` filter, sorting, and pagination. Authenticated; no capability is required.
  * @summary List another user's completed packages
  * @route GET /api/v1/users/{user}/packages/completed
+ * @param user The workbench owner: a User UUID or an exact, case-sensitive username. A value that matches no user, including `me`, returns `404 USER_NOT_FOUND`.
  */
 export function useListUserCompletedPackages<
   TData = Awaited<ReturnType<typeof listUserCompletedPackages>>,

@@ -103,6 +103,7 @@ export const getListTicketPackagesUrl = (ticketId: string) => {
 /**
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary List Ticket packages
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const listTicketPackages = async (
   ticketId: string,
@@ -181,6 +182,7 @@ export type ListTicketPackagesQueryError = ErrorType<
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary List Ticket packages
  * @route GET /api/v1/tickets/{ticket_id}/packages
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketPackages<
   TData = Awaited<ReturnType<typeof listTicketPackages>>,
@@ -217,6 +219,7 @@ export function useListTicketPackages<
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary List Ticket packages
  * @route GET /api/v1/tickets/{ticket_id}/packages
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketPackages<
   TData = Awaited<ReturnType<typeof listTicketPackages>>,
@@ -253,6 +256,7 @@ export function useListTicketPackages<
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary List Ticket packages
  * @route GET /api/v1/tickets/{ticket_id}/packages
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketPackages<
   TData = Awaited<ReturnType<typeof listTicketPackages>>,
@@ -281,6 +285,7 @@ export function useListTicketPackages<
  * Returns the complete package tree of one Ticket: every package, track, and Product occurrence, including manually excluded and lifecycle-non-actionable records, with direct exclusion timestamps, derived actionability, per-track due dates, milestones, and current phase, and the maintainers of each package. Fixed order: packages by name, tracks by reference, and Products by CPE, each in ascending Unicode code-point order. Unpaginated (the package count per Ticket is bounded). The Ticket is identified by its canonical SNTL-{n} identity. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary List Ticket packages
  * @route GET /api/v1/tickets/{ticket_id}/packages
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketPackages<
   TData = Awaited<ReturnType<typeof listTicketPackages>>,
@@ -328,6 +333,7 @@ export const getAddTicketPackageUrl = (ticketId: string) => {
 /**
  * Adds a source package to a Ticket. Sentinel resolves every currently maintained track and Product of the package through SMELT, matches the Products against the current Product catalog snapshot, acquires package-wide maintainership, and creates the missing package, track, and Product records. Existing records, included or excluded, are skipped, so a repeated request is safe and reports zero created records. An effective addition records a `package_added` event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. Requires `manage_packages`. Error rows are not ordered by status: the endpoint applies, in order, Ticket accessibility, SMELT availability, catalog readiness, package-not-found, target resolution, then the locked Ticket checks (accessibility, `TICKET_NOT_MUTABLE`, `PACKAGE_ALREADY_EXCLUDED`).
  * @summary Add Package to Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const addTicketPackage = async (
   ticketId: string,
@@ -394,6 +400,7 @@ export type AddTicketPackageMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type AddTicketPackageMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: PackageAdditionRequest;
 };
@@ -652,6 +659,9 @@ export const getChangeTrackStatusUrl = (
 /**
  * Changes the affectedness status of one track. An effective change records a `track_status_changed` event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status; an unchanged status returns the current track with no side effect. `fixed` requires `admin_ticket_ops` (any Ticket) or `manage_packages` (only a Ticket without a CVE); every other status requires `manage_packages`. Returns the track and all its Products with their current eligibility and actionability.
  * @summary Change Track Status
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
+ * @param trackId TicketPackageTrack occurrence identifier (UUID).
  */
 export const changeTrackStatus = async (
   ticketId: string,
@@ -729,8 +739,11 @@ export type ChangeTrackStatusMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type ChangeTrackStatusMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
+  /** TicketPackageTrack occurrence identifier (UUID). */
   trackId: string;
   data: TrackStatusUpdateRequest;
 };
@@ -774,6 +787,10 @@ export const getOverrideProductEligibilityUrl = (
 /**
  * Sets, changes, or clears the eligibility override of one Product occurrence. `eligible: true` or `false` sets or changes the manual override; `eligible: null` removes it and immediately recalculates eligibility from the current CVSS threshold and lifecycle rules (the SUSE assessment of the default CVSS version, otherwise the 10.0 fallback, including for a Ticket without a CVE). An effective change records a `product_eligibility_changed` event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status; an unchanged request returns the current Product with no side effect. Excluded and end-of-life Products remain editable. Requires `manage_packages`. Returns the Product with its current eligibility and actionability.
  * @summary Override Product Eligibility
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
+ * @param trackId TicketPackageTrack occurrence identifier (UUID).
+ * @param ticketPackageProductId TicketPackageProduct occurrence identifier (UUID), as returned in `products[].id`; never the catalog Product identifier.
  */
 export const overrideProductEligibility = async (
   ticketId: string,
@@ -860,9 +877,13 @@ export type OverrideProductEligibilityMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type OverrideProductEligibilityMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
+  /** TicketPackageTrack occurrence identifier (UUID). */
   trackId: string;
+  /** TicketPackageProduct occurrence identifier (UUID), as returned in `products[].id`; never the catalog Product identifier. */
   ticketPackageProductId: string;
   data: ProductEligibilityUpdateRequest;
 };
@@ -904,6 +925,8 @@ export const getExcludePackageUrl = (ticketId: string, packageId: string) => {
 /**
  * Directly excludes one package. Its tracks and Products become effectively excluded without being modified. Excluding the caller's last included maintained package may remove the caller's access to a confidential Ticket after this request. Requires `manage_packages`. Changes only this record's direct marker: ancestors and descendants are never modified. Records one audit event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. The response reports current actionability, which may remain `false` because of an ancestor exclusion, end-of-life, or the descendant set.
  * @summary Soft-Delete Package from Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
  */
 export const excludePackage = async (
   ticketId: string,
@@ -967,7 +990,9 @@ export type ExcludePackageMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type ExcludePackageMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
 };
 
@@ -1005,6 +1030,8 @@ export const getRestorePackageUrl = (ticketId: string, packageId: string) => {
 /**
  * Restores one directly excluded package. Child markers are not modified, so the package may remain non-actionable (`no_actionable_tracks`). Restoring a maintained package reactivates maintainer visibility. Requires `manage_packages`. Changes only this record's direct marker: ancestors and descendants are never modified. Records one audit event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. The response reports current actionability, which may remain `false` because of an ancestor exclusion, end-of-life, or the descendant set.
  * @summary Restore Package
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
  */
 export const restorePackage = async (
   ticketId: string,
@@ -1068,7 +1095,9 @@ export type RestorePackageMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type RestorePackageMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
 };
 
@@ -1110,6 +1139,9 @@ export const getExcludeTrackUrl = (
 /**
  * Directly excludes one track, also beneath an excluded package (the response reason is then `package_excluded`). Its Products become effectively excluded without being modified. Requires `manage_packages`. Changes only this record's direct marker: ancestors and descendants are never modified. Records one audit event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. The response reports current actionability, which may remain `false` because of an ancestor exclusion, end-of-life, or the descendant set.
  * @summary Soft-Delete Track
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
+ * @param trackId TicketPackageTrack occurrence identifier (UUID).
  */
 export const excludeTrack = async (
   ticketId: string,
@@ -1174,8 +1206,11 @@ export type ExcludeTrackMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type ExcludeTrackMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
+  /** TicketPackageTrack occurrence identifier (UUID). */
   trackId: string;
 };
 
@@ -1217,6 +1252,9 @@ export const getRestoreTrackUrl = (
 /**
  * Restores one directly excluded track. Product markers are not modified, so the track may remain non-actionable (`no_actionable_products`). Requires `manage_packages`. Changes only this record's direct marker: ancestors and descendants are never modified. Records one audit event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. The response reports current actionability, which may remain `false` because of an ancestor exclusion, end-of-life, or the descendant set.
  * @summary Restore Track
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
+ * @param trackId TicketPackageTrack occurrence identifier (UUID).
  */
 export const restoreTrack = async (
   ticketId: string,
@@ -1281,8 +1319,11 @@ export type RestoreTrackMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type RestoreTrackMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
+  /** TicketPackageTrack occurrence identifier (UUID). */
   trackId: string;
 };
 
@@ -1325,6 +1366,10 @@ export const getExcludeProductUrl = (
 /**
  * Directly excludes one Product occurrence, also beneath an excluded package or track and while the Product is end-of-life (ancestor reasons take precedence over `product_excluded`, which takes precedence over `eol`). Requires `manage_packages`. Changes only this record's direct marker: ancestors and descendants are never modified. Records one audit event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. The response reports current actionability, which may remain `false` because of an ancestor exclusion, end-of-life, or the descendant set.
  * @summary Soft-Delete Product
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
+ * @param trackId TicketPackageTrack occurrence identifier (UUID).
+ * @param ticketPackageProductId TicketPackageProduct occurrence identifier (UUID), as returned in `products[].id`; never the catalog Product identifier.
  */
 export const excludeProduct = async (
   ticketId: string,
@@ -1397,9 +1442,13 @@ export type ExcludeProductMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type ExcludeProductMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
+  /** TicketPackageTrack occurrence identifier (UUID). */
   trackId: string;
+  /** TicketPackageProduct occurrence identifier (UUID), as returned in `products[].id`; never the catalog Product identifier. */
   ticketPackageProductId: string;
 };
 
@@ -1442,6 +1491,10 @@ export const getRestoreProductUrl = (
 /**
  * Restores one directly excluded Product occurrence. No ancestor or lifecycle pre-check applies, so the Product may remain non-actionable (for example `eol`). Requires `manage_packages`. Changes only this record's direct marker: ancestors and descendants are never modified. Records one audit event, auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. The response reports current actionability, which may remain `false` because of an ancestor exclusion, end-of-life, or the descendant set.
  * @summary Restore Product
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param packageId TicketPackage occurrence identifier (UUID).
+ * @param trackId TicketPackageTrack occurrence identifier (UUID).
+ * @param ticketPackageProductId TicketPackageProduct occurrence identifier (UUID), as returned in `products[].id`; never the catalog Product identifier.
  */
 export const restoreProduct = async (
   ticketId: string,
@@ -1514,9 +1567,13 @@ export type RestoreProductMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type RestoreProductMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** TicketPackage occurrence identifier (UUID). */
   packageId: string;
+  /** TicketPackageTrack occurrence identifier (UUID). */
   trackId: string;
+  /** TicketPackageProduct occurrence identifier (UUID), as returned in `products[].id`; never the catalog Product identifier. */
   ticketPackageProductId: string;
 };
 

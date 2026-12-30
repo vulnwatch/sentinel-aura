@@ -661,6 +661,7 @@ export const getGetTicketUrl = (ticketId: string) => {
 /**
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary Get Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const getTicket = async (
   ticketId: string,
@@ -722,6 +723,7 @@ export type GetTicketQueryError = ErrorType<
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary Get Ticket
  * @route GET /api/v1/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicket<
   TData = Awaited<ReturnType<typeof getTicket>>,
@@ -750,6 +752,7 @@ export function useGetTicket<
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary Get Ticket
  * @route GET /api/v1/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicket<
   TData = Awaited<ReturnType<typeof getTicket>>,
@@ -778,6 +781,7 @@ export function useGetTicket<
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary Get Ticket
  * @route GET /api/v1/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicket<
   TData = Awaited<ReturnType<typeof getTicket>>,
@@ -798,6 +802,7 @@ export function useGetTicket<
  * Returns one Ticket by its canonical SNTL-{n} identity: root fields, resolved severity, effective, automatic, and override priority, Ticket-level due dates, the current assignee, expanded CVE evidence (KEV, EPSS, SSVC, CWE, external identifiers; CVSS assessments are available from their own sub-resource), the duplicate target's identifier only, and the complete package tree, which names the maintainers of each package. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to confidential Tickets.
  * @summary Get Ticket
  * @route GET /api/v1/tickets/{ticket_id}
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useGetTicket<
   TData = Awaited<ReturnType<typeof getTicket>>,
@@ -833,6 +838,7 @@ export const getUpdateTicketUrl = (ticketId: string) => {
 /**
  * Sets, changes, or clears the Ticket's own title and description. A string sets or replaces a member, JSON `null` clears it, and an omitted member keeps its value; at least one member is required. When set, the Ticket's title and description represent it instead of those of its CVE. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or refreshes its priority. A request whose values equal the stored ones is an idempotent success. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Update Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const updateTicket = async (
   ticketId: string,
@@ -898,6 +904,7 @@ export type UpdateTicketMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type UpdateTicketMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketUpdateRequest;
 };
@@ -936,6 +943,7 @@ export const getSetTicketSeverityUrl = (ticketId: string) => {
 /**
  * Sets or clears the manual severity of a Ticket without a CVE. A lowercase label (`critical`, `high`, `medium`, `low`, `none`) sets it; JSON `null` clears it (unresolved). An effective change auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, refreshes the automatic priority, and re-evaluates the Ticket status; an unchanged severity returns the current Ticket with no side effect. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Set Severity Manual
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const setTicketSeverity = async (
   ticketId: string,
@@ -1002,6 +1010,7 @@ export type SetTicketSeverityMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type SetTicketSeverityMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketSeverityUpdateRequest;
 };
@@ -1040,6 +1049,7 @@ export const getAssociateTicketCveUrl = (ticketId: string) => {
 /**
  * Associates a CVE with a Ticket that has none (an unknown CVE is created as a placeholder record). Clears the manual severity, which the CVE's CVSS-derived severity replaces; recalculates the automatic Product eligibility and the automatic priority from the CVE's current assessments and evidence; and re-evaluates the Ticket status, which may regress. An unassigned Ticket is auto-assigned to the caller when the caller is eligible to be its assignee. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Associate CVE
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const associateTicketCve = async (
   ticketId: string,
@@ -1108,6 +1118,7 @@ export type AssociateTicketCveMutationError = ErrorType<
   ErrorResponse | TicketCVEConflictErrorResponse | ValidationErrorResponse
 >;
 export type AssociateTicketCveMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketAssociateCVERequest;
 };
@@ -1151,6 +1162,7 @@ export const getSetTicketPriorityUrl = (ticketId: string) => {
 /**
  * Sets, changes, or clears the manual priority override. A lowercase level (`p1`-`p4`) sets it; JSON `null` clears it, returning the Ticket to its automatic priority (`priority_automatic`). The override is sticky: automatic refresh never changes it. An unchanged request is an idempotent success. An effective change auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, and re-evaluates the Ticket status. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Set Priority Override
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const setTicketPriority = async (
   ticketId: string,
@@ -1217,6 +1229,7 @@ export type SetTicketPriorityMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type SetTicketPriorityMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketPriorityUpdateRequest;
 };
@@ -1255,6 +1268,7 @@ export const getAssignTicketUrl = (ticketId: string) => {
 /**
  * Assigns or reassigns a Ticket to a user eligible to be its assignee (active, not a bot account, holding `triage_ticket`, and with scope `all` when the Ticket is confidential), identified by UUID or exact username. Reassigning to the current assignee is an idempotent success. A `new` Ticket moves to `analysis`, and the Ticket status is re-evaluated. JSON `null` instead unassigns the caller, who must be the current assignee: the Ticket keeps its status, and a Ticket without an assignee is an idempotent success. Another user's assignment cannot be cleared, only reassigned. The optional `expected_assignee_id` states the assignee that the client expects to replace: when the current assignee differs and the request is not an idempotent success, it fails with `TICKET_ASSIGNEE_CHANGED` and changes nothing. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Assign Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const assignTicket = async (
   ticketId: string,
@@ -1320,6 +1334,7 @@ export type AssignTicketMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type AssignTicketMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketAssigneeUpdateRequest;
 };
@@ -1358,6 +1373,7 @@ export const getIgnoreTicketUrl = (ticketId: string) => {
 /**
  * Moves a `new` or `analysis` Ticket to `ignored` (manual zone) with the `reason` why it is ignored, which the Ticket carries as `ignore_reason` until it is reopened. An unassigned Ticket is first auto-assigned to the caller when the caller is eligible to be its assignee, which records `new` -> `analysis` before the transition. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Ignore Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const ignoreTicket = async (
   ticketId: string,
@@ -1423,6 +1439,7 @@ export type IgnoreTicketMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type IgnoreTicketMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketIgnoreRequest;
 };
@@ -1461,6 +1478,7 @@ export const getMarkTicketAsDuplicateUrl = (ticketId: string) => {
 /**
  * Marks a Ticket as a duplicate of another Ticket, identified by `duplicate_of_ticket_id` (`SNTL-{n}`), which must not itself be Duplicated. Tickets currently marked as duplicates of this Ticket are atomically repointed to the new target. An unassigned Ticket is first auto-assigned to the caller when the caller is eligible to be its assignee. Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Mark Ticket as Duplicate
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const markTicketAsDuplicate = async (
   ticketId: string,
@@ -1530,6 +1548,7 @@ export type MarkTicketAsDuplicateMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type MarkTicketAsDuplicateMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketDuplicateRequest;
 };
@@ -1571,6 +1590,7 @@ export const getReopenTicketUrl = (ticketId: string) => {
 /**
  * Reopens an `ignored` Ticket. No request body. A caller eligible to be its assignee becomes the assignee, replacing any current assignee; otherwise the current assignee is kept. Automatic Product eligibility is re-evaluated from current data, and the Ticket status is evaluated from its gates (`analysis`, `analyzed`, or `resolved`). Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Reopen Ticket
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const reopenTicket = async (
   ticketId: string,
@@ -1629,7 +1649,10 @@ export type ReopenTicketMutationResult = NonNullable<
 export type ReopenTicketMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
-export type ReopenTicketMutationVariables = { ticketId: string };
+export type ReopenTicketMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
+  ticketId: string;
+};
 
 /**
  * Reopens an `ignored` Ticket. No request body. A caller eligible to be its assignee becomes the assignee, replacing any current assignee; otherwise the current assignee is kept. Automatic Product eligibility is re-evaluated from current data, and the Ticket status is evaluated from its gates (`analysis`, `analyzed`, or `resolved`). Returns the post-mutation Ticket detail. Requires `triage_ticket`.
@@ -1665,6 +1688,7 @@ export const getRevertTicketDuplicateUrl = (ticketId: string) => {
 /**
  * Reverts a `duplicated` Ticket into the gate zone and clears its duplicate link. No request body. Tickets previously repointed away from this Ticket keep their current target. A caller eligible to be its assignee becomes the assignee, replacing any current assignee; otherwise the current assignee is kept. Automatic Product eligibility is re-evaluated from current data, and the Ticket status is evaluated from its gates (`analysis`, `analyzed`, or `resolved`). Returns the post-mutation Ticket detail. Requires `triage_ticket`.
  * @summary Revert Duplicate Status
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const revertTicketDuplicate = async (
   ticketId: string,
@@ -1727,7 +1751,10 @@ export type RevertTicketDuplicateMutationResult = NonNullable<
 export type RevertTicketDuplicateMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
-export type RevertTicketDuplicateMutationVariables = { ticketId: string };
+export type RevertTicketDuplicateMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
+  ticketId: string;
+};
 
 /**
  * Reverts a `duplicated` Ticket into the gate zone and clears its duplicate link. No request body. Tickets previously repointed away from this Ticket keep their current target. A caller eligible to be its assignee becomes the assignee, replacing any current assignee; otherwise the current assignee is kept. Automatic Product eligibility is re-evaluated from current data, and the Ticket status is evaluated from its gates (`analysis`, `analyzed`, or `resolved`). Returns the post-mutation Ticket detail. Requires `triage_ticket`.
@@ -1766,6 +1793,7 @@ export const getRerunTicketConvergenceUrl = (ticketId: string) => {
 /**
  * Publishes the complete asynchronous Ticket convergence workflow again: re-resolution of every persisted package marker (including excluded ones, without restoring them), then the per-Ticket catch-up of every participating fetcher. A recovery action for a failed or lost convergence; it does not change Ticket status directly. No request body. The Ticket must be `analysis`, `analyzed`, or `resolved`. Returns the transient root task ID, which is correlation data only (no status or progress endpoint). Repeated requests are accepted and each publishes a complete workflow. Requires `triage_ticket` or `manage_fetchers`.
  * @summary Rerun Ticket Convergence
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const rerunTicketConvergence = async (
   ticketId: string,
@@ -1828,7 +1856,10 @@ export type RerunTicketConvergenceMutationResult = NonNullable<
 export type RerunTicketConvergenceMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
-export type RerunTicketConvergenceMutationVariables = { ticketId: string };
+export type RerunTicketConvergenceMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
+  ticketId: string;
+};
 
 /**
  * Publishes the complete asynchronous Ticket convergence workflow again: re-resolution of every persisted package marker (including excluded ones, without restoring them), then the per-Ticket catch-up of every participating fetcher. A recovery action for a failed or lost convergence; it does not change Ticket status directly. No request body. The Ticket must be `analysis`, `analyzed`, or `resolved`. Returns the transient root task ID, which is correlation data only (no status or progress endpoint). Repeated requests are accepted and each publishes a complete workflow. Requires `triage_ticket` or `manage_fetchers`.
@@ -1867,6 +1898,7 @@ export const getSetTicketConfidentialityUrl = (ticketId: string) => {
 /**
  * Sets whether a Ticket is confidential. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket or changes its status. Making a `new`, `analysis`, or `analyzed` Ticket confidential unassigns an assignee who is not eligible to be the assignee of a confidential Ticket, such as a restricted analyst, even one with an access grant or package maintainership; the Ticket then appears unassigned. Making a confidential Ticket non-confidential deletes every explicit access grant; making it confidential again does not recreate them. Package-maintainer visibility and the Coordinated Release Date are unchanged. An unchanged request is an idempotent success. Returns the post-mutation Ticket detail. Requires `manage_confidentiality`.
  * @summary Set Confidentiality
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const setTicketConfidentiality = async (
   ticketId: string,
@@ -1937,6 +1969,7 @@ export type SetTicketConfidentialityMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type SetTicketConfidentialityMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketConfidentialityUpdateRequest;
 };
@@ -1978,6 +2011,7 @@ export const getSetTicketCoordinatedReleaseDateUrl = (ticketId: string) => {
 /**
  * Sets the Coordinated Release Date (embargo publication instant) of a confidential Ticket, or changes or clears the date of a Ticket that has one, including a Ticket made non-confidential that retains it. While set, the date is the final release deadline: the due dates divide the window from the Ticket's creation to it; clearing it returns them to the SLA. An ISO 8601 date-time sets or replaces it (a value without a UTC offset is interpreted as UTC; a past instant is accepted when it is not before the creation of the Ticket); JSON `null` clears it. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket or changes its status. An unchanged request (the same instant, or `null` when none is set) is an idempotent success. Returns the post-mutation Ticket detail. Requires `manage_confidentiality`.
  * @summary Set Coordinated Release Date
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const setTicketCoordinatedReleaseDate = async (
   ticketId: string,
@@ -2048,6 +2082,7 @@ export type SetTicketCoordinatedReleaseDateMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type SetTicketCoordinatedReleaseDateMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketCoordinatedReleaseDateUpdateRequest;
 };
@@ -2089,6 +2124,7 @@ export const getListTicketAccessGrantsUrl = (ticketId: string) => {
 /**
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
  * @summary List Access Grants
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const listTicketAccessGrants = async (
   ticketId: string,
@@ -2167,6 +2203,7 @@ export type ListTicketAccessGrantsQueryError = ErrorType<
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
  * @summary List Access Grants
  * @route GET /api/v1/tickets/{ticket_id}/access
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketAccessGrants<
   TData = Awaited<ReturnType<typeof listTicketAccessGrants>>,
@@ -2203,6 +2240,7 @@ export function useListTicketAccessGrants<
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
  * @summary List Access Grants
  * @route GET /api/v1/tickets/{ticket_id}/access
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketAccessGrants<
   TData = Awaited<ReturnType<typeof listTicketAccessGrants>>,
@@ -2239,6 +2277,7 @@ export function useListTicketAccessGrants<
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
  * @summary List Access Grants
  * @route GET /api/v1/tickets/{ticket_id}/access
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketAccessGrants<
   TData = Awaited<ReturnType<typeof listTicketAccessGrants>>,
@@ -2267,6 +2306,7 @@ export function useListTicketAccessGrants<
  * Lists every user holding an explicit access grant on a confidential Ticket, with the current profiles of the user and of the grantor (deactivated users are included with `active = false`). Unpaginated: grants per Ticket are a bounded dataset, so the response has no `meta` object. The order is fixed, `granted_at` ascending then user UUID ascending, and not client-configurable: supplied `sort_by` or `sort_order` values are ignored. Every caller who can see the Ticket lists its grants, whatever the caller's capabilities; granting and revoking require `manage_confidentiality`.
  * @summary List Access Grants
  * @route GET /api/v1/tickets/{ticket_id}/access
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListTicketAccessGrants<
   TData = Awaited<ReturnType<typeof listTicketAccessGrants>>,
@@ -2314,6 +2354,7 @@ export const getGrantTicketAccessUrl = (ticketId: string) => {
 /**
  * Grants a user, identified by UUID or exact username, explicit access to a confidential Ticket. Returns 201 with the new grant; when the grant already exists, returns 200 with the existing grant (original `granted_by` and `granted_at`), even when its user is now inactive. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket or changes its status. Requires `manage_confidentiality`.
  * @summary Grant Access
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const grantTicketAccess = async (
   ticketId: string,
@@ -2383,6 +2424,7 @@ export type GrantTicketAccessMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type GrantTicketAccessMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketAccessGrantRequest;
 };
@@ -2421,6 +2463,8 @@ export const getRevokeTicketAccessUrl = (ticketId: string, user: string) => {
 /**
  * Revokes the explicit access grant of a user, identified by UUID or exact username, on a confidential Ticket. Revoking from an inactive user is valid. When no grant exists, the request is an idempotent success. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket or changes its status. Requires `manage_confidentiality`.
  * @summary Revoke Access
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param user Target user: UUID or exact username.
  */
 export const revokeTicketAccess = async (
   ticketId: string,
@@ -2482,7 +2526,9 @@ export type RevokeTicketAccessMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type RevokeTicketAccessMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** Target user: UUID or exact username. */
   user: string;
 };
 
