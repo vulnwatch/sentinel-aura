@@ -56,6 +56,7 @@ import {
   fictionalTrack,
   jsonResponse,
   OTHER_USER,
+  pullRequestsResponse,
   refetchResponse,
   releaseRequestsResponse,
   sourcesResponse,
@@ -96,6 +97,7 @@ export const ACCESS = "/api/v1/tickets/SNTL-12/access";
 export const SUBMISSION_REQUESTS =
   "/api/v1/tickets/SNTL-12/submission-requests";
 export const RELEASE_REQUESTS = "/api/v1/tickets/SNTL-12/release-requests";
+export const PULL_REQUESTS = "/api/v1/tickets/SNTL-12/pull-requests";
 export const USERS = "/api/v1/users";
 export const ASSIGNEE = "/api/v1/tickets/SNTL-12/assignee";
 export const CNAS = "/api/v1/cnas/";
@@ -205,9 +207,11 @@ export interface Stub {
   // The response to the read of the access grants of the Ticket.
   grants: () => Response | Promise<Response>;
   // The responses to the reads of the submission requests and of the
-  // release requests of a track, given their query.
+  // release requests of an IBS track, and of the pull requests of a Git
+  // track, given their query.
   submissionRequests: (query: URLSearchParams) => Response | Promise<Response>;
   releaseRequests: (query: URLSearchParams) => Response | Promise<Response>;
+  pullRequests: (query: URLSearchParams) => Response | Promise<Response>;
   // The response to a search of the directory, given its query.
   users: (query: URLSearchParams) => Response | Promise<Response>;
   // The response to Grant Access, given its body.
@@ -251,10 +255,11 @@ export interface Stub {
 // read of the CVSS assessments and the changes of the SUSE assessment, the
 // read of the sources of the CVE, and its refetch, Get CNA, by default the
 // CNA of the tests (fictionalCna), the reads of the participants, by
-// default without any, the reads of the requests of a track, by default
-// without any, the search of the directory, Grant and Revoke Access, Assign
-// Ticket, Add Package to Ticket, by default an addition of
-// fictional-openssl, the search of the maintained packages, by default
+// default without any, the reads of the requests of a track, IBS requests
+// and pull requests, by default without any, the search of the directory,
+// Grant and Revoke Access, Assign Ticket, Add Package to Ticket, by default
+// an addition of fictional-openssl, the search of the maintained packages,
+// by default
 // without any, the changes of Actions (ticketChangeResponse), Update Ticket,
 // by default with SNTL-12 as Get Ticket returns it by default, the reads of
 // Audit log, and Get User, by default with a 404, and returns the spy, whose
@@ -273,6 +278,7 @@ export function stubTicket(fields: Partial<Stub> = {}) {
     grants: () => grantsResponse([]),
     submissionRequests: () => submissionRequestsResponse([]),
     releaseRequests: () => releaseRequestsResponse([]),
+    pullRequests: () => pullRequestsResponse([]),
     users: () => usersPage([]),
     grant: () => grantResponse(fictionalGrant()),
     revoke: () => new Response(null, { status: 204 }),
@@ -319,6 +325,9 @@ export function stubTicket(fields: Partial<Stub> = {}) {
     }
     if (request.path === RELEASE_REQUESTS) {
       return stub.releaseRequests(request.query);
+    }
+    if (request.path === PULL_REQUESTS) {
+      return stub.pullRequests(request.query);
     }
     if (request.path === USERS) {
       return stub.users(request.query);
@@ -640,9 +649,9 @@ export const NOT_APPLICABLE: Pick<TrackDetail, "milestones" | "current_phase"> =
     current_phase: "done",
   };
 
-// The milestones of a track whose later phases Sentinel does not observe,
-// such as a Git track or a track of a Ticket without a CVE, after its triage,
-// with due dates: its current phase is null.
+// The milestones of a track whose later phases Sentinel does not observe, a
+// track of a Ticket without a CVE, IBS or Git, after its triage, with due
+// dates: its current phase is null.
 export const UNOBSERVED: Pick<TrackDetail, "milestones" | "current_phase"> = {
   milestones: { triage: "done", submission: null, um: null, qa: null },
   current_phase: null,

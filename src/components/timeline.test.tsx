@@ -54,8 +54,8 @@ function event(fields: Partial<TimelineEvent> = {}): TimelineEvent {
     icon: Gauge,
     sentence: (
       <>
-        set <TimelineObject>fictional-zlib · fles-16.0</TimelineObject> from
-        Analysis to Affected
+        set <TimelineObject>fictional-zlib · SUSE:FLFO:16.0</TimelineObject>{" "}
+        from Analysis to Affected
       </>
     ),
     ...fields,
@@ -150,7 +150,7 @@ test("starts the sentence with the actor in the full form at weight 500, then sa
   await expect
     .element(sentence)
     .toHaveTextContent(
-      "Alice Smith set fictional-zlib · fles-16.0 from Analysis to Affected",
+      "Alice Smith set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected",
     );
   expect(sentence.element().textContent).not.toContain(" · Fictional");
   const style = getComputedStyle(sentence.element());
@@ -166,7 +166,7 @@ test("starts the sentence with the actor in the full form at weight 500, then sa
   expect(
     getComputedStyle(
       sentence
-        .getByText("fictional-zlib · fles-16.0", { exact: true })
+        .getByText("fictional-zlib · SUSE:FLFO:16.0", { exact: true })
         .element(),
     ).fontWeight,
   ).toBe("500");
@@ -218,7 +218,7 @@ test("ends the sentence with its comment after a middle dot, in fg-muted, as rec
   await expect
     .element(sentence)
     .toHaveTextContent(
-      "Alice Smith set fictional-zlib · fles-16.0 from Analysis to Affected · Fictional comment, as received",
+      "Alice Smith set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected · Fictional comment, as received",
     );
   const comment = sentence.getByText("· Fictional comment, as received");
   expect(getComputedStyle(comment.element()).color).toBe(FG_MUTED);
@@ -239,7 +239,7 @@ test("starts an event without an actor with System and the Sentinel mark, in tex
   await expect
     .element(sentence)
     .toHaveTextContent(
-      "System set fictional-zlib · fles-16.0 from Analysis to Affected",
+      "System set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected",
     );
   // The Sentinel mark, in place of an avatar.
   expect(sentence.element().querySelector("svg")).not.toBeNull();
@@ -381,8 +381,8 @@ function own(fields: Partial<TimelineEvent> = {}): TimelineEvent {
     actor: undefined,
     sentence: (
       <>
-        Set <TimelineObject>fictional-zlib · fles-16.0</TimelineObject> from
-        Analysis to Affected
+        Set <TimelineObject>fictional-zlib · SUSE:FLFO:16.0</TimelineObject>{" "}
+        from Analysis to Affected
       </>
     ),
     record: record(),
@@ -411,7 +411,7 @@ test("names no actor in a timeline of the signed-in user's own actions: the sent
   await expect
     .element(sentence)
     .toHaveTextContent(
-      "Set fictional-zlib · fles-16.0 from Analysis to Affected · Fictional comment, as received",
+      "Set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected · Fictional comment, as received",
     );
   expect(sentence.element().textContent).toMatch(/^Set /);
   // Neither the avatar of an actor nor the Sentinel mark of System.

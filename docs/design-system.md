@@ -1404,7 +1404,7 @@ rather than on a record, such as their actions on Tickets on their own page
 - The sentence, in `text-14`, starts with its actor in the full form at the
   small size, the name at weight 500 (Representation of a User), except in a
   timeline of the signed-in user's own actions (below), and says
-  what the actor did, such as "Alice Smith set fictional-zlib · fles-16.0
+  what the actor did, such as "Alice Smith set fictional-zlib · SUSE:FLFO:16.0
   from Analysis to Affected"; the screen document gives the sentence of each
   event type. The objects of the sentence, such as a package with its track, a
   Product, a reference, or a user, are at weight 500 too, so that the eye
@@ -1422,7 +1422,7 @@ rather than on a record, such as their actions on Tickets on their own page
 - A timeline of the signed-in user's own actions names no actor, since
   every event is theirs, and holds no event without one: each sentence
   starts with its verb, with a capital letter, such as "Set fictional-zlib ·
-  fles-16.0 from Analysis to Affected". An event of a type that the pinned
+  SUSE:FLFO:16.0 from Analysis to Affected". An event of a type that the pinned
   contract does not list shows its type alone, as received. Within a day,
   each run of consecutive events of one record on the page forms a group,
   so that the events keep their order, under a heading one level below the

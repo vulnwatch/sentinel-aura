@@ -21,9 +21,9 @@ in the tab Overview its title and its description, which an analyst writes
 in place of those of its CVE and gives back to them, its CVE, the CVSS
 assessments of its CVE, whose SUSE
 assessment an analyst who manages CVSS adds, edits, and deletes, its package
-tree, with the IBS requests of its tracks, to which an analyst who manages
-packages adds the packages that Sentinel missed, whose packages, tracks, and Products they
-exclude and restore, and on which they set the affectedness of the tracks and
+tree, with the IBS requests and the pull requests of its tracks, to which an
+analyst who manages packages adds the packages that Sentinel missed, whose
+packages, tracks, and Products they exclude and restore, and on which they set the affectedness of the tracks and
 the eligibility of the Products, its details, whose assignee an analyst
 changes and whose Coordinated Release Date, the end of the embargo, an
 analyst who manages confidentiality sets, changes, and removes, the sources
@@ -406,8 +406,8 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     and in Analysis, or Affected or Fixed with a Product that is actionable
     and eligible; a track without work, Not affected and Won't fix included,
     shows no pipeline, and a Ticket without due dates shows no pipeline. The
-    name of the pipeline does not state the IBS requests of the track
-    (below), which Phases reads only as it opens.
+    name of the pipeline does not state the IBS requests or the pull
+    requests of the track (below), which Phases reads only as it opens.
   - Its delivery is "Delivery" in `fg-muted`, then, 6 px later, the name of
     the delivery status, Pending, In progress, or Released, without a mark,
     so that it does not read as a second affectedness (`docs/design-system.md`,
@@ -422,8 +422,8 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     of the pipeline, such as on a Not affected track whose delivery is
     Released, a combination that Sentinel treats as anomalous (Sentinel
     `docs/features/packages/package-model.md`, Affectedness-Delivery
-    Independence); there its status opens the IBS requests of the track
-    (below).
+    Independence); there its status opens the IBS requests or the pull
+    requests of the track (below).
   - Its IBS requests show on an IBS track of a Ticket with a CVE, the only
     tracks to which Sentinel correlates requests, through the CVE that their
     diff names (Sentinel `docs/features/packages/ibs-submission-tracking.md`,
@@ -447,8 +447,26 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     the one in effect (same document, Public API). The reads are sent each
     time the popover that shows them opens, and not again while it is open,
     even when the tab returns to the foreground meanwhile
-    (`docs/behaviors.md`, Loading); for any other track they are not sent,
-    so a Git track shows none.
+    (`docs/behaviors.md`, Loading); for any other track they are not sent.
+  - Its pull requests show on a Git track of a Ticket with a CVE, the only
+    tracks for which Sentinel records them, those that carry the fix of the
+    CVE (Sentinel `docs/features/packages/git-track-release-detection.md`,
+    Scope; Pull Requests). Phases shows, at the end of the line of
+    Submission, the latest package pull request of the track, which the
+    maintainer opens in the repository of the package, and at the end of
+    the line of UM its latest codestream pull request, with which the fix
+    enters the codestream and which ends UM, both from List Pull Requests,
+    `GET /api/v1/tickets/{ticket_id}/pull-requests`, with
+    `pull_request_type=package` and `pull_request_type=codestream` (Sentinel
+    `docs/features/packages/git-track-release-detection.md`, How a Fix
+    Reaches a Codestream; Public API, List Pull Requests; Sentinel
+    `docs/features/tickets/ticket-deadlines.md`, Actors and Phases;
+    Completion Evidence). Triage and QA show none. A package that a
+    codestream holds as a directory has codestream pull requests only, so
+    its Submission shows none, also once it is done. The reads are sent as
+    those of the IBS requests are, with the same parameters, and the same
+    `per_page=11`, for the latest pull request and the ten others that "+N"
+    names (above).
   - A request shows the mark of its state (`docs/design-system.md`, Other
     Values): in progress for New and Review, accepted for Accepted, and
     failed for Declined, Revoked, Superseded, and Deleted (Sentinel
@@ -462,25 +480,40 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     the number, such as "SR 900001, Review (another site)". A state that the
     pinned contract does not list shows the mark of an unknown value, and as
     received in the tooltip and the accessible name (`docs/behaviors.md`,
-    Unknown Values). When the phase has other requests, "+N" follows, named
+    Unknown Values). A pull request shows the mark of its state in the same
+    way: in progress for Open, accepted for Merged, and failed for Closed,
+    closed without a merge (Sentinel
+    `docs/features/packages/git-track-release-detection.md`, Data Model,
+    GitTrackPullRequest; Derivation); then its repository and its number, as
+    Sentinel writes them, such as "fictional-pool/fictional-zlib!21", since
+    a number is unique only within its repository, as a link to its `url`,
+    whose tooltip states its state, such as "Open", and whose accessible
+    name states the same after the name, such as
+    "fictional-pool/fictional-zlib!21, Open (another site)". Where the line
+    of the phase is too narrow for it beside the name of the phase, it goes
+    below the name (`docs/design-system.md`, Track Milestones). When the
+    phase has other requests, "+N" follows, named
     after them, separated by semicolons, since each states its state after a
     comma, such as "2 more submission requests: SR 900000, Declined; SR
     899990, Superseded by 900000", whose tooltip lists, below their number,
     such as "3 submission requests", the requests from the latest, each with
     its state as the tooltip of its link states it, such as "SR 900000 ·
     Declined", at most ten, and then how many more, such as "…and 3 more"
-    (`docs/design-system.md`, Tables).
+    (`docs/design-system.md`, Tables). The pull requests are named alike,
+    as package or codestream pull requests, such as "1 more codestream pull
+    request: fictional-products/FLFO!901, Closed".
   - On a track without a pipeline whose delivery shows on its line, an IBS
-    track of a Ticket with a CVE, its status is a value that opens the same
-    requests (`docs/design-system.md`, Menus, Popovers, and Tooltips), named
-    such as "Delivery of fictional-sudo, SUSE:FLES-15-SP4:Update: In
-    progress", in a popover titled "Delivery" whose description list holds
-    Submission and QA, each with its latest request in the same form, or
-    "None" in `fg-muted` without one. On any other track, the status is
-    text.
+    or a Git track of a Ticket with a CVE, its status is a value that opens
+    the same requests (`docs/design-system.md`, Menus, Popovers, and
+    Tooltips), named such as "Delivery of fictional-sudo,
+    SUSE:FLES-15-SP4:Update: In progress", in a popover titled "Delivery"
+    whose description list holds Submission and QA on an IBS track, and
+    Submission and UM on a Git track, each with its latest request in the
+    same form, or "None" in `fg-muted` without one. On any other track, the
+    status is text.
   - Sentinel observes a phase of a track with due dates whose milestone is
-    not `null`, and not, for example, the submission, the UM, and the QA of
-    a Git track or of a track of a Ticket without a CVE; the delivery of the
+    not `null`, on IBS and Git tracks alike, and not the submission, the UM,
+    and the QA of a track of a Ticket without a CVE; the delivery of the
     track completes its submission, and the release of its Products its QA
     (Sentinel `docs/features/tickets/ticket-deadlines.md`, Track Milestones;
     Observability of Later Phases; Completion Evidence). A track without
@@ -498,10 +531,13 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   `release_evidence` Sentinel records, whatever the evidence, "Released"
   with the date and time of `released_at`, which keep to one line, or
   "Released" alone where the evidence has no time, such as the Product's own
-  GA or the GA project of its codestream (Sentinel
-  `docs/features/tickets/tickets.md`, Response Schemas, Shared Sub-Schemas;
-  Sentinel `docs/features/packages/ibs-product-release-detection.md`,
-  Release Evidence); and on an actionable, eligible Product of a track in
+  GA, the GA project of its codestream, or a build of a Git track that its
+  repositories ship (Sentinel `docs/features/tickets/tickets.md`, Response
+  Schemas, Shared Sub-Schemas; Sentinel
+  `docs/features/packages/ibs-product-release-detection.md`, Release
+  Evidence; Sentinel
+  `docs/features/packages/git-product-release-detection.md`, Release
+  Evidence); and on an actionable, eligible Product of a track in
   Analysis, Affected, or Fixed, "Not released" where Sentinel observes the QA
   of the track, or "Not observed" where it does not. A Product that does not take
   part or is not eligible, or whose track has no due dates, has no release
@@ -512,10 +548,11 @@ edits of its packages, tracks, and Products (Actions; Sentinel
   with a release that is not "Released" (Sentinel
   `docs/features/tickets/tickets.md`, Gate: Analyzed → Resolved). It shows
   `triangle-alert` at 14 px in `warning-icon`, then, 4 px later, "Not
-  released", or "Release not observed" where Sentinel does not observe the
-  QA of the track, such as below a Git track, in `text-13`, weight 500,
-  `warning-on-soft`, so that an analyst sees which Product the Ticket waits
-  for. Another Product shows no release on its line; a Product of a track
+  released", in `text-13`, weight 500, `warning-on-soft`, so that an analyst
+  sees which Product the Ticket waits for; Sentinel observes the QA of every
+  track of a Ticket with a CVE (Sentinel
+  `docs/features/tickets/ticket-deadlines.md`, Observability of Later
+  Phases). Another Product shows no release on its line; a Product of a track
   without due dates, which has no release, shows none either.
 - The name of a Product opens its details (`docs/design-system.md`, Menus,
   Popovers, and Tooltips): its CPE in monospace below the name, then
@@ -1002,7 +1039,7 @@ timeline (`docs/design-system.md`, Timelines), from List Ticket Events,
   | `package_excluded`, `package_restored` | "excluded the package fictional-openssl", "restored the package fictional-openssl" |
   | `track_status_changed` | "set *Package · track* from Analysis to Affected" |
   | `track_excluded`, `track_restored` | "excluded the track *Package · track*", "restored the track *Package · track*" |
-  | `product_released` | "recorded the release of *Product* of *Package · track* on 8 Nov 2026, 13:05, in …", the date and time of `new_value`, which Sentinel does not record for the GA of a Product or of a codestream, followed by what `evidence` names: the advisory of `advisory_id`, such as SUSE-SU-2099:0001-1, also for an event without `evidence`, recorded before Sentinel recorded the evidence; the release request of `release_request_number`, such as RR 900003; for the GA of the Product, whose pool ships the build of a release request, "in the Product's GA, from RR 900003", with the request of `release_request_number`; or the GA project of `ga_project`, such as SUSE:FLES-Micro-6.2:GA. An evidence that the pinned contract does not list shows as received, after a comma and without its context, such as "…, 13:05, fictional_evidence" |
+  | `product_released` | "recorded the release of *Product* of *Package · track* on 8 Nov 2026, 13:05, in …", the date and time of `new_value`, which Sentinel does not record for the GA of a Product or of a codestream or for a shipped build, followed by what `evidence` names: the advisory of `advisory_id`, such as SUSE-SU-2099:0001-1, also for an event without `evidence`, recorded before Sentinel recorded the evidence; the release request of `release_request_number`, such as RR 900003; for the GA of the Product, whose pool ships the build of a release request, "in the Product's GA, from RR 900003", with the request of `release_request_number`; the GA project of `ga_project`, such as SUSE:FLES-Micro-6.2:GA; or, for a build of a Git track that a repository of the Product ships, "in a shipped build, from SUSE-FLES-Micro-6.2-1", with the advisory of `advisory_id` that published the build, which can be an advisory of another Product. An evidence that the pinned contract does not list shows as received, after a comma and without its context, such as "…, 13:05, fictional_evidence" |
   | `product_eligibility_changed` | "made *Product* of *Package · track* eligible", or "not eligible", followed by its reason: "after a change of the CVSS assessments or of the default CVSS version" (`cvss`), "after a change of its CVSS threshold" (`threshold`), "after a change of its lifecycle phase" (`reactive_ltss`), "as the Ticket left Ignored or Duplicated" (`reactivation`), or the reason as received; set by hand (`va_override`), "set *Product* of *Package · track* as eligible by hand", or "as not eligible", and "returned *Product* of *Package · track* to automatic eligibility, eligible" when the override is cleared |
   | `product_excluded`, `product_restored` | "excluded *Product* from *Package · track*", "restored *Product* on *Package · track*" |
   | `cve_associated` | "associated CVE-2099-0021" |
@@ -2268,18 +2305,21 @@ document, Manual-Zone Exception):
   details that a popover reads as it opens do (`docs/design-system.md`,
   Menus, Popovers, and Tooltips), and announces it, since the popover holds
   the focus (`docs/behaviors.md`, Accessibility, Announcements). When List
-  Submission Requests or List Release Requests fails, whatever its status, the
-  place of its request in Phases or in the popover of a delivery says, in
-  `fg-muted`, "The submission requests aren't available." or "The release
-  requests aren't available.", which the popover announces, for each read
-  that fails, as for the details of a CNA
+  Submission Requests, List Release Requests, or a read of List Pull
+  Requests fails, whatever its status, the place of its request in Phases or
+  in the popover of a delivery says, in `fg-muted`, "The submission requests
+  aren't available.", "The release requests aren't available.", "The package
+  pull requests aren't available.", or "The codestream pull requests aren't
+  available.", which the popover announces, for each read that fails, as for
+  the details of a CNA
   (`docs/design-system.md`, Menus, Popovers, and Tooltips; Track Milestones;
   `docs/behaviors.md`, Accessibility, Announcements); in Phases, the line goes
   below the name of its phase where it does not fit beside it, as beside that
   of Submission. The phases and the other requests stay shown, and the next
   opening of the popover reads them again. The screen handles no error code of
-  either specifically (Sentinel
-  `docs/features/packages/ibs-submission-tracking.md`, Public API). The failure
+  any of them specifically (Sentinel
+  `docs/features/packages/ibs-submission-tracking.md`, Public API; Sentinel
+  `docs/features/packages/git-track-release-detection.md`, Public API). The failure
   of List Ticket Actors or of List Access Grants shows in place of the
   participants, and that of List Access Grants also in place of the grants in
   their dialog, each with Try again where the failure offers it. The screen
@@ -2638,6 +2678,11 @@ document, Manual-Zone Exception):
   Product Eligibility (Reset behavior); List Ticket Packages)
 - Sentinel `docs/features/packages/ibs-product-release-detection.md` —
   Release Evidence; Product GA Evidence
+- Sentinel `docs/features/packages/git-product-release-detection.md` —
+  Release Evidence
+- Sentinel `docs/features/packages/git-track-release-detection.md` — Scope;
+  How a Fix Reaches a Codestream; Evidence (Pull Requests); Data Model
+  (GitTrackPullRequest); Derivation; Public API (List Pull Requests)
 - Sentinel `docs/features/packages/maintained-package-names.md` — Purpose;
   Domain Concepts (Snapshot); API Endpoints (Search Maintained Packages)
 - Sentinel `docs/features/packages/ibs-submission-tracking.md` — Scope;
@@ -2683,7 +2728,7 @@ document, Manual-Zone Exception):
 - Sentinel `docs/features/identity/rbac.md` — Scope and Confidential Ticket
   Visibility; Business Rules (10); Assignment Eligibility Wire Format;
   Endpoint Permission Map (Users; CVEs; CVSS; Tickets; Ticket Packages;
-  Maintained Packages; Ticket References)
+  Maintained Packages; Ticket References; Submission Tracking)
 - Sentinel `docs/features/identity/user-management.md` — Directory API
   endpoints (List Users)
 - Sentinel `docs/api-spec.md` — Query Parameter Length Limit; Inadmissible

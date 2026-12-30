@@ -407,6 +407,17 @@ const SENTENCES: [
           ga_project: "SUSE:FLES-15-SP7:GA",
         },
       },
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: {
+          ...PRODUCT_DETAIL,
+          evidence: "shipped_build",
+          advisory_id: "SUSE-FLES-Micro-6.2-1",
+        },
+      },
       // Recorded before the evidence existed: an advisory.
       {
         event_type: "product_released",
@@ -421,6 +432,7 @@ const SENTENCES: [
       `System recorded the release of ${OF_TRACK} on 7 Nov 2099, 09:30, in RR 900003`,
       `System recorded the release of ${OF_TRACK}, in the Product's GA, from RR 900004`,
       `System recorded the release of ${OF_TRACK}, in SUSE:FLES-15-SP7:GA`,
+      `System recorded the release of ${OF_TRACK}, in a shipped build, from SUSE-FLES-Micro-6.2-1`,
       `System recorded the release of ${OF_TRACK} on 6 Nov 2099, 08:00, in SUSE-SU-2099:0002-1`,
     ],
   ],
@@ -1003,6 +1015,17 @@ describe("the sentences", () => {
         old_value: null,
         new_value: null,
         detail: { ...PRODUCT_DETAIL, evidence: "codestream_ga" },
+      },
+      `System recorded the release of ${OF_TRACK}`,
+    ],
+    [
+      "a release by a shipped build without its advisory",
+      {
+        event_type: "product_released",
+        actor: null,
+        old_value: null,
+        new_value: null,
+        detail: { ...PRODUCT_DETAIL, evidence: "shipped_build" },
       },
       `System recorded the release of ${OF_TRACK}`,
     ],

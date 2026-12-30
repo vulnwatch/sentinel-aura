@@ -1239,9 +1239,9 @@ describe("presentMarkerConflict", () => {
       presentMarkerConflict(
         errorResponse(422, "PACKAGE_NOT_EXCLUDED"),
         "restore",
-        "Track fictional-zlib · fles-16.0",
+        "Track fictional-zlib · SUSE:FLFO:16.0",
       ),
-    ).toBe("Track fictional-zlib · fles-16.0 is no longer excluded.");
+    ).toBe("Track fictional-zlib · SUSE:FLFO:16.0 is no longer excluded.");
   });
 
   test.each<[string, RequestFailure, "exclude" | "restore"]>([

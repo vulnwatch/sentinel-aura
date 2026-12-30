@@ -144,8 +144,10 @@ function releaseRequestOf(
 // SUSE-SU-2099:0001-1, also for an event recorded before the evidence
 // existed, which records an advisory; "in" the release request that
 // delivered the fix, such as RR 900003; "in the Product's GA", its pool,
-// "from" the release request whose build the pool ships; or "in" the GA
-// project of the codestream, such as SUSE:FLES-Micro-6.2:GA. An evidence
+// "from" the release request whose build the pool ships; "in" the GA project
+// of the codestream, such as SUSE:FLES-Micro-6.2:GA; or "in a shipped build",
+// a build of a Git track that a repository of the Product ships, "from" the
+// advisory that published it, such as SUSE-FLES-Micro-6.2-1. An evidence
 // that the pinned contract does not list shows as received, without its
 // context, whose meaning depends on it (docs/behaviors.md, Unknown Values); a
 // known evidence without its context names nothing (Sentinel
@@ -166,6 +168,12 @@ function releaseEvidenceOf(
     }
     case "codestream_ga":
       return within(textIn(detail, "ga_project"));
+    case "shipped_build": {
+      const advisory = textIn(detail, "advisory_id");
+      return advisory === undefined
+        ? undefined
+        : `in a shipped build, from ${advisory}`;
+    }
     default:
       return textIn(detail, "evidence");
   }

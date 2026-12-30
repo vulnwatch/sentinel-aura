@@ -272,7 +272,7 @@ describe("the part", () => {
           fictionalTrack({
             id: "00000000-0000-0000-0000-0000000000b2",
             workflow_type: "git",
-            reference: "fles-16.0",
+            reference: "SUSE:FLFO:16.0",
           }),
         ],
       }),
@@ -442,7 +442,7 @@ describe("a track", () => {
           fictionalTrack({
             id: "00000000-0000-0000-0000-0000000000b2",
             workflow_type: "git",
-            reference: "fles-16.0",
+            reference: "SUSE:FLFO:16.0",
             status: "not_affected",
             delivery_relevant: false,
             ...NOT_APPLICABLE,
@@ -457,7 +457,7 @@ describe("a track", () => {
     await expect
       .element(ibs.getByText("Affected", { exact: true }))
       .toBeVisible();
-    const git = trackOf(screen, "fles-16.0");
+    const git = trackOf(screen, "SUSE:FLFO:16.0");
     await expect
       .element(git.getByText("Not affected", { exact: true }))
       .toBeVisible();
@@ -510,7 +510,7 @@ describe("a track", () => {
           fictionalTrack({
             id: "00000000-0000-0000-0000-0000000000b3",
             workflow_type: "git",
-            reference: "fles-16.0",
+            reference: "SUSE:FLFO:16.0",
             status: "not_affected",
             delivery_relevant: false,
             ...NOT_APPLICABLE,
@@ -532,7 +532,7 @@ describe("a track", () => {
       [
         ["SUSE:FLES-15-SP7:Update", "Analysis"],
         ["SUSE:FLES-15-SP6:Update", "Fixed"],
-        ["fles-16.0", "Not affected"],
+        ["SUSE:FLFO:16.0", "Not affected"],
       ] as const
     ).map(([reference, affectedness]) => {
       const track = trackOf(screen, reference);
@@ -721,15 +721,20 @@ describe("a track", () => {
               qa: "pending",
             },
           }),
-          // A Git track, whose current phase is null with due dates: a badge
-          // would name its release.
+          // A Git track in QA: a badge would name its due date.
           fictionalTrack({
             id: "00000000-0000-0000-0000-0000000000b2",
             workflow_type: "git",
-            reference: "fles-16.0",
+            reference: "SUSE:FLFO:16.0",
             release_due_at: fromNow(9 * DAY + HOUR),
             qa_due_at: fromNow(9 * DAY + HOUR),
-            ...UNOBSERVED,
+            milestones: {
+              triage: "done",
+              submission: "done",
+              um: "done",
+              qa: "pending",
+            },
+            current_phase: "qa",
           }),
         ],
       }),
@@ -745,7 +750,7 @@ describe("a track", () => {
         }),
       )
       .toBeVisible();
-    const git = trackOf(screen, "fles-16.0");
+    const git = trackOf(screen, "SUSE:FLFO:16.0");
     await expect
       .element(git.getByRole("button", { name: /^Phases of/ }))
       .toBeVisible();
@@ -767,32 +772,21 @@ describe("a track", () => {
   >([
     ["whose submission Sentinel observes: Pending", {}, {}, "Pending"],
     [
-      "of Git, whose submission Sentinel does not observe: no Delivery Pending",
-      { workflow_type: "git", reference: "fles-16.0", ...UNOBSERVED },
-      {},
-      undefined,
-    ],
-    [
       "of a Ticket without a CVE, whose submission Sentinel does not observe: no Delivery Pending",
       UNOBSERVED,
       { cve: null },
       undefined,
     ],
     [
-      "of Git, once Sentinel observes its submission: Pending",
-      { workflow_type: "git", reference: "fles-16.0" },
+      "of Git, whose submission Sentinel observes: Pending",
+      { workflow_type: "git", reference: "SUSE:FLFO:16.0" },
       {},
       "Pending",
     ],
     [
       "whose submission Sentinel does not observe, when it is not Pending: In progress",
-      {
-        workflow_type: "git",
-        reference: "fles-16.0",
-        delivery_status: "in_progress",
-        ...UNOBSERVED,
-      },
-      {},
+      { delivery_status: "in_progress", ...UNOBSERVED },
+      { cve: null },
       "In progress",
     ],
   ])(
@@ -1335,16 +1329,11 @@ describe("a Product", () => {
       "Not released",
     ],
     [
-      "a Fixed Git track, whose QA Sentinel does not observe, on its line too",
-      {
-        status: "fixed",
-        workflow_type: "git",
-        reference: "fles-16.0",
-        ...UNOBSERVED,
-      },
+      "a Fixed Git track, whose QA Sentinel observes, on its line too",
+      { status: "fixed", workflow_type: "git", reference: "SUSE:FLFO:16.0" },
       {},
-      "Release not observed",
-      "Not observed",
+      "Not released",
+      "Not released",
     ],
     [
       "a Fixed track of a Ticket without a CVE, which it does not keep from Resolved, in its details only",
@@ -1361,16 +1350,16 @@ describe("a Product", () => {
       "Not released",
     ],
     [
-      "an Affected Git track, once Sentinel observes its QA, in its details only",
-      { workflow_type: "git", reference: "fles-16.0" },
+      "an Affected Git track, whose QA Sentinel observes, in its details only",
+      { workflow_type: "git", reference: "SUSE:FLFO:16.0" },
       {},
       undefined,
       "Not released",
     ],
     [
-      "a track in Analysis whose QA Sentinel does not observe, in its details only",
+      "a track in Analysis whose QA Sentinel does not observe, of a Ticket without a CVE, in its details only",
       { status: "analysis", ...UNOBSERVED },
-      {},
+      { cve: null },
       undefined,
       "Not observed",
     ],
@@ -1510,6 +1499,27 @@ describe("a Product", () => {
                 products: [
                   fictionalProduct({
                     release_evidence: "codestream_ga",
+                    released_at: null,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ]),
+    ],
+    [
+      "a build of its Git track that its repositories ship",
+      () =>
+        showing([
+          fictionalPackage({
+            tracks: [
+              fictionalTrack({
+                status: "fixed",
+                workflow_type: "git",
+                reference: "SUSE:FLFO:16.0",
+                products: [
+                  fictionalProduct({
+                    release_evidence: "shipped_build",
                     released_at: null,
                   }),
                 ],
@@ -1853,10 +1863,10 @@ describe("a Product", () => {
 
   test.each<[string, Partial<TrackDetail>, Partial<ProductDetail>, string[]]>([
     [
-      "an automatic eligibility, no lifecycle data, and a Git release that Sentinel does not observe",
-      { workflow_type: "git", reference: "fles-16.0", ...UNOBSERVED },
+      "an automatic eligibility, no lifecycle data, and a release below a Git track",
+      { workflow_type: "git", reference: "SUSE:FLFO:16.0" },
       { lifecycle_phase: null },
-      ["Eligible", "Not available", "Not observed"],
+      ["Eligible", "Not available", "Not released"],
     ],
     [
       "a release",

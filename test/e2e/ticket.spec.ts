@@ -970,17 +970,18 @@ test.describe("for an analyst", () => {
     // An Affected track: its Products show their release in their details
     // only.
     await expect(openssl.getByText(/release/i)).toHaveCount(0);
-    // Its Git track, whose later phases Sentinel does not observe, shows its
-    // pipeline without Delivery Pending.
+    // Its Git track, Affected, whose open package pull request completes its
+    // submission, with its UM due in a day (Aged Tickets; Git Pull
+    // Requests): its pipeline, whose Phases ends with its delivery, In
+    // progress.
     const zlib = packages
       .getByRole("listitem")
-      .filter({ has: page.getByText("fles-16.0", { exact: true }) })
+      .filter({ has: page.getByText("SUSE:FLFO:16.0", { exact: true }) })
       .last();
-    await expect(
-      zlib.getByRole("button", {
-        name: /^Phases of fictional-zlib, fles-16\.0: Triage done; Submission not observed; UM not observed; QA not observed$/,
-      }),
-    ).toBeVisible();
+    const gitPipeline = zlib.getByRole("button", {
+      name: /^Phases of fictional-zlib, SUSE:FLFO:16\.0: Triage done; Submission done; UM due in [^;]+, current; QA due in \d+ days?; delivery in progress$/,
+    });
+    await expect(gitPipeline).toBeVisible();
     await expect(zlib.getByText("Delivery")).toHaveCount(0);
     await expect(zlib.getByText(/release/i)).toHaveCount(0);
     // No track shows a deadline badge, which the pipeline replaces.
@@ -1021,6 +1022,45 @@ test.describe("for an analyst", () => {
     await expectAccessible(page);
     await page.keyboard.press("Escape");
     await expect(pipeline).toBeFocused();
+    // Phases of the Git track reads its package pull requests and its
+    // codestream pull requests as it opens.
+    const pullRequests = Promise.all(
+      ["package", "codestream"].map((type) =>
+        page.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return (
+            url.pathname === "/api/v1/tickets/SNTL-12/pull-requests" &&
+            url.searchParams.get("pull_request_type") === type
+          );
+        }),
+      ),
+    );
+
+    await gitPipeline.click();
+
+    // Its open package pull request 21, at the end of the line of
+    // Submission, and no codestream pull request (Git Pull Requests).
+    const gitPhases = page.getByRole("dialog", { name: "Phases" });
+    await expect(gitPhases).toBeFocused();
+    for (const response of await pullRequests) {
+      expect(response.ok()).toBe(true);
+    }
+    const packageRequest = gitPhases
+      .getByRole("listitem")
+      .filter({ hasText: "Submission · Maintainer" })
+      .getByRole("link");
+    await expect(packageRequest).toHaveAccessibleName(
+      "fictional-pool/fictional-zlib!21, Open (another site)",
+    );
+    await expect(packageRequest).toHaveAttribute(
+      "href",
+      "https://src.suse.de/fictional-pool/fictional-zlib/pulls/21",
+    );
+    await expect(gitPhases.getByRole("link")).toHaveCount(1);
+    await expect(gitPhases).toContainText(/DeliveryIn progress$/);
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await expect(gitPipeline).toBeFocused();
 
     const maintainers = page.getByRole("dialog", {
       name: "Maintainers of fictional-openssl",
@@ -1075,34 +1115,39 @@ test.describe("for an analyst", () => {
       product.getByText("cpe:/o:example:fles-micro:6.2"),
     ).toBeVisible();
     // Micro 6.2 has no lifecycle data (Product Catalog).
-    // Its eligibility is automatic: neither user-pen nor who set it.
+    // Its eligibility is automatic: neither user-pen nor who set it. Sentinel
+    // observes the QA of the Git track, which its release completes.
     await expect(product.getByRole("definition")).toHaveText([
       "Eligible",
       "Not available",
-      "Not observed",
+      "Not released",
     ]);
     await expectAccessible(page);
   });
 
-  test("shows the Product that keeps a Ticket from Resolved, and a delivery in Phases", async ({
+  test("shows the pull requests of a Git track in Phases, the release of its Products, and a delivery in Phases", async ({
     page,
   }) => {
     await signIn(page, "asmith");
     await page.goto("/tickets/SNTL-26#packages");
 
-    // SNTL-26 is Analyzed and not Resolved: the Server 16.0 of its Fixed Git
-    // track fictional-libidn is not released, which Sentinel does not observe
-    // (Tickets). Its IBS track fictional-glibc is Affected, its delivery In
-    // progress (IBS Requests).
+    // SNTL-26 is Analyzed and not Resolved through its IBS track
+    // fictional-glibc, Affected, its delivery In progress (IBS Requests).
+    // Its Fixed Git track fictional-libidn is released, with every phase
+    // done: Micro 6.2 by an advisory, Server 16.0 by a shipped build of the
+    // same advisory, without a time (Tickets; Git Pull Requests).
     const packages = part(page, "Packages");
     const libidn = packages
       .getByRole("listitem")
-      .filter({ has: page.getByText("fles-16.0", { exact: true }) })
+      .filter({ has: page.getByText("SUSE:FLFO:16.0", { exact: true }) })
       .last();
     await expect(libidn.getByText("Fixed", { exact: true })).toBeVisible();
-    await expect(
-      libidn.getByText("Release not observed", { exact: true }),
-    ).toBeVisible();
+    await expect(libidn.getByText(/release/i)).toHaveCount(0);
+    const gitPipeline = libidn.getByRole("button", {
+      name: "Phases of fictional-libidn, SUSE:FLFO:16.0: Triage done; Submission done; UM done; QA done; delivery released",
+      exact: true,
+    });
+    await expect(gitPipeline).toBeVisible();
     const glibc = packages
       .getByRole("listitem")
       .filter({
@@ -1115,10 +1160,8 @@ test.describe("for an analyst", () => {
     });
     await expect(pipeline).toBeVisible();
     // Once every read of the tab has arrived, the page shows the target of
-    // its anchor, which moves the pipeline: the screenshot and the click
-    // wait for it.
+    // its anchor, which moves the pipeline: the click waits for it.
     await expectOverviewShown(page);
-    await expectScreenshot(page, "ticket-unreleased-product.png");
     await expectAccessible(page);
 
     await pipeline.click();
@@ -1153,12 +1196,104 @@ test.describe("for an analyst", () => {
     await page.keyboard.press("Escape");
     await expect(pipeline).toBeFocused();
 
-    await packages
-      .getByRole("button", { name: "Fictional Linux Enterprise Server 16.0" })
+    await gitPipeline.click();
+
+    // Its merged package pull request 22 at the end of the line of
+    // Submission, and at the end of the line of UM its merged codestream
+    // pull request 902, which replaced 901, closed (Git Pull Requests).
+    const gitPhases = page.getByRole("dialog", { name: "Phases" });
+    await expect(gitPhases).toBeFocused();
+    const packageRequest = gitPhases
+      .getByRole("listitem")
+      .filter({ hasText: "Submission · Maintainer" })
+      .getByRole("link");
+    const um = gitPhases
+      .getByRole("listitem")
+      .filter({ hasText: "UM · Maintenance update team" });
+    const codestreamRequest = um.getByRole("link");
+    await expect(packageRequest).toHaveAccessibleName(
+      "fictional-pool/fictional-libidn!22, Merged (another site)",
+    );
+    await expect(packageRequest).toHaveAttribute(
+      "href",
+      "https://src.suse.de/fictional-pool/fictional-libidn/pulls/22",
+    );
+    await expect(codestreamRequest).toHaveAccessibleName(
+      "fictional-products/FLFO!902, Merged (another site)",
+    );
+    await expect(codestreamRequest).toHaveAttribute(
+      "href",
+      "https://src.suse.de/fictional-products/FLFO/pulls/902",
+    );
+    await expect(
+      um.getByRole("button", {
+        name: "1 more codestream pull request: fictional-products/FLFO!901, Closed",
+        exact: true,
+      }),
+    ).toHaveText("+1");
+    await expect(gitPhases.getByRole("link")).toHaveCount(2);
+    await expect(gitPhases).toContainText(/DeliveryReleased$/);
+    await expectAccessible(page);
+    await expectScreenshot(page, "ticket-pull-requests.png");
+    await page.keyboard.press("Escape");
+    await expect(gitPipeline).toBeFocused();
+
+    // Server 16.0 is released without a date, Micro 6.2 with the date of its
+    // advisory.
+    for (const [name, release] of [
+      ["Fictional Linux Enterprise Server 16.0", /^Released$/],
+      [
+        "Fictional Linux Enterprise Micro 6.2",
+        /^Released \d{1,2} \w{3} \d{4}, \d{2}:\d{2}$/,
+      ],
+    ] as const) {
+      await libidn.getByRole("button", { name, exact: true }).click();
+
+      const product = page.getByRole("dialog", { name });
+      await expect(product).toBeFocused();
+      await expect(product.getByRole("definition").last()).toHaveText(release);
+      await page.keyboard.press("Escape");
+      await expect(product).toHaveCount(0);
+    }
+  });
+
+  test("shows the phases that Sentinel does not observe on a Ticket without a CVE", async ({
+    page,
+  }) => {
+    await signIn(page, "asmith");
+    await page.goto("/tickets/SNTL-30#packages");
+
+    // SNTL-30, without a CVE, is Analyzed through the Affected track of
+    // fictional-libarchive, whose later phases Sentinel does not observe
+    // (Tickets; Packages, Tracks, and Maintainers): its pipeline shows them
+    // as not observed, without Delivery Pending, and its Product, which does
+    // not keep the Ticket from Resolved, shows no release on its line.
+    const packages = part(page, "Packages");
+    const libarchive = packages
+      .getByRole("listitem")
+      .filter({
+        has: page.getByText("SUSE:FLES-15-SP7:Update", { exact: true }),
+      })
+      .last();
+    await expect(
+      libarchive.getByRole("button", {
+        name: "Phases of fictional-libarchive, SUSE:FLES-15-SP7:Update: Triage done; Submission not observed; UM not observed; QA not observed",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(libarchive.getByText("Delivery")).toHaveCount(0);
+    await expect(libarchive.getByText(/release/i)).toHaveCount(0);
+    await expectOverviewShown(page);
+
+    await libarchive
+      .getByRole("button", {
+        name: "Fictional Linux Enterprise Server 15 SP7",
+        exact: true,
+      })
       .click();
 
     const product = page.getByRole("dialog", {
-      name: "Fictional Linux Enterprise Server 16.0",
+      name: "Fictional Linux Enterprise Server 15 SP7",
     });
     await expect(product).toBeFocused();
     await expect(product.getByRole("definition").last()).toHaveText(
@@ -1570,7 +1705,7 @@ test.describe("for an analyst", () => {
     ).toBeVisible();
     await expect(
       packages.getByRole("button", {
-        name: "Actions of fictional-zlib, fles-16.0",
+        name: "Actions of fictional-zlib, SUSE:FLFO:16.0",
         exact: true,
       }),
     ).toBeVisible();
@@ -1978,7 +2113,7 @@ test.describe("for an analyst", () => {
       // project relies on: every other test that opens SNTL-11, in this
       // module or in ticket-list.spec.ts, is read-only, in the project that
       // runs first. fictional-curl has its SUSE:FLES-15-SP7:Update track, in
-      // Analysis, then its fles-16.0 track; fictional-expat follows it
+      // Analysis, then its SUSE:FLFO:16.0 track; fictional-expat follows it
       // (Packages, Tracks, and Maintainers).
       await signIn(page, "asmith");
       await page.goto("/tickets/SNTL-11#packages");
@@ -2012,7 +2147,7 @@ test.describe("for an analyst", () => {
       ).toHaveCount(0);
       await expect(
         packages.getByRole("button", {
-          name: /^Phases of fictional-curl, fles-16\.0: /,
+          name: /^Phases of fictional-curl, SUSE:FLFO:16\.0: /,
         }),
       ).toBeFocused();
 
@@ -2071,18 +2206,18 @@ test.describe("for an analyst", () => {
 
       // The affectedness of a track changes at once.
       const expat = button(
-        "Affectedness of fictional-expat, fles-16.0: Analysis",
+        "Affectedness of fictional-expat, SUSE:FLFO:16.0: Analysis",
       );
       await expat.click();
       await page.getByRole("menuitemradio", { name: "Not affected" }).click();
 
       await expect(
         announced(
-          "Affectedness of fictional-expat · fles-16.0 changed to Not affected.",
+          "Affectedness of fictional-expat · SUSE:FLFO:16.0 changed to Not affected.",
         ),
       ).toHaveCount(1);
       const changed = button(
-        "Affectedness of fictional-expat, fles-16.0: Not affected",
+        "Affectedness of fictional-expat, SUSE:FLFO:16.0: Not affected",
       );
       await expect(changed).toBeFocused();
       await expectAccessible(page);
@@ -2166,6 +2301,24 @@ test.describe("for an analyst", () => {
           exact: true,
         }),
       ).toBeFocused();
+      // Fixed, the track keeps the Ticket from Resolved until Server 15 SP7,
+      // which is not released, is: its line says so (Sentinel
+      // docs/features/tickets/tickets.md, Gate: Analyzed → Resolved).
+      const sp7 = part(page, "Packages")
+        .getByRole("listitem")
+        .filter({
+          has: page.getByRole("button", {
+            name: "Fictional Linux Enterprise Server 15 SP7",
+            exact: true,
+          }),
+        })
+        .last();
+      await expect(
+        sp7.getByText("Not released", { exact: true }),
+      ).toBeVisible();
+      await expect(await headingValue(page, "Status")).toHaveText("Analyzed");
+      await expectAccessible(page);
+      await expectScreenshot(page, "ticket-unreleased-product.png");
     },
   );
 
@@ -3289,7 +3442,7 @@ test.describe("the audit log", () => {
     await expect(
       event(
         page,
-        "Alice Smith set fictional-zlib · fles-16.0 from Analysis to Affected",
+        "Alice Smith set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected",
       ),
     ).toBeVisible();
     await expect(
@@ -3367,10 +3520,15 @@ test.describe("the audit log", () => {
     await page.goto("/tickets/SNTL-14/audit-log");
     await expect(heading(page, "SNTL-14")).toBeVisible();
 
-    const released = (product: string, track: string, rest: string) =>
+    const released = (
+      product: string,
+      track: string,
+      rest: string,
+      packageName = "fictional-libxml",
+    ) =>
       events(page).filter({
         hasText: new RegExp(
-          `System recorded the release of ${product} of fictional-libxml · ${track}${rest}`,
+          `System recorded the release of ${product} of ${packageName} · ${track}${rest}`,
         ),
       });
     await expect(
@@ -3399,6 +3557,28 @@ test.describe("the audit log", () => {
         "Fictional Linux Enterprise Micro 6.2",
         "SUSE:FLES-Micro-6.2:Update",
         ", in SUSE:FLES-Micro-6.2:GA",
+      ),
+    ).toHaveCount(1);
+
+    // On SNTL-26, the release of the Git track of fictional-libidn by an
+    // advisory, and by a shipped build of the same advisory, without a time
+    // (Tickets).
+    await page.goto("/tickets/SNTL-26/audit-log");
+    await expect(heading(page, "SNTL-26")).toBeVisible();
+    await expect(
+      released(
+        "Fictional Linux Enterprise Micro 6.2",
+        "SUSE:FLFO:16\\.0",
+        " on \\d{1,2} \\w{3} \\d{4}, \\d{2}:\\d{2}, in SUSE-FLES-Micro-6\\.2-1",
+        "fictional-libidn",
+      ),
+    ).toHaveCount(1);
+    await expect(
+      released(
+        "Fictional Linux Enterprise Server 16\\.0",
+        "SUSE:FLFO:16\\.0",
+        ", in a shipped build, from SUSE-FLES-Micro-6\\.2-1",
+        "fictional-libidn",
       ),
     ).toHaveCount(1);
   });
@@ -3487,7 +3667,7 @@ test.describe("the audit log", () => {
     await expect(
       event(
         page,
-        "Alice Smith set fictional-zlib · fles-16.0 from Analysis to Affected",
+        "Alice Smith set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected",
       ),
     ).toBeVisible();
     await expect(event(page, "fictional-openssl")).toHaveCount(0);

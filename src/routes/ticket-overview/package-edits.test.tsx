@@ -109,14 +109,14 @@ const SP7_ID = "00000000-0000-0000-0000-0000000000b1";
 const FLES_ID = "00000000-0000-0000-0000-0000000000b2";
 const ZLIB_TRACK_ID = "00000000-0000-0000-0000-0000000000b3";
 const OPENSSL_SP7 = "fictional-openssl, SUSE:FLES-15-SP7:Update";
-const OPENSSL_FLES = "fictional-openssl, fles-16.0";
+const OPENSSL_FLES = "fictional-openssl, SUSE:FLFO:16.0";
 
-// A track of fictional-openssl after its SP7 track, fles-16.0, in Analysis.
+// A track of fictional-openssl after its SP7 track, SUSE:FLFO:16.0, in Analysis.
 function flesTrack(fields: Partial<TrackDetail> = {}): TrackDetail {
   return fictionalTrack({
     id: FLES_ID,
     workflow_type: "git",
-    reference: "fles-16.0",
+    reference: "SUSE:FLFO:16.0",
     status: "analysis",
     products: [
       fictionalProduct({
@@ -148,7 +148,7 @@ function zlibPackage(fields: Partial<PackageDetail> = {}): PackageDetail {
   });
 }
 
-// The tree of the tests: fictional-openssl with its SP7 and fles-16.0
+// The tree of the tests: fictional-openssl with its SP7 and SUSE:FLFO:16.0
 // tracks, then fictional-zlib.
 function editableTree(
   openssl: Partial<PackageDetail> = {},
@@ -796,7 +796,7 @@ describe("the edits of the package tree", () => {
         tree = editableTree({
           tracks: [
             fictionalTrack(),
-            excludedTrack({ id: FLES_ID, reference: "fles-16.0" }),
+            excludedTrack({ id: FLES_ID, reference: "SUSE:FLFO:16.0" }),
           ],
         });
         return trackMarkerResponse(false);
@@ -1027,7 +1027,7 @@ describe("the edits of the package tree", () => {
     await expect
       .poll(() => announcements())
       .toContain(
-        "Affectedness of fictional-openssl · SUSE:FLES-15-SP7:Update changed to Not affected. Affectedness of fictional-openssl · fles-16.0 changed to Affected.",
+        "Affectedness of fictional-openssl · SUSE:FLES-15-SP7:Update changed to Not affected. Affectedness of fictional-openssl · SUSE:FLFO:16.0 changed to Affected.",
       );
   });
 
@@ -1644,7 +1644,7 @@ function desktopProduct(fields: Partial<ProductDetail> = {}): ProductDetail {
 
 // The tree of the tests of the actions of a Product: fictional-openssl,
 // whose SP7 track holds the Products, Server 15 SP7 with the fields and
-// then those that follow it, and its fles-16.0 track, then fictional-zlib,
+// then those that follow it, and its SUSE:FLFO:16.0 track, then fictional-zlib,
 // whose Product is Server 15 SP6, so that the name of each Product is its
 // own.
 function productTree(
