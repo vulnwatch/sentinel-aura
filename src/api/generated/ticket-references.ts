@@ -111,6 +111,7 @@ export const getListReferencesUrl = (
 /**
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
  * @summary List References
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const listReferences = async (
   ticketId: string,
@@ -192,6 +193,7 @@ export type ListReferencesQueryError = ErrorType<
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
  * @summary List References
  * @route GET /api/v1/tickets/{ticket_id}/references
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListReferences<
   TData = Awaited<ReturnType<typeof listReferences>>,
@@ -225,6 +227,7 @@ export function useListReferences<
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
  * @summary List References
  * @route GET /api/v1/tickets/{ticket_id}/references
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListReferences<
   TData = Awaited<ReturnType<typeof listReferences>>,
@@ -258,6 +261,7 @@ export function useListReferences<
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
  * @summary List References
  * @route GET /api/v1/tickets/{ticket_id}/references
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListReferences<
   TData = Awaited<ReturnType<typeof listReferences>>,
@@ -283,6 +287,7 @@ export function useListReferences<
  * Returns every automatic and manual reference of a Ticket visible to the caller, unpaginated, ordered by type (`advisory`, `patch`, `issue`, `article`, uncategorized), then creation time, then identifier. `source` and `type` filters combine with AND; an invalid `type` value returns an empty list for an accessible Ticket. Requires authentication (JWT session or API key).
  * @summary List References
  * @route GET /api/v1/tickets/{ticket_id}/references
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export function useListReferences<
   TData = Awaited<ReturnType<typeof listReferences>>,
@@ -327,6 +332,7 @@ export const getAddReferenceUrl = (ticketId: string) => {
 /**
  * Creates one manual reference. The URL is validated and normalized without being dereferenced; an omitted `type` is classified from the normalized URL. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or re-evaluates its workflow. Requires `manage_references`.
  * @summary Add Reference
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
  */
 export const addReference = async (
   ticketId: string,
@@ -392,6 +398,7 @@ export type AddReferenceMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type AddReferenceMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
   data: TicketReferenceCreate;
 };
@@ -433,6 +440,8 @@ export const getUpdateReferenceUrl = (
 /**
  * Partially updates one manual reference: omitted fields are preserved and `null` clears `title`, `description`, or `type`. Changing `url` without `type` keeps the current type. A request equivalent to the current state returns it unchanged without recording an event. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or re-evaluates its workflow. Requires `manage_references`.
  * @summary Update Reference
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param referenceId Reference identifier, resolved under its path Ticket.
  */
 export const updateReference = async (
   ticketId: string,
@@ -502,7 +511,9 @@ export type UpdateReferenceMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type UpdateReferenceMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** Reference identifier, resolved under its path Ticket. */
   referenceId: string;
   data: TicketReferenceUpdate;
 };
@@ -544,6 +555,8 @@ export const getDeleteReferenceUrl = (
 /**
  * Deletes one manual reference. Valid in every Ticket status, including `ignored` and `duplicated`; it never assigns the Ticket, changes its status, or re-evaluates its workflow. Requires `manage_references`.
  * @summary Delete Reference
+ * @param ticketId Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`.
+ * @param referenceId Reference identifier, resolved under its path Ticket.
  */
 export const deleteReference = async (
   ticketId: string,
@@ -604,7 +617,9 @@ export type DeleteReferenceMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type DeleteReferenceMutationVariables = {
+  /** Canonical Ticket identity (`SNTL-{n}`), matching `^SNTL-[1-9][0-9]*$` with `n` at most 2147483647. Any other value returns `404 TICKET_NOT_FOUND`. */
   ticketId: string;
+  /** Reference identifier, resolved under its path Ticket. */
   referenceId: string;
 };
 

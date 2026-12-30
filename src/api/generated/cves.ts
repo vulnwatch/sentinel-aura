@@ -295,6 +295,7 @@ export const getGetCveUrl = (cveId: string) => {
 /**
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export const getCve = async (
   cveId: string,
@@ -354,6 +355,7 @@ export type GetCveQueryError = ErrorType<
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE
  * @route GET /api/v1/cves/{cve_id}
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCve<
   TData = Awaited<ReturnType<typeof getCve>>,
@@ -382,6 +384,7 @@ export function useGetCve<
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE
  * @route GET /api/v1/cves/{cve_id}
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCve<
   TData = Awaited<ReturnType<typeof getCve>>,
@@ -410,6 +413,7 @@ export function useGetCve<
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE
  * @route GET /api/v1/cves/{cve_id}
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCve<
   TData = Awaited<ReturnType<typeof getCve>>,
@@ -430,6 +434,7 @@ export function useGetCve<
  * Returns one CVE, identified by its CVE-ID, with its persisted exploitation (KEV, EPSS, SSVC) and weakness (CWE) evidence, its external identifiers, and the associated Ticket identity. Evidence only: no priority, no CVSS assessments (see `/cvss`), and no affected versions (see `/affected-versions`). Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE
  * @route GET /api/v1/cves/{cve_id}
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCve<
   TData = Awaited<ReturnType<typeof getCve>>,
@@ -465,6 +470,7 @@ export const getGetCveAffectedVersionsUrl = (cveId: string) => {
 /**
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE affected versions
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export const getCveAffectedVersions = async (
   cveId: string,
@@ -543,6 +549,7 @@ export type GetCveAffectedVersionsQueryError = ErrorType<
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE affected versions
  * @route GET /api/v1/cves/{cve_id}/affected-versions
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveAffectedVersions<
   TData = Awaited<ReturnType<typeof getCveAffectedVersions>>,
@@ -579,6 +586,7 @@ export function useGetCveAffectedVersions<
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE affected versions
  * @route GET /api/v1/cves/{cve_id}/affected-versions
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveAffectedVersions<
   TData = Awaited<ReturnType<typeof getCveAffectedVersions>>,
@@ -615,6 +623,7 @@ export function useGetCveAffectedVersions<
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE affected versions
  * @route GET /api/v1/cves/{cve_id}/affected-versions
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveAffectedVersions<
   TData = Awaited<ReturnType<typeof getCveAffectedVersions>>,
@@ -643,6 +652,7 @@ export function useGetCveAffectedVersions<
  * Returns the persisted affected-product and affected-version entries of one CVE, identified by its CVE-ID, grouped by provenance scope (`source_container`). Informational evidence only: not used for package resolution or affectedness. Not paginated, filtered, or sortable: each scope is a complete snapshot in one fixed order (groups by `source_container`, entries by package coordinates then version fields, Unicode code-point order with absent values last). A CVE without entries returns an empty list. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE affected versions
  * @route GET /api/v1/cves/{cve_id}/affected-versions
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveAffectedVersions<
   TData = Awaited<ReturnType<typeof getCveAffectedVersions>>,
@@ -900,6 +910,7 @@ export const getGetCveSourceStatusUrl = (cveId: string) => {
 /**
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE source status
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export const getCveSourceStatus = async (
   cveId: string,
@@ -974,6 +985,7 @@ export type GetCveSourceStatusQueryError = ErrorType<
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE source status
  * @route GET /api/v1/cves/{cve_id}/sources
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveSourceStatus<
   TData = Awaited<ReturnType<typeof getCveSourceStatus>>,
@@ -1010,6 +1022,7 @@ export function useGetCveSourceStatus<
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE source status
  * @route GET /api/v1/cves/{cve_id}/sources
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveSourceStatus<
   TData = Awaited<ReturnType<typeof getCveSourceStatus>>,
@@ -1046,6 +1059,7 @@ export function useGetCveSourceStatus<
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE source status
  * @route GET /api/v1/cves/{cve_id}/sources
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveSourceStatus<
   TData = Awaited<ReturnType<typeof getCveSourceStatus>>,
@@ -1074,6 +1088,7 @@ export function useGetCveSourceStatus<
  * Returns the fetch status of one CVE, identified by its CVE-ID, for every currently registered CVE source plus every persisted historical source no longer registered. Not paginated and not sortable: one entry per source in fixed ascending `source` code-point order. `pending` is a best-effort transient overlay; when it cannot be read, the persisted status is returned. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVE source status
  * @route GET /api/v1/cves/{cve_id}/sources
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveSourceStatus<
   TData = Awaited<ReturnType<typeof getCveSourceStatus>>,
@@ -1121,6 +1136,7 @@ export const getGetCveCvssAssessmentsUrl = (cveId: string) => {
 /**
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVSS assessments for a CVE
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export const getCveCvssAssessments = async (
   cveId: string,
@@ -1199,6 +1215,7 @@ export type GetCveCvssAssessmentsQueryError = ErrorType<
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVSS assessments for a CVE
  * @route GET /api/v1/cves/{cve_id}/cvss
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveCvssAssessments<
   TData = Awaited<ReturnType<typeof getCveCvssAssessments>>,
@@ -1235,6 +1252,7 @@ export function useGetCveCvssAssessments<
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVSS assessments for a CVE
  * @route GET /api/v1/cves/{cve_id}/cvss
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveCvssAssessments<
   TData = Awaited<ReturnType<typeof getCveCvssAssessments>>,
@@ -1271,6 +1289,7 @@ export function useGetCveCvssAssessments<
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVSS assessments for a CVE
  * @route GET /api/v1/cves/{cve_id}/cvss
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveCvssAssessments<
   TData = Awaited<ReturnType<typeof getCveCvssAssessments>>,
@@ -1299,6 +1318,7 @@ export function useGetCveCvssAssessments<
  * Returns the complete CVSS assessment set of one CVE, identified by its CVE-ID, in canonical order (version 4.0, 3.1, 3.0, 2.0, then provider name), together with the configured default CVSS version, the resolved severity (null without assessments), and the eligibility score. Not paginated and not sortable: the set is bounded and has one canonical order. Requires authentication (JWT session or API key); the caller's scope, grants, and package maintainership determine access to CVEs associated with confidential Tickets.
  * @summary Get CVSS assessments for a CVE
  * @route GET /api/v1/cves/{cve_id}/cvss
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export function useGetCveCvssAssessments<
   TData = Awaited<ReturnType<typeof getCveCvssAssessments>>,
@@ -1346,6 +1366,7 @@ export const getUpsertSuseCvssAssessmentUrl = (cveId: string) => {
 /**
  * Creates or updates the internal SUSE assessment of one CVE for the version derived from the submitted CVSS Base vector. Returns 201 only when this request created the assessment, and 200 for an update or an equivalent (unchanged) vector. An effective change re-resolves the CVE severity; for a CVE with a Ticket, it auto-assigns an unassigned Ticket to the caller when the caller is eligible to be its assignee, refreshes automatic Product eligibility and priority, and re-evaluates the Ticket status. Requires `manage_cvss`.
  * @summary Set or update the SUSE CVSS assessment
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export const upsertSuseCvssAssessment = async (
   cveId: string,
@@ -1415,6 +1436,7 @@ export type UpsertSuseCvssAssessmentMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type UpsertSuseCvssAssessmentMutationVariables = {
+  /** CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`. */
   cveId: string;
   data: SUSECVSSAssessmentRequest;
 };
@@ -1459,6 +1481,8 @@ export const getDeleteSuseCvssAssessmentUrl = (
 /**
  * Deletes the internal SUSE assessment of one CVE for one CVSS version (`2.0`, `3.0`, `3.1`, or `4.0`). The CVE severity is re-resolved; for a CVE with a Ticket, an unassigned Ticket is auto-assigned to the caller when the caller is eligible to be its assignee, automatic Product eligibility and priority are refreshed, and the Ticket status is re-evaluated (deleting the last SUSE assessment reopens the analysis). Requires `manage_cvss`.
  * @summary Delete the SUSE CVSS assessment
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
+ * @param cvssVersion CVSS version of the SUSE assessment: `2.0`, `3.0`, `3.1`, or `4.0`. Any other value returns `404 CVSS_ASSESSMENT_NOT_FOUND`.
  */
 export const deleteSuseCvssAssessment = async (
   cveId: string,
@@ -1520,7 +1544,9 @@ export type DeleteSuseCvssAssessmentMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type DeleteSuseCvssAssessmentMutationVariables = {
+  /** CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`. */
   cveId: string;
+  /** CVSS version of the SUSE assessment: `2.0`, `3.0`, `3.1`, or `4.0`. Any other value returns `404 CVSS_ASSESSMENT_NOT_FOUND`. */
   cvssVersion: string;
 };
 
@@ -1573,6 +1599,7 @@ export const getRefetchCveUrl = (cveId: string, params?: RefetchCveParams) => {
 /**
  * Enqueues an on-demand re-fetch of one CVE, identified by its CVE-ID, from one source (`source`) or from every enabled source that supports single-CVE fetch, and returns immediately. No request body. The result lists the sources newly enqueued, already pending, skipped as disabled, and whose publication is unconfirmed. Progress is visible through `GET /api/v1/cves/{cve_id}/sources`. Dispatch only: accepted for a CVE whose Ticket is Ignored or Duplicated. Requires `triage_ticket`.
  * @summary Re-fetch CVE data
+ * @param cveId CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`.
  */
 export const refetchCve = async (
   cveId: string,
@@ -1633,6 +1660,7 @@ export type RefetchCveMutationError = ErrorType<
   ErrorResponse | ValidationErrorResponse
 >;
 export type RefetchCveMutationVariables = {
+  /** CVE-ID (`CVE-YYYY-NNNN...`), matching `^CVE-[0-9]{4}-[0-9]{4,}$` with at most 20 characters. Any other value, the internal CVE UUID included, returns `404 CVE_NOT_FOUND`. */
   cveId: string;
   params?: RefetchCveParams;
 };
