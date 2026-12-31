@@ -26,4 +26,5 @@ export const ProductReleaseEvidence = {
   product_ga: "product_ga",
   codestream_ga: "codestream_ga",
   shipped_build: "shipped_build",
+  shipped_changelog: "shipped_changelog",
 } as const;
