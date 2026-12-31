@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.19.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.18.0...v0.19.0) (2026-12-31)
+
+
+### Features
+
+* **deps:** pin Sentinel 0.36.0 and follow its Git tracks ([#530](https://github.com/vulnwatch/sentinel-aura/issues/530)) ([b6f33a7](https://github.com/vulnwatch/sentinel-aura/commit/b6f33a79a234d08d1c5dad6dc49b4179195e3c7f))
+
+
+### Bug Fixes
+
+* **deps:** override js-yaml to 4.3.3 under orval ([#535](https://github.com/vulnwatch/sentinel-aura/issues/535)) ([70cd612](https://github.com/vulnwatch/sentinel-aura/commit/70cd61241efd18e73b0991394edaac8384ab6982)), refs [#534](https://github.com/vulnwatch/sentinel-aura/issues/534)
+* keep React Aria in English whatever the browser's language ([#512](https://github.com/vulnwatch/sentinel-aura/issues/512)) ([6dbd3ab](https://github.com/vulnwatch/sentinel-aura/commit/6dbd3abdcd76085831a3a0993ec7fc336187867e))
+* stop the focus failures that the browser's focus does not explain ([#493](https://github.com/vulnwatch/sentinel-aura/issues/493)) ([aa10cca](https://github.com/vulnwatch/sentinel-aura/commit/aa10cca8990ed151f87cf89cbb171ed7c3b44204))
+
+
+### Dependencies
+
+* **deps:** Lock file maintenance ([#504](https://github.com/vulnwatch/sentinel-aura/issues/504)) ([1ecaf04](https://github.com/vulnwatch/sentinel-aura/commit/1ecaf0484d0dfab552d9aae739eb565112ea7682))
+* **deps:** Lock file maintenance ([#525](https://github.com/vulnwatch/sentinel-aura/issues/525)) ([8d3f1c5](https://github.com/vulnwatch/sentinel-aura/commit/8d3f1c520899255949dcb799f83d3573d1a2aa9b))
+* **deps:** Update dependency @tanstack/react-query to v5.108.9 ([#520](https://github.com/vulnwatch/sentinel-aura/issues/520)) ([2edea64](https://github.com/vulnwatch/sentinel-aura/commit/2edea64cff3222f162b6c805ee023e0f46aebb26))
+* **deps:** Update nginx ([#503](https://github.com/vulnwatch/sentinel-aura/issues/503)) ([8239a59](https://github.com/vulnwatch/sentinel-aura/commit/8239a5941bb14f5e993ea9601cd7c642e50bff9c))
+* **deps:** Update nginx ([#523](https://github.com/vulnwatch/sentinel-aura/issues/523)) ([79969af](https://github.com/vulnwatch/sentinel-aura/commit/79969afc34f2f93d9ec09cabd719f9c4df52d59b))
+* **deps:** update npm dependencies and reject deprecated APIs ([#517](https://github.com/vulnwatch/sentinel-aura/issues/517)) ([ca2b399](https://github.com/vulnwatch/sentinel-aura/commit/ca2b399b0cd8383be1d29bb615f4ee4e0584278f))
+* **deps:** Update npm minor and patch dependencies ([#484](https://github.com/vulnwatch/sentinel-aura/issues/484)) ([2f6bcaa](https://github.com/vulnwatch/sentinel-aura/commit/2f6bcaa6d70dc91ec8694d5623447c244dead1a6))
+* **deps:** Update npm minor and patch dependencies ([#506](https://github.com/vulnwatch/sentinel-aura/issues/506)) ([d5f2a24](https://github.com/vulnwatch/sentinel-aura/commit/d5f2a24aaa5d35d536a40eb6adba1161148a14c9))
+* **deps:** Update npm minor and patch dependencies ([#526](https://github.com/vulnwatch/sentinel-aura/issues/526)) ([65bf55a](https://github.com/vulnwatch/sentinel-aura/commit/65bf55a66ce930a702a3561cc6f71a94f22b1a3e))
+
 ## [0.18.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.17.0...v0.18.0) (2026-12-17)
 
 
