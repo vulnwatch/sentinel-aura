@@ -486,9 +486,10 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     `docs/features/packages/git-track-release-detection.md`, Data Model,
     GitTrackPullRequest; Derivation); then its repository and its number, as
     Sentinel writes them, such as "fictional-pool/fictional-zlib!21", since
-    a number is unique only within its repository, as a link to its `url`,
-    whose tooltip states its state, such as "Open", and whose accessible
-    name states the same after the name, such as
+    a number is unique only within its repository, which wraps at any
+    character where it is longer than its place, as a link to its `url`,
+    24 px high, whose tooltip states its state, such as "Open", and whose
+    accessible name states the same after the name, such as
     "fictional-pool/fictional-zlib!21, Open (another site)". Where the line
     of the phase is too narrow for it beside the name of the phase, it goes
     below the name (`docs/design-system.md`, Track Milestones). When the
@@ -501,7 +502,9 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     Declined", at most ten, and then how many more, such as "…and 3 more"
     (`docs/design-system.md`, Tables). The pull requests are named alike,
     as package or codestream pull requests, such as "1 more codestream pull
-    request: fictional-products/FLFO!901, Closed".
+    request: fictional-products/FLFO!901, Closed", whose tooltip lists below
+    their number, such as "2 codestream pull requests", each pull request
+    with its state, such as "fictional-products/FLFO!901 · Closed".
   - On a track without a pipeline whose delivery shows on its line, an IBS
     or a Git track of a Ticket with a CVE, its status is a value that opens
     the same requests (`docs/design-system.md`, Menus, Popovers, and

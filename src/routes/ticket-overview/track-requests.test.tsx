@@ -23,6 +23,7 @@ import {
   fictionalPullRequest,
   fictionalReleaseRequest,
   fictionalSubmissionRequest,
+  fictionalTicketDetail,
   fictionalTrack,
   jsonResponse,
   pullRequestsResponse,
@@ -51,6 +52,7 @@ import {
   returnToForeground,
   type Screen,
   showing,
+  stubTicket,
   SUBMISSION_REQUESTS,
   SUCCESS_ICON,
   TICKET,
@@ -1474,5 +1476,153 @@ describe("the pull requests of a Git track", () => {
     await userEvent.keyboard("{Escape}");
 
     await expect.element(delivery).toHaveFocus();
+  });
+
+  test("are read again each time Phases opens, without showing those of the earlier opening meanwhile", async () => {
+    const second = later();
+    let reads = 0;
+    showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => {
+            reads += 1;
+            return reads === 1
+              ? pullRequestsResponse([fictionalPullRequest()])
+              : second.promise;
+          },
+          () => pullRequestsResponse([]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    let places = await inGitPhases(screen);
+    await expect
+      .element(
+        places.submission.getByRole("link", {
+          name: /^pool\/fictional-openssl!21\b/,
+        }),
+      )
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(places.popover).not.toBeInTheDocument();
+
+    places = await inGitPhases(screen);
+
+    await expect
+      .element(places.submission.getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    expect(places.submission.getByRole("link").elements()).toHaveLength(0);
+    expect(reads).toBe(2);
+
+    second.resolve(
+      pullRequestsResponse([fictionalPullRequest({ number: 23 })]),
+    );
+
+    await expect
+      .element(
+        places.submission.getByRole("link", {
+          name: /^pool\/fictional-openssl!23\b/,
+        }),
+      )
+      .toBeVisible();
+  });
+
+  test("are not read again while Phases is open, also when the tab returns to the foreground", async () => {
+    const spy = showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest()]),
+          () => pullRequestsResponse([codestreamPullRequest()]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    const { popover } = await inGitPhases(screen);
+    await expect
+      .element(popover.getByRole("link", { name: /^products\/FLFO!902\b/ }))
+      .toBeVisible();
+    await expect
+      .element(
+        popover.getByRole("link", { name: /^pool\/fictional-openssl!21\b/ }),
+      )
+      .toBeVisible();
+
+    await returnToForeground();
+
+    // The Ticket is read again, which shows that the return took effect.
+    await expect.poll(() => requestsTo(spy, TICKET)).toBe(2);
+    expect(queriesTo(spy, PULL_REQUESTS)).toHaveLength(2);
+    await expect.element(popover).toHaveFocus();
+  });
+
+  test("wrap the name of a pull request at any character where it is longer than its place", async () => {
+    const repository = `pool/fictional-${"openssl".repeat(12)}`;
+    showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest({ repository })]),
+          () => pullRequestsResponse([]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    const { popover, submission } = await inGitPhases(screen);
+    const link = submission.getByRole("link", {
+      name: new RegExp(`^${repository.replace("/", "\\/")}!21\\b`),
+    });
+    await expect.element(link).toBeVisible();
+
+    // Within the popover, on more than one line.
+    const box = boxOf(link);
+    expect(box.right).toBeLessThanOrEqual(boxOf(popover).right + 0.5);
+    expect(box.height).toBeGreaterThan(30);
+    expect(popover.element().scrollWidth).toBeLessThanOrEqual(
+      popover.element().clientWidth,
+    );
+  });
+});
+
+// A workflow of a track that the pinned contract does not list, which a
+// later Sentinel release could return.
+describe("a track of a workflow that the pinned contract does not list", () => {
+  test("reads and shows no request in Phases", async () => {
+    const spy = stubTicket({
+      ticket: () =>
+        jsonResponse(200, {
+          data: {
+            ...fictionalTicketDetail(),
+            packages: [
+              {
+                ...fictionalPackage(),
+                tracks: [
+                  { ...fictionalTrack(), workflow_type: "fictional_workflow" },
+                ],
+              },
+            ],
+          },
+        }),
+      submissionRequests: () =>
+        submissionRequestsResponse([fictionalSubmissionRequest()]),
+      releaseRequests: () =>
+        releaseRequestsResponse([fictionalReleaseRequest()]),
+      pullRequests: () => pullRequestsResponse([fictionalPullRequest()]),
+    });
+    const { screen } = await renderTree();
+
+    const phases = await openPhases(screen);
+
+    expect(phases.getByRole("listitem").elements()).toHaveLength(4);
+    // Neither a request nor the place of one.
+    expect(phases.getByRole("link").elements()).toHaveLength(0);
+    expect(phases.getByRole("status").elements()).toHaveLength(0);
+    expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([]);
+    expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([]);
+    expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
   });
 });

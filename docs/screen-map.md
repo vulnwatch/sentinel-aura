@@ -79,7 +79,7 @@ Identification and Ownership). They sign in when work is pending for them:
 
 - check their pending fixes and their submission deadlines;
 - follow their deliveries in progress, with their submission and release
-  requests;
+  requests or their pull requests;
 - open a Ticket that an analyst shares, a confidential Ticket of one of their
   packages included, and find in its package tree the tracks that wait for
   their submission.

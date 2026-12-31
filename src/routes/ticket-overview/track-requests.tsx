@@ -226,8 +226,9 @@ interface RequestCellProps<T> {
 }
 
 // The most recently created request of a track in a phase: the mark of its
-// state, then its name, such as "SR 900001" or "pool/fictional-zlib!21", as
-// a link to it on its site, 24 px high, whose tooltip states its state and
+// state, then its name, such as "SR 900001" or "pool/fictional-zlib!21",
+// which wraps at any character where it is longer than its place, as a link
+// to it on its site, 24 px high, whose tooltip states its state and
 // whose accessible name states it after the name, such as "SR 900001,
 // Review"; then, 6 px later, "+N", the number of the others, whose tooltip
 // lists the requests with their state (docs/design-system.md, Tables). While
@@ -264,7 +265,7 @@ function RequestCell<T>({ read, kind, empty }: RequestCellProps<T>) {
         <span className="text-fg-muted">{empty}</span>
       )}
       {latest !== undefined && (
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1 wrap-anywhere">
           <RequestMark known={kind.states.get(latest.state)} />
           <Tooltip placement="top" text={latest.words}>
             <WebLink address={latest.address} tall detail={latest.words}>

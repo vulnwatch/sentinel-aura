@@ -1252,6 +1252,7 @@ test.describe("for an analyst", () => {
       const product = page.getByRole("dialog", { name });
       await expect(product).toBeFocused();
       await expect(product.getByRole("definition").last()).toHaveText(release);
+      await expectAccessible(page);
       await page.keyboard.press("Escape");
       await expect(product).toHaveCount(0);
     }
