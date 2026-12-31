@@ -156,8 +156,9 @@ function receivesFix(product: ProductDetail): boolean {
 // A Product is released when Sentinel records the evidence of its release,
 // whatever that evidence is, also one that the pinned contract does not
 // list; released_at is null for evidence without a time: the Product's own
-// GA, the GA project of the codestream, and a build of a Git track that the
-// Product's repositories ship (Sentinel docs/features/tickets/tickets.md,
+// GA, the GA project of the codestream, a build of a Git track that the
+// Product's repositories ship, and the changelogs of the builds of a Git
+// track that its repository ships (Sentinel docs/features/tickets/tickets.md,
 // Response Schemas, Shared Sub-Schemas;
 // docs/features/packages/ibs-product-release-detection.md, Release Evidence;
 // docs/features/packages/git-product-release-detection.md, Release

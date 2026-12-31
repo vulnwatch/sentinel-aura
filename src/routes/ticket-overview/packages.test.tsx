@@ -1529,6 +1529,27 @@ describe("a Product", () => {
         ]),
     ],
     [
+      "the changelogs of the builds of its Git track that its repository ships",
+      () =>
+        showing([
+          fictionalPackage({
+            tracks: [
+              fictionalTrack({
+                status: "fixed",
+                workflow_type: "git",
+                reference: "SUSE:FLFO:16.0",
+                products: [
+                  fictionalProduct({
+                    release_evidence: "shipped_changelog",
+                    released_at: null,
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ]),
+    ],
+    [
       "an evidence that the pinned contract does not list",
       () =>
         showingUnlisted([
