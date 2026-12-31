@@ -485,11 +485,12 @@ edits of its packages, tracks, and Products (Actions; Sentinel
     closed without a merge (Sentinel
     `docs/features/packages/git-track-release-detection.md`, Data Model,
     GitTrackPullRequest; Derivation); then its repository and its number, as
-    Sentinel writes them, such as "fictional-pool/fictional-zlib!21", since
-    a number is unique only within its repository, which wraps at any
-    character where it is longer than its place, as a link to its `url`,
-    24 px high, whose tooltip states its state, such as "Open", and whose
-    accessible name states the same after the name, such as
+    Sentinel writes them, since a number is unique only within its
+    repository, such as "fictional-pool/fictional-zlib!21", a name that
+    wraps at any character where it is longer than its place, as a link to
+    its `url`, at least 24 px high, whose tooltip states its state, such as
+    "Open", and whose accessible name states the same after the name, such
+    as
     "fictional-pool/fictional-zlib!21, Open (another site)". Where the line
     of the phase is too narrow for it beside the name of the phase, it goes
     below the name (`docs/design-system.md`, Track Milestones). When the
