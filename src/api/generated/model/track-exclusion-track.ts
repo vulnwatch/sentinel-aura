@@ -8,7 +8,7 @@ import type { TrackReasonValue } from "./track-reason-value";
  * The locked-current track returned by a track exclude or restore.
  */
 export interface TrackExclusionTrack {
-  /** Track reference (codestream project name or branch). */
+  /** Track reference (IBS project or Git codestream name). */
   readonly reference: string;
   /** Whether the track is not manually excluded (directly or through its package) and has at least one actionable Product, on the mutation's UTC evaluation date. */
   readonly actionable: boolean;

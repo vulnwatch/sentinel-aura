@@ -78,7 +78,6 @@ import { useSignedInUser } from "../../session-gate";
 import { ticketRecord } from "../ticket";
 import { OPERABLE_STATUSES } from "../ticket/shared";
 import { AddPackageDialog, addedText } from "./add-package";
-import { ReleaseRequests, SubmissionRequests } from "./ibs-requests";
 import {
   MANAGED_AFFECTEDNESS,
   PackageActions,
@@ -92,12 +91,18 @@ import {
   PACKAGES_ANCHOR,
   useReadAfterTicketChange,
 } from "./shared";
+import {
+  CodestreamPullRequests,
+  PackagePullRequests,
+  ReleaseRequests,
+  SubmissionRequests,
+} from "./track-requests";
 
 // The package tree of the Ticket, the last part of the main column of Overview
 // (src/routes/ticket-overview.tsx): its packages, their tracks, and their
-// Products, with the actions of a Product, the IBS requests of a track
-// (src/routes/ticket-overview/ibs-requests.tsx), and the edits of the packages
-// and the tracks (src/routes/ticket-overview/package-edits.tsx).
+// Products, with the actions of a Product, the requests of a track
+// (src/routes/ticket-overview/track-requests.tsx), and the edits of the
+// packages and the tracks (src/routes/ticket-overview/package-edits.tsx).
 
 // The value of the search parameter hidden while the package tree shows its
 // hidden records.
@@ -150,10 +155,12 @@ function receivesFix(product: ProductDetail): boolean {
 // not observed (observes); otherwise none, as on a track without due dates.
 // A Product is released when Sentinel records the evidence of its release,
 // whatever that evidence is, also one that the pinned contract does not
-// list; released_at is null for evidence without a time, the Product's own
-// GA and the GA project of the codestream (Sentinel
-// docs/features/tickets/tickets.md, Response Schemas, Shared Sub-Schemas;
-// docs/features/packages/ibs-product-release-detection.md, Release
+// list; released_at is null for evidence without a time: the Product's own
+// GA, the GA project of the codestream, and a build of a Git track that the
+// Product's repositories ship (Sentinel docs/features/tickets/tickets.md,
+// Response Schemas, Shared Sub-Schemas;
+// docs/features/packages/ibs-product-release-detection.md, Release Evidence;
+// docs/features/packages/git-product-release-detection.md, Release
 // Evidence).
 type Release =
   | { kind: "released"; at: string | null }
@@ -176,14 +183,12 @@ function releaseOf(
 
 interface ReleaseTextProps {
   release: Release;
-  // The words of a release that Sentinel does not observe.
-  notObserved: string;
 }
 
 // A release in words: "Released" and its date and time, which keep to one
-// line, or "Released" alone where it has no time; "Not released"; or the
-// words of a release that is not observed.
-function ReleaseText({ release, notObserved }: ReleaseTextProps) {
+// line, or "Released" alone where it has no time; "Not released"; or "Not
+// observed".
+function ReleaseText({ release }: ReleaseTextProps) {
   if (release.kind === "released") {
     if (release.at === null) {
       return "Released";
@@ -197,7 +202,7 @@ function ReleaseText({ release, notObserved }: ReleaseTextProps) {
       </>
     );
   }
-  return release.kind === "not-released" ? "Not released" : notObserved;
+  return release.kind === "not-released" ? "Not released" : "Not observed";
 }
 
 // The look of the line of a track or of a Product under the pointer, as a
@@ -234,9 +239,9 @@ function hasDueDates(track: TrackDetail): boolean {
 
 // Whether Sentinel observes a phase of a track, as its milestones state it:
 // on a track with due dates, a milestone of null is a phase that Sentinel
-// does not observe for the track, such as the submission, the UM, and the QA
-// of a Git track or of a track of a Ticket without a CVE, and every other
-// value one that it observes (Sentinel
+// does not observe for the track, the submission, the UM, and the QA of a
+// track of a Ticket without a CVE, and every other value one that it
+// observes, on IBS and Git tracks alike (Sentinel
 // docs/features/tickets/ticket-deadlines.md, Track Milestones; Observability
 // of Later Phases); undefined on a track without due dates, whose milestones
 // are all null because no SLA applies, so that it shows neither "Delivery
@@ -374,7 +379,7 @@ function ProductDetails({ product, release }: ProductDetailsProps) {
       </DescriptionItem>
       {release !== undefined && (
         <DescriptionItem term="Release">
-          <ReleaseText release={release} notObserved="Not observed" />
+          <ReleaseText release={release} />
         </DescriptionItem>
       )}
       {!product.actionable && (
@@ -635,7 +640,11 @@ interface ProductItemProps {
   // CVE, where a Product that receives the fix, actionable and eligible, and
   // is not released keeps the Ticket from Resolved (Sentinel
   // docs/features/tickets/tickets.md, Gate: Analyzed → Resolved). A Product
-  // of a track that is not actionable is not actionable either.
+  // of a track that is not actionable is not actionable either. Sentinel
+  // observes the QA of every track of a Ticket with a CVE, so the release of
+  // such a Product is always "Not released" (Sentinel
+  // docs/features/tickets/ticket-deadlines.md, Observability of Later
+  // Phases).
   releaseGates: boolean;
 }
 
@@ -645,10 +654,9 @@ interface ProductItemProps {
 // ", eligibility set by hand"; the label Not eligible, and the labels of its
 // own hidden state. Its release (releaseOf) shows in its details; at the end
 // of its line only when the Product keeps the Ticket from Resolved:
-// triangle-alert at 14 px in warning-icon, then "Not released", or "Release
-// not observed", in text-13, weight 500, warning-on-soft, at the end of the
-// next line where the line wraps. The line is on surface under the pointer
-// (LINE_UNDER_POINTER).
+// triangle-alert at 14 px in warning-icon, then "Not released", in text-13,
+// weight 500, warning-on-soft, at the end of the next line where the line
+// wraps. The line is on surface under the pointer (LINE_UNDER_POINTER).
 function ProductItem({
   product,
   packageId,
@@ -665,8 +673,7 @@ function ProductItem({
   useFocusAfterRemoval(ref);
   const hidden = trackHidden || !product.actionable;
   const release = releaseOf(product, fixExpected, observed);
-  const blocks =
-    releaseGates && release !== undefined && release.kind !== "released";
+  const blocks = releaseGates && release?.kind === "not-released";
   return (
     <li
       ref={ref}
@@ -702,12 +709,46 @@ function ProductItem({
             aria-hidden
             className="size-3.5 shrink-0 text-warning-icon"
           />
-          <ReleaseText release={release} notObserved="Release not observed" />
+          Not released
         </span>
       )}
     </li>
   );
 }
+
+type TrackRequests = typeof SubmissionRequests;
+
+// The requests of a track that its phases show, by its workflow, on a Ticket
+// with a CVE, the only one to which Sentinel attributes them, through the
+// CVE that they name: on an IBS track, its submission requests under
+// Submission and its release requests under QA, since UM creates a release
+// request to end its phase, and the request then waits for the tests of QA
+// (Sentinel docs/features/packages/ibs-submission-tracking.md, Scope;
+// Action-Scoped CVE Evidence; Sentinel
+// docs/features/tickets/ticket-deadlines.md, Actors and Phases; Completion
+// Evidence); on a Git track, its package pull requests under Submission and
+// its codestream pull requests under UM, whose own phase such a pull request
+// ends (Sentinel docs/features/packages/git-track-release-detection.md,
+// Scope; Pull Requests; Sentinel docs/features/tickets/ticket-deadlines.md,
+// Completion Evidence). A track of another workflow, one that the pinned
+// contract does not list included, reads none.
+interface RequestPhases {
+  Submission: TrackRequests;
+  later: { phase: "um" | "qa"; term: string; Requests: TrackRequests };
+}
+
+const TRACK_REQUESTS = new Map<string, RequestPhases>(
+  Object.entries({
+    ibs: {
+      Submission: SubmissionRequests,
+      later: { phase: "qa", term: "QA", Requests: ReleaseRequests },
+    },
+    git: {
+      Submission: PackagePullRequests,
+      later: { phase: "um", term: "UM", Requests: CodestreamPullRequests },
+    },
+  } satisfies Record<TrackDetail["workflow_type"], RequestPhases>),
+);
 
 interface TrackItemProps {
   ticketId: string;
@@ -739,8 +780,11 @@ interface TrackItemProps {
 // Sentinel docs/features/tickets/ticket-deadlines.md, Completion Evidence);
 // with a pipeline, in Phases. On an IBS track of a Ticket with a CVE, Phases
 // shows the latest submission request at the end of the line of Submission
-// and the latest release request at the end of the line of QA, and the
-// delivery on the line of a track without a pipeline opens the same requests.
+// and the latest release request at the end of the line of QA; on a Git
+// track of such a Ticket, the latest package pull request at the end of the
+// line of Submission and the latest codestream pull request at the end of
+// the line of UM; and the delivery on the line of a track without a pipeline
+// opens the same requests.
 // For a user who can edit them, the affectedness is a select, in a place at
 // least as wide as the select of Not affected, and the menu of the actions
 // of the track ends the line, which is on surface under the pointer
@@ -769,23 +813,15 @@ function TrackItem({
       (work && observes(track, "submission") === true));
   const pipeline = work && hasDueDates(track);
   const subject = `${packageName}, ${track.reference}`;
-  // Sentinel correlates IBS requests only to the IBS tracks of a Ticket with
-  // a CVE, through the CVE that their diff names (Sentinel
-  // docs/features/packages/ibs-submission-tracking.md, Scope; Action-Scoped
-  // CVE Evidence), so the requests of any other track are not read.
-  const requests = hasCve && track.workflow_type === "ibs";
   const target = { ticketId, packageName, reference: track.reference };
-  // The submission requests show under Submission, and the release requests
-  // under QA: UM creates a release request to end its phase, and the request
-  // then waits for the tests of QA (Sentinel
-  // docs/features/tickets/ticket-deadlines.md, Actors and Phases; Completion
-  // Evidence).
-  const extras: PhaseExtras | undefined = requests
-    ? {
-        submission: <SubmissionRequests {...target} />,
-        qa: <ReleaseRequests {...target} />,
-      }
-    : undefined;
+  const requests = hasCve ? TRACK_REQUESTS.get(track.workflow_type) : undefined;
+  const extras: PhaseExtras | undefined =
+    requests === undefined
+      ? undefined
+      : {
+          submission: <requests.Submission {...target} />,
+          [requests.later.phase]: <requests.later.Requests {...target} />,
+        };
   const products = track.products.filter(
     (product) => showHidden || product.actionable,
   );
@@ -816,21 +852,24 @@ function TrackItem({
               <TrackDelivery
                 status={track.delivery_status}
                 records={
-                  requests
-                    ? {
+                  requests === undefined
+                    ? undefined
+                    : {
                         subject,
                         content: (
                           <DescriptionList fittedTerms>
                             <DescriptionItem term="Submission">
-                              <SubmissionRequests {...target} empty="None" />
+                              <requests.Submission {...target} empty="None" />
                             </DescriptionItem>
-                            <DescriptionItem term="QA">
-                              <ReleaseRequests {...target} empty="None" />
+                            <DescriptionItem term={requests.later.term}>
+                              <requests.later.Requests
+                                {...target}
+                                empty="None"
+                              />
                             </DescriptionItem>
                           </DescriptionList>
                         ),
                       }
-                    : undefined
                 }
               />
             )

@@ -251,8 +251,8 @@ and the page of the URL (Navigation; Sentinel
   Both describe the Ticket as it is now, not when the event was recorded
   (same Sentinel section). Each event shows its time, the icon of its kind,
   and the sentence of its type in the Audit log of a Ticket, without the
-  actor, such as "Set fictional-openssl · SLE-15-SP6 from Analysis to
-  Affected" or "Assigned the Ticket to @asmith", followed by every comment
+  actor, such as "Set fictional-openssl · SUSE:FLES-15-SP7:Update from
+  Analysis to Affected" or "Assigned the Ticket to @asmith", followed by every comment
   that the sentence does not use (`docs/screens/ticket.md`, Audit log). An
   event type that the pinned contract does not list shows its time and none
   of its values (`docs/behaviors.md`, Unknown Values).

@@ -250,7 +250,7 @@ test.describe("Activity", () => {
     await expect(
       activityEvent(
         page,
-        "Set fictional-zlib · fles-16.0 from Analysis to Affected",
+        "Set fictional-zlib · SUSE:FLFO:16.0 from Analysis to Affected",
       ),
     ).toBeVisible();
     await expect(activityEvent(page, "fictional-openssl")).toHaveCount(0);

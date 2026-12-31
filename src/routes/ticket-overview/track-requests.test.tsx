@@ -10,6 +10,8 @@ import { page, userEvent, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../styles.css";
 import type {
+  GitPullRequestItem,
+  GitPullRequestState,
   IBSRequestStateValue,
   SubmissionRequestItem,
   TicketDetail,
@@ -18,10 +20,13 @@ import type {
 import {
   errorResponse,
   fictionalPackage,
+  fictionalPullRequest,
   fictionalReleaseRequest,
   fictionalSubmissionRequest,
+  fictionalTicketDetail,
   fictionalTrack,
   jsonResponse,
+  pullRequestsResponse,
   releaseRequestsResponse,
   requestsTo,
   stubApi,
@@ -40,12 +45,14 @@ import {
   NEUTRAL_ICON,
   NOT_APPLICABLE,
   prepareEachTest,
+  PULL_REQUESTS,
   readEnded,
   RELEASE_REQUESTS,
   renderTree,
   returnToForeground,
   type Screen,
   showing,
+  stubTicket,
   SUBMISSION_REQUESTS,
   SUCCESS_ICON,
   TICKET,
@@ -53,8 +60,9 @@ import {
   UNOBSERVED,
 } from "./test-support";
 
-// The IBS requests of a track in the package tree of Overview, the first tab
-// of the Ticket screen (src/routes/ticket-overview/ibs-requests.tsx;
+// The requests of a track in the package tree of Overview, the first tab of
+// the Ticket screen, the IBS requests of an IBS track and the pull requests
+// of a Git track (src/routes/ticket-overview/track-requests.tsx;
 // docs/screens/ticket.md), at the browser's default text size, in the light
 // theme.
 
@@ -296,6 +304,7 @@ describe("the IBS requests of a track", () => {
     };
     expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([query]);
     expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([query]);
+    expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
   });
 
   test("show the latest submission request at the end of the line of Submission and the latest release request at the end of the line of QA, as links to IBS 24 px high in text-13, lined up, and none under Triage and UM", async () => {
@@ -820,10 +829,14 @@ describe("the IBS requests of a track", () => {
   });
 
   test.each<[string, Partial<TrackDetail>, Partial<TicketDetail>]>([
-    ["a Git track", { workflow_type: "git", reference: "fles-16.0" }, {}],
-    ["an IBS track of a Ticket without a CVE", UNOBSERVED, { cve: null }],
+    [
+      "a Git track",
+      { workflow_type: "git", reference: "SUSE:FLFO:16.0" },
+      { cve: null },
+    ],
+    ["an IBS track", UNOBSERVED, { cve: null }],
   ])(
-    "are neither read nor shown in Phases of %s",
+    "are neither read nor shown in Phases of %s of a Ticket without a CVE",
     async (_, fields, ticket) => {
       const spy = showing(
         [fictionalPackage({ tracks: [fictionalTrack(fields)] })],
@@ -833,6 +846,7 @@ describe("the IBS requests of a track", () => {
             submissionRequestsResponse([fictionalSubmissionRequest()]),
           releaseRequests: () =>
             releaseRequestsResponse([fictionalReleaseRequest()]),
+          pullRequests: () => pullRequestsResponse([fictionalPullRequest()]),
         },
       );
       const { screen } = await renderTree();
@@ -848,6 +862,7 @@ describe("the IBS requests of a track", () => {
       expect(phases.getByRole("status").elements()).toHaveLength(0);
       expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([]);
       expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([]);
+      expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
     },
   );
 
@@ -972,10 +987,14 @@ describe("the IBS requests of a track", () => {
   });
 
   test.each<[string, Partial<TrackDetail>, Partial<TicketDetail>]>([
-    ["a Git track", { workflow_type: "git", reference: "fles-16.0" }, {}],
-    ["an IBS track of a Ticket without a CVE", {}, { cve: null }],
+    [
+      "a Git track",
+      { workflow_type: "git", reference: "SUSE:FLFO:16.0" },
+      { cve: null },
+    ],
+    ["an IBS track", {}, { cve: null }],
   ])(
-    "are not read for the delivery on the line of %s without a pipeline, whose status is text",
+    "are not read for the delivery on the line of %s of a Ticket without a CVE without a pipeline, whose status is text",
     async (_, fields, ticket) => {
       const spy = showing(
         [
@@ -999,6 +1018,611 @@ describe("the IBS requests of a track", () => {
       ).toHaveLength(0);
       expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([]);
       expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([]);
+      expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
     },
   );
+});
+
+// A Git track of fictional-openssl, with work and due dates.
+const GIT_TRACK: Partial<TrackDetail> = {
+  workflow_type: "git",
+  reference: "SUSE:FLFO:16.0",
+};
+
+// The query of each read of the pull requests of the Git track of a type:
+// its package and its reference, the most recently created first, as many as
+// "+N" names.
+function pullRequestQuery(type: "package" | "codestream") {
+  return {
+    package_name: "fictional-openssl",
+    codestream_name: "SUSE:FLFO:16.0",
+    pull_request_type: type,
+    sort_by: "upstream_created_at",
+    sort_order: "desc",
+    per_page: "11",
+  };
+}
+
+// The codestream pull request products/FLFO!902 of the Git track, open.
+function codestreamPullRequest(
+  fields: Partial<GitPullRequestItem> = {},
+): GitPullRequestItem {
+  return fictionalPullRequest({
+    pull_request_type: "codestream",
+    repository: "products/FLFO",
+    number: 902,
+    ...fields,
+  });
+}
+
+// Answers List Pull Requests with the package pull requests and the
+// codestream pull requests, by the type of the query.
+function pullRequestsByType(
+  packages: () => Response | Promise<Response>,
+  codestreams: () => Response | Promise<Response>,
+) {
+  return (query: URLSearchParams) =>
+    query.get("pull_request_type") === "codestream"
+      ? codestreams()
+      : packages();
+}
+
+const GIT_DELIVERY =
+  "Delivery of fictional-openssl, SUSE:FLFO:16.0: In progress";
+
+// Opens Phases of the Git track: the pull requests at the ends of the lines
+// of Submission and UM.
+async function inGitPhases(screen: Screen): Promise<GitPlaces> {
+  const phases = await openPhases(screen, "SUSE:FLFO:16.0");
+  return {
+    popover: phases,
+    submission: phaseIn(phases, "Submission"),
+    um: phaseIn(phases, "UM"),
+  };
+}
+
+// Opens the delivery on the line of the Git track without a pipeline: the
+// pull requests in Submission and UM of its popover.
+async function inGitDelivery(screen: Screen): Promise<GitPlaces> {
+  await screen.getByRole("button", { name: GIT_DELIVERY, exact: true }).click();
+  const popover = screen.getByRole("dialog", { name: "Delivery" });
+  await expect.element(popover).toHaveFocus();
+  return {
+    popover,
+    submission: popover.getByRole("definition").first(),
+    um: popover.getByRole("definition").last(),
+  };
+}
+
+// A popover that shows the pull requests of a Git track, with the place of
+// its latest package pull request and that of its latest codestream pull
+// request.
+interface GitPlaces {
+  popover: Locator;
+  submission: Locator;
+  um: Locator;
+}
+
+// The popovers that show the pull requests of a Git track, with the fields
+// of a track that shows each.
+const PULL_REQUEST_POPOVERS: [
+  string,
+  Partial<TrackDetail>,
+  (screen: Screen) => Promise<GitPlaces>,
+][] = [
+  ["Phases", GIT_TRACK, inGitPhases],
+  ["the popover of a delivery", { ...DELIVERED, ...GIT_TRACK }, inGitDelivery],
+];
+
+// List Pull Requests's response with the package pull request
+// pool/fictional-openssl!21 in a state: as the pinned contract types it for
+// a state that the contract lists, and untyped for UNLISTED_STATE.
+function pullRequestIn(
+  state: GitPullRequestState | typeof UNLISTED_STATE,
+): Response {
+  if (state === UNLISTED_STATE) {
+    return jsonResponse(200, {
+      data: [{ ...fictionalPullRequest(), state }],
+      meta: { total: 1, page: 1, per_page: 11 },
+    });
+  }
+  return pullRequestsResponse([fictionalPullRequest({ state })]);
+}
+
+describe("the pull requests of a Git track", () => {
+  test("are not read before Phases opens, and are then read once for each type, for the package and the reference of the track, the latest first, as many as +N names, without IBS requests", async () => {
+    const spy = showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest()]),
+          () => pullRequestsResponse([codestreamPullRequest()]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    await expect
+      .element(
+        trackOf(screen, "SUSE:FLFO:16.0").getByRole("button", {
+          name: /^Phases of/,
+        }),
+      )
+      .toBeVisible();
+    expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
+
+    const phases = await openPhases(screen, "SUSE:FLFO:16.0");
+
+    await expect
+      .element(
+        phases.getByRole("link", { name: /^pool\/fictional-openssl!21\b/ }),
+      )
+      .toBeVisible();
+    await expect
+      .element(phases.getByRole("link", { name: /^products\/FLFO!902\b/ }))
+      .toBeVisible();
+    expect(
+      queriesTo(spy, PULL_REQUESTS).toSorted((one, other) =>
+        (one.pull_request_type ?? "").localeCompare(
+          other.pull_request_type ?? "",
+        ),
+      ),
+    ).toEqual([pullRequestQuery("codestream"), pullRequestQuery("package")]);
+    expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([]);
+    expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([]);
+  });
+
+  test("show the latest package pull request under Submission and the latest codestream pull request under UM, as links 24 px high in text-13, below the name of the phase, and none under Triage and QA", async () => {
+    showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest()]),
+          () =>
+            pullRequestsResponse([codestreamPullRequest({ state: "merged" })]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+
+    const { popover, submission, um } = await inGitPhases(screen);
+
+    const packageLink = submission.getByRole("link", {
+      name: /^pool\/fictional-openssl!21\b/,
+    });
+    await expect
+      .element(packageLink)
+      .toHaveAttribute(
+        "href",
+        "https://src.suse.de/pool/fictional-openssl/pulls/21",
+      );
+    const codestreamLink = um.getByRole("link", {
+      name: /^products\/FLFO!902\b/,
+    });
+    await expect
+      .element(codestreamLink)
+      .toHaveAttribute("href", "https://src.suse.de/products/FLFO/pulls/902");
+    expect(popover.getByRole("link").elements()).toHaveLength(2);
+    for (const name of ["Triage", "QA"]) {
+      expect(phaseIn(popover, name).getByRole("link").elements()).toHaveLength(
+        0,
+      );
+    }
+    for (const link of [packageLink, codestreamLink]) {
+      expect(boxOf(link).height).toBeGreaterThanOrEqual(24);
+      expect(getComputedStyle(link.element()).fontSize).toBe("13px");
+    }
+    // Too wide for the lines of "Submission · Maintainer" and of "UM ·
+    // Maintenance update team", each stands below the name of its phase,
+    // above its state.
+    for (const [place, link, name] of [
+      [submission, packageLink, "Submission"],
+      [um, codestreamLink, "UM"],
+    ] as const) {
+      const box = boxOf(link);
+      expect(box.top).toBeGreaterThanOrEqual(
+        boxOf(place.getByText(name, { exact: true })).bottom,
+      );
+      expect(box.bottom).toBeLessThanOrEqual(
+        boxOf(place.getByText(/^(?:Due|Overdue) /)).top,
+      );
+    }
+  });
+
+  test.each<
+    [GitPullRequestState | typeof UNLISTED_STATE, string, string, LucideIcon]
+  >([
+    ["open", "Open", INFO_ICON, GitPullRequest],
+    ["merged", "Merged", SUCCESS_ICON, GitMerge],
+    ["closed", "Closed", DANGER_ICON, GitPullRequestClosed],
+    [UNLISTED_STATE, UNLISTED_STATE, NEUTRAL_ICON, CircleQuestionMark],
+  ])(
+    "show a pull request %s as %s in the tooltip of its link and after its name for assistive technologies, with the mark of its state",
+    async (state, words, color, icon) => {
+      const drawing = await drawingOf(icon);
+      showing(
+        [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+        {},
+        {
+          pullRequests: pullRequestsByType(
+            () => pullRequestIn(state),
+            () => pullRequestsResponse([]),
+          ),
+        },
+      );
+      const { screen } = await renderTree();
+      const { submission } = await inGitPhases(screen);
+      const link = submission.getByRole("link", {
+        name: /^pool\/fictional-openssl!21\b/,
+      });
+      await expect.element(link).toBeVisible();
+
+      expect(await markDistance(submission, link, color)).toBeLessThan(24);
+      expect(markDrawing(link)).toBe(drawing);
+
+      // Keyboard focus shows the tooltip at once.
+      await userEvent.keyboard("{Tab}");
+
+      await expect.element(link).toHaveFocus();
+      const tooltip = screen.getByRole("tooltip");
+      await expect.element(tooltip).toBeVisible();
+      expect(tooltip.element().textContent).toBe(words);
+      await expect
+        .element(link)
+        .toHaveAccessibleName(
+          `pool/fictional-openssl!21, ${words} (another site)`,
+        );
+    },
+  );
+
+  test("follow the latest pull request as +N, named after the other pull requests with their state, whose tooltip lists every pull request with its state below their number", async () => {
+    showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest()]),
+          () =>
+            pullRequestsResponse([
+              codestreamPullRequest({ state: "merged" }),
+              codestreamPullRequest({ number: 901, state: "closed" }),
+            ]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    const { um } = await inGitPhases(screen);
+
+    const link = um.getByRole("link", { name: /^products\/FLFO!902\b/ });
+    const more = um.getByRole("button", {
+      name: "1 more codestream pull request: products/FLFO!901, Closed",
+      exact: true,
+    });
+    await expect.element(more).toHaveTextContent("+1");
+    expect(boxOf(more).left - boxOf(link).right).toBeCloseTo(6, 0);
+
+    await more.hover();
+
+    const tooltip = screen.getByRole("tooltip");
+    await expect.element(tooltip).toBeVisible();
+    await expect
+      .element(tooltip.getByText("2 codestream pull requests", { exact: true }))
+      .toBeVisible();
+    expect(
+      tooltip
+        .getByRole("listitem")
+        .elements()
+        .map((line) => line.textContent),
+    ).toEqual(["products/FLFO!902 · Merged", "products/FLFO!901 · Closed"]);
+  });
+
+  test.each<
+    [
+      string,
+      (typeof PULL_REQUEST_POPOVERS)[number],
+      "submission" | "um",
+      string,
+    ]
+  >([
+    [
+      "Phases",
+      PULL_REQUEST_POPOVERS[0]!,
+      "submission",
+      "The package pull requests aren't available.",
+    ],
+    [
+      "Phases",
+      PULL_REQUEST_POPOVERS[0]!,
+      "um",
+      "The codestream pull requests aren't available.",
+    ],
+    [
+      "the popover of a delivery",
+      PULL_REQUEST_POPOVERS[1]!,
+      "um",
+      "The codestream pull requests aren't available.",
+    ],
+  ])(
+    "say in place of a pull request in %s whose read fails, in fg-muted, that the pull requests of its type aren't available, which a status region announces, and keep the other pull request shown",
+    async (_, [, fields, open], kind, words) => {
+      const failure = later();
+      const fails = () =>
+        failure.promise.then(() => errorResponse(500, "INTERNAL_ERROR"));
+      showing(
+        [fictionalPackage({ tracks: [fictionalTrack(fields)] })],
+        {},
+        {
+          pullRequests: pullRequestsByType(
+            kind === "submission"
+              ? fails
+              : () => pullRequestsResponse([fictionalPullRequest()]),
+            kind === "um"
+              ? fails
+              : () => pullRequestsResponse([codestreamPullRequest()]),
+          ),
+        },
+      );
+      const { screen } = await renderTree();
+      const places = await open(screen);
+      const failed = places[kind];
+      const other = places[kind === "submission" ? "um" : "submission"];
+      const announced = failed.getByRole("status");
+      await expect.element(announced).toBeInTheDocument();
+      expect(announced.element().textContent).toBe("");
+
+      failure.resolve(new Response());
+
+      const shown = announced.getByText(words, { exact: true });
+      await expect.element(shown).toBeVisible();
+      expectShownWhole(shown.element());
+      expect(announced.element().textContent).toBe(words);
+      expect(colorOf(shown.element())).toBe(FG_MUTED);
+      expect(failed.getByRole("link").elements()).toHaveLength(0);
+      await expect
+        .element(other.getByRole("link", { name: /^(?:pool|products)\// }))
+        .toBeVisible();
+    },
+  );
+
+  test.each(PULL_REQUEST_POPOVERS)(
+    "show the loading indicator in place of a pull request in %s until its read arrives",
+    async (_, fields, open) => {
+      const codestream = later();
+      showing(
+        [fictionalPackage({ tracks: [fictionalTrack(fields)] })],
+        {},
+        {
+          pullRequests: pullRequestsByType(
+            () => pullRequestsResponse([fictionalPullRequest()]),
+            () => codestream.promise,
+          ),
+        },
+      );
+      const { screen } = await renderTree();
+
+      const places = await open(screen);
+
+      await expect
+        .element(places.um.getByRole("progressbar", { name: "Loading" }))
+        .toBeVisible();
+      await expect
+        .element(
+          places.submission.getByRole("link", {
+            name: /^pool\/fictional-openssl!21\b/,
+          }),
+        )
+        .toBeVisible();
+
+      codestream.resolve(pullRequestsResponse([codestreamPullRequest()]));
+
+      await expect
+        .element(places.um.getByRole("link", { name: /^products\/FLFO!902\b/ }))
+        .toBeVisible();
+      expect(places.popover.getByRole("progressbar").elements()).toHaveLength(
+        0,
+      );
+    },
+  );
+
+  test("open from the delivery on the line of a Git track without a pipeline in a popover titled Delivery with Submission and UM, and None without a pull request", async () => {
+    const spy = showing(
+      [
+        fictionalPackage({
+          tracks: [fictionalTrack({ ...DELIVERED, ...GIT_TRACK })],
+        }),
+      ],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest()]),
+          () => pullRequestsResponse([]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    const track = trackOf(screen, "SUSE:FLFO:16.0");
+    const delivery = track.getByRole("button", {
+      name: GIT_DELIVERY,
+      exact: true,
+    });
+    await expect.element(delivery).toHaveTextContent("In progress");
+    expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
+
+    const { popover, submission, um } = await inGitDelivery(screen);
+
+    await expect
+      .element(
+        submission.getByRole("link", { name: /^pool\/fictional-openssl!21\b/ }),
+      )
+      .toHaveAttribute(
+        "href",
+        "https://src.suse.de/pool/fictional-openssl/pulls/21",
+      );
+    expect(
+      popover
+        .getByRole("term")
+        .elements()
+        .map((element) => element.textContent),
+    ).toEqual(["Submission", "UM"]);
+    // The codestream pull requests arrive by a read of their own.
+    await expect.poll(() => um.element().textContent).toBe("None");
+    expect(colorOf(um.getByText("None", { exact: true }).element())).toBe(
+      FG_MUTED,
+    );
+    expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([]);
+    expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([]);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(delivery).toHaveFocus();
+  });
+
+  test("are read again each time Phases opens, without showing those of the earlier opening meanwhile", async () => {
+    const second = later();
+    let reads = 0;
+    showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => {
+            reads += 1;
+            return reads === 1
+              ? pullRequestsResponse([fictionalPullRequest()])
+              : second.promise;
+          },
+          () => pullRequestsResponse([]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    let places = await inGitPhases(screen);
+    await expect
+      .element(
+        places.submission.getByRole("link", {
+          name: /^pool\/fictional-openssl!21\b/,
+        }),
+      )
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(places.popover).not.toBeInTheDocument();
+
+    places = await inGitPhases(screen);
+
+    await expect
+      .element(places.submission.getByRole("progressbar", { name: "Loading" }))
+      .toBeVisible();
+    expect(places.submission.getByRole("link").elements()).toHaveLength(0);
+    expect(reads).toBe(2);
+
+    second.resolve(
+      pullRequestsResponse([fictionalPullRequest({ number: 23 })]),
+    );
+
+    await expect
+      .element(
+        places.submission.getByRole("link", {
+          name: /^pool\/fictional-openssl!23\b/,
+        }),
+      )
+      .toBeVisible();
+  });
+
+  test("are not read again while Phases is open, also when the tab returns to the foreground", async () => {
+    const spy = showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest()]),
+          () => pullRequestsResponse([codestreamPullRequest()]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    const { popover } = await inGitPhases(screen);
+    await expect
+      .element(popover.getByRole("link", { name: /^products\/FLFO!902\b/ }))
+      .toBeVisible();
+    await expect
+      .element(
+        popover.getByRole("link", { name: /^pool\/fictional-openssl!21\b/ }),
+      )
+      .toBeVisible();
+
+    await returnToForeground();
+
+    // The Ticket is read again, which shows that the return took effect.
+    await expect.poll(() => requestsTo(spy, TICKET)).toBe(2);
+    expect(queriesTo(spy, PULL_REQUESTS)).toHaveLength(2);
+    await expect.element(popover).toHaveFocus();
+  });
+
+  test("wrap the name of a pull request at any character where it is longer than its place", async () => {
+    const repository = `pool/fictional-${"openssl".repeat(12)}`;
+    showing(
+      [fictionalPackage({ tracks: [fictionalTrack(GIT_TRACK)] })],
+      {},
+      {
+        pullRequests: pullRequestsByType(
+          () => pullRequestsResponse([fictionalPullRequest({ repository })]),
+          () => pullRequestsResponse([]),
+        ),
+      },
+    );
+    const { screen } = await renderTree();
+    const { popover, submission } = await inGitPhases(screen);
+    const link = submission.getByRole("link", {
+      name: new RegExp(`^${repository.replace("/", "\\/")}!21\\b`),
+    });
+    await expect.element(link).toBeVisible();
+
+    // Within the popover, on more than one line.
+    const box = boxOf(link);
+    expect(box.right).toBeLessThanOrEqual(boxOf(popover).right + 0.5);
+    expect(box.height).toBeGreaterThan(30);
+    expect(popover.element().scrollWidth).toBeLessThanOrEqual(
+      popover.element().clientWidth,
+    );
+  });
+});
+
+// A workflow of a track that the pinned contract does not list, which a
+// later Sentinel release could return.
+describe("a track of a workflow that the pinned contract does not list", () => {
+  test("reads and shows no request in Phases", async () => {
+    const spy = stubTicket({
+      ticket: () =>
+        jsonResponse(200, {
+          data: {
+            ...fictionalTicketDetail(),
+            packages: [
+              {
+                ...fictionalPackage(),
+                tracks: [
+                  { ...fictionalTrack(), workflow_type: "fictional_workflow" },
+                ],
+              },
+            ],
+          },
+        }),
+      submissionRequests: () =>
+        submissionRequestsResponse([fictionalSubmissionRequest()]),
+      releaseRequests: () =>
+        releaseRequestsResponse([fictionalReleaseRequest()]),
+      pullRequests: () => pullRequestsResponse([fictionalPullRequest()]),
+    });
+    const { screen } = await renderTree();
+
+    const phases = await openPhases(screen);
+
+    expect(phases.getByRole("listitem").elements()).toHaveLength(4);
+    // Neither a request nor the place of one.
+    expect(phases.getByRole("link").elements()).toHaveLength(0);
+    expect(phases.getByRole("status").elements()).toHaveLength(0);
+    expect(queriesTo(spy, SUBMISSION_REQUESTS)).toEqual([]);
+    expect(queriesTo(spy, RELEASE_REQUESTS)).toEqual([]);
+    expect(queriesTo(spy, PULL_REQUESTS)).toEqual([]);
+  });
 });

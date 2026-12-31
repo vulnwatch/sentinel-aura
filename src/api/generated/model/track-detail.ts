@@ -11,14 +11,14 @@ import type { TrackReasonValue } from "./track-reason-value";
 import type { WorkflowTypeValue } from "./workflow-type-value";
 
 /**
- * One track (IBS codestream or Git branch) within a package.
+ * One track (IBS or Git codestream) within a package.
  */
 export interface TrackDetail {
   /** TicketPackageTrack identifier. */
   readonly id: string;
   /** `ibs` or `git`. */
   readonly workflow_type: WorkflowTypeValue;
-  /** Codestream project name or branch reference. */
+  /** Codestream name: an IBS project such as `SUSE:SLE-15-SP6:Update`, or a Git codestream such as `SUSE:SLFO:1.2`. */
   readonly reference: string;
   /** Affectedness of the track: `analysis`, `affected`, `not_affected`, `fixed`, or `wont_fix`. */
   readonly status: PackageStatusValue;
@@ -36,9 +36,9 @@ export interface TrackDetail {
   readonly non_actionable_reason: TrackReasonValue | null;
   /** Due date (UTC) of the VA (Vulnerability Analyst) triage milestone for this track; `null` when no SLA applies (Ticket `ignored` or `duplicated`, or severity `none`). The track due dates equal those of the Ticket, from its Coordinated Release Date when one is set. */
   readonly triage_due_at: string | null;
-  /** Due date (UTC) of the maintainer submission (SR) milestone. */
+  /** Due date (UTC) of the maintainer submission milestone: a submission request (SR) in IBS, or a pull request for a Git track. */
   readonly submission_due_at: string | null;
-  /** Due date (UTC) of the UM (SUSE maintenance update team) release-request (RR) milestone. */
+  /** Due date (UTC) of the UM (SUSE maintenance update team) milestone: a release request (RR) in IBS, or a codestream pull request for a Git track. */
   readonly um_due_at: string | null;
   /** Due date (UTC) of the QA (quality assurance) milestone; currently equal to `release_due_at`. */
   readonly qa_due_at: string | null;

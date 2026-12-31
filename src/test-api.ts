@@ -10,6 +10,8 @@ import type {
   CVSS31Assessment,
   CurrentUserResponse,
   ErrorResponse,
+  GitPullRequestItem,
+  GitPullRequestListResponse,
   LoginResponse,
   MaintainerTicketWorkResponse,
   PackageDetail,
@@ -597,6 +599,46 @@ export function releaseRequestsResponse(
   { total = requests.length } = {},
 ): Response {
   const body: ReleaseRequestListResponse = {
+    data: requests,
+    meta: { total, page: 1, per_page: 11 },
+  };
+  return jsonResponse(200, body);
+}
+
+// A fictional pull request of a Git track, as List Pull Requests returns it:
+// the package pull request pool/fictional-openssl!21 to SUSE:FLFO:16.0,
+// open, with the fields that a test sets; its identifier and link follow its
+// repository and number, as Sentinel computes the link from them with the
+// fixed origin of src.suse.de (Sentinel
+// docs/features/packages/git-track-release-detection.md, List Pull
+// Requests).
+export function fictionalPullRequest(
+  fields: Partial<GitPullRequestItem> = {},
+): GitPullRequestItem {
+  const repository = fields.repository ?? "pool/fictional-openssl";
+  const number = fields.number ?? 21;
+  return {
+    id: `00000000-0000-7000-8000-${String(number).padStart(12, "0")}`,
+    pull_request_type: "package",
+    package_name: "fictional-openssl",
+    codestream_name: "SUSE:FLFO:16.0",
+    repository,
+    number,
+    state: "open",
+    url: `https://src.suse.de/${repository}/pulls/${number}`,
+    upstream_created_at: "2099-10-14T09:00:00Z",
+    upstream_closed_at: null,
+    ...fields,
+  };
+}
+
+// A page of List Pull Requests, of 11 pull requests: the pull requests, of a
+// list of total pull requests.
+export function pullRequestsResponse(
+  requests: GitPullRequestItem[],
+  { total = requests.length } = {},
+): Response {
+  const body: GitPullRequestListResponse = {
     data: requests,
     meta: { total, page: 1, per_page: 11 },
   };

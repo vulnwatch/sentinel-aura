@@ -13,8 +13,9 @@ import type { WorkflowTypeValue } from "./workflow-type-value";
  * workbench owner, the caller or the user whose workbench the caller reads.
  *
  * The submission phase is the maintainer's share of the remediation SLA:
- * the maintainer prepares the fix and submits it to IBS (submission
- * request, SR). A submission milestone `pending` is unrelated to
+ * the maintainer prepares the fix and submits it: a submission request
+ * (SR) in IBS, or a pull request that carries the fix for a Git track. A
+ * submission milestone `pending` is unrelated to
  * `delivery_status = pending`.
  */
 export interface MaintainerWorkItem {
@@ -30,14 +31,14 @@ export interface MaintainerWorkItem {
   readonly severity: SeverityValue | null;
   /** Delivery workflow of the track: `ibs` or `git`. */
   readonly workflow_type: WorkflowTypeValue;
-  /** IBS codestream project or Git branch reference of the track. */
+  /** Codestream name of the track: an IBS project such as `SUSE:SLE-15-SP6:Update`, or a Git codestream such as `SUSE:SLFO:1.2`. */
   readonly reference: string;
   /** Affectedness of the track: `analysis`, `affected`, `not_affected`, `fixed`, or `wont_fix`. */
   readonly status: PackageStatusValue;
   /** Delivery pipeline status of the track: `pending`, `in_progress`, or `released`. Unrelated to a submission milestone `pending`. */
   readonly delivery_status: DeliveryStatusValue;
-  /** Due date (UTC) of the submission milestone of this track: the date by which the maintainer, who prepares the fix and submits it to IBS (submission request, SR), should complete the submission phase of the remediation SLA, or of the window up to the Ticket's Coordinated Release Date when one is set. `null` when no SLA applies. */
+  /** Due date (UTC) of the submission milestone of this track: the date by which the maintainer, who prepares the fix and submits it (a submission request, SR, in IBS, or a pull request for a Git track), should complete the submission phase of the remediation SLA, or of the window up to the Ticket's Coordinated Release Date when one is set. `null` when no SLA applies. */
   readonly submission_due_at: string | null;
-  /** Status of the maintainer submission milestone of this track: `done` (submitted: delivery is `in_progress` or `released`, or a later phase is completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or Sentinel cannot observe the phase, such as a Git track or a Ticket without a CVE). A milestone `pending` is unrelated to `delivery_status = pending`. */
+  /** Status of the maintainer submission milestone of this track: `done` (submitted: delivery is `in_progress` or `released`, or a later phase is completed), `pending` (not completed and its due date is not past), `overdue` (not completed and its due date is past), `not_applicable` (the phase does not apply to this track), or `null` (no SLA applies, or the Ticket has no CVE, so Sentinel cannot observe the phase). A milestone `pending` is unrelated to `delivery_status = pending`. */
   readonly submission_milestone: MilestoneStatusValue | null;
 }

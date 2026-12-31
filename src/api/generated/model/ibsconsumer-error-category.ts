@@ -18,4 +18,5 @@ export const IBSConsumerErrorCategory = {
   rabbitmq_connection_lost: "rabbitmq_connection_lost",
   package_reconciliation_failed: "package_reconciliation_failed",
   request_reconciliation_failed: "request_reconciliation_failed",
+  git_reconciliation_failed: "git_reconciliation_failed",
 } as const;

@@ -377,17 +377,20 @@ from the API):
 ## Links to Other Sites
 
 Responses of the API carry addresses of other sites, such as those of a
-Ticket's references and IBS requests, of a CVE's KEV catalog entry and
-external advisories, and of the packages and repositories of its affected
-versions. Sentinel accepts a reference only as an `http` or `https` URL and
-composes the links of the IBS requests itself, but passes the other addresses
-on as its sources wrote them, so such a value need not be a web address
-(Sentinel `docs/features/tickets/ticket-references.md`, URL Normalization;
-Sentinel `docs/features/packages/ibs-submission-tracking.md`, List Submission
-Requests; List Release Requests; Sentinel `docs/features/tickets/tickets.md`,
-Shared Sub-Schemas; Sentinel `docs/features/tickets/cve-tracking.md`, Get CVE
-Affected Versions). The UI applies one rule to every address that the API
-returns, whatever Sentinel guarantees for its field:
+Ticket's references, IBS requests, and pull requests, of a CVE's KEV catalog
+entry and external advisories, and of the packages and repositories of its
+affected versions. Sentinel accepts a reference only as an `http` or `https`
+URL and composes the links of the IBS requests and of the pull requests
+itself, but passes the other addresses on as its sources wrote them, so such
+a value need not be a web address (Sentinel
+`docs/features/tickets/ticket-references.md`, URL Normalization; Sentinel
+`docs/features/packages/ibs-submission-tracking.md`, List Submission
+Requests; List Release Requests; Sentinel
+`docs/features/packages/git-track-release-detection.md`, List Pull Requests;
+Sentinel `docs/features/tickets/tickets.md`, Shared Sub-Schemas; Sentinel
+`docs/features/tickets/cve-tracking.md`, Get CVE Affected Versions). The UI
+applies one rule to every address that the API returns, whatever Sentinel
+guarantees for its field:
 
 - **Only a web address becomes a link.** An address becomes a link only when
   it is an absolute URL whose scheme is `http` or `https`, whatever its

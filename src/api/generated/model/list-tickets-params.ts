@@ -49,7 +49,7 @@ export type ListTicketsParams = {
    */
   readonly priority?: readonly ListTicketsPriorityItem[];
   /**
-   * Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission request), `um` (UM release request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored.
+   * Filter by past-due, uncompleted milestones: `triage` (Ticket `new` or `analysis` past its triage due date, VA decision), `submission` (maintainer submission: a submission request, or a pull request for a Git track), `um` (UM maintenance update: a release request, or a codestream pull request), `qa` (QA testing and publication): the Ticket is not `resolved` and at least one track has that milestone overdue. Repeatable; OR semantics. Invalid values are ignored.
    * @items.maxLength 500
    */
   readonly overdue?: readonly ListTicketsOverdueItem[];
@@ -69,7 +69,7 @@ export type ListTicketsParams = {
    */
   readonly product?: string;
   /**
-   * Filter by track: IBS codestream project name or Git branch name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page.
+   * Filter by track: IBS codestream project name or Git codestream name, exact and case-sensitive. Matches a Ticket with at least one track of that reference whose package and track are not excluded. Product lifecycle, eligibility, affectedness, and delivery have no effect on either filter. An unknown reference yields an empty page.
    * @maxLength 500
    */
   readonly track?: string;

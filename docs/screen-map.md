@@ -79,7 +79,7 @@ Identification and Ownership). They sign in when work is pending for them:
 
 - check their pending fixes and their submission deadlines;
 - follow their deliveries in progress, with their submission and release
-  requests;
+  requests or their pull requests;
 - open a Ticket that an analyst shares, a confidential Ticket of one of their
   packages included, and find in its package tree the tracks that wait for
   their submission.
@@ -140,7 +140,7 @@ under the path of the screen, and its screen document records it.
 |---|---|---|---|
 | Sign-in | Sign in | `/login` | Local sign-in (Sentinel `docs/features/identity/local-authentication.md`, Login) |
 | Tickets | Ticket list | `/tickets` | The Tickets, in the views of Ticket List Views; the landing (Landing) |
-| Tickets | Ticket | `/tickets/{ticket_id}` | One Ticket: its title and description; its CVE, with the CVE's CVSS assessments, sources, and affected versions; its package tree, references, IBS requests, and audit log; the tracks that wait for the signed-in user's submission, when they maintain one of its packages; and, for a confidential Ticket, its access grants, which a user with `manage_confidentiality` grants and revokes (Sentinel `docs/features/tickets/tickets.md`, Access Grant Management) |
+| Tickets | Ticket | `/tickets/{ticket_id}` | One Ticket: its title and description; its CVE, with the CVE's CVSS assessments, sources, and affected versions; its package tree, references, IBS requests and pull requests, and audit log; the tracks that wait for the signed-in user's submission, when they maintain one of its packages; and, for a confidential Ticket, its access grants, which a user with `manage_confidentiality` grants and revokes (Sentinel `docs/features/tickets/tickets.md`, Access Grant Management) |
 | My packages | My packages | `/my-packages` | The signed-in user's maintainer workbench: pending, in-progress, and completed work |
 | Users | User | `/users/{username}` | One user: their directory entry in the heading of the page, and, with `manage_users`, its administration; then four tabs with a path each: Activity at `/users/{username}/activity`, the user's own actions on Tickets; Profile at `/users/{username}/profile`, the user's complete profile; API keys at `/users/{username}/api-keys`, the user's API keys; and Identity audit log at `/users/{username}/identity-audit-log`, the identity events of the user's account |
 | Fetchers | Fetchers | `/fetchers` | The fetchers, with their state and latest runs, and the status of the IBS consumer |
@@ -466,7 +466,7 @@ rather than of Tickets (below).
 | Embargo expired | Confidential, in every status, with a Coordinated Release Date at or before the instant at which Sentinel evaluates the read: the Tickets whose embargo has ended and that an analyst has yet to make non-confidential (Sentinel `docs/features/tickets/tickets.md`, Coordinated Release Date; List Tickets, Embargo filters) |
 | Triage overdue | Current phase Triage, past due: in status New or Analysis, with the triage due date past |
 | Submission overdue | Current phase Submission, past due: a maintainer's submission of the fix is late |
-| UM overdue | Current phase UM, past due: the release request of the SUSE maintenance update team is late |
+| UM overdue | Current phase UM, past due: the maintenance update that the SUSE maintenance update team prepares, as a release request in IBS or a codestream pull request of a Git track, is late |
 | QA overdue | Current phase QA, past due: the release of the update after QA is late, past the final release deadline, which is the Coordinated Release Date of a Ticket that has one (Sentinel `docs/features/tickets/ticket-deadlines.md`, Deadline Window) |
 
 - The current phase of a Ticket is the earliest phase of its remediation that
