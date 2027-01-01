@@ -1137,9 +1137,11 @@ test.describe("for an analyst", () => {
     // done: Micro 6.2 by an advisory, Server 16.0 by a shipped build of the
     // same advisory, without a time; and its Fixed Git track
     // fictional-libunistring, without a pull request, with every phase done
-    // and no work, so no Delivery Pending: Server 16.0 by the changelogs of
-    // the builds that its repository ships, without a time (Tickets;
-    // Packages, Tracks, and Maintainers; Git Pull Requests).
+    // and its delivery Pending, which is not relevant on a Fixed track, so
+    // no Delivery Pending (Sentinel docs/features/packages/package-model.md,
+    // Delivery Relevance Indicator): Server 16.0 by the changelogs of the
+    // builds that its repository ships, without a time (Tickets; Packages,
+    // Tracks, and Maintainers; Git Pull Requests).
     const packages = part(page, "Packages");
     const trackOf = (name: string) =>
       packages
