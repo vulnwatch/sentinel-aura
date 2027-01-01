@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.20.0...v0.21.0) (2027-01-01)
+
+
+### Features
+
+* **deps:** pin Sentinel 0.38.0 ([#543](https://github.com/vulnwatch/sentinel-aura/issues/543)) ([07f2778](https://github.com/vulnwatch/sentinel-aura/commit/07f2778caa84514d1067735634de736ee74e321a))
+
 ## [0.20.0](https://github.com/vulnwatch/sentinel-aura/compare/v0.19.0...v0.20.0) (2027-01-01)
 
 
