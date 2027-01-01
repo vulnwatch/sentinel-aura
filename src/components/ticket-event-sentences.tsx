@@ -145,9 +145,11 @@ function releaseRequestOf(
 // existed, which records an advisory; "in" the release request that
 // delivered the fix, such as RR 900003; "in the Product's GA", its pool,
 // "from" the release request whose build the pool ships; "in" the GA project
-// of the codestream, such as SUSE:FLES-Micro-6.2:GA; or "in a shipped build",
+// of the codestream, such as SUSE:FLES-Micro-6.2:GA; "in a shipped build",
 // a build of a Git track that a repository of the Product ships, "from" the
-// advisory that published it, such as SUSE-FLES-Micro-6.2-1. An evidence
+// advisory that published it, such as SUSE-FLES-Micro-6.2-1; or "in the
+// changelogs of the builds of" the Product repository whose builds of a Git
+// track all name the fix, such as SUSE:Products:FLES:16.0:x86_64. An evidence
 // that the pinned contract does not list shows as received, without its
 // context, whose meaning depends on it (docs/behaviors.md, Unknown Values); a
 // known evidence without its context names nothing (Sentinel
@@ -173,6 +175,12 @@ function releaseEvidenceOf(
       return advisory === undefined
         ? undefined
         : `in a shipped build, from ${advisory}`;
+    }
+    case "shipped_changelog": {
+      const repository = textIn(detail, "repository");
+      return repository === undefined
+        ? undefined
+        : `in the changelogs of the builds of ${repository}`;
     }
     default:
       return textIn(detail, "evidence");

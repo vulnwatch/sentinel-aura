@@ -1135,12 +1135,24 @@ test.describe("for an analyst", () => {
     // fictional-glibc, Affected, its delivery In progress (IBS Requests).
     // Its Fixed Git track fictional-libidn is released, with every phase
     // done: Micro 6.2 by an advisory, Server 16.0 by a shipped build of the
-    // same advisory, without a time (Tickets; Git Pull Requests).
+    // same advisory, without a time; and its Fixed Git track
+    // fictional-libunistring, without a pull request, with every phase done
+    // and its delivery Pending, which is not relevant on a Fixed track, so
+    // no Delivery Pending (Sentinel docs/features/packages/package-model.md,
+    // Delivery Relevance Indicator): Server 16.0 by the changelogs of the
+    // builds that its repository ships, without a time (Tickets; Packages,
+    // Tracks, and Maintainers; Git Pull Requests).
     const packages = part(page, "Packages");
-    const libidn = packages
-      .getByRole("listitem")
-      .filter({ has: page.getByText("SUSE:FLFO:16.0", { exact: true }) })
-      .last();
+    const trackOf = (name: string) =>
+      packages
+        .getByRole("listitem")
+        .filter({
+          has: page.getByRole("button", {
+            name: new RegExp(`^Phases of ${name}, SUSE:FLFO:16\\.0: `),
+          }),
+        })
+        .last();
+    const libidn = trackOf("fictional-libidn");
     await expect(libidn.getByText("Fixed", { exact: true })).toBeVisible();
     await expect(libidn.getByText(/release/i)).toHaveCount(0);
     const gitPipeline = libidn.getByRole("button", {
@@ -1148,6 +1160,17 @@ test.describe("for an analyst", () => {
       exact: true,
     });
     await expect(gitPipeline).toBeVisible();
+    const libunistring = trackOf("fictional-libunistring");
+    await expect(
+      libunistring.getByText("Fixed", { exact: true }),
+    ).toBeVisible();
+    await expect(libunistring.getByText(/release/i)).toHaveCount(0);
+    await expect(
+      libunistring.getByRole("button", {
+        name: "Phases of fictional-libunistring, SUSE:FLFO:16.0: Triage done; Submission done; UM done; QA done",
+        exact: true,
+      }),
+    ).toBeVisible();
     const glibc = packages
       .getByRole("listitem")
       .filter({
@@ -1238,16 +1261,18 @@ test.describe("for an analyst", () => {
     await page.keyboard.press("Escape");
     await expect(gitPipeline).toBeFocused();
 
-    // Server 16.0 is released without a date, Micro 6.2 with the date of its
-    // advisory.
-    for (const [name, release] of [
-      ["Fictional Linux Enterprise Server 16.0", /^Released$/],
+    // Server 16.0 is released without a date below both tracks, Micro 6.2
+    // with the date of its advisory.
+    for (const [track, name, release] of [
+      [libidn, "Fictional Linux Enterprise Server 16.0", /^Released$/],
       [
+        libidn,
         "Fictional Linux Enterprise Micro 6.2",
         /^Released \d{1,2} \w{3} \d{4}, \d{2}:\d{2}$/,
       ],
+      [libunistring, "Fictional Linux Enterprise Server 16.0", /^Released$/],
     ] as const) {
-      await libidn.getByRole("button", { name, exact: true }).click();
+      await track.getByRole("button", { name, exact: true }).click();
 
       const product = page.getByRole("dialog", { name });
       await expect(product).toBeFocused();
@@ -2000,7 +2025,7 @@ test.describe("for an analyst", () => {
       .getByRole("listbox", { name: "Package name" })
       .getByRole("option");
 
-    // Each of the 29 maintained names contains the term: the field lists the
+    // Each of the 30 maintained names contains the term: the field lists the
     // first 20, those that start with it first, each group in the order of
     // the code points, so Fictional-ImageTool before the names in lower case
     // and libfictional-openssl last (Maintained Package Names; Sentinel
@@ -2009,13 +2034,13 @@ test.describe("for an analyst", () => {
     await field.fill("fictional");
 
     const count = page.getByText(
-      "The first 20 of 29 packages that match. Type more to narrow them.",
+      "The first 20 of 30 packages that match. Type more to narrow them.",
       { exact: true },
     );
     await expect(count).toBeVisible();
     await expect(names).toHaveCount(20);
     await expect(names.first()).toHaveText("Fictional-ImageTool");
-    await expect(names.last()).toHaveText("fictional-openssh");
+    await expect(names.last()).toHaveText("fictional-ncurses");
     await expectAccessible(page);
     // The line follows the names, at the end of the menu.
     await count.scrollIntoViewIfNeeded();
@@ -2269,8 +2294,9 @@ test.describe("for an analyst", () => {
     { tag: "@changes-data" },
     async ({ page }) => {
       // SNTL-26, with a CVE, whose fictional-glibc track is Affected and
-      // whose fictional-libidn track is Fixed (Packages, Tracks, and
-      // Maintainers), which no other test of this project relies on; jdoe
+      // whose fictional-libidn and fictional-libunistring tracks are Fixed
+      // (Packages, Tracks, and Maintainers), which no other test of this
+      // project relies on; jdoe
       // holds admin_ticket_ops alone, so a Fixed track offers no other value.
       await signIn(page, "jdoe");
       await page.goto("/tickets/SNTL-26#packages");
@@ -2286,7 +2312,7 @@ test.describe("for an analyst", () => {
 
       await expect(
         part(page, "Packages").getByText("Fixed", { exact: true }),
-      ).toHaveCount(2);
+      ).toHaveCount(3);
       await expect(
         part(page, "Packages").getByRole("button", {
           name: /^Affectedness of/,
@@ -3562,7 +3588,9 @@ test.describe("the audit log", () => {
     ).toHaveCount(1);
 
     // On SNTL-26, the release of the Git track of fictional-libidn by an
-    // advisory, and by a shipped build of the same advisory, without a time
+    // advisory, and by a shipped build of the same advisory, without a time,
+    // and of the Git track of fictional-libunistring by the changelogs of the
+    // builds that a repository of Server 16.0 ships, without a time
     // (Tickets).
     await page.goto("/tickets/SNTL-26/audit-log");
     await expect(heading(page, "SNTL-26")).toBeVisible();
@@ -3580,6 +3608,14 @@ test.describe("the audit log", () => {
         "SUSE:FLFO:16\\.0",
         ", in a shipped build, from SUSE-FLES-Micro-6\\.2-1",
         "fictional-libidn",
+      ),
+    ).toHaveCount(1);
+    await expect(
+      released(
+        "Fictional Linux Enterprise Server 16\\.0",
+        "SUSE:FLFO:16\\.0",
+        ", in the changelogs of the builds of SUSE:Products:FLES:16\\.0:x86_64",
+        "fictional-libunistring",
       ),
     ).toHaveCount(1);
   });
